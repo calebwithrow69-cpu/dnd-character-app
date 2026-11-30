@@ -24,6 +24,12 @@ function acText(name) {
 }
 
 // Adds group (shelf), aisle (sub-shelf), icon, tone and the stat line to a stock row.
+const cap1 = t => { t = String(t || "").trim().toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+// "Ammunition (Range 80/320), Two-handed" -> [{label: "Ammunition", rest: " (Range 80/320)"}, ...]
+export function splitProps(props) {
+  return String(props || "").split(/,(?![^(]*\))/).map(x => x.trim()).filter(x => x && !/^n\/a$/i.test(x)).map(x => { const label = cap1(x.replace(/\s*\(.*$/, "")); return { label, rest: x.slice(x.replace(/\s*\(.*$/, "").length) }; });
+}
+export const propLabel = t => { const [k, ...v] = String(t).split(":"), x = v.join(":"); return k === "armor" ? (/armor|disadvantage/i.test(x) ? x : x + " armor") : k === "mastery" ? "Mastery: " + x : x; };
 export function shopDecorator(L, C) {
   const W = new Map(allWeapons(L, C).map(w => [w.name, w]));
   return r => {
@@ -41,7 +47,11 @@ export function shopDecorator(L, C) {
       if (group === "Tools") icon = "settings";
       else if (group === "Magic") { const t = `${r.name} ${r.sub || ""}`; icon = /potion|elixir|philter|oil/i.test(t) ? "flask" : /\bring\b/i.test(t) ? "ring" : /scroll/i.test(t) ? "scroll" : "star"; }
     }
-    return { ...r, group, aisle, icon, tone: TONE[group] || "faint", sub };
+    // browsable properties: tapping one in an item's detail filters the shop to the same trait
+    const traits = [];
+    if (group === "Weapons") { const w = W.get(r.name) || {}; if (w.dtype) traits.push("dmg:" + cap1(w.dtype)); if (w.cat && w.kind) traits.push("type:" + w.cat + " " + w.kind); splitProps(w.props).forEach(x => traits.push("prop:" + x.label)); if (w.mastery) traits.push("mastery:" + w.mastery); }
+    else if (group === "Armor" && r.name !== "Shield") { const a = ARMOR[r.name]; if (a) { traits.push("armor:" + a.cat); if (a.stealth) traits.push("armor:Stealth disadvantage"); } }
+    return { ...r, group, aisle, icon, tone: TONE[group] || "faint", sub, traits };
   };
 }
 

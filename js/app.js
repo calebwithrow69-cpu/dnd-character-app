@@ -2604,9 +2604,18 @@ const ACTIONS = {
   pickerAllClasses(el) { APP.pickerAllClasses = el.dataset.flip ? !APP.pickerAllClasses : el.checked; render(); },
 
   // pickers
-  openShop() { APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.shopView = "browse"; APP.shopFilt = {}; APP.shopSort = "rel"; openPage("shop"); },
+  openShop() { APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.shopFilt = {}; APP.shopProp = ""; APP.shopSort = "rel"; APP.shopView = "home"; openPage("shop"); },
   shopTrained(el) { APP.shopTrained = el.dataset.v !== "0"; render(); },
   shopCat(el) { APP.shopCat = el.dataset.cat; render(); },
+  shopGoCat(el) { APP.shopCat = el.dataset.cat; APP.shopQuery = ""; APP.shopProp = ""; APP.shopView = "browse"; render(); window.scrollTo(0, 0); },
+  shopKitsAll() { APP.ldTab = "browse"; openPage("loadouts"); },
+  // Tap a property (Piercing, Ammunition, Heavy armor...): the browser opens filtered to it.
+  shopProp(el) {
+    const k = el.dataset.k || "";
+    APP.shopProp = k; APP.shopQuery = ""; APP.shopView = "browse";
+    if (k) { const hit = shopRows(APP).some(r => (r.traits || []).includes(k)); if (!hit) APP.shopTrained = false; }
+    if (APP.modal) closeModal(); render(); window.scrollTo(0, 0);
+  },
   buyItem(el) {
     const c = APP.char, row = shopRowMap(APP).get(el.dataset.name);
     if (!row || row.kit) return;
@@ -2629,7 +2638,7 @@ const ACTIONS = {
     saveAndRender();
     toast(`Bought ${kit.name}`, { action: "Undo", onAction: () => shopRestore(c, before) });
   },
-  shopView(el) { APP.shopView = el.dataset.v; render(); window.scrollTo(0, 0); },
+  shopView(el) { APP.shopView = el.dataset.v; render(); window.scrollTo(0, 0); if (el.dataset.focus) setTimeout(() => { const f = document.querySelector(".shop-find input"); if (f) f.focus(); }, 60); },
   shopSort(el) { APP.shopSort = el.value; render(); },
   shopFilt(el) { APP.shopFilt = { ...(APP.shopFilt || {}), [el.dataset.k]: !(APP.shopFilt || {})[el.dataset.k] }; render(); },
   slOpen() { openModal({ type: "sheetLayout" }); },
@@ -2663,7 +2672,7 @@ const ACTIONS = {
     if (e) ACTIONS.addHotbar({ dataset: { kind: "ability", name: e.name } });
   },
   shopFilterOpen() { openModal({ type: "shopFilter" }); },
-  shopFilterReset() { APP.shopSort = "rel"; APP.shopFilt = {}; APP.shopTrained = true; render(); },
+  shopFilterReset() { APP.shopSort = "rel"; APP.shopProp = ""; APP.shopFilt = {}; APP.shopTrained = true; render(); },
   shopOpenItem(el) { openModal({ type: "shopItem", name: el.dataset.name }); },
   shopAdd(el) { SD.cartAdd(APP.char, el.dataset.name); keepY(() => saveAndRender()); },
   shopCartQty(el) { const c = APP.char; SD.cartSet(c, el.dataset.name, SD.cartQty(c, el.dataset.name) + (+el.dataset.n)); keepY(() => saveAndRender()); },

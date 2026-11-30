@@ -1,5 +1,5 @@
 // The shop page (a tab in the sheet frame, like Rules): stock, prices and the buy action. The look is in shopkit.js. ASCII only in this file.
-import { esc, ICONS, searchBox, formatText } from "../ui.js";
+import { esc, ICONS, searchBox, formatText, kGroup as kGroup0 } from "../ui.js";
 import { searchRows } from "../shopsearch.js";
 import { SORTS, shopOf, cartQty, cartCount, cartSummary, listsWith, sortRows } from "../shopdata.js";
 import { encTierFor } from "../encumbrance.js";
@@ -10,7 +10,8 @@ import { shopStock, walletCp, fmtPrice } from "../equipment.js";
 import { trainingFromChar, trainingSummary, isTrained } from "../creation.js";
 import { kitRows } from "../kits.js";
 import { unitWeight, fmtLb, carried } from "../weights.js";
-import { purseCard, shelfTabs, shelfCounts, shopDecorator, shopRow, shopList } from "./shopkit.js";
+import { purseCard, shelfTabs, shelfCounts, shopDecorator, shopRow, shopList, splitProps, propLabel, SHELVES } from "./shopkit.js";
+import { ownership } from "../loadouts.js";
 
 export function shopPrice(c, row) {
   const crafter = (c.feats || []).some(f => /^Crafter\b/.test(f));
@@ -63,11 +64,68 @@ function rowItem(app, r, cap, owned) {
 export function renderShopResults(app) {
   const c = app.char, q = (app.shopQuery || "").trim(), cat = app.shopCat || "All", sort = app.shopSort || "rel", ctx = shopCtx(app);
   let rows = shopRows(app);
-  rows = q ? searchRows(rows, q) : cat === "All" ? rows : rows.filter(r => r.group === cat);
+  if (app.shopProp) rows = rows.filter(r => (r.traits || []).includes(app.shopProp));
+  rows = q ? searchRows(rows, q) : cat === "All" || app.shopProp ? rows : rows.filter(r => r.group === cat);
   rows = sortRows(filtered(app, rows), sort, ctx);
   const owned = new Map();
   for (const i of c.inventory) owned.set(i.name, (owned.get(i.name) || 0) + (i.qty || 0));
   return shopList(rows, { cat, q, flat: sort !== "rel", sticky: false, empty: q ? `No match for "${q}"` : "Nothing matches.", row: (r, cap) => rowItem(app, r, cap, owned) });
+}
+
+// ---- the landing page: categories, kits, picks for this character, related gear. The list view stays under Browse.
+const AMMO = [[/bow\b(?!.*cross)|shortbow|longbow/i, /^arrows?$/i, "Arrows"], [/crossbow/i, /bolts?$/i, "Bolts"], [/sling/i, /bullets?$/i, "Bullets"]];
+const BASICS = ["Backpack", "Rations", "Rope", "Torch", "Healer's Kit", "Potion of Healing", "Bedroll", "Waterskin"];
+const avgDie = d => { const m = /(\d+)d(\d+)/.exec(d || ""); return m ? +m[1] * (+m[2] + 1) / 2 : 0; };
+function ownedMap(c) { const o = new Map(); for (const i of c.inventory) { const k = String(i.name).toLowerCase(); o.set(k, (o.get(k) || 0) + (i.qty || 1)); } return o; }
+
+// Picks for this character: armor and shield they are trained in and lack, a weapon if they own none, basics they lack.
+export function recommendRows(app) {
+  const c = app.char, rows = shopRows(app).filter(r => !r.kit), own = ownedMap(c), has = n => own.has(String(n).toLowerCase());
+  const out = [], add = (r, why) => { if (r && out.length < 6 && !out.some(x => x.r.name === r.name)) out.push({ r, why }); };
+  const worn = rows.some(r => r.group === "Armor" && r.name !== "Shield" && has(r.name));
+  if (!worn) { const best = rows.filter(r => r.group === "Armor" && r.name !== "Shield" && ARMOR[r.name]).sort((a, b) => ARMOR[b.name].base - ARMOR[a.name].base || a.gp - b.gp).find(r => Math.round(r.gp * 100) <= walletCp(c.coins)); add(best, "Best armor you are trained in"); }
+  if (!has("Shield")) add(rows.find(r => r.name === "Shield"), "You are trained in shields");
+  if (!rows.some(r => r.group === "Weapons" && has(r.name))) {
+    const W = allWeapons(app.library, app.campaign), dice = n => (W.find(w => w.name === n) || {}).dice;
+    rows.filter(r => r.group === "Weapons" && Math.round(r.gp * 100) <= walletCp(c.coins)).sort((a, b) => avgDie(dice(b.name)) - avgDie(dice(a.name)) || a.gp - b.gp).slice(0, 2).forEach(r => add(r, "You carry no weapon"));
+  }
+  BASICS.forEach(n => { if (!has(n)) add(rows.find(r => r.name === n), "Basic kit"); });
+  return out;
+}
+// Ammunition for owned launchers when running low.
+export function relatedRows(app) {
+  const c = app.char, rows = shopRows(app).filter(r => !r.kit), own = ownedMap(c), out = [];
+  for (const i of c.inventory) {
+    const g = AMMO.find(([re]) => re.test(i.name)); if (!g) continue;
+    const r = rows.find(x => g[1].test(x.name)); if (!r || out.some(o => o.r.name === r.name)) continue;
+    const have = [...own].filter(([k]) => g[1].test(k)).reduce((t, [, q]) => t + q, 0);
+    if (have < 20) out.push({ r, why: `For your ${i.name}` });
+  }
+  return out;
+}
+function kitCards(app) {
+  const c = app.char, ctx = shopCtx(app), w = { ...app, shopTrained: false }, map = new Map(shopRows(w).map(r => [r.name, r]));
+  const price = n => { const r = map.get(n); return r && !r.kit ? Math.round(ctx.price(r) * 100) : null; };
+  return shopRows(app).filter(r => r.kit).map(r => {
+    const o = ownership(c, { name: r.name, names: {}, items: r.parts.map(p => ({ name: p.name, qty: p.qty })) }, price);
+    return { r, o, fit: (r.classes || []).includes(c.class) };
+  }).sort((a, b) => (b.fit ? 1 : 0) - (a.fit ? 1 : 0));
+}
+export function renderShopHome(app) {
+  const c = app.char, cnt = shelfCounts(shopRows(app)), owned = new Map();
+  for (const i of c.inventory) owned.set(i.name, (owned.get(i.name) || 0) + (i.qty || 0));
+  const cats = SHELVES.filter(s => s.k !== "All").map(s => `<button class="catcard" data-a="shopGoCat" data-cat="${s.k}" style="--rc:var(--${s.tone || "faint"})"><span class="cc-ic">${ICONS[s.icon] || ""}</span><b>${esc(s.label)}</b><em>${cnt[s.k] || 0}</em></button>`).join("");
+  const kits = kitCards(app).map(({ r, o, fit }) => `<div class="kitcard ${fit ? "fit" : ""}">${fit ? `<span class="kc-tag">For ${esc(c.class)}</span>` : ""}<b>${esc(r.name)}</b><span class="kc-s">${esc(r.sub || "")}</span>
+      <span class="kc-m"><i class="${o.ownedCount === o.total ? "ok" : ""}">${o.ownedCount}/${o.total} owned</i><b>${o.lackCp ? fmtPrice(o.lackCp / 100) + " to finish" : "Complete"}</b></span>
+      <button class="btn sm pri" data-a="loadoutOpen" data-kit="${esc(r.kit)}">View kit</button></div>`).join("");
+  const list = (title, items, tone) => items.length ? kGroup0(title, items.length, tone) + `<div class="k-list">${items.map(x => rowItem(app, x.r, x.why, owned)).join("")}</div>` : "";
+  return `<div class="shophome">
+    <button class="shop-fake" data-a="shopView" data-v="browse" data-focus="1">${ICONS.search}<span>Search the shop</span></button>
+    <h3 class="cv-h">Shelves</h3><div class="catrow" role="group" aria-label="Shelves">${cats}</div>
+    ${kits ? `<div class="sh-h"><h3 class="cv-h">Kits</h3><button class="linkbtn" data-a="shopKitsAll">All loadouts</button></div><div class="kitrow">${kits}</div>` : ""}
+    ${list("Recommended for you", recommendRows(app), "green")}
+    ${list("Goes with your gear", relatedRows(app), "blue")}
+    <div class="sh-all"><button class="btn" data-a="shopGoCat" data-cat="All">Browse everything</button></div></div>`;
 }
 
 function kitDetail(r) {
@@ -75,21 +133,39 @@ function kitDetail(r) {
   return `<div class="kitd"><ul class="kitlist">${r.parts.map(p => `<li><span>${esc(p.name)}${p.qty > 1 ? ` \u00d7${p.qty}` : ""}</span><b>${fmtPrice(p.row.gp * p.qty)}</b></li>`).join("")}</ul><p class="sub2">About ${esc(fmtLb(wt))}</p></div>`;
 }
 
+// A property that opens the shop filtered to it. Plain text when fewer than two items share it (no dead ends).
+function propChips(app, r) {
+  const all = shopRows({ ...app, shopTrained: false }), n = new Map();
+  all.forEach(x => (x.traits || []).forEach(t => n.set(t, (n.get(t) || 0) + 1)));
+  return (trait, text) => (n.get(trait) || 0) > 1 ? `<button class="propchip" data-a="shopProp" data-k="${esc(trait)}" aria-label="Browse ${esc(propLabel(trait))}, ${n.get(trait)} items">${esc(text)}</button>` : esc(text);
+}
 export function shopDetail(app, r) {
-  const L = app.library, C = app.campaign;
+  const L = app.library, C = app.campaign, chip = propChips(app, r);
   if (r.cat === "Armor") {
     if (r.name === "Shield") return `<p>+2 to AC while you hold it in your off hand.</p>`;
     const a = ARMOR[r.name];
-    return `<dl class="kv"><dt>Type</dt><dd>${esc(a.cat)} armor</dd><dt>AC</dt><dd>${a.base}${a.dexCap == null ? " + Dex modifier" : a.dexCap ? ` + Dex modifier (max ${a.dexCap})` : ""}</dd>
-      ${a.str ? `<dt>Strength</dt><dd>${a.str}+ or your Speed drops by 10 feet</dd>` : ""}${a.stealth ? `<dt>Stealth</dt><dd>Disadvantage</dd>` : ""}</dl>`;
+    return `<dl class="kv"><dt>Type</dt><dd>${chip("armor:" + a.cat, a.cat + " armor")}</dd><dt>AC</dt><dd>${a.base}${a.dexCap == null ? " + Dex modifier" : a.dexCap ? ` + Dex modifier (max ${a.dexCap})` : ""}</dd>
+      ${a.str ? `<dt>Strength</dt><dd>${a.str}+ or your Speed drops by 10 feet</dd>` : ""}${a.stealth ? `<dt>Stealth</dt><dd>${chip("armor:Stealth disadvantage", "Disadvantage")}</dd>` : ""}</dl>`;
   }
   if (r.cat === "Weapons") {
     const w = allWeapons(L, C).find(x => x.name === r.name) || {};
-    return `<dl class="kv"><dt>Damage</dt><dd>${esc(w.dice || "")} ${esc(w.dtype || "")}</dd><dt>Type</dt><dd>${esc([w.cat, w.kind].filter(Boolean).join(" "))}</dd>
-      ${w.props ? `<dt>Properties</dt><dd>${esc(w.props)}</dd>` : ""}${w.mastery ? `<dt>Mastery</dt><dd><button class="term" data-term="mastery:${esc(w.mastery)}">${esc(w.mastery)}</button></dd>` : ""}</dl>`;
+    const dt = w.dtype ? String(w.dtype).charAt(0).toUpperCase() + String(w.dtype).slice(1).toLowerCase() : "";
+    const props = splitProps(w.props).map(x => chip("prop:" + x.label, x.label) + esc(x.rest)).join(", ");
+    return `<dl class="kv"><dt>Damage</dt><dd>${esc(w.dice || "")} ${dt ? chip("dmg:" + dt, dt) : ""}</dd><dt>Type</dt><dd>${w.cat && w.kind ? chip("type:" + w.cat + " " + w.kind, [w.cat, w.kind].join(" ")) : ""}</dd>
+      ${props ? `<dt>Properties</dt><dd>${props}</dd>` : ""}${w.mastery ? `<dt>Mastery</dt><dd><button class="term" data-term="mastery:${esc(w.mastery)}">${esc(w.mastery)}</button></dd>` : ""}</dl>`;
   }
   const it = allItems(L, C).find(x => x.name === r.name);
   return formatText(it?.text || "");
+}
+
+// Encumbrance bar with the purchase drawn as an extra segment after what is carried now.
+export function encPreview(c, addLb, unknown = 0) {
+  const w = carried(c), cap = w.capacity, add = Math.max(0, addLb || 0), after = w.total + add, t = encTierFor(c, after);
+  const pct = x => Math.max(0, Math.min(100, x / cap * 100)), cur = pct(w.total), plus = Math.min(pct(after) - cur, 100 - cur);
+  const mk = t.marks.slice(0, 2).map(m => `<u style="left:${Math.round(m / cap * 100)}%"></u>`).join("");
+  return `<div class="encp tier${t.i}"><div class="ep-h"><span>Encumbrance</span><span class="enc-tag">${esc(t.label)}</span></div>
+    <div class="track" role="img" aria-label="Carrying ${fmtLb(w.total)} of ${cap} pounds, ${add ? "plus " + fmtLb(add) + " is " + fmtLb(after) : "no change"}"><i class="cur" style="width:${cur}%"></i>${add ? `<i class="add" style="left:${cur}%;width:${plus}%"></i>` : ""}${mk}</div>
+    <div class="ep-rows"><div><span>Current</span><b>${fmtLb(w.total)} / ${cap} lb</b></div><div><span>Purchase</span><b>${add ? "+" + fmtLb(add) : "\u2013"}${unknown ? "*" : ""}</b></div><div class="after"><span>After</span><b>${fmtLb(after)} / ${cap} lb</b></div></div></div>`;
 }
 
 export function lootTab(app, active = false) {
@@ -120,11 +196,9 @@ function cartView(app, c, sum) {
     <h3 class="cv-h">Cart <span class="sub2">${cartCount(c)}</span></h3>
     ${sum.lines.length ? sum.lines.map(line).join("") : `<div class="shop-empty">${ICONS.cart}<span>Cart is empty</span></div>`}
     ${sum.lines.length ? `<div class="cartsum">
-      <div><span>Subtotal</span><b>${fmtPrice(sum.totalCp / 100)}</b></div>
-      <div><span>Purse</span><b>${fmtPrice(walletCp(c.coins) / 100)}</b></div>
+      <div><span>Your purse</span><b>${fmtPrice(walletCp(c.coins) / 100)}</b></div>
       <div class="${sum.shortCp ? "neg" : "pos"}"><span>${sum.shortCp ? "Short by" : "After checkout"}</span><b>${fmtPrice((sum.shortCp ? sum.shortCp : sum.leftCp) / 100)}</b></div>
-      <div><span>Weight</span><b>${sum.weight ? "+" + fmtLb(sum.weight) : "\u2013"}${sum.unknown ? "*" : ""}</b></div>
-      <div><span>Carrying</span><b>${fmtLb(w.total + sum.weight)} of ${w.capacity} lb</b></div>
+      ${encPreview(c, sum.weight, sum.unknown)}
       ${warn.length ? `<ul class="cs-warn">${warn.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
       ${sum.unknown ? `<p class="sub2">* ${sum.unknown} line${sum.unknown === 1 ? "" : "s"} with no listed weight.</p>` : ""}
       <button class="btn pri cs-go" data-a="shopCheckout" ${sum.shortCp ? "disabled" : ""}>${ICONS.coin}<span>Check out \u00b7 ${fmtPrice(sum.totalCp / 100)}</span></button></div>` : ""}
@@ -146,22 +220,23 @@ function listsView(app, c) {
 }
 
 export function renderShopPage(app) {
-  const c = app.char, cat = app.shopCat || "All", trained = app.shopTrained !== false, view = app.shopView || "browse";
+  const c = app.char, cat = app.shopCat || "All", trained = app.shopTrained !== false, view = app.shopView || "home";
   const discount = (c.feats || []).some(f => /^Crafter\b/.test(f));
   const cells = ["pp", "gp", "ep", "sp", "cp"].map(k => ({ k, v: +c.coins?.[k] || 0 }));
-  const sum = sumOf(app), sort = app.shopSort || "rel", f = app.shopFilt || {};
+  const view0 = app.shopView || "home", sum = sumOf(app), sort = app.shopSort || "rel", f = app.shopFilt || {};
   const nList = shopOf(c).lists.reduce((t, l) => t + l.items.length, 0);
-  const views = [["browse", "Browse", "", ICONS.search], ["cart", "Cart", cartCount(c) || "", ICONS.cart], ["lists", "Lists", nList || "", ICONS.list]];
-  const nAct = (sort !== "rel" ? 1 : 0) + FILTERS.filter(([k]) => f[k]).length + (trained ? 0 : 1);
+  const views = [["home", "Discover", "", ICONS.star], ["browse", "Browse", "", ICONS.search], ["cart", "Cart", cartCount(c) || "", ICONS.cart], ["lists", "Lists", nList || "", ICONS.list]];
+  const nAct = (app.shopProp ? 1 : 0) + (sort !== "rel" ? 1 : 0) + FILTERS.filter(([k]) => f[k]).length + (trained ? 0 : 1);
   const browse = `<div class="shop-find">${searchBox("shop", app.shopQuery, "Search the shop")}
           <button class="btn shop-sortbtn" data-a="shopFilterOpen" aria-label="Sort and filter${nAct ? `, ${nAct} on` : ""}">${ICONS.sort}${nAct ? `<em>${nAct}</em>` : ""}</button></div>
+        ${app.shopProp ? `<button class="chipbtn propact" data-a="shopProp" data-k="" aria-label="Clear filter ${esc(propLabel(app.shopProp))}">${esc(propLabel(app.shopProp))} ${ICONS.close}</button>` : ""}
         ${shelfTabs("shopCat", shelfCounts(shopRows(app)), cat, [], lootTab(app))}`;
   return `<div class="shop-page"><div class="shop-col">
       ${purseCard({ label: "Purse", big: walletCp(c.coins) > 0 ? fmtPrice(walletCp(c.coins) / 100) : "0 gp", cells, tag: discount ? `<span class="tag">Crafter -20%</span>` : "" })}
       <div class="shop-ctl"><div class="seg shop-views" role="group" aria-label="Shop view">${views.map(([k, l, n, ic]) => `<button data-a="shopView" data-v="${k}" aria-pressed="${view === k}">${ic}<span>${l}</span>${n ? `<em>${n}</em>` : ""}</button>`).join("")}</div>
         ${view === "browse" ? browse : ""}
       </div></div>
-    <section class="shop-main" id="results-shop" aria-label="${view === "browse" ? "Stock" : view === "cart" ? "Cart" : "Lists"}">${view === "browse" ? renderShopResults(app) : view === "cart" ? cartView(app, c, sum) : listsView(app, c)}</section>
+    <section class="shop-main" id="results-shop" aria-label="${view === "browse" ? "Stock" : view === "cart" ? "Cart" : view === "home" ? "Discover" : "Lists"}">${view === "home" ? renderShopHome(app) : view === "browse" ? renderShopResults(app) : view === "cart" ? cartView(app, c, sum) : listsView(app, c)}</section>
     ${view === "cart" ? "" : cartBar(app, c, sum)}</div>`;
 }
 
@@ -176,10 +251,9 @@ export function shopItemModal(app, c, m) {
   const facts = `<dl class="kv"><dt>Price</dt><dd>${fmtPrice(price)}${crafter ? " (Crafter -20%)" : ""}</dd><dt>Weight</dt><dd>${w == null ? "Not listed" : fmtLb(w)}</dd><dt>Shelf</dt><dd>${esc(r.kit ? "Loadout" : r.aisle || r.group)}</dd>
     ${n ? `<dt>You own</dt><dd>${n}</dd>` : ""}${inCart ? `<dt>In cart</dt><dd>${inCart}</dd>` : ""}
     ${att ? `<dt>Attunement</dt><dd>Required. Attuned now ${attunedCount(c)}/3${attunedCount(c) >= 3 ? ". All slots are used" : ""}</dd>` : ""}
-    <dt>Carrying</dt><dd>${fmtLb(cur.total)}${w ? " \u2192 " + fmtLb(cur.total + w) : ""} of ${cur.capacity} lb${after.i > before.i ? ` \u00b7 <b class="neg">${esc(after.label)}</b>` : ""}</dd></dl>`;
+    </dl>${w ? encPreview(c, w) : ""}`;
   const body = `${r.sub && !r.kit ? `<p class="sub2">${esc(r.sub)}</p>` : r.kit ? `<p class="sub2">${esc(r.sub)}</p>` : ""}${facts}<div class="shopd">${r.kit ? kitDetail(r) : shopDetail(app, r)}</div>`;
-  return { title: r.name, body, foot: `<button class="iconbtn heart ${on ? "on" : ""}" data-a="shopHeart" data-name="${esc(r.name)}" aria-pressed="${on}" aria-label="${on ? "Remove from a list" : "Save to a list"}">${ICONS.heart}</button>
-    <button class="btn" data-a="shopAdd" data-name="${esc(r.name)}">${ICONS.cart}<span>Add to cart</span></button>
+  return { title: r.name, body, foot: `<button class="btn" data-a="shopAdd" data-name="${esc(r.name)}">${ICONS.cart}<span>Add to cart</span></button>
     <button class="btn pri" data-a="${r.kit ? "buyKit" : "buyItem"}" data-name="${esc(r.name)}" ${cost > have ? "disabled" : ""}><span>Buy now \u00b7 ${fmtPrice(price)}</span></button>` };
 }
 export function shopListsModal(app, c, m) {

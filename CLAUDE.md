@@ -265,3 +265,10 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Buying: `ldBuy` saves a kit (`saveKit` in app.js, once per `from`) then adds the chosen missing quantities to the ordinary shop cart and opens Shop > Cart. No second purchase system. Equip is a separate step. Prices come from `priceFn` (shop rows, training filter ignored).
 - Imported items the shop does not sell stay in the loadout, greyed "Not sold in the shop" and not buyable (Spec section 31 undecided item, decided this way).
 - `ICONS.loadout` is now a backpack, `ICONS.more` is the three-dot icon.
+
+## 0.1.151 (session 13, Batch 6 part 3: Shop 5.x)
+- Shop opens on `APP.shopView = "home"` (Discover, `renderShopHome` in views/shop.js): shelf cards (`shopGoCat`), kit cards (`kitCards`: ownership via `ownership()`, class-fit first from `classes` on KITS in kits.js, View kit = `loadoutOpen`, All loadouts = `shopKitsAll`), `recommendRows` (best affordable armor/shield/weapon you lack, basics) and `relatedRows` (ammo when under 20 for an owned launcher). Browse list is unchanged.
+- Property links: `shopDecorator` adds `traits` (`dmg:`, `type:`, `prop:`, `mastery:`, `armor:`) per row; `splitProps`/`propLabel` in shopkit.js; chips in `shopDetail` are `.propchip` (`shopProp`, only shown when 2+ items share the trait, so no empty filters). `APP.shopProp` filters `renderShopResults`, shows a clearable chip, and resets in `shopFilterReset`/`openShop`.
+- `encPreview(c, addLb, unknown)` (shop.js) is the checkout/item-modal weight block (current, purchase, after, tier colours). Cart order: Your purse, After checkout, encumbrance, warnings. The heart is gone from checkout and the item modal footer.
+- `shopBanner` text is the owner's exact wording; the line carries `// copy-ok` which `tools/copy-lint.mjs` now skips.
+- Not tested: real device, a11y suite not re-run for Discover.

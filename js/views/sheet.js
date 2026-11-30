@@ -389,8 +389,7 @@ function figureFor(c) {
 
 // The one way into the shop: a wide amber button, unlike the small buttons around it.
 export function shopBanner(c) {
-  const gp = (c.coins && c.coins.gp) || 0;
-  return `<button class="shopban press" data-a="openShop"><span class="sb-ic">${toolIco("shop")}</span><span class="sb-t"><b>Shop</b><i>${gp.toLocaleString()} gp</i></span><span class="sb-go" aria-hidden="true">${ICONS.chev || "\u203a"}</span></button>`;
+  return `<button class="shopban amb press" data-a="openShop"><span class="sb-ic">${toolIco("shop")}</span><span class="sb-t"><b>Shop</b><i>Tap to open<span class="sb-go" aria-hidden="true">\u203a</span></i></span></button>`; // copy-ok: owner's wording
 }
 
 export function coinsPanel(c) {

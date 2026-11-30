@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.150";
+export const VERSION = "0.1.151";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.151",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Shop landing page, checkout weight preview, property links.",
+    groups: [
+      { title: "Shop", items: [
+        "Shop opens on Discover: shelves, kits (your class first), recommended gear, ammunition for your launchers.",
+        "Gear banner reads Tap to open, with the arrow beside the text and a soft pulse.",
+        "Checkout shows Your purse, After checkout, then an encumbrance bar with current, added and total weight.",
+        "Item properties (Piercing, Ammunition, Heavy armor...) are links that open the shop filtered to them.",
+        "Wishlist heart lives on item rows and lists, not in checkout.",
+      ] },
+    ],
+  },
   {
     v: "0.1.150",
     date: "2026-11-30",

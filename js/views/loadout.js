@@ -62,7 +62,7 @@ export function readinessStrip(app, c, d) {
 // The way into the Loadouts page: a wide button like the Shop banner.
 export function loadoutBanner(c) {
   const ls = loadoutsOf(c), on = ls.find(l => isActive(c, l));
-  return `<button class="shopban ldban press" data-a="loadoutsMenu"><span class="sb-ic">${ICONS.loadout}</span><span class="sb-t"><b>Loadouts</b><i>${ls.length ? `${ls.length} saved${on ? " \u00b7 " + esc(on.name) + " worn" : ""}` : "Browse or save one"}</i></span><span class="sb-go" aria-hidden="true">${ICONS.chev || "\u203a"}</span></button>`;
+  return `<button class="shopban ldban press" data-a="loadoutsMenu"><span class="sb-ic">${ICONS.loadout}</span><span class="sb-t"><b>Loadouts</b><i>${ls.length ? `${ls.length} saved${on ? " \u00b7 " + esc(on.name) + " worn" : ""}` : "Browse or save one"}<span class="sb-go" aria-hidden="true">\u203a</span></i></span></button>`;
 }
 
 export function wornRows(app, c) {

@@ -20,6 +20,7 @@ export function strings() {
   const out = [];
   for (const f of files) {
     fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+      if (/copy-ok/.test(line)) return; // a line the owner asked for in exact words
       const l = line.replace(/\$\{[^}]*\}/g, "X");
       const texts = [...l.matchAll(/>([^<>{}`]{8,}?)</g)].map(m => [m[1].trim(), "text"]);
       [...l.matchAll(/toast\(\s*[`"']([^`"']{5,})[`"']/g)].forEach(m => texts.push([m[1], "toast"]));
