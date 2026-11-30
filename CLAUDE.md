@@ -181,3 +181,8 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.129 (session 13)
 - Long rest is two steps (`m.step`, `lrStep`): Review (rations have/need/left/supplies + `restPlan` before-and-after rows) then Options (`restOptions` + `restReminders`: any "whenever you finish a Long Rest, you can ..." sentence from the character's own class/subclass/species/feat text, minus the ones with their own row). `hitDiceBack` = half the total (min 1) per 2024 rules. `restAutoGains` sets Heroic Inspiration for "gain Heroic Inspiration whenever you finish a Long Rest". Tests: tests/rest.test.mjs.
+
+## 0.1.130 (session 13)
+- Roll stage: the die wrapper is `.rs-dw` (it shared `.rs-dd` with the damage-dice chips, which drew a box around the d20). `.rs-flash`/`.rs-ring` lose `go`/`red` in `finish()` and at the start of every roll: a stage hidden with display:none replays any animation whose class is still set when it shows again.
+- Play sort menu (`.psm-menu`) is a fixed panel above the bottom bar below 1100px, scrolls inside.
+- `buildCharacter` sets `inspiration` from `restAutoGains` (Human Resourceful, Imperial). Test harness note: /tmp/site is a copy, copy js/ and css/ there before browser checks.

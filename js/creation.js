@@ -8,13 +8,14 @@ import { ABILITIES, ABILITY_LABEL, SKILLS, parseList, skillIdByLabel, abilityMod
   primaryAbility, speciesSpeed, speciesSize, hpAverageGain, standardArray,
   roll4d6DropLowest, SUGGESTED_ARRAYS, parseProfs } from "./rules.js";
 import { newId, normalize } from "./store.js";
+import { restAutoGains } from "./rest.js";
 import { levelUpPlan, stepValidFor, optionPrereq, spellsFor, expertiseOptions, masteryOk } from "./progression.js";
 import {
   draftChoices, optionsFor, isAnswered, applyChoices, backgroundToolChoice,
   backgroundFeatNames, bgSkillIds, bgAbilityIds, speciesBaseText, grantedSpells,
   syncLineageSpells, randomize, TOOLS, ALL_TOOLS, LANGUAGES
 } from "./choices.js";
-import { enabledClasses, enabledSpecies, enabledBackgrounds, enabledFeats, findByName, subclassesFor,
+import { enabledClasses, enabledSpecies, enabledBackgrounds, enabledFeats, findByName, findFeat, subclassesFor,
   allWeapons, allItems } from "./data.js";
 import { parseEquipment, resolveItem, shopStock, pay } from "./equipment.js";
 import { ARMOR, makeItem, fitsOk, wearKind } from "./gear.js";
@@ -666,6 +667,7 @@ export function buildCharacter(d, app) {
   autoEquip(char);
   if (char.inventory.some(i => i.armor && char.equipment.armor === i.id))
     char.ac.armorName = char.inventory.find(i => i.id === char.equipment.armor).name;
+  if (restAutoGains(L, char, findFeat).includes("Heroic Inspiration")) char.inspiration = true;
   return char;
 }
 

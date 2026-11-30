@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.129";
+export const VERSION = "0.1.130";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.130",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Dice roller and Play menu fixes. Humans start with Heroic Inspiration.",
+    groups: [
+      { title: "Fixes", items: [
+        "The box around the d20 in the dice roller is gone.",
+        "A critical hit or miss no longer leaves a flash or sparkle on the next roll.",
+        "The Play sort menu fits above the bottom bar and scrolls on phones.",
+        "Characters whose species or feat grants Heroic Inspiration on a long rest (Human, Imperial) start with it.",
+      ] },
+    ],
+  },
   {
     v: "0.1.129",
     date: "2026-11-30",

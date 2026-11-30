@@ -13,7 +13,7 @@ const rnd = n => 1 + Math.floor(Math.random() * n);
 const reduced = () => document.documentElement.getAttribute("data-motion") === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = s => root.querySelector(s);
 
-const DIE = '<div class="rs-die"><i class="rs-ring"></i><div class="rs-dd"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="rs-pg" points="50,4 90,27 90,73 50,96 10,73 10,27"/><polygon class="rs-ln" points="50,24 78,68 22,68"/><path class="rs-ln" d="M50 24L10 27M50 24L90 27M50 24L50 4M78 68L90 27M78 68L90 73M78 68L50 96M22 68L10 27M22 68L10 73M22 68L50 96"/></svg><b class="rs-num"></b></div></div>';
+const DIE = '<div class="rs-die"><i class="rs-ring"></i><div class="rs-dw"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="rs-pg" points="50,4 90,27 90,73 50,96 10,73 10,27"/><polygon class="rs-ln" points="50,24 78,68 22,68"/><path class="rs-ln" d="M50 24L10 27M50 24L90 27M50 24L50 4M78 68L90 27M78 68L90 73M78 68L50 96M22 68L10 27M22 68L10 73M22 68L50 96"/></svg><b class="rs-num"></b></div></div>';
 function build() {
   if (root) return;
   root = document.createElement("div");
@@ -102,7 +102,7 @@ export function playRollStage(title, ps, mode) {
   build(); if (pending) finish();
   const id = ++run, calm = reduced();
   pending = { id, skip: false, done: false };
-  root.hidden = false; root.className = "rstage on"; fit(); parts = [];
+  root.querySelectorAll(".rs-flash,.rs-ring").forEach(e => e.classList.remove("go", "red")); root.hidden = false; root.className = "rstage on"; fit(); parts = [];
   $(".rs-title").textContent = title; $(".rs-line").textContent = ""; $(".rs-line").classList.remove("on"); $(".rs-res").textContent = ""; $(".rs-banner").textContent = ""; $(".rs-note").textContent = ""; $(".rs-note").classList.remove("on");
   $(".rs-d2").hidden = true; $(".rs-opts").textContent = ""; $(".rs-go").hidden = true; $(".rs-adv").hidden = true; $(".rs-sub").textContent = ""; $(".rs-die").className = "rs-die"; $(".rs-die").hidden = !steps.some(s => s.t === "d20"); $(".rs-cracks").innerHTML = ""; $(".rs-hint").style.opacity = 0;
   const die = $(".rs-die"), num = $(".rs-num"), skipped = () => pending && pending.skip;
@@ -146,6 +146,7 @@ function finish() {
   const st = pending; if (!st) return;
   pending = null; run++; clearTimeout(closeT);
   root.classList.remove("on", "c20", "c1", "inter", "two"); root.hidden = true; parts = [];
+  root.querySelectorAll(".rs-flash,.rs-ring").forEach(e => e.classList.remove("go", "red")); const cv = root.querySelector(".rs-canvas"); if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
   const a = document.getElementById("app"); if (a) { a.classList.remove("rs-shake", "rs-shake20", "rs-gray"); }
   if (st.inter && st.rolled && !st.committed) { st.committed = true; try { st.opts.commit(st.out(), st.altText()); } catch (e) { /* ignore */ } }
 }
