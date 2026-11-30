@@ -80,7 +80,7 @@ function subOf(app, c, d, e) {
     return `${fmtMod(n.toHit)} to hit \u00b7 ${n.dice}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""} ${String(w.dtype || "").toLowerCase()} \u00b7 ${weaponRange(w)}`.replace(/\s+\u00b7/g, " \u00b7");
   }
   if (e.type === "spell") {
-    const ref = findByName(app.library.spells, e.name), si = d.spellInfo;
+    const ref = findByName(app.library.spells, e.name), si = d.castInfo;
     if (!ref) return "";
     const a = analyzeSpell(ref), bits = [];
     if (si && a.attack) bits.push(`${fmtMod(si.attackBonus)} ${a.attack.toLowerCase()}`);

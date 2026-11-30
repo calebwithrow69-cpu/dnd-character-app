@@ -369,7 +369,17 @@ async function rollDamage(st) {
   sfx("rdone"); st.dmgDone = true; st.rolled = true; st.dmgSum = total; st.busy = false; st.phase = "done"; st.hasRolledDmg = true;
   showTotal(st); paint();
 }
-function showTotal(st) {
+// Spells that ask for a save: what the damage is on a failed save and on a passed one.
+function showSave(st) {
+  const sv = st.spec.dmg && st.spec.dmg.save; if (!sv) return;
+  let el = $(".rs-res .rs-sv");
+  if (!el) { el = document.createElement("div"); el.className = "rs-sv"; el.innerHTML = '<div class="f"><small></small><b></b></div><div class="p"><small></small><b></b></div>'; $(".rs-res").appendChild(el); }
+  const t = Math.max(0, st.dmgSum || 0), pass = sv.half ? Math.floor(t / 2) : 0;
+  el.querySelector(".f small").textContent = "Fails the save"; el.querySelector(".f b").textContent = t;
+  el.querySelector(".p small").textContent = "Passes the save"; el.querySelector(".p b").textContent = pass; $(".rs-res").appendChild(el);
+}
+function showTotal(st) { totalRow(st); showSave(st); }
+function totalRow(st) {
   let t = $(".rs-res .tot");
   if (!st.dmgRows.length) { if (t) t.remove(); return; }
   if (!t) { t = document.createElement("div"); t.className = "rs-r tot"; t.innerHTML = "<small></small><b></b><span></span>"; $(".rs-res").appendChild(t); }

@@ -193,11 +193,20 @@ export function deriveCharacter(char) {
     slots: slotRows(char.class, level)
   } : null;
 
+  // A character whose class casts nothing can still have spells (Magic Initiate, species): use the ability picked
+  // for that feat or trait, else the best of Int, Wis and Cha. No slots.
+  let castInfo = spellInfo;
+  if (!castInfo && ((char.spellcasting && char.spellcasting.spells) || []).length) {
+    const picked = Object.entries(char.choices || {}).filter(([k, v]) => /(^|[:-])ability-/.test(k) && ABILITIES.includes(v)).map(([, v]) => v);
+    const pool = picked.length ? picked : ["int", "wis", "cha"];
+    const ab = pool.reduce((best, a) => mods[a] > mods[best] ? a : best, pool[0]);
+    castInfo = { ability: ab, mod: mods[ab], dc: 8 + prof + mods[ab] + fxSum(fx("spell.dc")), attackBonus: prof + mods[ab] + fxSum(fx("spell.atk")), slots: [], borrowed: true };
+  }
   const speedFx = fx("speed"), initFx = fx("init");
   const speed = Math.max(0, (Number(char.speed) || 30) + fxSum(speedFx));
   const initiative = mods.dex + Number(char.initBonus || 0) + fxSum(initFx);
   return {
-    level, prof, mods, saves, skills, ac: acTotal, acInfo, spellInfo, speed, speedFx, initFx,
+    level, prof, mods, saves, skills, ac: acTotal, acInfo, spellInfo, castInfo, speed, speedFx, initFx,
     initiative,
     passivePerception: 10 + perception + fxSum(fx("pp"))
   };

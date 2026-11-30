@@ -55,6 +55,7 @@ import { moveHint, nextHint, showHint, clearHint, hintShownId, hintStale, hintMa
 import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHooks, tourReady } from "./tour.js";
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
 import { templatePayload, templateCode, readShared } from "./templates.js";
+import { castDefault } from "./views/castflow.js";
 import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
 import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells, lineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
@@ -552,6 +553,7 @@ function openModal(m) {
 }
 function closeModal() {
   if (!APP.modal) return;
+  if (APP.modal.type === "castFlow") APP._castFor = null;
   if (APP.modal.type === "died" && APP.char && !APP.char.dead && APP.char.deathSaves.fail >= 3) { APP.char.deathSaves.fail = 2; save(); }
   if (APP._under) {
     APP.modal = APP._under; APP._under = null; render();
@@ -648,6 +650,7 @@ function useEntry(e) {
     toast(`${e.name}: ${e.cost === "Bonus" ? "Bonus Action" : e.cost} used`);
     render(); return;
   }
+  if (e.type === "spell") { APP._castFor = e; openCastFlow(e.name, null); return; }
   markSpent(e);
   if (e.type === "item") {
     const it = (APP.char.inventory || []).find(x => x.id === e.itemId);
@@ -1559,7 +1562,7 @@ const ACTIONS = {
     const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, APP.modal && APP.modal.id);
     if (!e) return;
     if (e.block) { toast(e.block); return; }
-    if (e.act?.a === "openCast") { markSpent(e); ACTIONS.openCast({ dataset: { name: e.act.name } }); return; }
+    if (e.type === "spell") { APP._castFor = e; openCastFlow(e.name, null); return; }
     closeModal();
     if (e.type === "feature" && e.cost !== "Passive") { activateEntry(e); return; }
     useEntry(e);
@@ -1738,18 +1741,11 @@ const ACTIONS = {
     const sp = findByName(APP.library.spells, p.name), mc = sp && matCost(sp);
     if (el.dataset.pay === "1" && mc) { if (!canPay(c, mc.gp)) { toast("Not enough coins"); return; } c.coins = applyDeltas(c.coins, { gp: -mc.gp }); save(); }
     APP._matPending = null; APP._under = null; APP._matOk = true;
-    if (p.ritual) { APP.modal = null; ACTIONS.castRitual({ dataset: { name: p.name } }); }
-    else { APP.modal = { type: "cast", name: p.name }; ACTIONS.castWith({ dataset: { lvl: p.lvl } }); }
+    APP.modal = { type: "castFlow", name: p.name, lvl: p.lvl }; ACTIONS.castWith({ dataset: { lvl: String(p.lvl) } });
     APP._matOk = false;
     if (el.dataset.pay === "1" && mc) toast(`Paid ${mc.gp} gp`);
   },
-  castRitual(el) {
-    const c = APP.char, name = el.dataset.name, sp = findByName(APP.library.spells, name);
-    const mc = sp && matCost(sp);
-    if (mc && mc.consumed && !APP._matOk) { APP._matPending = { name, ritual: true }; APP._under = APP.modal; openModal({ type: "matCost", name }); return; }
-    if (sp && sp.conc) { c.concentration = name; c.spellfx = (c.spellfx || []).filter(x => !x.conc); syncHp(c); }
-    recordCast(c, name); saveAndRender(); toast(`Ritual cast: ${name}`);
-  },
+  castRitual(el) { openCastFlow(el.dataset.name, -1); },
   spGroup(el) { APP.spGroup = el.dataset.v; render(); },
   spRit() { APP.spRit = !APP.spRit; render(); },
   openGlossary() { APP.pickerQuery = ""; APP.pickerLevel = null; APP.spgView = null; sbState(APP).tab = "browse"; openPage("spellgl"); },
@@ -2452,24 +2448,32 @@ const ACTIONS = {
     saveAndRender();
   },
   togglePrepared(el) { const s = APP.char.spellcasting.spells.find(x => x.name === el.dataset.name); if (s) s.prepared = el.checked; if (el.checked) queuePop("prep:" + el.dataset.name); saveAndRender(); },
-  openCast(el) { openModal({ type: "cast", name: el.dataset.name }); },
+  openCast(el) { openCastFlow(el.dataset.name, null); },
   castWith(el) {
-    const c = APP.char, lvl = +el.dataset.lvl, name = APP.modal.name;
+    const c = APP.char, lvl = +el.dataset.lvl, name = APP.modal.name, entry = APP._castFor;
     const sp = findByName(APP.library.spells, name);
     const mc = sp && matCost(sp);
     if (mc && mc.consumed && !APP._matOk) { APP._matPending = { name, lvl }; APP._under = APP.modal; openModal({ type: "matCost", name }); return; }
     if (lvl > 0) {
       const row = slotRows(c.class, c.level).find(r => r.level === lvl);
-      const used = c.spellcasting.slotsUsed;
-      if (!row || (used[lvl - 1] || 0) >= row.max) { toast("No slots of that level left"); return; }
-      used[lvl - 1] = (used[lvl - 1] || 0) + 1;
+      if (!row || (c.spellcasting.slotsUsed[lvl - 1] || 0) >= row.max) { toast("No slots of that level left"); return; }
     }
-    if (sp && sp.conc) { c.concentration = name; c.spellfx = (c.spellfx || []).filter(x => !x.conc); syncHp(c); }
-    recordCast(c, name); save(); closeModal();
-    const rolled = spellRoll(sp, lvl || sp?.level || 1);
-    if (!rolled && hasFx(sp)) { openModal({ type: "applySpell", name, lvl: lvl || sp.level || 1 }); return; }
-    if (!rolled) toast(`Cast ${name}${lvl ? ` with a level ${lvl} slot` : ""}${sp && sp.conc ? " — concentrating" : ""}`);
-    else if (sp && sp.conc) toast("Concentrating on " + name);
+    // The slot, the action and concentration are spent when the first die is rolled; a spell with no dice spends them now.
+    let spent = false;
+    const spend = () => {
+      if (spent) return; spent = true;
+      if (lvl > 0) c.spellcasting.slotsUsed[lvl - 1] = (c.spellcasting.slotsUsed[lvl - 1] || 0) + 1;
+      if (sp && sp.conc) { c.concentration = name; c.spellfx = (c.spellfx || []).filter(x => !x.conc); syncHp(c); }
+      if (entry) markSpent(entry);
+      recordCast(c, name); save(); render();
+    };
+    APP._castFor = null; closeModal();
+    const how = lvl > 0 ? "slot" : "free";
+    const rolled = spellRoll(sp, lvl > 0 ? lvl : (sp && sp.level) || 0, how, spend);
+    if (rolled) return;
+    spend();
+    if (hasFx(sp)) { openModal({ type: "applySpell", name, lvl: lvl > 0 ? lvl : sp.level || 1 }); return; }
+    toast(lvl < 0 ? `Ritual cast: ${name}` : `Cast ${name}${lvl > 0 ? ` with a level ${lvl} slot` : ""}${sp && sp.conc ? " \u2014 concentrating" : ""}`);
   },
   applySpellOpen(el) { openModal({ type: "applySpell", name: el.dataset.name, lvl: +el.dataset.lvl || 0 }); },
   applySpellGo(el) {
@@ -2488,10 +2492,8 @@ const ACTIONS = {
     if (x.conc && c.concentration === x.name.replace(/ \(level \d+\)$/, "")) c.concentration = null;
     syncHp(c); saveAndRender();
   },
-  castCantrip(el) {
-    const sp = findByName(APP.library.spells, el.dataset.name); recordCast(APP.char, el.dataset.name); save();
-    if (!spellRoll(sp, 0)) toast(`Cast ${el.dataset.name}`);
-  },
+  castCantrip(el) { openCastFlow(el.dataset.name, 0); },
+  castPick(el) { APP.modal.lvl = +el.dataset.lvl; render(); },
   addSpell(el) { APP.char.spellcasting.spells.push({ name: el.dataset.name, prepared: true, always: false }); saveAndRender(); },
   removeSpell(el) {
     const c = APP.char, name = el.dataset.name;
@@ -2808,8 +2810,7 @@ const ACTIONS = {
     if (h.kind === "attack") { ACTIONS.attackRoll({ dataset: { id: h.id } }); return; }
     if (h.kind === "spell") {
       const sp = findByName(APP.library.spells, h.name);
-      if (sp && sp.level === 0) { ACTIONS.castCantrip({ dataset: { name: h.name } }); }
-      else { openModal({ type: "cast", name: h.name }); }
+      openCastFlow(h.name, sp && sp.level === 0 ? 0 : null);
       return;
     }
     if (h.kind === "item") {
@@ -3096,12 +3097,18 @@ ACTIONS.toggleInfo = (el) => {
 
 // Roll what casting a spell actually rolls (attack/save + damage or healing).
 // Returns false when the text has nothing to roll.
-function spellRoll(sp, slotLevel) {
+// Opens the cast window. lvl: null = the default slot, 0 = no slot, -1 = ritual.
+function openCastFlow(name, lvl) {
+  const sp = findByName(APP.library.spells, name);
+  if (!sp) { toast("Spell not found"); return; }
+  openModal({ type: "castFlow", name, lvl: lvl == null ? castDefault(APP.char, sp) : lvl });
+}
+function spellRoll(sp, slotLevel, how, onRoll) {
   if (!sp) return false;
-  const c = APP.char, info = analyzeSpell(sp), d = deriveCharacter(c), si = d.spellInfo;
+  const c = APP.char, info = analyzeSpell(sp), d = deriveCharacter(c), si = d.castInfo;
   if (!si || (!info.attack && !info.save && !info.damage && !info.heal)) return false;
   const opts = { charLevel: c.level, slotLevel, spellLevel: sp.level };
-  const spec = { title: `${sp.name}${slotLevel ? ` \u00b7 level ${slotLevel} slot` : sp.level === 0 ? " \u00b7 cantrip" : ""}`, d20: null, info: [], dmg: null };
+  const spec = { title: `${sp.name}${how === "slot" && slotLevel ? ` \u00b7 level ${slotLevel} slot` : sp.level === 0 ? " \u00b7 cantrip" : ""}`, d20: null, info: [], dmg: null };
   const altBits = [];
   if (info.attack) spec.d20 = { mod: si.attackBonus - c.exhaustion * 2, label: info.attack };
   if (info.save) spec.info.push({ label: `${info.save} save`, total: si.dc, bd: `DC${info.half ? " \u00b7 half damage on a success" : ""}` });
@@ -3109,13 +3116,14 @@ function spellRoll(sp, slotLevel) {
   if (fx) {
     const dice = castDice(fx.dice, info, opts);
     spec.dmg = { dice, mod: (fx.flat || 0) + (fx.addMod ? si.mod : 0), type: info.damage ? info.damage.type || "" : "", label: info.heal ? "Healing" : "Damage" };
+    if (info.save && info.damage) spec.dmg.save = { ab: info.save, dc: si.dc, half: !!info.half };
     if (slotLevel > sp.level && info.upcast) altBits.push(`upcast at level ${slotLevel}`);
     if (sp.level === 0 && info.cantripScale && dice !== fx.dice) altBits.push(`${dice} at your level`);
   }
   spec.riders = ridersFor(APP, c, d, { kind: "spell", cantrip: sp.level === 0, heal: !!info.heal });
   if (!spec.d20) spec.riders.pre = [];
   spec.notes = altBits.join(" \u00b7 ");
-  rollSpec(spec);
+  rollSpec(spec, { onRoll });
   return true;
 }
 

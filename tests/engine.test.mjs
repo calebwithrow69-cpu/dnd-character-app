@@ -492,5 +492,27 @@ t("applied spells feed AC, speed and max HP; upcast grows; barkskin is a floor",
   eq(fxSummary(ls.effects), "Speed +10");
   eq(validateEffect({ t: "ac.floor", op: "max", v: 17 }), []);
 });
+
+// ---- cast window: a class that casts nothing still gets numbers for feat spells ----
+import { castSteps, castLabel } from "../js/views/castflow.js";
+import { analyzeSpell } from "../js/spells.js";
+t("Fighter with a Magic Initiate cantrip gets a spell DC from the picked ability", () => {
+  const c = mk({ spellcasting: { spells: [{ name: "Sacred Flame", prepared: true }], slotsUsed: [] }, choices: { "ability-magic-initiate": "wis" } });
+  const d = deriveCharacter(c);
+  eq(d.spellInfo, null); eq([d.castInfo.ability, d.castInfo.dc, d.castInfo.attackBonus, d.castInfo.slots.length], ["wis", 8 + 3 + 1, 3 + 1, 0]);
+  c.choices = {}; c.abilities.cha = 16; eq(deriveCharacter(c).castInfo.ability, "cha");
+  eq(deriveCharacter(mk()).castInfo, null);
+});
+t("castSteps: attack, save with half or none, healing, and no dice", () => {
+  const sp = { level: 3, text: "" }, si = { attackBonus: 8, dc: 16, mod: 4 }, c = { level: 7 };
+  const fb = analyzeSpell({ level: 3, text: "Each creature must make a Dexterity saving throw. A target takes 8d6 Fire damage on a failed save, or half as much damage on a successful one. The damage increases by 1d6 for each spell slot level above 3." });
+  eq(castSteps(sp, fb, si, c, 3).map(x => x.t + ":" + x.v), ["save:DC 16", "dmg:8d6", "half:Half"]);
+  eq(castSteps(sp, fb, si, c, 5).find(x => x.t === "dmg").v, "10d6");
+  const gb = analyzeSpell({ level: 1, text: "Make a ranged spell attack against the target. On a hit, it takes 4d6 Radiant damage." });
+  eq(castSteps({ level: 1 }, gb, si, c, 1).map(x => x.t + ":" + x.v), ["atk:+8", "dmg:4d6"]); eq(castLabel(gb), "Roll attack");
+  const cw = analyzeSpell({ level: 1, text: "A creature regains Hit Points equal to 2d8 plus your spellcasting ability modifier." });
+  eq(castSteps({ level: 1 }, cw, si, c, 1).map(x => x.v), ["2d8+4"]); eq(castLabel(cw), "Roll healing");
+  eq(castSteps({ level: 1 }, analyzeSpell({ level: 1, text: "You bless creatures." }), si, c, 1), []);
+});
 console.log(`${pass}/${pass + fail} engine checks passed`);
 process.exit(fail ? 1 : 0);

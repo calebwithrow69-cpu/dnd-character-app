@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.131";
+export const VERSION = "0.1.132";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.132",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Casting opens a window with the rules, then walks you through the rolls.",
+    groups: [
+      { title: "Casting", items: [
+        "Every Cast (Play, Spells, hotbar, rituals) opens a window with the spell's rules text, its slot choices and what it will ask you to roll.",
+        "Cancel leaves the slot, the action and concentration untouched. They are spent when you roll the first die, or at once for a spell with no dice.",
+        "Attack spells open on Roll attack, then damage. Save spells show the DC and the damage, then Fails the save and Passes the save (half or none).",
+        "Characters whose class casts nothing (Magic Initiate, species spells) now get a spell DC and attack bonus from the ability picked for the feat, else their best of Int, Wis, Cha.",
+      ] },
+    ],
+  },
   {
     v: "0.1.131",
     date: "2026-11-30",
