@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.125";
+export const VERSION = "0.1.126";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.126",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Active effects open a detail view; removing asks first.",
+    groups: [
+      { title: "Active effects", items: [
+        "Effect chips (conditions, exhaustion, active abilities, concentration, spell effects, drains) no longer have an X. Tap one to see what it does on your sheet and what you track yourself.",
+        "Remove is in the detail view and asks first, naming the effect. Closing the view never removes anything.",
+      ] },
+    ],
+  },
   {
     v: "0.1.125",
     date: "2026-11-30",

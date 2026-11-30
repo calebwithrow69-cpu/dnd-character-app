@@ -11,7 +11,7 @@ import { condLine, condNotes } from "../conditions.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
 import { renderWhatsNew } from "./whatsnew.js";
-import { renderEffectsModal } from "./effects.js";
+import { renderEffectsModal, renderEffectDetail } from "./effects.js";
 import { hasFx, upLevels, summary as spellSummary } from "../spellfx.js";
 import { oddsList } from "./lootbox.js";
 import {
@@ -448,6 +448,7 @@ export function renderModal(app) {
     }
 
     case "conditions": return renderEffectsModal(app, c);
+    case "effect": return renderEffectDetail(app, c);
 
     case "resource": {
       const r = m.i != null ? c.resources[m.i] : { name: "", max: 2, reset: "long" };

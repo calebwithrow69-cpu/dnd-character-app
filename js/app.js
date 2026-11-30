@@ -913,6 +913,7 @@ function onClick(e) {
 }
 // Destructive actions that ask first: each returns what to name, or null to go ahead.
 const GUARD = {
+  effectDrop: el => ({ what: "effect", name: el.dataset.name || "this effect", note: el.dataset.kind === "custom" || el.dataset.kind === "spellfx" ? "The numbers it changed go back." : el.dataset.kind === "exh" ? "All exhaustion levels clear." : "It comes off your sheet." }),
   removeItem: el => { const it = itemById(APP.char, el.dataset.id); return it && { what: "item", name: it.name, note: Array.isArray(it.contents) && it.contents.length ? "Everything inside goes with it." : "It leaves your bag and any worn slot." }; },
   customRemove: el => { const x = (APP.char.custom || []).find(y => y.id === el.dataset.id); return x && { what: "bonus", name: x.label || "Custom bonus", note: "The numbers it changed go back." }; },
   debugClear: () => ({ what: "debug", name: "debug changes", note: "AC, speed and other numbers return to the rules." }),
@@ -2339,6 +2340,17 @@ const ACTIONS = {
     const list = APP.char.conditions, n = el.dataset.name, i = list.indexOf(n);
     if (i >= 0) list.splice(i, 1); else list.push(n);
     saveAndRender();
+  },
+  effectOpen(el) { openModal({ type: "effect", kind: el.dataset.kind, id: el.dataset.id }); },
+  effectDrop(el) {
+    const c = APP.char, k = el.dataset.kind, id = el.dataset.id;
+    if (k === "cond") c.conditions = c.conditions.filter(x => x !== id);
+    else if (k === "exh") c.exhaustion = 0;
+    else if (k === "active") c.active = (c.active || []).filter(a => a.id !== id);
+    else if (k === "conc") c.concentration = null;
+    else if (k === "spellfx") { ACTIONS.spellfxEnd({ dataset: { id } }); closeModal(); return; }
+    else if (k === "custom") { c.custom = (c.custom || []).filter(x => x.id !== id); syncHp(c); }
+    closeModal(); saveAndRender();
   },
   removeCondition(el) { APP.char.conditions = APP.char.conditions.filter(x => x !== el.dataset.name); saveAndRender(); },
   exhStep(el) { APP.char.exhaustion = Math.max(0, Math.min(6, APP.char.exhaustion + +el.dataset.n)); saveAndRender(); },
