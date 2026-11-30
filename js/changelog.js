@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.148";
+export const VERSION = "0.1.149";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.149",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Loadouts can list gear you do not own.",
+    groups: [
+      { title: "Loadouts", items: [
+        "A loadout stores item names, so it can include gear that is not in your bag yet.",
+        "Missing items show their shop price. Pick which to buy or select all, then Add to cart.",
+        "A partly owned loadout can be equipped; the toast names what is missing.",
+        "Loadouts follow your bag: sell an item and it shows as missing again.",
+      ] },
+      { title: "Gear slots", items: [
+        "Equipping into a full slot asks before replacing the item.",
+      ] },
+    ],
+  },
   {
     v: "0.1.148",
     date: "2026-11-30",

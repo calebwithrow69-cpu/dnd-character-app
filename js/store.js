@@ -118,7 +118,7 @@ export function normalize(c, library) {
   out.recentCasts = (Array.isArray(c.recentCasts) ? c.recentCasts : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 6);
   out.spellWish = (Array.isArray(c.spellWish) ? c.spellWish : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 200);
   out.spellLoadouts = (Array.isArray(c.spellLoadouts) ? c.spellLoadouts : []).filter(l => l && typeof l.id === "string" && typeof l.name === "string" && Array.isArray(l.prep)).map(l => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 30), prep: l.prep.filter(n => typeof n === "string").slice(0, 120) })).slice(0, 8);
-  out.loadouts = (Array.isArray(c.loadouts) ? c.loadouts : []).filter(l => l && l.id && l.name && l.eq && typeof l.eq === "object").slice(0, 12);
+  out.loadouts = (Array.isArray(c.loadouts) ? c.loadouts : []).filter(l => l && l.id && l.name && l.eq && typeof l.eq === "object").map(l => { const o = { ...l }; if (o.names && typeof o.names === "object") { const n = {}; Object.entries(o.names).forEach(([k, v]) => { if (typeof v === "string" && v && /^[a-z0-9]{2,8}$/.test(k)) n[k] = v.slice(0, 80); }); o.names = n; } else delete o.names; return o; }).slice(0, 12);
   // Rolls tab: pinned checks ("init", "abil:str", "save:con", "skill:stealth") and saved dice formulas
   out.pins = (Array.isArray(c.pins) ? c.pins : ["init"]).filter((k, i, a) => typeof k === "string" && /^(init|(abil|save):[a-z]{3}|skill:[a-z-]+)$/.test(k) && a.indexOf(k) === i).slice(0, 12);
   out.formulas = (Array.isArray(c.formulas) ? c.formulas : []).filter((f, i, a) => typeof f === "string" && /^[0-9dD+\-\s]{2,30}$/.test(f) && a.indexOf(f) === i).slice(0, 12);

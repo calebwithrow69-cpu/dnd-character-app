@@ -34,7 +34,7 @@ import { trashAdd, trashTake, trashList } from "./trash.js";
 import { deviceInfo, assess } from "./storagerisk.js";
 import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
 import { cxStop } from "./cxfx.js";
-import { loadoutPlan, loadoutsOf } from "./views/loadout.js";
+import { loadoutPlan, loadoutsOf, loadoutNames, namesOfWorn, missingBuys } from "./views/loadout.js";
 import { emblemFor } from "./emblems.js";
 import {
   CHAPTERS, ALIGNMENTS, blankDraft, saveDraft, loadDraft, clearDraft, pruneDraftToLibrary, cleanName, cartAdd, cartRemove, pruneCart, validateChapter, validateAll, buildCharacter,
@@ -2788,22 +2788,45 @@ const ACTIONS = {
     const list = loadoutsOf(c);
     if (list.length >= 12) { toast("12 loadouts max"); return; }
     const name = ((f && f.value) || "").trim().slice(0, 24) || "Loadout " + (list.length + 1);
-    c.loadouts = [...list, { id: "ld" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, eq: { ...c.equipment } }];
+    c.loadouts = [...list, { id: "ld" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, names: namesOfWorn(c), eq: { ...c.equipment } }];
     closeModal(); saveAndRender(); toast(`Saved "${name}"`);
   },
   loadoutApply(el) {
     const c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id);
     if (!l) return;
     const p = loadoutPlan(c, l);
+    if (!p.changes.length) { toast("Nothing to equip"); return; }
     c.equipment = { ...p.eq };
     recheckEquipped(); APP.selItem = null;
     closeModal(); saveAndRender();
-    toast(`${l.name} equipped \u00b7 AC ${deriveCharacter(c).ac}`);
+    const lack = [...p.missing.map(x => x.name), ...p.illegal.map(x => x[1])];
+    toast(lack.length ? `${l.name}: ${p.ready} of ${p.total} equipped. Missing ${lack.slice(0, 3).join(", ")}${lack.length > 3 ? " +" + (lack.length - 3) : ""}` : `${l.name} equipped \u00b7 AC ${deriveCharacter(c).ac}`);
+  },
+  ldPick(el) {
+    const m = APP.modal; if (!m || m.type !== "loadout") return;
+    const c = APP.char, l = loadoutsOf(c).find(x => x.id === m.id); if (!l) return;
+    if (!m.pick) m.pick = new Set(missingBuys(APP, c, loadoutPlan(c, l)).filter(b => b.row).map(b => b.name));
+    const n = el.dataset.name; if (m.pick.has(n)) m.pick.delete(n); else m.pick.add(n); render();
+  },
+  ldPickAll(el) {
+    const m = APP.modal; if (!m || m.type !== "loadout") return;
+    const c = APP.char, l = loadoutsOf(c).find(x => x.id === m.id); if (!l) return;
+    m.pick = new Set(el.dataset.on === "1" ? missingBuys(APP, c, loadoutPlan(c, l)).filter(b => b.row).map(b => b.name) : []); render();
+  },
+  // Buy Remaining Gear: the chosen missing items go into the ordinary shop cart; nothing is paid or equipped here.
+  ldBuy(el) {
+    const m = APP.modal, c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id); if (!l) return;
+    const buys = missingBuys(APP, c, loadoutPlan(c, l)).filter(b => b.row && (!m.pick || m.pick.has(b.name)));
+    if (!buys.length) { toast("Nothing selected"); return; }
+    const need = {}; buys.forEach(b => { need[b.name] = (need[b.name] || 0) + 1; });
+    Object.entries(need).forEach(([n, q]) => { const have = SD.cartQty(c, n); if (have < q) SD.cartAdd(c, n, q - have); });
+    APP.shopView = "cart"; save(); openPage("shop");
+    toast(`${buys.length} item${buys.length === 1 ? "" : "s"} in your cart`);
   },
   loadoutUpdate(el) {
     const c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id);
     if (!l) return;
-    l.eq = { ...c.equipment }; saveAndRender(); toast(`${l.name} now matches what you are wearing`);
+    l.eq = { ...c.equipment }; l.names = namesOfWorn(c); saveAndRender(); toast(`${l.name} now matches what you are wearing`);
   },
   loadoutDelete(el) {
     const c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id);
@@ -2814,12 +2837,12 @@ const ACTIONS = {
     const slot = el.dataset.slot, c = APP.char;
     if (APP.selItem) {
       const it = itemById(c, APP.selItem), r = fits(it, slot, c);
-      if (r === true) { equip(APP.selItem, slot); flashSlot(slot); } else toast(r);
+      if (r === true) equip(APP.selItem, slot); else toast(r);
       return;
     }
     openModal({ type: "slot", slot });
   },
-  equipHere(el) { equip(el.dataset.id, el.dataset.slot); closeModal(); },
+  equipHere(el) { closeModal(); equip(el.dataset.id, el.dataset.slot); },
   unequip(el) { unequip(el.dataset.id, false, el.dataset.slot); if (APP.modal && APP.modal.type === "slot") closeModal(); else render(); },
   openItem(el) { openModal({ type: "item", id: el.dataset.id }); },
   openItemEdit(el) { openModal({ type: "item", id: el.dataset.id }); },
@@ -3041,12 +3064,20 @@ function addPicked(kind, name, custom) {
 
 function toggleIn(list, v) { const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); }
 
-function equip(id, slot, from) {
+function equip(id, slot, from, confirmed) {
   const c = APP.char, it = itemById(c, id);
   const r = fits(it, slot, c);
   if (r !== true) { toast(r); return; }
   const eq = c.equipment;
   if (eq[slot] === id) { APP.selItem = null; render(); return; }
+  // One item per slot: a different item bounces unless the player confirms the replacement.
+  const holder = eq[slot] && eq[slot] !== id ? itemById(c, eq[slot]) : null;
+  if (holder && !confirmed && !from) {
+    const sl = (SLOTS.find(x => x.key === slot) || {}).label || slot;
+    APP.selItem = null;
+    APP._ask = { title: `${sl} is full`, body: `${holder.name} is equipped. Replace it with ${it.name}?`, yes: "Replace", no: "Keep " + holder.name, run: () => equip(id, slot, from, true) };
+    openModal({ type: "confirmAsk" }); return;
+  }
   // A stack (qty 2 daggers) can fill several slots, one copy each. With no spare copy left, or when
   // dragging out of a slot, equipping moves the item instead.
   const used = slotsOf(c, id), spare = (it.qty || 1) > used.length;
