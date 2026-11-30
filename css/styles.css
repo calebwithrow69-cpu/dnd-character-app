@@ -2942,6 +2942,9 @@ button.vcard:hover{background:var(--tile)}
 .pbox>span{font-family:var(--display);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .pbox[aria-pressed="true"]{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--panel))}
 .pbox .btnrow{gap:6px}
+.pbox{min-width:0;max-width:100%}
+.pbox.ds .dsr{flex-wrap:wrap;justify-content:center;row-gap:0}
+.pbox.ds .pips{flex-wrap:nowrap;justify-content:center}
 .pbox.ds{gap:4px}
 .dsr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font-size:.76rem;text-transform:none;letter-spacing:0;color:var(--ink)}
 .dsr em{font-style:normal;font-family:var(--display);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -3400,7 +3403,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 .sl-nm span{font-size:.76rem;color:var(--muted)}
 
 /* Stat web and skills as sheet blocks */
-.cl-flow .st-card{margin:0}
+.cl-flow .st-card{margin:0;position:static}
 .cl-flow .st-main{display:block}
 .cl-flow .st-radar{max-width:300px}
 .cl-flow .st-main .st-star{display:none}
@@ -3438,11 +3441,14 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 .sk-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
 
 /* Jump palette */
-.jumpbtn{display:flex;align-items:center;gap:10px;min-width:230px;height:40px;padding:0 12px;border:1px solid #ffffff3a;border-radius:8px;background:#00000033;color:var(--card-sub,#ddd);text-align:left}
+.jumpbtn{display:flex;align-items:center;gap:10px;flex:0 1 230px;min-width:150px;height:40px;padding:0 12px;border:1px solid #ffffff3a;border-radius:8px;background:#00000033;color:var(--card-sub,#ddd);text-align:left}
 .jumpbtn svg{width:18px;height:18px;flex:none}
 .jumpbtn span{flex:1;font-size:.88rem}
 .jumpbtn kbd{font:600 .66rem var(--mono);padding:2px 6px;border:1px solid #ffffff3a;border-radius:4px;color:var(--card-label,#bbb)}
 .jumpbtn:hover{border-color:#ffffff7a}
+.jumpbtn span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (hover:none){.jumpbtn kbd{display:none}}
+@media (min-width:1100px){.sheetbar .sb-wide>.grow{min-width:150px}.sheetbar .sb-wide>.grow h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .jump-back{align-items:flex-start!important;padding-top:12vh}
 .modal.jump{max-width:560px;border-radius:var(--card-r);max-height:70vh}
 .jp-box{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}

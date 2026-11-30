@@ -165,6 +165,14 @@ export function hintScreenGetter(fn) { screenOf = fn; }
 let shown = null;
 const root = () => document.getElementById("hint-root") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "hint-root" }));
 export function hintShownId() { return shown; }
+// True when the bubble on screen belongs to somewhere the player has left: another screen, or its target is gone.
+// A target that is only scrolled out of view is not stale (the chase logic handles that).
+export function hintStale(screen) {
+  if (!shown) return false;
+  if (!anchor) return true;
+  if (!onScreen(anchor.hint, screen)) return true;
+  return !(anchor.el && anchor.el.isConnected) && !visible(anchor.sel);
+}
 export function clearHint() { shown = null; anchor = null; stopChase(); const r = document.getElementById("hint-root"); if (r) r.innerHTML = ""; }
 function zoomOf() { const e = root(); const k = e && e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1; return k > 0.2 && k < 5 ? k : 1; }
 const CHASE_MS = 3000;

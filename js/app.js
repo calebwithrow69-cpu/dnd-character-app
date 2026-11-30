@@ -47,7 +47,7 @@ import { syncSubclassSpells } from "./subclassspells.js";
 import { loadSets, activeSet, effectiveCampaign, setSrdNames } from "./rulesets.js";
 import { boxById } from "./lootbox.js";
 import { showLoot, rollLoot, boxCount } from "./views/lootbox.js";
-import { moveHint, nextHint, showHint, clearHint, hintShownId, hintMark, hintsOn, hintsReset, forceHint, hintScreenGetter } from "./hints.js";
+import { moveHint, nextHint, showHint, clearHint, hintShownId, hintStale, hintMark, hintsOn, hintsReset, forceHint, hintScreenGetter } from "./hints.js";
 import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHooks, tourReady } from "./tour.js";
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
 import { templatePayload, templateCode, readShared } from "./templates.js";
@@ -269,6 +269,7 @@ function syncHint() {
   if (hintCool && (hintPlace() !== hintCool || Date.now() > hintPause)) { if (hintPlace() !== hintCool) hintPause = 0; hintCool = null; }
   const ms = hintModal(), quiet = !navigator.webdriver && hintsOn(APP.prefs) && (!APP.modal || !!ms) && !tourActive()
     && !!(ms || hintScreen()) && (APP.screen !== "sheet" || (APP.char && !APP.char.dead && !APP.hubOpen)) && Date.now() > hintPause;
+  if (hintShownId() && hintStale(ms || hintScreen())) clearHint();
   const n = quiet ? nextHint(ms || hintScreen()) : null;
   if (!n) { if (hintShownId()) clearHint(); return; }
   if (hintShownId() === n.hint.id) { moveHint(); return; }
@@ -2479,6 +2480,7 @@ const ACTIONS = {
   ftUpcoming() { const s = ftState(APP); s.upcoming = !s.upcoming; render(); },
   ftReset() { const q = ftState(APP).q, t = ftState(APP).tab; APP.ft = { ...ftDefault(), q, tab: t }; render(); },
   ftOpen(el) {
+    { const c = APP.char, k = el.dataset.key; if (c && k) { const r = c.featRead || (c.featRead = []); if (!r.includes(k)) { r.push(k); save(); } } }
     const pane = document.querySelector(".ft-pane");
     if (pane && pane.offsetParent) { const s = ftState(APP); s.sel = s.sel === el.dataset.key ? null : el.dataset.key; keepY(() => render()); return; }
     ACTIONS.showDetail(el);
@@ -3089,6 +3091,7 @@ function applyLevelUp() {
     const die = c.hitDice.die || 8;
     const diceGain = d.hpMode === "roll" && d.rolled ? Math.max(1, d.rolled) : hpAverageGain(die, 0);
     c.xp = Math.max(c.xp || 0, xpForLevel(d.next));
+    if (!Number.isFinite(c.featBase)) c.featBase = c.level;
     c.level = d.next; delete c.hpRoll; c.hp.base = (c.hp.base || 0) + diceGain; c.hitDice.total = c.level;
   }
   syncHp(c); // Constitution, feats and features now add up from the rules data

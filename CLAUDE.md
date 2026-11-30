@@ -152,3 +152,9 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Actions: `navBack` (pops, restores sheet tab + sub, or runs `backToRoster` when the target is Home / the character changed; roster targets save and close the character), `toCharacter` (portrait button: sheet tab "stats"). `backToRoster` still goes straight to Home. Both are in `DEAD_OK`.
 - Sheet header (`sheetBar(app, ...)` in sheet.js): Back = icon on phones (aria "Back to <place>"), labelled with the previous place on laptop; title = current page with its path above it (`sheetPath`: Gandork > Gear > Shop); Help, Edit (pencil, icon only) and the portrait button (`.navchar`: species image from `portraitFor` or a tinted initial). Topbar screens (Characters, Rules, ...) keep their explicit Back actions.
 - Sheet tour is 7 steps (adds Back to character). Test: e2e "Navigation".
+
+## 0.1.123 (session 13)
+- `hints.js` `hintStale(screen)`: `syncHint` clears a bubble whose screen or target is gone (fixes orphaned rings); scrolled-away targets are not stale, so chase/hop is unchanged.
+- Features "New" badge: `featurelist.js` `isNewFeature` (class, subclass, species trait above level 1). Stays until the row is opened once (`ftOpen` pushes the key to `c.featRead`); `c.featBase` is set at the first level-up. Both sanitized in `store.js`.
+- `species.js`: "Age. / Creature Type. / Size. / Speed. / Life Span." lead-ins become facts (`FACTNAME`), not traits; raw text kept.
+- CSS: Stat web card is `position:static` inside `.cl-flow`; death-save row wraps; jump button shrinks first in the wide header. New icons `sword`, `loadout` in ui.js.

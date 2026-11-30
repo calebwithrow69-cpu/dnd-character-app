@@ -12,7 +12,7 @@ export const SHELVES = [
   { k: "Tools", label: "Tools", icon: "settings", tone: "green" },
   { k: "Gear", label: "Gear", icon: "gear", tone: "faint" },
   { k: "Magic", label: "Magic", icon: "flask", tone: "feat" },
-  { k: "Loadouts", label: "Loadouts", icon: "gear", tone: "amber" },
+  { k: "Loadouts", label: "Loadouts", icon: "loadout", tone: "amber" },
 ];
 const TONE = Object.fromEntries(SHELVES.map(s => [s.k, s.tone || "faint"]));
 const AISLE_ORDER = ["Simple Melee", "Simple Ranged", "Martial Melee", "Martial Ranged", "Light armor", "Medium armor", "Heavy armor", "Shield"];

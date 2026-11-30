@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.122";
+export const VERSION = "0.1.123";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.123",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Hint highlight cleanup, Sheet empty box.",
+    groups: [
+      { title: "Fixes", items: [
+        "A hint's highlight no longer stays behind after you open another screen or tab. It is cleared as soon as its target is gone or belongs to another screen.",
+        "Sheet: the Stat web card no longer sticks inside the two-column layout, which could draw an empty box on iPad Safari.",
+        "Features: Age, Size, Speed and Creature Type lines in older species entries are no longer listed as abilities. They are shown as species facts again, word for word.",
+        "Features: a feature gained at a level-up now shows New until you open it once, even after you level up again. Opening it clears the badge. Species traits that start above level 1 get the badge too.",
+        "New sword icon (a real blade, guard and grip; the old one read as a pencil) and a new Loadouts icon (shield with a sword).",
+        "iPad: the death-save circles no longer run past their box; the label wraps above them when the box is narrow.",
+        "iPad: the character name keeps room in the top bar. The search box shrinks first and hides its Ctrl K tag on touch screens.",
+      ] },
+    ],
+  },
   {
     v: "0.1.122",
     date: "2026-11-30",

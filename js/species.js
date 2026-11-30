@@ -8,6 +8,7 @@
 // ASCII only in this file.
 
 const FACT = /^(Creature Type|Size|Speed|Life ?Span|Age)\s*:\s*(.+)$/i;
+const FACTNAME = /^(Creature Type|Size|Speed|Life ?Span|Age)$/i;
 const LEAD = /^([A-Z][\w'()\/\u2019-]*(?: (?:[A-Z0-9][\w'()\/\u2019-]*|of|the|and|or|to|in|a|an|with|for|on|at)){0,5})\.\s+(?=\S)/;
 const LEVEL = /(?:reach(?:es)?|at|starting at|beginning at|beginning when you reach|from)\s+(?:character\s+)?level\s+(\d+)|(\d+)(?:st|nd|rd|th)[ -]level/i;
 
@@ -44,15 +45,19 @@ export function parseSpecies(sp) {
     out.push(cur.join("\n")); return out;
   });
   const facts = [], intro = [], traits = [];
-  let cur = null;
+  let cur = null, curFact = null;
   for (const p of paras) {
     const f = FACT.exec(p);
     if (f && !cur) { facts.push({ k: f[1], v: f[2], raw: p }); continue; }
     if (f && cur && !/\n/.test(p) && /^(Creature Type|Size|Speed)$/i.test(f[1])) { facts.push({ k: f[1], v: f[2], raw: p }); continue; }
     const m = LEAD.exec(p);
+    // Older entries write the fact lines as "Age. ..." / "Creature Type. ...": still facts, not abilities
+    if (m && FACTNAME.test(m[1]) && !(cur && cur.opts)) { curFact = { k: m[1], v: p.slice(m[0].length), raw: p }; facts.push(curFact); cur = null; continue; }
+    if (!m && curFact && !cur) { curFact.v += "\n\n" + p; curFact.raw += "\n\n" + p; continue; }
     // "Here are the options:" followed by named options: they belong to the trait that lists them
     if (m && cur && (cur.opts || /:\s*$/.test(cur.paras[cur.paras.length - 1] || ""))) { cur.opts = true; cur.paras.push(p); continue; }
     if (m) {
+      curFact = null;
       cur = { name: m[1], paras: [p.slice(m[0].length)] };
       traits.push(cur);
     } else if (cur) cur.paras.push(p);

@@ -18,6 +18,14 @@ function resFor(c, name) {
   return i < 0 ? null : { i, cur: list[i].max - list[i].used, max: list[i].max };
 }
 
+// A feature gained since the badge baseline stays "New" until the player opens it once.
+// featBase = the level the badges started from (set at the first level-up); before that, only the current level counts.
+export function isNewFeature(c, src, lv, key) {
+  if (!(src === "class" || src === "subclass" || (src === "species" && lv > 1)) || !(lv > 1)) return false;
+  const base = Number.isFinite(c.featBase) ? c.featBase : (c.level > 1 ? c.level - 1 : c.level);
+  return lv > base && lv <= c.level && !(c.featRead || []).includes(key);
+}
+
 export function featureEntries(app, c) {
   const L = app.library, out = [];
   const cls = findByName(L.classes, c.class), sub = c.subclass ? findByName(L.subclasses, c.subclass) : null;
@@ -27,7 +35,7 @@ export function featureEntries(app, c) {
     const use = extra.use || (cl.kind === "active" ? costOfText(text) : "Passive");
     const up = lv > c.level, track = up ? null : resFor(c, name), usage = extra.usage || cl.usage;
     return { key: src + ":" + name, src, label, name, lv, text: text || "", use, usage, upcoming: up, track,
-      limited: !!track || /\b(Rest|uses|Once)\b/.test(usage), isNew: c.level > 1 && lv === c.level && (src === "class" || src === "subclass"), ...extra };
+      limited: !!track || /\b(Rest|uses|Once)\b/.test(usage), isNew: isNewFeature(c, src, lv, src + ":" + name), ...extra };
   };
   ((cls && cls.features) || []).filter(f => !hide.has(f.name)).forEach(f => out.push(mk("class", c.class, f.name, f.lv, f.text, { kind: "classFeature", from: c.class })));
   if (group) (c.choices[group.key] || []).forEach(n => { const f = ((cls && cls.features) || []).find(x => x.name === n); out.push(mk("class", c.class, n, f ? f.lv : 1, f ? f.text : "", { kind: "classFeature", from: c.class, parent: group.label })); });
