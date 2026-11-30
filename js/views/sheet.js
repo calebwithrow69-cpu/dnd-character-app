@@ -64,7 +64,7 @@ function sheetBar(app, c, d, meta) {
     <div class="wrap row sb-wide">
       <button class="btn sm" data-a="navBack">${ICONS.back}<span>${esc(prev)}</span></button>
       <div class="grow"><h1>${esc(c.name)}</h1><div class="sub">${esc(trail ? path.join(" \u203a ") : `Level ${c.level} \u00b7 ${sub}`)}</div></div>
-      <div class="sb-pills">${pill(c.hp.cur + "/" + c.hp.max, "HP")}${pill(d.ac, "AC")}${pill(d.speed, "Speed")}${pill(fmtMod(d.initiative), "Init")}${pill(fmtMod(d.prof), "Prof")}</div>
+      <div class="sb-pills sb-mini" aria-label="Hit points and armor class">${pill(c.hp.cur + "/" + c.hp.max, "HP")}${pill(d.ac, "AC")}</div>
       <button class="jumpbtn" data-a="jumpOpen" aria-label="Search">${ICONS.search}<span>Search or jump to</span><kbd>Ctrl K</kbd></button>
       <button class="iconbtn" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button>
       ${home}</div></header>`;
@@ -119,13 +119,13 @@ export function renderSheet(app) {
             <span class="wax"><b>${c.level}</b></span><span class="sealcap">Level</span>
             ${xpReady ? `<span class="canlevel">Level up</span>` : ""}
           </button>
+          <button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>
           <button class="hpwrap hpbtn" data-a="openHp" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}${c.hp.temp ? ", " + c.hp.temp + " temporary" : ""}">
             <span class="hpstage"><canvas id="hpc" aria-hidden="true"></canvas><span class="hpover" aria-hidden="true"><b class="hpnum">${c.hp.cur}</b><i>/ ${c.hp.max}</i><em>HP</em></span></span>
             <span class="hptext">${c.hp.temp ? `<span class="hptmp">+${c.hp.temp} temp</span>` : `<span></span>`}<span class="hpedit">${ICONS.edit}Change</span></span>
           </button>
-          <button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>
         </div>
-        <div class="statmeta">${app.prefs.showxp === false || c.levelMode === "milestone" ? "" : `<p class="xpline">${c.level >= 20 ? "Max level" : `${(c.xp || 0).toLocaleString()} XP \u00b7 ${xpReady ? "ready for level " + (c.level + 1) : (xpForLevel(c.level + 1) - (c.xp || 0)).toLocaleString() + " to level " + (c.level + 1)}`}</p>`}
+        <div class="statmeta">${app.prefs.showxp === false || c.levelMode === "milestone" ? "" : `<p class="xpline">${c.level >= 20 ? "" : `<span class="xpmini" aria-hidden="true"><i style="width:${xpReady ? 100 : xpPct}%"></i></span>`}${c.level >= 20 ? "Max level" : `${(c.xp || 0).toLocaleString()} XP \u00b7 ${xpReady ? "ready for level " + (c.level + 1) : (xpForLevel(c.level + 1) - (c.xp || 0)).toLocaleString() + " to level " + (c.level + 1)}`}</p>`}
         ${condBar}</div>
         ${app.prefs.showquick === false ? "" : `<div class="quick">
           <button data-a="rollInit" aria-label="Roll initiative"><b>${fmtMod(d.initiative)}</b><span>Initiative</span></button>

@@ -47,6 +47,8 @@ import { syncSubclassSpells } from "./subclassspells.js";
 import { loadSets, activeSet, effectiveCampaign, setSrdNames } from "./rulesets.js";
 import { boxById } from "./lootbox.js";
 import { showLoot, rollLoot, boxCount } from "./views/lootbox.js";
+import { xpPreview } from "./xpprev.js";
+import { levelUpFx } from "./levelfx.js";
 import { moveHint, nextHint, showHint, clearHint, hintShownId, hintStale, hintMark, hintsOn, hintsReset, forceHint, hintScreenGetter } from "./hints.js";
 import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHooks, tourReady } from "./tour.js";
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
@@ -419,7 +421,7 @@ function renderOnce() {
   maybeStorageIntro();
   maybeAutoTour();
   maybePhys();
-  syncHint();
+  syncHint(); syncVitals();
   syncHelpBtn();
   syncBarHeight();
   if (fsel) {
@@ -1059,8 +1061,26 @@ function playKeys(e) {
   if (k === "n") { ACTIONS.turnNext(); return; }
   if (k === "1" || k === "2" || k === "3") { ACTIONS.turnPip({ dataset: { k: { 1: "Action", 2: "Bonus", 3: "Reaction" }[k] } }); }
 }
+// The header shows HP and AC only while the status card is off screen (or not on this page).
+function syncVitals() {
+  const bar = document.querySelector(".sheetbar"); if (!bar) return;
+  const st = document.querySelector(".status.statcard"), top = bar.getBoundingClientRect().bottom;
+  bar.classList.toggle("vit-off", !st || st.getBoundingClientRect().bottom < top + 8);
+}
+// Typing an XP amount previews it on the bar (nothing is stored until Add).
+function xpPreviewDom() {
+  const c = APP.char, bar = document.getElementById("xp-bar"), inp = document.getElementById("xp-add");
+  if (!c || !bar || !inp) return;
+  const p = xpPreview(c.level, c.xp || 0, inp.value), gain = document.getElementById("xp-gain"), lab = document.getElementById("xp-lab");
+  if (!p.gain) { gain.style.width = "0"; lab.hidden = true; bar.classList.remove("lvl"); return; }
+  gain.style.left = p.startPct + "%"; gain.style.width = Math.max(0, p.endPct - p.startPct) + "%";
+  lab.hidden = false; lab.textContent = "+" + p.gain.toLocaleString() + " XP" + (p.crosses ? " \u00b7 Level " + p.reached : "");
+  lab.style.left = Math.max(14, Math.min(86, (p.startPct + p.endPct) / 2)) + "%";
+  bar.classList.toggle("lvl", p.crosses);
+}
 function onInput(e) {
   const el = e.target, ds = el.dataset;
+  if (el.id === "xp-add") { xpPreviewDom(); return; }
   if (el.id === "f-name" && APP.createDraft) { APP.createDraft.name = el.value; refreshWizardChrome(); return; }
   if (el.id === "del-name") { const go = document.getElementById("del-go"); if (go) go.disabled = el.value.trim().toLowerCase() !== String(APP.char && APP.char.name || "Unnamed").trim().toLowerCase(); return; }
   if (el.id === "dm-q" && APP.dmm) { APP.dmm.ui.q = el.value; APP.dmm.ui.limit = 40; render(); return; }
@@ -2164,7 +2184,8 @@ const ACTIONS = {
   openAc() { openModal({ type: "ac" }); },
   openLevelMenu() { openModal({ type: "levelMenu" }); },
   lvlMode(el) { APP.char.levelMode = el.dataset.v; save(); render(); },
-  addXp() { const v = Math.floor(Number(document.getElementById("xp-add")?.value)); if (!(v > 0)) { toast("Type how much XP to add"); return; } APP.char.xp = (APP.char.xp || 0) + v; save(); render(); toast(`+${v} XP`); },
+  addXp() { const v = Math.floor(Number(document.getElementById("xp-add")?.value)); if (!(v > 0)) { toast("Type how much XP to add"); return; } const c = APP.char, before = c.xp || 0, p = xpPreview(c.level, before, v); c.xp = before + v; save(); render(); toast(`+${v} XP`);
+    if (p.crosses && c.level < 20) levelUpFx(p.reached, (APP.prefs && APP.prefs.motion === "reduced") || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)); },
   setXp() { const v = Math.floor(Number(document.getElementById("xp-set")?.value)); if (!(v >= 0)) return; APP.char.xp = v; save(); render(); },
   askDelevel() { if ((APP.char.level || 1) > 1) openModal({ type: "delevel" }); },
   confirmDelevel() {
@@ -2993,7 +3014,7 @@ function showTerm(key, anchor, pinned) {
 function hideTerm() { const el = pop(); if (el) { el.classList.remove("show"); el.dataset.key = ""; } }
 // Play Mode switches between its phone and laptop layouts at 760px; redraw when a resize crosses it.
 { const mq = matchMedia("(max-width:759px)"); const f = () => { if (APP.char && APP.sheetTab === "stats") render(); }; mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f); }
-window.addEventListener("scroll", moveHint, { passive: true, capture: true }); window.addEventListener("resize", moveHint);
+window.addEventListener("scroll", () => { moveHint(); syncVitals(); }, { passive: true, capture: true }); window.addEventListener("resize", moveHint);
 function bindTerms() {
   let hoverT = null, leaveT = null;
   const fine = matchMedia("(hover:hover) and (pointer:fine)");

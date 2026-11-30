@@ -960,7 +960,7 @@ button.cval{cursor:pointer}
    Grimoire pass: wax-seal level, tiered armor shield, flatter
    classic sheet, and a laptop layout (rail of tabs + wide page).
    ============================================================ */
-.vitals{display:grid;grid-template-columns:88px minmax(0,1fr) 78px;gap:12px;align-items:center}
+.vitals{display:grid;grid-template-columns:88px 78px minmax(0,1fr);gap:12px;align-items:center}
 .seal{position:relative;width:88px;height:88px;display:grid;place-items:center;border-radius:50%;color:inherit;padding:0}
 .seal .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:1}
 .seal .ring-bg{fill:none;stroke:var(--line-soft);stroke-width:3}
@@ -1025,7 +1025,7 @@ button.cval{cursor:pointer}
   .sheetview nav.tabs button[aria-current="page"]::before{display:none}
   .rollcard{left:104px;bottom:18px}
   .status{max-width:none}
-  .vitals{grid-template-columns:108px minmax(300px,440px) 94px;gap:30px;justify-content:center;margin-top:6px}
+  .vitals{grid-template-columns:108px 94px minmax(300px,440px);gap:30px;justify-content:center;margin-top:6px}
   .seal{width:108px;height:108px}.seal .wax{width:78px;height:78px}.seal .wax b{font-size:2.4rem}
   .shieldbtn{width:94px;height:108px}.shieldbtn b{font-size:2.2rem}.shieldbtn span{bottom:21px}
   .status .quick{grid-template-columns:repeat(4,1fr);max-width:820px;margin-inline:auto}
@@ -2486,7 +2486,7 @@ html[data-size="small"] body{zoom:.92}
 .hpwrap .hptext,.sheetview[data-sheet="classic"] .hptext{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;min-height:18px}
 .hptmp{font:600 .78rem var(--display);letter-spacing:.06em;color:#6FA8E8;white-space:nowrap}
 .hpwrap .hpedit{flex-basis:auto;white-space:nowrap;flex:none}
-@media (max-width:420px){ .vitals{grid-template-columns:72px minmax(0,1fr) 64px;gap:8px} .seal{width:72px;height:72px} .hpover .hpnum{font-size:1.05rem} .hpover i{font-size:.78rem} }
+@media (max-width:420px){ .vitals{grid-template-columns:72px 64px minmax(0,1fr);gap:8px} .seal{width:72px;height:72px} .hpover .hpnum{font-size:1.05rem} .hpover i{font-size:.78rem} }
 /* ===== BUTTON LAW (0.1.62) =====
    One shape, one label style, one press, one hover, one focus ring, one disabled look.
    Actions are .btn (pri | danger | ghost, sm). Icons are .iconbtn. Choices are .optcard, .chipbtn, .seg button.
@@ -3051,7 +3051,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 .statcard .quick span{font-size:.54rem;letter-spacing:.12em}
 .statcard .chips,.statcard .concbanner{margin:0 0 10px}
 @media (max-width:1099px){
-  .statcard .vitals{grid-template-columns:62px minmax(0,1fr) 66px;gap:10px}
+  .statcard .vitals{grid-template-columns:62px 66px minmax(0,1fr);gap:10px}
   .statcard .seal{width:62px;height:62px}
   .statcard .seal .wax{width:48px;height:48px}
   .statcard .seal .wax b{font-size:1.5rem}
@@ -3071,7 +3071,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 /* Wide screens: HP row and quick stats sit side by side, so the card stays short */
 @container statbox (min-width:900px){
   .sheetview[data-sheet] .status.statcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,400px);grid-template-areas:"v q" "m m";align-items:center;gap:0 24px;padding:14px 20px 0;max-width:none}
-  .statcard .vitals{grid-area:v;grid-template-columns:70px minmax(200px,520px) 72px;gap:16px;justify-content:start;margin:0}
+  .statcard .vitals{grid-area:v;grid-template-columns:70px 72px minmax(200px,520px);gap:16px;justify-content:start;margin:0}
   .statcard .seal{width:70px;height:70px}
   .statcard .seal .wax{width:54px;height:54px}
   .statcard .seal .wax b{font-size:1.7rem}
@@ -3556,3 +3556,26 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 .hint-ring.enter{animation:hintRingIn .45s cubic-bezier(.2,.9,.3,1.1),hintPulse 2.2s ease-in-out .45s infinite}
 @media (prefers-reduced-motion:reduce){.hint-bubble.enter,.hint-ring.enter{animation:none}}
 .spg-page .results{max-height:none;overflow:visible}
+
+/* XP bar with preview (level menu) and the level-up celebration */
+.xpbar{position:relative;height:12px;margin:34px 0 10px;border-radius:6px;background:var(--panel2);overflow:visible}
+.xpbar .xp-base,.xpbar .xp-gain{position:absolute;top:0;bottom:0;border-radius:6px}
+.xpbar .xp-base{left:0;background:var(--amber)}
+.xpbar .xp-gain{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--amber) 55%,#fff),color-mix(in srgb,var(--amber) 55%,#fff) 6px,color-mix(in srgb,var(--amber) 80%,#fff) 6px,color-mix(in srgb,var(--amber) 80%,#fff) 12px);transition:left .15s,width .2s}
+.xpbar.lvl .xp-gain{box-shadow:0 0 10px 1px var(--amber);animation:xpglow 1s ease-in-out infinite alternate}
+.xpbar .xp-lab{position:absolute;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:3px 9px;border-radius:999px;background:var(--ink);color:var(--paper,#fff);font:700 .78rem var(--display);letter-spacing:.04em}
+.xpbar .xp-lab::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}
+@keyframes xpglow{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+#lvfx-root{position:fixed;inset:0;z-index:9999;pointer-events:none}
+#lvfx-root .lvfx-cv{position:absolute;inset:0;width:100%;height:100%}
+#lvfx-root .lvfx-banner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;padding:14px 34px;border-radius:14px;background:linear-gradient(160deg,var(--card-hi,#2a4a86),var(--card-lo,#142a52));border:2px solid var(--amber);color:#fff;box-shadow:0 10px 40px #0008;animation:lvpop 2.3s ease both}
+#lvfx-root .lvfx-banner small{display:block;font:600 .7rem var(--display);letter-spacing:.3em;text-transform:uppercase;color:#ffe9a8}
+#lvfx-root .lvfx-banner b{display:block;font:700 2rem var(--display);letter-spacing:.06em}
+@keyframes lvpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+@media (prefers-reduced-motion:reduce){#lvfx-root .lvfx-banner{animation:lvfade 2.3s ease both}.xpbar.lvl .xp-gain{animation:none}@keyframes lvfade{0%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}}
+
+/* One place for vitals: the status card. The header shows HP and AC only while the card is off screen. */
+.sheetbar .sb-mini{display:none}
+@media (min-width:1100px){.sheetbar.vit-off .sb-mini{display:flex}}
+.xpmini{display:inline-block;vertical-align:middle;width:84px;height:5px;margin-right:8px;border-radius:3px;background:#ffffff2e;overflow:hidden}
+.xpmini i{display:block;height:100%;background:var(--card-accent,var(--amber));border-radius:3px}

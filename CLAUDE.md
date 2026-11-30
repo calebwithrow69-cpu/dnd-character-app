@@ -161,3 +161,7 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.124 (session 13)
 - `navBack` closes one layer per tap: open modal, then a visible in-page back control (`spgBack`, `glBack`, `nbBack`, found in the DOM so it only fires when that detail fills the page), then the history step. Home = `toCharacter` (the portrait button is gone; `.navchar` CSS is unused). Sheet header order: Search, Hint, Home. Playwright walkthrough scripts were throwaway (see HANDOFF session 13).
+
+## 0.1.125 (session 13)
+- Vitals once: the status card (`.status.statcard`, Stats page) owns HP/AC/Speed/Init/Prof/Passive. `sheetBar` wide header has only `.sb-mini` (HP, AC), shown when `syncVitals` (app.js, on scroll and after render) puts `.vit-off` on `.sheetbar`: card off screen or not on this page. Phone header has no vitals. Card order is level seal, AC shield, HP bar (markup + the 5 grid-template-columns rules).
+- XP preview: `js/xpprev.js` (pure, tests/xpprev.test.mjs: `xpPreview`, `levelAt`). The level menu bar is `.xpbar` (`#xp-bar`, `#xp-gain`, `#xp-lab`); `xpPreviewDom` in app.js updates it on input without rendering, `addXp` calls `levelUpFx` (js/levelfx.js: `#lvfx-root` overlay, canvas confetti, `sfx("levelup")`) when the add reaches a new level. Both new files are in SHELL_FILES.

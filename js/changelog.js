@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.124";
+export const VERSION = "0.1.125";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.125",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Vitals shown once, XP preview, level-up celebration.",
+    groups: [
+      { title: "Sheet", items: [
+        "The top bar no longer repeats HP, AC, Speed, Initiative and Proficiency. They live in the status card only. On laptop and iPad, HP and AC appear in the top bar while the status card is scrolled out of view.",
+        "The status card has AC beside the level, then the HP bar, and a small XP bar under the level.",
+      ] },
+      { title: "Level up", items: [
+        "Add XP shows a preview on the bar: the current progress, the gain striped after it, and the amount over the bar. Nothing changes until you tap Add.",
+        "A gain that reaches the next level shows the new level on the preview. Adding it plays a short fanfare with confetti and a Level banner (a quiet banner only when reduced motion is on).",
+      ] },
+    ],
+  },
   {
     v: "0.1.124",
     date: "2026-11-30",

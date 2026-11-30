@@ -55,6 +55,8 @@ function noise(c, o) {
 }
 
 const SOUNDS = {
+  // level up: rising major arpeggio with a bright last note
+  levelup: c => { [[392, 0], [494, 0.1], [587, 0.2], [784, 0.32]].forEach(([f, t], i) => tone(c, { f, t, d: i === 3 ? 0.7 : 0.18, type: "triangle", v: 0.09 })); tone(c, { f: 1568, t: 0.32, d: 0.8, type: "sine", v: 0.035 }); noise(c, { t: 0.32, d: 0.25, v: 0.02, f: 6000 }); },
   // soft wooden knock
   tap: c => { tone(c, { f: 420, f2: 300, d: 0.07, type: "triangle", v: 0.08 }); noise(c, { d: 0.025, v: 0.03, f: 2400 }); },
   // light tick for chips and toggles

@@ -661,8 +661,8 @@ function renderLevelMenu(app) {
       <button data-a="lvlMode" data-v="xp" aria-pressed="${mode === "xp"}">Experience points</button>
       <button data-a="lvlMode" data-v="milestone" aria-pressed="${mode === "milestone"}">Milestone</button></div>
     ${mode === "xp" ? `<p style="margin-top:12px"><b class="num">${n(have)}</b> XP in total. Level ${next} starts at <b class="num">${n(need)}</b>.</p>
-      <div class="hpbar" style="height:10px;margin:8px 0;border-radius:5px;background:var(--panel2);overflow:hidden"><div style="height:100%;width:${enough ? 100 : pct}%;background:var(--amber)"></div></div>
-      <p class="sub2">${enough ? `You have enough XP for level ${next}.` : `The bar is your progress through level ${c.level}: ${n(Math.max(0, have - xpForLevel(c.level)))} of ${n(need - xpForLevel(c.level))} XP. ${n(need - have)} to go.`}</p>
+      <div class="xpbar" id="xp-bar" role="img" aria-label="XP progress through level ${c.level}"><i class="xp-base" style="width:${enough ? 100 : pct}%"></i><i class="xp-gain" id="xp-gain"></i><span class="xp-lab" id="xp-lab" hidden></span></div>
+      <p class="sub2" id="xp-note">${enough ? `You have enough XP for level ${next}.` : `The bar is your progress through level ${c.level}: ${n(Math.max(0, have - xpForLevel(c.level)))} of ${n(need - xpForLevel(c.level))} XP. ${n(need - have)} to go.`}</p>
       <div class="field" style="margin-top:12px"><label>Add XP</label>
         <div style="display:flex;gap:8px"><input class="f" id="xp-add" type="number" inputmode="numeric" min="0" placeholder="e.g. 450" style="flex:1" aria-label="XP to add"><button class="btn" data-a="addXp">Add</button></div></div>
       <div class="field"><label>Set total XP</label>
