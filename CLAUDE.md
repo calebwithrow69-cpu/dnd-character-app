@@ -214,3 +214,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.137 (session 13)
 - Manage (`renderRoster`, views/roster.js, screen `roster`) is a register: `.reg-row` per character with `regEdit` (openChar + openEdit), `regPdf`, `regBackup`, `regDelete` and, on dead rows, `reviveAsk`. Tabs `regTab` (Living / Dead, `APP.regTab`; Dead only exists once someone has died). Dead rows: `ICONS.skull`, "RIP " prefix, `dead.cause`. `regDelete` sets `APP.char` only for the delete window (`APP._regDel`; `cancelDelete`, `closeModal`, `deleteChar` clear it). `goGraveyard` now opens the Dead tab. `views/graveyard.js` and the old card deck are removed (`"graveyard"` stays in nav.js TRACKED, unused).
+
+## 0.1.138 (session 13)
+- Training boxes (`profsChecks`, views/profs.js) use `glList` (data-cat, data-fid, data-fv from `PROF_LIST`): opens the Rules glossary on a category with one filter set (Simple/Martial = weapon `type`; Light/Medium/Heavy/Shield = item `armor`). `armorClass(item)` in glossary.js reads the group from the first words of the item text (or the name Shield); items get an `armor` field and an Armor filter. Tool and language chips still use `glJump` (entry by name). Entries with no name get "<from> (no name)" in `buildEntries`.

@@ -26,7 +26,7 @@ const typeHead = t => String(t || "").split(/[(,]/)[0].trim();
 // book: entry -> book name ("" when it has none)
 export function buildEntries(src, book = e => String((e && e.source) || "")) {
   const out = [];
-  const add = e => { e.id = entryId(e.kind, e.name, e.from, e.lv); e.src = e.src || ""; out.push(e); };
+  const add = e => { e.id = entryId(e.kind, e.name, e.from, e.lv); e.src = e.src || ""; if (!String(e.name || "").trim()) e.name = e.from ? `${e.from} (no name)` : "(no name)"; out.push(e); };
 
   for (const c of src.classes || []) add({ kind: "class", cat: "class", name: c.name, meta: [c.hd ? `d${String(c.hd).replace(/^d/i, "")}` : "", c.primary || ""].filter(Boolean).join(" · "), src: book(c) });
   for (const sc of src.subclasses || []) add({ kind: "subclass", cat: "subclass", name: sc.name, from: sc.cls, meta: sc.cls, classes: [sc.cls], src: book(sc) });
@@ -35,7 +35,7 @@ export function buildEntries(src, book = e => String((e && e.source) || "")) {
   for (const f of src.feats || []) add({ kind: "feat", cat: "feat", name: f.name, meta: typeHead(f.type), type: typeHead(f.type), src: book(f) });
   for (const s of src.spells || []) add({ kind: "spell", cat: "spell", name: s.name, lv: s.level || 0, school: s.school || "", classes: s.classes || [],
     meta: `${s.level ? "Lv " + s.level : "Cantrip"} · ${s.school || ""}${s.conc ? " · C" : ""}${s.ritual ? " · R" : ""}`, src: book(s) });
-  for (const i of src.items || []) add({ kind: "libItem", cat: "item", name: i.name, meta: i.type || "", type: typeHead(i.type), src: book(i) });
+  for (const i of src.items || []) add({ kind: "libItem", cat: "item", name: i.name, meta: i.type || "", type: typeHead(i.type), armor: armorClass(i), src: book(i) });
   for (const w of src.weapons || []) add({ kind: "libWeapon", cat: "weapon", name: w.name, meta: [w.cat, w.kind].filter(Boolean).join(" "), type: w.cat || "", type2: w.kind || "", src: book(w) });
 
   // class and subclass features
@@ -60,6 +60,14 @@ export function buildEntries(src, book = e => String((e && e.source) || "")) {
   return out;
 }
 
+// Armor training group of an item, read from the first words of its text: Light, Medium, Heavy or Shield. "" for anything else.
+export function armorClass(i) {
+  const t = String((i && i.text) || "").trim();
+  const m = /^(light|medium|heavy)\s+armou?r\b/i.exec(t);
+  if (m) return m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+  return String((i && i.name) || "").toLowerCase() === "shield" ? "Shield" : "";
+}
+
 // ---- filters
 const FDEF = {
   lv: { label: "Level", get: e => e.lv == null ? null : String(e.lv), cmp: (a, b) => a - b, fmt: v => lvLabel(v) },
@@ -68,12 +76,13 @@ const FDEF = {
   src: { label: "Book", get: e => e.src },
   type: { label: "Type", get: e => e.type },
   type2: { label: "Range", get: e => e.type2 },
+  armor: { label: "Armor", get: e => e.armor },
   group: { label: "Type", get: e => e.group },
   tag: { label: "Type", get: e => TAG[e.cat] }
 };
 const FOR = {
   all: ["tag", "src"], marks: ["tag"], rule: ["group", "src"], condition: [], spell: ["lv", "school", "cls", "src"], feat: ["type", "src"],
-  class: [], subclass: ["cls", "src"], species: ["src"], background: ["src"], item: ["type", "src"], weapon: ["type", "type2"], feature: ["cls"]
+  class: [], subclass: ["cls", "src"], species: ["src"], background: ["src"], item: ["type", "armor", "src"], weapon: ["type", "type2"], feature: ["cls"]
 };
 const vals = (def, e) => { const v = def.get(e); return v == null || v === "" ? [] : Array.isArray(v) ? v : [v]; };
 

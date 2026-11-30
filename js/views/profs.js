@@ -2,15 +2,15 @@
 import { esc, ICONS } from "../ui.js";
 import { PROF_GROUPS } from "../rules.js";
 
-// What each training box opens in the glossary.
-export const PROF_TERM = { light: "Armor Training", medium: "Armor Training", heavy: "Armor Training", shield: "Armor Training", simple: "Weapon", martial: "Weapon" };
+// What each training box opens in the glossary: the list for that group, [category, filter, value].
+export const PROF_LIST = { light: ["item", "armor", "Light"], medium: ["item", "armor", "Medium"], heavy: ["item", "armor", "Heavy"], shield: ["item", "armor", "Shield"], simple: ["weapon", "type", "Simple"], martial: ["weapon", "type", "Martial"] };
 export const splitList = t => String(t || "").split(/[,;.\n]|\band\b/i).map(s => s.trim()).filter(Boolean);
 
 export function profsChecks(c) {
   const p = c.profs || { armor: [], weapons: [] };
   return PROF_GROUPS.map(([g, label, opts]) => `<div class="profgrp"><span class="lab">${label}</span><div class="profopts">${opts.map(([k, l]) => {
     const on = (p[g] || []).includes(k);
-    return `<button class="profchk ${on ? "on" : ""}" data-a="glJump" data-name="${esc(PROF_TERM[k] || l)}" aria-label="${esc(l)}: ${on ? "trained" : "not trained"}"><span class="pcb">${on ? "\u2713" : ""}</span><span>${l}</span></button>`;
+    return `<button class="profchk ${on ? "on" : ""}" data-a="glList" data-cat="${PROF_LIST[k][0]}" data-fid="${PROF_LIST[k][1]}" data-fv="${PROF_LIST[k][2]}" aria-label="${esc(l)}: ${on ? "trained" : "not trained"}"><span class="pcb">${on ? "\u2713" : ""}</span><span>${l}</span></button>`;
   }).join("")}</div></div>`).join("");
 }
 

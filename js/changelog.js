@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.137";
+export const VERSION = "0.1.138";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.138",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Training boxes open the real weapon and armor lists.",
+    groups: [
+      { title: "Proficiencies", items: [
+        "Simple and Martial open the Weapons list filtered to that group.",
+        "Light, Medium, Heavy and Shields open the Items list filtered to that armor group.",
+        "Items has a new Armor filter (Light, Medium, Heavy, Shield).",
+      ] },
+      { title: "Fixes", items: [
+        "Homebrew features with no name show as Subclass (no name) in the Rules list instead of a blank row.",
+      ] },
+    ],
+  },
   {
     v: "0.1.137",
     date: "2026-11-30",

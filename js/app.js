@@ -1684,6 +1684,12 @@ const ACTIONS = {
     APP.prefs.sheetStyle = APP._style; APP._style = null; savePrefs(); closeModal(); render(); window.scrollTo(0, 0);
     toast("Switched to the " + APP.prefs.sheetStyle + " sheet");
   },
+  // Open the Rules glossary on a category with one filter set (Simple weapons, Light armor...).
+  glList(el) {
+    const { cat, fid, fv } = el.dataset;
+    Object.assign(glState(APP), { cat, picked: true, sel: null, f: fid ? { [fid]: fv } : {}, sort: "", desc: false, limit: 150 });
+    APP._glDirect = null; APP.rulesQuery = ""; APP.sheetTab = "rules"; render(); window.scrollTo(0, 0);
+  },
   profEdit() { APP.profEdit = !APP.profEdit; const y = window.scrollY; render(); window.scrollTo(0, y); },
   // Open the Rules glossary on the entry with this name (or a search for it when there is none).
   glJump(el) {
