@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.143";
+export const VERSION = "0.1.144";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.144",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Swipe between sheet tabs on a phone.",
+    groups: [
+      { title: "Phone", items: [
+        "Swipe left or right on the sheet to move between Play, Sheet, Features, Spells and Gear.",
+        "Swipes that start at a screen edge, on a scrolling row or field, or under a window are ignored.",
+        "Settings > Sheet > Swipe between tabs turns it off.",
+      ] },
+    ],
+  },
   {
     v: "0.1.143",
     date: "2026-11-30",

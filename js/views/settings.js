@@ -66,6 +66,7 @@ export function settingsBody(app) {
     choice("startTab", "Open characters on", "Which tab shows first.", [["stats", "Character"], ["rules", "Glossary"]], p.startTab || "stats", { kw: "default start tab" }) +
     choice("width", "Laptop width", "Standard or full window.", [["standard", "Standard"], ["wide", "Wide"]], p.width || "standard", { kw: "wide layout desktop screen" }) +
     sw("showxp", "Show XP line", "Experience under the level seal.", p.showxp !== false, { kw: "experience points level" }) +
+    sw("swipetabs", "Swipe between tabs", "Phone: swipe the sheet left or right.", p.swipetabs !== false, { kw: "gesture sub tabs phone horizontal" }) +
     sw("showquick", "Show quick stats", "Initiative, speed, proficiency, passive perception.", p.showquick !== false, { kw: "initiative speed passive perception header" }) +
     `<div class="setrow" data-s="quick menu tools button shortcuts"><div class="setinfo"><div class="setlabel">Quick tools</div><div class="sethint">Shortcuts on the Quick tools button.</div></div><button class="btn sm" data-a="quickEditOpen">Edit</button></div>`;
 

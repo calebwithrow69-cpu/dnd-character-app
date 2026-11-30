@@ -9,6 +9,7 @@ import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds, l
 import { turnBlock, isSustained } from "./combat.js";
 import { attacksPerAction } from "./attackctx.js";
 import { playRollStage, startRoll, rollStageOpen } from "./rollstage.js";
+import { swipeDir, swipeOk, hasHScroll } from "./swipe.js";
 import { playShow, healingFormula, SOURCES, wieldedId, playEntries } from "./play.js";
 import { captureLevel, diffLevel, deLevel } from "./levelfix.js";
 import { ridersFor, rerollsFor, ensureLuck, shortRestRefill } from "./riders.js";
@@ -619,6 +620,7 @@ const PREF_TOGGLES = {
   contrast: { get: p => p.contrast === "high", set: (p, v) => { p.contrast = v ? "high" : "normal"; } },
   bigtap: { get: p => !!p.bigtap, set: (p, v) => { p.bigtap = v; } },
   showxp: { get: p => p.showxp !== false, set: (p, v) => { p.showxp = v; } },
+  swipetabs: { get: p => p.swipetabs !== false, set: (p, v) => { p.swipetabs = v; } },
   showquick: { get: p => p.showquick !== false, set: (p, v) => { p.showquick = v; } },
   turns: { get: p => p.turns !== false, set: (p, v) => { p.turns = v; } },
   keys: { get: p => p.keys !== false, set: (p, v) => { p.keys = v; } },
@@ -894,6 +896,22 @@ function bindEvents() {
     // Back during character creation steps back one chapter instead of leaving the app
     if (APP.screen === "create" && APP.createDraft) { if (APP.createDraft.chapter > 0) ACTIONS.prevStep(); else toast("Your character is saved. Press Back again to leave."); }
   });
+
+  // Phone: a horizontal swipe on the sheet moves to the next or previous sub-tab (see swipeTarget in swipe.js).
+  let sw0 = null;
+  document.addEventListener("touchstart", e => {
+    const t = e.touches[0];
+    sw0 = e.touches.length === 1 && swipeOk(APP, e.target) ? { x: t.clientX, y: t.clientY, at: Date.now(), target: e.target } : null;
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    const s = sw0; sw0 = null; if (!s || !e.changedTouches.length) return;
+    const t = e.changedTouches[0], dir = swipeDir(t.clientX - s.x, t.clientY - s.y, Date.now() - s.at, s.x, innerWidth, hasHScroll(s.target));
+    if (!dir) return;
+    const tabs = [...document.querySelectorAll(".subtabs button[data-sub]")];
+    const i = tabs.findIndex(b => b.getAttribute("aria-pressed") === "true"), next = tabs[i + dir];
+    if (i >= 0 && next) next.click();
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { sw0 = null; }, { passive: true });
 
   // Hidden: hold a die for about a second.
   let holdTimer = null;

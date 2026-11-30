@@ -233,3 +233,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.143 (session 13)
 - Tap affordance rule (end of styles.css): a rollable or tappable value has an accent edge, a static one has none. Skill/save rows `.skr` (left edge), ability modifier pill `.skm` (bottom edge), `.quick > button` (bottom edge; `.status .quick` uses `--card-accent`); the Proficiency tile is a `div`, so it stays plain. New rollable numbers should reuse these edges. Not yet audited: Stats page score tiles, Play tile numbers, AC/HP in the wide header.
+
+## 0.1.144 (session 13)
+- Phone swipe between Classic sub-tabs: `js/swipe.js` (pure: `swipeDir`, `hasHScroll`, `swipeOk`; in SHELL_FILES) + `touchstart`/`touchend` listeners in app.js `bindGlobal`-area init. It clicks the neighbouring `.subtabs button[data-sub]`, so it goes through the normal `classicSub` action. Ignored: width >= 700, any modal or open hub, edge starts (28px), starts inside inputs/canvas/roll stage/horizontal scrollers/the tab bar, slow (>600ms) or mostly vertical (ratio 1.8) drags, pref `swipetabs === false` (Settings > Sheet). Tested with CDP touch events (not a real Safari).
