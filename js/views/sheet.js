@@ -53,24 +53,21 @@ function sheetBar(app, c, d, meta) {
   const loc = navHere(app), path = sheetPath(c.name, loc), title = path[path.length - 1];
   const trail = path.length > 1 ? path.slice(0, -1).join(" \u203a ") : "";
   const prev = loc && loc.tab === "stats" && loc.sub && !MAIN_SUB.includes(loc.sub) ? "Character" : navLabel(navTop(app.nav || { stack: [] }));
-  const img = portraitFor(c.species);
-  let h = 0; for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  const face = img ? `<img src="${esc(img)}" alt="">` : `<span style="--h:${h}">${esc(Array.from(c.name)[0] || "?").toUpperCase()}</span>`;
-  const portrait = `<button class="navchar" data-a="toCharacter" ${loc && loc.tab === "stats" ? 'aria-current="page"' : ""} aria-label="${esc(c.name)}, character sheet">${face}</button>`;
+  const home = `<button class="iconbtn" data-a="toCharacter" ${loc && loc.tab === "stats" ? 'aria-current="page"' : ""} aria-label="Home: ${esc(c.name)}, character sheet">${ICONS.home}</button>`;
   const back = `<button class="iconbtn" data-a="navBack" aria-label="Back to ${esc(prev)}">${ICONS.back}</button>`;
   return `<header class="topbar sheetbar"><div class="wrap row sb-phone">
       ${back}
       <div class="grow"><h1>${esc(title)}</h1><div class="sub">${esc(trail || meta)}</div></div>
-      <button class="iconbtn" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button>
       <button class="iconbtn jumpbtn-i" data-a="jumpOpen" aria-label="Search">${ICONS.search}</button>
-      ${portrait}</div>
+      <button class="iconbtn" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button>
+      ${home}</div>
     <div class="wrap row sb-wide">
       <button class="btn sm" data-a="navBack">${ICONS.back}<span>${esc(prev)}</span></button>
       <div class="grow"><h1>${esc(c.name)}</h1><div class="sub">${esc(trail ? path.join(" \u203a ") : `Level ${c.level} \u00b7 ${sub}`)}</div></div>
       <div class="sb-pills">${pill(c.hp.cur + "/" + c.hp.max, "HP")}${pill(d.ac, "AC")}${pill(d.speed, "Speed")}${pill(fmtMod(d.initiative), "Init")}${pill(fmtMod(d.prof), "Prof")}</div>
-      <button class="iconbtn" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button>
       <button class="jumpbtn" data-a="jumpOpen" aria-label="Search">${ICONS.search}<span>Search or jump to</span><kbd>Ctrl K</kbd></button>
-      ${portrait}</div></header>`;
+      <button class="iconbtn" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button>
+      ${home}</div></header>`;
 }
 
 export function renderSheet(app) {

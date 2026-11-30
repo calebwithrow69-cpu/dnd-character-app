@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.123";
+export const VERSION = "0.1.124";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.124",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Navigation: Back goes one step at a time, Home button.",
+    groups: [
+      { title: "Navigation", items: [
+        "Back now goes one step at a time: an open window closes first, then a detail inside the page (spell in the Spell glossary, rule in Rules, note in Notes), then the page. Before, Back from a spell detail left the whole glossary.",
+        "The portrait button is now a Home button. It jumps to your character from any page; Back still goes to the previous page.",
+        "Top bar order is Search, Hint, Home. The Back label no longer wraps and the stat pills fit at iPad width.",
+      ] },
+    ],
+  },
   {
     v: "0.1.123",
     date: "2026-11-30",

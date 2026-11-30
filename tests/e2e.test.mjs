@@ -1724,7 +1724,7 @@ await check("Navigation: Back returns to the previous page, the header shows the
     if (await p.locator(".stylefull").count()) await pickSheet(p, "classic"); await p.waitForSelector('[data-a="openHp"]');
     const title = () => p.locator(".sheetbar .sb-phone h1:visible, .sheetbar .sb-wide h1:visible").first().innerText();
     const sub = () => p.locator(".sheetbar .sb-phone .sub:visible, .sheetbar .sb-wide .sub:visible").first().innerText();
-    assert(await p.locator(".navchar:visible").count() === 1, "portrait button");
+    assert(await p.locator("[data-a="toCharacter"]:visible").count() === 1, "home button");
     await p.locator('[data-a="classicSub"][data-sub="gear"]').click(); await p.waitForTimeout(250);
     await p.locator(".shopban").click(); await p.waitForSelector(".shop-page");
     if (w < 700) { assert(/Shop/i.test(await title()), "title is the page"); assert(/Gandork.*Gear/.test(await sub()), "path above it: " + await sub()); }
@@ -1734,7 +1734,7 @@ await check("Navigation: Back returns to the previous page, the header shows the
     await p.evaluate(() => CR.ACTIONS.openPage ? 0 : 0); await p.locator('nav.tabs [data-tab="rules"]:visible').click(); await p.waitForTimeout(300);
     await p.locator('nav.tabs [data-tab="settings"]:visible').click(); await p.waitForTimeout(300);
     await clickA(p, "navBack"); await p.waitForTimeout(250); assert(await p.evaluate(() => APP.sheetTab) === "rules", "Back from Settings lands on Rules");
-    await clickA(p, "toCharacter"); await p.waitForTimeout(250); assert(await p.evaluate(() => APP.sheetTab) === "stats", "portrait jumps to the character");
+    await clickA(p, "toCharacter"); await p.waitForTimeout(250); assert(await p.evaluate(() => APP.sheetTab) === "stats", "home jumps to the character");
     await clickA(p, "navBack"); await p.waitForTimeout(300);
     assert(await p.evaluate(() => APP.screen) === "roster", "Back at the character opens where it was opened from (Characters)");
     noErrs(p); await p.context().close();

@@ -158,3 +158,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Features "New" badge: `featurelist.js` `isNewFeature` (class, subclass, species trait above level 1). Stays until the row is opened once (`ftOpen` pushes the key to `c.featRead`); `c.featBase` is set at the first level-up. Both sanitized in `store.js`.
 - `species.js`: "Age. / Creature Type. / Size. / Speed. / Life Span." lead-ins become facts (`FACTNAME`), not traits; raw text kept.
 - CSS: Stat web card is `position:static` inside `.cl-flow`; death-save row wraps; jump button shrinks first in the wide header. New icons `sword`, `loadout` in ui.js.
+
+## 0.1.124 (session 13)
+- `navBack` closes one layer per tap: open modal, then a visible in-page back control (`spgBack`, `glBack`, `nbBack`, found in the DOM so it only fires when that detail fills the page), then the history step. Home = `toCharacter` (the portrait button is gone; `.navchar` CSS is unused). Sheet header order: Search, Hint, Home. Playwright walkthrough scripts were throwaway (see HANDOFF session 13).

@@ -1987,8 +1987,12 @@ const ACTIONS = {
   // sheet nav
   // Back: the previous place in the history (Main menu when there is none). The portrait jumps to the character.
   navBack() {
+    // One step at a time: an open window closes first, then a detail inside the page, then the page itself.
+    if (APP.modal) { closeModal(); return; }
+    const inner = [...document.querySelectorAll('[data-a="spgBack"],[data-a="glBack"],[data-a="nbBack"]')].find(e => e.offsetParent !== null);
+    if (inner && !(inner.closest(".sheetbar") )) { ACTIONS[inner.dataset.a](inner); return; }
     const t = navTop(APP.nav || navBlank());
-    APP.hubOpen = false; closeModal();
+    APP.hubOpen = false;
     const l = navHere(APP);
     if (l && l.screen === "sheet" && l.tab === "stats" && l.sub && !MAIN_SUB.includes(l.sub)) { APP.classicSub = "sheet"; render(); window.scrollTo(0, 0); return; }
     if (!t || t.screen === "home" || (t.screen === "sheet" && !(APP.char && APP.char.id === t.id))) { ACTIONS.backToRoster(); return; }

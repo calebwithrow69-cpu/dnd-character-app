@@ -214,6 +214,7 @@ export const ICONS = {
   help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 015.2.9c0 1.8-2.6 2.3-2.6 4M12 17.2h.01"/>'),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   sword: svg('<path d="M20 4L11.1 15.1 8.9 12.9z"/><path d="M7.2 11.2l5.6 5.6M9.9 14.1L6 18M5.8 18.2l-1.4 1.4"/>'),
+  home: svg('<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>'),
   loadout: svg('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M12 7v9M9.5 11h5"/>'),
   bolt: svg('<path d="M13 2L4 14h6l-1 8 9-12h-6z" class="fill"/>'),
   flask: svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>'),
