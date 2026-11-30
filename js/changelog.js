@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.146";
+export const VERSION = "0.1.147";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.147",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Recommended badge, Configure, white Quick tools.",
+    groups: [
+      { title: "Interface", items: [
+        "Recommended looks the same on feats, subclasses, species and backgrounds: one badge with a medal icon.",
+        "All tools is now Configure, with a wrench icon.",
+        "On laptop and iPad landscape the Quick tools panel is white, apart from the page tabs.",
+        "Skill and save rows are taller; their buttons fill the row.",
+      ] },
+    ],
+  },
   {
     v: "0.1.146",
     date: "2026-11-30",

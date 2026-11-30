@@ -237,6 +237,7 @@ export const ICONS = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   minus: svg('<path d="M5 12h14"/>'),
   coin: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>'),
+  rec: svg('<circle cx="12" cy="9" r="5.5"/><path d="M9.3 14l-1.6 7 4.3-2.5 4.3 2.5-1.6-7M9.6 9l1.7 1.7 3.2-3.2"/>'),
   star: svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/>'),
   bow: svg('<path d="M6 3c8 2 12 7 12 9s-4 7-12 9M6 3v18M6 12h14M16 8l4 4-4 4"/>'),
   flag: svg('<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>'),
@@ -315,3 +316,6 @@ export function turnBar(app) {
     <div class="tpips">${pip("Action", "Action")}${pip("Bonus", "Bonus")}${pip("Reaction", "Reaction")}</div>
     <div class="btnrow">${t.round ? `<button class="btn sm pri" data-a="turnNext">Next turn</button><button class="btn sm" data-a="turnEnd">End</button>` : `<button class="btn sm pri" data-a="turnNext">Start combat</button>`}</div></div>`;
 }
+
+// The one Recommended badge: same icon and look on feats, subclasses, species and backgrounds.
+export const recBadge = (text = "Recommended", full = "") => `<span class="recbadge"${full ? ` aria-label="${esc(full)}"` : ""}>${ICONS.rec}<b>${esc(text)}</b></span>`;

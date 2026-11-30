@@ -3,7 +3,7 @@
 // portrait, the key facts and every trait or ability (tap to read), then a Choose button.
 // Book text is shown exactly as stored. The Trait / Ability tag and the usage line are the app's reading.
 // ASCII only in this file.
-import { esc, formatText } from "../ui.js";
+import { esc, formatText, recBadge } from "../ui.js";
 import { portraitFor } from "../portraits.js";
 import { emblem, emblemFor } from "../emblems.js";
 import { bookTitle } from "../rulesets.js";
@@ -23,7 +23,7 @@ const favs = (app, kind) => app.prefs[favKey(kind)] || [];
 
 // Ability fit (green = primary, yellow = conditional, red = little use). Shape, not only color, so it reads without color vision.
 const FIT_MARK = { good: "\u2713", ok: "~", bad: "\u00d7" };
-const chipHtml = (cfg, c) => `<i class="cx-chip cx-bg-${c.tone}" aria-label="${esc(c.full)}: ${esc(cfg.fitWord[c.tone])}">${FIT_MARK[c.tone]} ${esc(c.label)}</i>`;
+const chipHtml = (cfg, c) => c.label === "Recommended" ? recBadge(c.label, c.full) : `<i class="cx-chip cx-bg-${c.tone}" aria-label="${esc(c.full)}: ${esc(cfg.fitWord[c.tone])}">${FIT_MARK[c.tone]} ${esc(c.label)}</i>`;
 const fitBlock = (cfg, o) => {
   const rows = cfg.chips && !cfg.noFitBlock ? cfg.chips(o) : []; if (!rows.length) return "";
   return `<div class="cx-fit"><b class="cx-fit-h">Score increases for ${esc(cfg.fitFor)}</b>${rows.map(c => `<p class="cx-fit-r cx-bg-${c.tone}"><span class="cx-fit-mark" aria-hidden="true">${FIT_MARK[c.tone]}</span><span><b>${esc(c.full)}</b><small>${esc(c.why)}</small></span></p>`).join("")}</div>`;

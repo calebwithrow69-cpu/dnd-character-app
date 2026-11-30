@@ -1,7 +1,7 @@
 // Subclass choice: a list (stat chips, level strip, one recommendation from the character's scores) and a plain
 // detail page with the full level template. Rules text is shown exactly as written; seal and colour come from
 // the subclass's tone (js/subtone.js). Slots the class expects but the subclass lacks are shown as empty.
-import { esc, formatText, ICONS } from "../ui.js";
+import { esc, formatText, ICONS, recBadge } from "../ui.js";
 import { subclassesFor } from "../data.js";
 import { toneFor } from "../subtone.js";
 import { assess, template, abShort, abLong } from "../subclassinfo.js";
@@ -55,7 +55,7 @@ export function renderSubclassPage(app) {
         <span class="scnav"><button class="iconbtn" data-a="scStep" data-n="-1" aria-label="Previous subclass" ${i === 0 ? "disabled" : ""}>&lsaquo;</button><span class="sub2">${i + 1}/${subs.length}</span><button class="iconbtn" data-a="scStep" data-n="1" aria-label="Next subclass" ${i === subs.length - 1 ? "disabled" : ""}>&rsaquo;</button></span></div>
       <header class="schead">${seal(t)}
         <div><p class="kick">${esc(c.class)} subclass</p><h2>${esc(sc.name)}</h2>${tag ? `<p class="tagl">${esc(tag)}</p>` : ""}</div>
-        ${info.rec ? `<span class="tag amber">Recommended</span>` : ""}</header>
+        ${info.rec ? recBadge() : ""}</header>
       <div class="scbody">
         ${`<div class="scstats" aria-label="Ability score needed"><span class="lab">Ability score needed</span>${info.needs.length ? chips(info.needs) : `<span class="sub2">None</span>`}${info.needs.some(n => n.off) ? `<span class="tag">Not a ${esc(c.class)} stat</span>` : ""}</div>`}
         <div class="scstats" aria-label="Feature levels"><span class="lab">Features at level</span><span class="lvpstrip">${strip(sc)}</span></div>
@@ -88,7 +88,7 @@ export function subRow(app, sc) {
   const c = app.char, d = app.lvl, t = toneFor(sc, c.class), info = subInfo(app).get(sc.name);
   const on = d.subclass === sc.name, p = pitch(sc);
   return `<button class="scrow${on ? " on" : ""}" style="${toneStyle(t)}" data-a="scOpen" data-name="${esc(sc.name)}">
-    ${seal(t)}<span class="scrt"><span class="scname"><b>${esc(sc.name)}</b>${info.rec ? `<span class="tag amber">Recommended</span>` : ""}${on ? `<span class="tag">Chosen</span>` : ""}</span>
+    ${seal(t)}<span class="scrt"><span class="scname"><b>${esc(sc.name)}</b>${info.rec ? recBadge() : ""}${on ? `<span class="tag">Chosen</span>` : ""}</span>
       <span class="sub2 scpitch">${esc(p || (sc.source || ""))}</span>
       <span class="scmeta"><span class="scline"><span class="lab">Ability score needed</span>${info.needs.length ? chips(info.needs, false) : `<span class="sub2">None</span>`}</span><span class="scline"><span class="lab">Features at level</span><span class="lvpstrip">${strip(sc)}</span></span></span></span></button>`;
 }

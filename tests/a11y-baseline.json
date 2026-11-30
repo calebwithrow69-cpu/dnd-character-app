@@ -15,7 +15,7 @@
  },
  "phone390 sheet": {
   "tap": 88,
-  "tiny": 22,
+  "tiny": 0,
   "name": 3,
   "contrast": 0,
   "skipped": 24
@@ -78,7 +78,7 @@
  },
  "phone360 sheet": {
   "tap": 88,
-  "tiny": 22,
+  "tiny": 0,
   "name": 3,
   "contrast": 0,
   "skipped": 24
@@ -137,55 +137,55 @@
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 57
+  "skipped": 50
  },
  "laptop sheet": {
   "tap": 97,
-  "tiny": 22,
+  "tiny": 0,
   "name": 3,
   "contrast": 0,
-  "skipped": 32
+  "skipped": 25
  },
  "laptop features": {
   "tap": 18,
   "tiny": 0,
   "name": 1,
   "contrast": 0,
-  "skipped": 148
+  "skipped": 141
  },
  "laptop spells": {
   "tap": 37,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 208
+  "skipped": 201
  },
  "laptop gear": {
   "tap": 27,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 34
+  "skipped": 27
  },
  "laptop spellglossary": {
   "tap": 24,
   "tiny": 0,
   "name": 0,
   "contrast": 16,
-  "skipped": 31
+  "skipped": 24
  },
  "laptop shop": {
   "tap": 220,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 20
+  "skipped": 13
  },
  "laptop settings": {
   "tap": 27,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 34
+  "skipped": 27
  }
 }
