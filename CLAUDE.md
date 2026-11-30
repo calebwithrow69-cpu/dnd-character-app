@@ -204,3 +204,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 ## 0.1.134 (session 13)
 - Spells tab (views/sheet.js `spellsTab`): slot panel toggle is Adjust/Done; the Always prepared key sits above the list. `spellChips(sp)` (spellbrowser.js) = area, Conc., material cost chip (`matCost`, "used" when consumed; the browser uses the same `chips` plus roles). Slot chip taps still spend at once with an Undo toast (no confirm).
 - Prepared lists (`c.spellLoadouts`): the modal heading is "Prepared lists"; `renderLoadPreview` lists every spell A-Z with level, green check = known, red X = not known (skipped on Apply).
+
+## 0.1.135 (session 13)
+- Weapon and cantrip rows are one `kRow` shape: `attacksPanel` (weapons) and `cantripRow` (sheet.js, used by Classic `cantripRows`). Spell numbers come from `spellNumberBits(ref, charLevel, castInfo)` (spellinfo.js), shared with Play's tile text. Both rows: icon, name, category line, numbers, hotbar star, `.btn.pri.sm` (Attack / Cast, same min-width).

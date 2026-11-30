@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.134";
+export const VERSION = "0.1.135";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.135",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Cantrips use the same row as weapons.",
+    groups: [
+      { title: "Weapons and cantrips", items: [
+        "Classic Weapons and damage lists cantrips in the weapon row layout: icon, name, category, numbers, hotbar star and a Cast button.",
+        "A cantrip row shows its spell attack bonus or save DC, damage and range.",
+        "Damage types read the same on every row.",
+      ] },
+    ],
+  },
   {
     v: "0.1.134",
     date: "2026-11-30",

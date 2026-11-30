@@ -8,6 +8,7 @@ import { findByName, findFeat } from "./data.js";
 import { optionNames, optionGroup, tableCounts } from "./progression.js";
 import { weaponNumbers, fmtMod, slotRows } from "./rules.js";
 import { analyzeSpell, castDice } from "./spells.js";
+import { spellNumberBits } from "./spellinfo.js";
 import { ensureLuck, starryOn, pbOf } from "./riders.js";
 
 export const SOURCES = [["feature", "Class features"], ["feat", "Feats"], ["attack", "Attacks"], ["spell", "Spells"], ["item", "Items"], ["std", "Standard actions"]];
@@ -82,15 +83,7 @@ function subOf(app, c, d, e) {
   if (e.type === "spell") {
     const ref = findByName(app.library.spells, e.name), si = d.castInfo;
     if (!ref) return "";
-    const a = analyzeSpell(ref), bits = [];
-    if (si && a.attack) bits.push(`${fmtMod(si.attackBonus)} ${a.attack.toLowerCase()}`);
-    if (si && a.save) bits.push(`${a.save.slice(0, 3)} save DC ${si.dc}`);
-    const fx = a.damage || a.heal;
-    if (fx) {
-      const dice = castDice(fx.dice, a, { charLevel: c.level, slotLevel: ref.level, spellLevel: ref.level });
-      const mod = (fx.flat || 0) + (fx.addMod && si ? si.mod : 0);
-      bits.push(a.heal ? `Heals ${dice}${mod ? "+" + mod : ""}` : `${dice}${mod ? "+" + mod : ""} ${String(fx.type || "").toLowerCase()}`.trim());
-    }
+    const bits = spellNumberBits(ref, c.level, si);
     if (!bits.length) return gist(ref.text, 90);
     if (ref.range) bits.push(String(ref.range).replace(/ feet?/i, " ft"));
     return bits.join(" \u00b7 ");

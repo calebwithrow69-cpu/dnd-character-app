@@ -1,5 +1,21 @@
 // What a spell's text says about its area, its role and its numbers. Pure (no DOM).
 import { analyzeSpell, castDice } from "./spells.js";
+import { fmtMod } from "./rules.js";
+
+// The numbers a spell row shows, same order everywhere: attack bonus, save DC, damage or healing. [] when the text has none.
+// si = the caster's spell info ({attackBonus, dc, mod}) or null.
+export function spellNumberBits(ref, charLevel, si) {
+  const a = analyzeSpell(ref), bits = [];
+  if (si && a.attack) bits.push(`${fmtMod(si.attackBonus)} ${a.attack.toLowerCase()}`);
+  if (si && a.save) bits.push(`${a.save.slice(0, 3)} save DC ${si.dc}`);
+  const fx = a.damage || a.heal;
+  if (fx) {
+    const dice = castDice(fx.dice, a, { charLevel, slotLevel: ref.level, spellLevel: ref.level });
+    const mod = (fx.flat || 0) + (fx.addMod && si ? si.mod : 0);
+    bits.push(a.heal ? `Heals ${dice}${mod ? "+" + mod : ""}` : `${dice}${mod ? "+" + mod : ""} ${String(fx.type || "").toLowerCase()}`.trim());
+  }
+  return bits;
+}
 
 export const SCHOOLS = ["Abjuration", "Conjuration", "Divination", "Enchantment", "Evocation", "Illusion", "Necromancy", "Transmutation"];
 export const NUMERAL = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];

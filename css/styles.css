@@ -3721,3 +3721,6 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 .pl-row.no b{opacity:.7}
 .pl-key{margin-top:10px}
 .spchip.gold{border-color:#b8860b;color:#8a6508}
+
+/* A14: weapon and cantrip rows share one action column */
+.k-go .btn.pri.sm[data-a="attackRoll"],.k-go .btn.pri.sm[data-a="castCantrip"]{min-width:84px}

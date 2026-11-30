@@ -1,4 +1,5 @@
 import { spellIcon, levelEmblem } from "./spellicon.js";
+import { spellNumberBits } from "../spellinfo.js";
 import { scaleBlock, renderSpellPage, spellBanner, spellChips } from "./spellbrowser.js";
 import { walletCp, COIN_INFO } from "../equipment.js";
 import { encTier } from "../encumbrance.js";
@@ -144,6 +145,17 @@ export function renderSheet(app) {
 }
 
 // ---- Attacks (shared by the Stats and Gear tabs) ----
+// One cantrip as a weapon-style row: icon, name, category, numbers, hotbar star, Cast. Used under the weapons.
+export function cantripRow(app, c, d, s, r) {
+  const bits = spellNumberBits(r, c.level, d.castInfo);
+  const sub = [...bits, r.range ? String(r.range).replace(/ feet?/i, " ft") : ""].filter(Boolean).join(" \u00b7 ") || [r.time, r.range].filter(Boolean).join(" \u00b7 ");
+  return kRow({
+    icon: spellIcon(r), tone: "blue",
+    titleHtml: `<span data-a="showDetail" data-kind="spell" data-name="${esc(s.name)}" role="button" tabindex="0" style="cursor:pointer">${esc(s.name)}</span>`,
+    capHtml: `Cantrip \u00b7 ${esc(r.school || "")}`, subHtml: esc(sub),
+    actions: `${hotbarToggle(c, "spell", s.name, s.name, false)}<button class="btn pri sm" data-a="castCantrip" data-name="${esc(s.name)}">Cast</button>`
+  });
+}
 export function attacksPanel(app, c, d, { head = "Attacks", extra = "" } = {}) {
   const weapons = attacksOf(c);
   const where = id => slotsOf(c, id).map(k => SLOTS.find(s => s.key === k).label).join(" + ");
@@ -156,7 +168,7 @@ export function attacksPanel(app, c, d, { head = "Attacks", extra = "" } = {}) {
     return kRow({
       icon: ICONS.sword, tone: "amber", titleHtml: it.virtual ? esc(it.name) : `<span data-a="openItem" data-id="${it.id}" role="button" tabindex="0" style="cursor:pointer">${esc(it.name)}</span>`,
       capHtml: it.virtual ? "Natural" : k ? esc(where(it.id)) : "In bag",
-      subHtml: `${fmtMod(n.toHit)} to hit \u00b7 ${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""} ${esc(w.dtype || "")}${w.mastery && mastered(it) ? ` \u00b7 <button class="tag term" style="text-decoration:none" data-term="${esc(w.mastery)}">${esc(w.mastery)}</button>` : ""}`,
+      subHtml: `${fmtMod(n.toHit)} to hit \u00b7 ${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""} ${esc(String(w.dtype || "").replace(/^./, ch => ch.toUpperCase()))}${w.mastery && mastered(it) ? ` \u00b7 <button class="tag term" style="text-decoration:none" data-term="${esc(w.mastery)}">${esc(w.mastery)}</button>` : ""}`,
       actions: `${hotbarToggle(c, "attack", it.id, it.name, false)}<button class="btn pri sm" data-a="attackRoll" data-id="${it.id}">Attack</button>`,
       extra: w.ammo ? `${esc(w.ammo.name)}: <span class="stepper"><button data-a="ammoStep" data-id="${it.id}" data-n="-1" aria-label="Spend ammo">\u2212</button><b>${w.ammo.cur}</b><button data-a="ammoStep" data-id="${it.id}" data-n="1" aria-label="Add ammo">+</button></span>` : ""
     });

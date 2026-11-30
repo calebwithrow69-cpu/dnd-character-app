@@ -10,7 +10,7 @@ import { ABILITIES, ABILITY_LABEL, fmtMod, deriveCharacter, PROF_GROUPS } from "
 import { findByName, enabledSpells } from "../data.js";
 import { grantsOf } from "../effects.js";
 import { optionNames, optionGroup } from "../progression.js";
-import { attacksPanel, needsFirstChoices, spellsTab, coinsPanel, weightBar, hotbar } from "./sheet.js";
+import { cantripRow, attacksPanel, needsFirstChoices, spellsTab, coinsPanel, weightBar, hotbar } from "./sheet.js";
 import { statCard, skillsMain } from "./stats.js";
 import { SLOTS, itemById, attunedCount, weaponsOf } from "../gear.js";
 import { classicGear } from "./classicgear.js";
@@ -45,10 +45,10 @@ export function profsChecks(c) {
 }
 
 // Cantrips sit in the weapons list like the printed sheet: name, casting time and range, a Cast button.
-function cantripRows(app, c) {
+function cantripRows(app, c, d) {
   const L = app.library;
   const rows = (c.spellcasting.spells || []).map(s => ({ s, r: findByName(enabledSpells(L, app.campaign), s.name) || findByName(L.spells, s.name) })).filter(x => x.r && x.r.level === 0);
-  return rows.map(({ s, r }) => `<div class="rowline"><button class="nm linkbtn" data-a="showDetail" data-kind="spell" data-name="${esc(s.name)}">${esc(s.name)}</button><span class="sub2">${esc([r.time, r.range].filter(Boolean).join(" \u00b7 "))}</span><button class="btn sm" data-a="castCantrip" data-name="${esc(s.name)}">Cast</button></div>`).join("");
+  return rows.map(({ s, r }) => cantripRow(app, c, d, s, r)).join("");
 }
 
 // Passive scores, senses and damage defenses: the boxes the printed sheet keeps beside the skills.
@@ -141,7 +141,7 @@ export function classicBody(app, c, d) {
     favorites: () => hotbar(app, c, d),
     physical: () => `<div class="panel"><div class="panel-head"><h2>Physical traits</h2></div><div class="panel-body"><div class="phys-grid">${PHYS.map(([k, l, ph]) => `<label class="phys-f"><span>${l}</span><input class="f" data-phys="${k}" value="${esc((c.phys || {})[k] || "")}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"></label>`).join("")}</div></div></div>`,
     allies: () => `<div class="panel"><div class="panel-head"><h2>Allies and organizations</h2></div><div class="panel-body"><textarea class="f" data-field="allies" aria-label="Allies and organizations" style="min-height:90px">${esc(c.allies || "")}</textarea></div></div>`,
-    weapons: () => attacksPanel(app, c, d, { head: "Weapons and damage", extra: cantripRows(app, c) }),
+    weapons: () => attacksPanel(app, c, d, { head: "Weapons and damage", extra: cantripRows(app, c, d) }),
     spellcasting: () => si ? `<div class="panel"><div class="panel-head"><h2>Spellcasting</h2></div><div class="panel-body">
       <div class="cvals three">${val("Ability", ABILITY_LABEL[si.ability])}${val("Modifier", fmtMod(si.mod))}${val("Spell save DC", si.dc)}${val("Spell attack", fmtMod(si.attackBonus))}</div>${slotPips(si, c)}</div></div>` : "",
     senses: () => sensesPanel(c, d),
