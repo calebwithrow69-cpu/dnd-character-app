@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.132";
+export const VERSION = "0.1.133";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.133",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Creation has a Choose button that stays in reach, and combat asks before it starts.",
+    groups: [
+      { title: "Character creation", items: [
+        "With a class, species or background open, the bottom button reads Choose and the name. After choosing it goes back to Continue.",
+      ] },
+      { title: "Combat", items: [
+        "Start combat asks first, like End combat does.",
+      ] },
+    ],
+  },
   {
     v: "0.1.132",
     date: "2026-11-30",

@@ -32,7 +32,7 @@ import { renderHome, renderRulesPage, lastCharacter, homeGrid } from "./views/ho
 import { promptInstall, downloadShortcut, appUrl, installInfo } from "./install.js";
 import { trashAdd, trashTake, trashList } from "./trash.js";
 import { deviceInfo, assess } from "./storagerisk.js";
-import { renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
+import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
 import { cxStop } from "./cxfx.js";
 import { loadoutPlan, loadoutsOf } from "./views/loadout.js";
 import { emblemFor } from "./emblems.js";
@@ -1034,11 +1034,12 @@ function randomName() {
 const RND_FIELDS = ["subclass", "style", "order", "language", "expertise", "mastery", "options", "cantrips", "spells"];
 function refreshWizardChrome() {
   const d = APP.createDraft;
-  const btn = mount.querySelector('[data-a="nextStep"], [data-a="finishCreate"]');
-  const v = validateChapter(chapterId(d), d, APP);
-  if (btn) btn.disabled = !v.valid;
+  const v = validateChapter(chapterId(d), d, APP), id = chapterId(d), last = d.chapter === CHAPTERS.length - 1;
+  const btn = mount.querySelector(".stickybar .btnrow .pri");
+  const prim = cxPrimary(APP, d, id, v, last);
+  if (btn) { const tmp = document.createElement("div"); tmp.innerHTML = prim; const nb = tmp.firstElementChild; if (nb && (btn.dataset.a !== nb.dataset.a || btn.dataset.name !== nb.dataset.name || btn.className !== nb.className || btn.textContent !== nb.textContent)) btn.replaceWith(nb); }
   const why = document.getElementById("wizard-why");
-  if (why) why.textContent = v.valid ? "" : v.reasons.join(" ");
+  if (why) why.textContent = v.valid || prim.includes("cxChoose") ? "" : v.reasons.join(" ");
   const fin = finalAbilities(APP, d);
   ABILITIES.forEach(a => {
     const s = mount.querySelector(`[data-final="${a}"]`);
@@ -1529,7 +1530,11 @@ const ACTIONS = {
   classicSub(el) { APP.classicSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   charSub(el) { APP.charSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   turnPip(el) { const s = APP.turn.spent, k = el.dataset.k; if (s[k]) { delete s[k]; if (k === "Action") APP.turn.attacks = 0; } else s[k] = true; render(); },
-  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
+  combatStart() {
+    APP._ask = { title: "Start combat?", body: "Round 1 begins. Actions are tracked and effect timers run.", yes: "Start combat", no: "Not yet", run: () => ACTIONS.combatBegin() };
+    openModal({ type: "confirmAsk" });
+  },
+  combatBegin() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
   turnNext() {
     APP.turn.round += 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
     const ended = APP.char ? tick(APP.char, 1) : []; if (APP.char) save();

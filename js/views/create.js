@@ -568,6 +568,13 @@ function mobileStatBar(app, d) {
   ${app.mobileSheetOpen ? `<div class="cx-msheet-wrap"><div class="cx-msheet">${sheetInner(app, d, reachIndex(app, d))}</div></div>` : ""}`;
 }
 
+// The footer's main button. While a Class, Species or Background is open and not yet the chosen one, it is
+// Choose <name>, so the choice is always one tap away however long the description is. Otherwise Continue.
+export function cxPrimary(app, d, id, v, last) {
+  const u = LIST_KINDS.includes(id) && app.spUi && app.spUi.k && app.spUi.k[id], open = u && u.open;
+  if (open && d[id] !== open) return `<button class="btn pri" data-a="cxChoose" data-kind="${id}" data-name="${esc(open)}">Choose ${esc(open)}</button>`;
+  return `<button class="btn pri${v.valid ? "" : " incomplete"}" data-a="${last ? "finishCreate" : "nextStep"}" ${v.valid ? "" : 'aria-disabled="true"'}>${last ? "Create character" : "Continue"}</button>`;
+}
 export function renderCreate(app) {
   const d = app.createDraft, id = chapterId(d), ch = CHAPTERS[d.chapter] || CHAPTERS[0];
   const v = canContinue(app, d, id), reach = reachIndex(app, d), look = cxLook(app, d);
@@ -603,10 +610,10 @@ export function renderCreate(app) {
       </div>
     </main>
     <div class="stickybar">${mobileStatBar(app, d)}<div class="wrap">
-      <p class="why" id="wizard-why">${v.valid ? "" : esc(v.reasons.join(" "))}</p>
+      <p class="why" id="wizard-why">${v.valid || cxPrimary(app, d, id, v, false).includes("cxChoose") ? "" : esc(v.reasons.join(" "))}</p>
       <div class="btnrow">
         <button class="btn" data-a="openProgress">View progress</button>
-        <button class="btn pri${v.valid ? "" : " incomplete"}" data-a="${last ? "finishCreate" : "nextStep"}" ${v.valid ? "" : 'aria-disabled="true"'}>${last ? "Create character" : "Continue"}</button>
+        ${cxPrimary(app, d, id, v, last)}
       </div>
     </div></div>
     ${app.progressOpen ? progressSheet(app, d) : ""}</div>`;
