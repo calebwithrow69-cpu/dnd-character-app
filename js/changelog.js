@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.144";
+export const VERSION = "0.1.145";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.145",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Batch 5 close-out.",
+    groups: [
+      { title: "Editor", items: [
+        "The DM editor's glossary category is now called Glossary rules.",
+      ] },
+    ],
+  },
   {
     v: "0.1.144",
     date: "2026-11-30",

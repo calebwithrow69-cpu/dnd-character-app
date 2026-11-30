@@ -75,7 +75,7 @@ export const SCHEMA = {
     { k: "price", label: "Price in copper (100 = 1 gp)", t: "num" }, { k: "priceTxt", label: "Price as shown", t: "text" },
     { k: "base", label: "Base price in copper", t: "num" }, { k: "slots", label: "Inventory slots", t: "text" },
     { k: "source", label: "Source", t: "text" }, { k: "text", label: "Description", t: "area", rows: 8 }] },
-  rules: { label: "Rules glossary", one: "rule", fields: [
+  rules: { label: "Glossary rules", one: "rule", fields: [
     { k: "name", label: "Term", t: "text" }, { k: "text", label: "Text", t: "area", rows: 8 }] }
 };
 
