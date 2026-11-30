@@ -224,3 +224,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.140 (session 13)
 - `analyzeSpell` (js/spells.js): damage is matched case-insensitively ("Necrotic Damage" in homebrew text), words in `NOTYPE` ("less", "extra"...) are skipped, upcast reads "damage of the spell increases", and `tempFrac` (0.5 or 1) is set for "you gain temporary hit points equal to half the damage dealt". 26 library spells newly read as damage spells. `spec.dmg.tempFrac` makes the roll stage (`showTemp`, rollstage.js) show a "Gain N temp HP" button once damage is rolled; it calls `opts.gainTemp` (`gainTempHp` in app.js: temp HP never stack, higher pool kept). Only the spell roll passes `gainTemp`.
+
+## 0.1.141 (session 13)
+- Play list: spells with a "Not prepared" block are left out (`lazy` in views/play.js) and replaced by one `.gh.unprep` row at the end (`playBlocked` toggles `APP.playBlocked`, not saved); a search shows them regardless. At 1440px this cut the Gandork Play page from 4150px to 2500px.

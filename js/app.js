@@ -1605,6 +1605,7 @@ const ACTIONS = {
   playFilter(el) { APP.playFilter = el.dataset.k; render(); },
   playView(el) { APP.playView = el.dataset.k; render(); },
   playSort(el) { APP.playSort = el.dataset.k; APP.prefs.playSort = el.dataset.k; savePrefs(); render(); },
+  playBlocked() { APP.playBlocked = !APP.playBlocked; render(); },
   playShowMenu() { APP.playShowMenu = !APP.playShowMenu; render(); },
   playSel(el) {
     const id = el.dataset.id;

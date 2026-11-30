@@ -153,7 +153,10 @@ export function playTab(app, c, d) {
   const pool = all.filter(inShow);
   const matches = e => (!phone || q || pvOf(e) === pv) && (filter === "All" || (filter === "Avail" ? (!e.block && e.cost !== "Passive") : e.cost === filter))
     && (!q || (e.name + " " + (e.sub || "") + " " + e.src).toLowerCase().includes(q) || (e.kids || []).some(k => k.name.toLowerCase().includes(q)));
-  const shown = pool.filter(matches);
+  // Spells you have not prepared stay out of the list until asked for (Play > Not prepared); they are still found by search.
+  const lazy = e => e.type === "spell" && /^Not prepared/.test(e.block || "") && !app.playBlocked && !q;
+  const hiddenN = pool.filter(e => matches(e) && lazy(e)).length;
+  const shown = pool.filter(e => matches(e) && !lazy(e));
   const count = k => pool.filter(e => k === "All" ? true : k === "Avail" ? (!e.block && e.cost !== "Passive") : e.cost === k).length;
   const rank = { attack: 0, spell: 1, feature: 2, feat: 3, item: 4, std: 5 };
   const left = e => e.res ? (e.res.max != null ? e.res.cur : 99) : 99;
@@ -185,6 +188,7 @@ export function playTab(app, c, d) {
       : `<div class="gh" id="pg-${k}"><span>${label}</span><span class="ct">${list.length}</span></div>`;
     return `<section class="pgrp ${k.toLowerCase()}">${head}${k === "Passive" && !passiveOpen ? "" : list.map(e => row(e, d, c, ctx)).join("")}</section>`;
   }).join("");
+  const unprepBar = hiddenN || app.playBlocked ? `<button class="gh tg unprep" data-a="playBlocked" aria-expanded="${!!app.playBlocked}"><span>Not prepared</span><span class="ct">${app.playBlocked ? pool.filter(e => e.type === "spell" && /^Not prepared/.test(e.block || "")).length : hiddenN}</span></button>` : "";
   const dying = c.hp.cur <= 0, t = app.turn;
   const tk = (k, label, col) => `<button class="tk" style="--c:var(${col})" data-a="turnPip" data-k="${k}" aria-pressed="${!!t.spent[k]}" aria-label="${label} ${t.spent[k] ? "used" : "available"}"><i></i>${label}</button>`;
   const tracker = t.on
@@ -211,7 +215,7 @@ export function playTab(app, c, d) {
       <aside class="pm-rail" aria-label="Resources">${slotsRail(c, d)}</aside>
       <div class="pm-list">
         <div class="pm-slots">${slotsRail(c, d, phone ? (pv === "Spells" ? "slots" : pv === "More" ? "rest" : "none") : "all")}</div>
-        ${groups || `<p class="muted small" style="padding:18px 0">Nothing matches. <button class="linkbtn" data-a="playClear">Reset filters</button></p>`}
+        ${groups || (unprepBar ? "" : `<p class="muted small" style="padding:18px 0">Nothing matches. <button class="linkbtn" data-a="playClear">Reset filters</button></p>`)}${unprepBar}
         
       </div>
       ${sideHtml(app, c, d, selE)}
