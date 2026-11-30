@@ -88,31 +88,44 @@ export function renderEffectsModal(app, c) {
      <div id="fx-list">${fxList(app, c)}</div>`,
     `<button class="btn pri" data-a="closeModal">Done</button>`);
 }
-
 // One effect on the sheet bar, opened from its chip. Closing never removes; Remove asks first.
-import { COND_INFO } from "../conditions.js";
+import { conditionRows, exhaustionRows, numberRow, TIPS } from "../effectrows.js";
+import { fxIcon } from "../ui.js";
+const ARROW = {
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg>',
+  flat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'
+};
+const DIRWORD = { down: "Penalty", up: "Bonus", flat: "Note" };
 export function effectInfo(c, kind, id) {
-  if (kind === "cond") { if (!(c.conditions || []).includes(id)) return null; const i = COND_INFO[id] || { rolls: [], others: [] };
-    return { name: id, icon: conditionIcon(id), type: "Condition", applied: i.rolls, manual: i.others, gloss: "condition:" + id }; }
-  if (kind === "exh") { if (!(c.exhaustion > 0)) return null; const i = COND_INFO.Exhaustion;
-    return { name: "Exhaustion " + c.exhaustion, icon: conditionIcon("Exhaustion"), type: "Condition", applied: ["-" + c.exhaustion * 2 + " on d20 Tests", "-" + c.exhaustion * 5 + " ft speed"], manual: i.others, gloss: "condition:Exhaustion", step: true }; }
+  if (kind === "cond") { if (!(c.conditions || []).includes(id)) return null; const r = conditionRows(id);
+    return { name: id, icon: conditionIcon(id), type: "Condition", ...r, gloss: "condition:" + id }; }
+  if (kind === "exh") { if (!(c.exhaustion > 0)) return null; const r = exhaustionRows(c.exhaustion);
+    return { name: "Exhaustion " + c.exhaustion, icon: conditionIcon("Exhaustion"), type: "Condition", ...r, gloss: "condition:Exhaustion", step: true }; }
   if (kind === "active") { const a = (c.active || []).find(x => x.id === id); if (!a) return null;
-    return { name: a.name, icon: "", type: "Active ability", timer: a, applied: [], manual: ["You turned this on. The sheet does not apply its effects."], src: a.src, tile: a.id }; }
+    return { name: a.name, icon: fxIcon("active"), type: "Active ability", rows: [], more: true, src: a.src, timer: a, tile: a.id }; }
   if (kind === "conc") { if (!c.concentration) return null;
-    return { name: c.concentration, icon: "", type: "Concentrating", applied: [], manual: ["Ends if you cast another Concentration spell, are Incapacitated, or fail a Constitution save after damage."], gloss: "spell:" + c.concentration }; }
+    return { name: c.concentration, icon: fxIcon("conc"), type: "Concentrating", rows: [{ dir: "flat", term: "Concentrating", scope: "on " + c.concentration, applied: false, tip: "Ends if you cast another Concentration spell, are Incapacitated, or fail a Constitution save after taking damage." }], more: true, gloss: "spell:" + c.concentration }; }
   if (kind === "spellfx") { const x = (c.spellfx || []).find(y => y.id === id); if (!x) return null;
-    return { name: x.name, icon: "", type: "Spell effect", timer: x, applied: [summary(x.effects)], manual: x.conc ? ["Concentration"] : [] }; }
+    const rows = x.effects.filter(e => typeof e.v === "number").map(e => numberRow(e.v, tLabel(e.t)));
+    return { name: x.name, icon: fxIcon("spell"), type: "Spell effect", rows, more: rows.length < x.effects.length || !!x.conc, timer: x, gloss: "spell:" + x.name.replace(/ \(level \d+\)$/, "") }; }
+  if (kind === "dying") { if (!(c.hp.cur <= 0)) return null;
+    return { name: c.deathSaves.fail >= 3 ? "Dead" : c.deathSaves.success >= 3 ? "Stable" : "Dying", icon: conditionIcon("Unconscious"), type: "Death saves", rows: [{ dir: "down", term: "0 HP", scope: "unconscious", applied: false, tip: "You fall Unconscious. Each turn you make a death save." }], more: true, gloss: "Death Saving Throw", noRemove: true }; }
   if (kind === "custom") { const x = (c.custom || []).find(y => y.id === id); if (!x) return null;
-    return { name: x.label, icon: "", type: x.kind === "drain" ? "Drain" : "Custom bonus", applied: [tLabel(x.t) + " " + sg(x.v)], manual: [] }; }
+    return { name: x.label, icon: fxIcon("custom"), type: x.kind === "drain" ? "Drain" : "Custom bonus", rows: [numberRow(x.v, tLabel(x.t))], more: false }; }
   return null;
 }
+const rowHtml = r => `<details class="fxrow ${r.dir}"><summary title="${esc(r.tip)}"><span class="fxarr" aria-label="${DIRWORD[r.dir]}">${ARROW[r.dir]}</span><b class="fxterm">${esc(r.term)}</b><span class="fxscope">${esc(r.scope)}</span>${r.applied ? `<i class="fxon" title="Applied to your sheet">On sheet</i>` : ""}</summary><p>${esc(r.tip)}</p></details>`;
 export function renderEffectDetail(app, c) {
   const m = app.modal, e = effectInfo(c, m.kind, m.id);
   if (!e) return modalShell("Effect", `<p class="sub2">No longer active.</p>`, `<button class="btn" data-a="closeModal">Close</button>`);
-  const list = (t, a, cls) => a.length ? `<h3 class="lrh">${t}</h3><ul class="fxlist ${cls || ""}">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  const body = `<p class="sub2">${esc(e.type)}${e.src ? " \u00b7 " + esc(e.src) : ""}${e.timer && e.timer.left >= 0 ? " \u00b7 " + leftLabel(e.timer.left) + " left" : e.timer && e.timer.rounds ? " \u00b7 lasts " + e.timer.rounds + " rounds" : ""}</p>
-    ${list("On your sheet", e.applied)}${list("You track", e.manual, "m")}
-    ${e.gloss ? `<p><button class="linkbtn" data-term="${esc(e.gloss)}">Rules text</button></p>` : ""}${e.tile ? `<p><button class="linkbtn" data-a="openTile" data-id="${esc(e.tile)}">Ability details</button></p>` : ""}`;
-  const foot = `<button class="btn" data-a="closeModal">Close</button>${e.step ? `<button class="btn" data-a="exhStep" data-n="-1">Lower by 1</button>` : ""}<button class="btn danger" data-a="effectDrop" data-kind="${esc(m.kind)}" data-id="${esc(m.id)}" data-name="${esc(e.name)}">Remove</button>`;
+  const t = e.timer, when = t && t.left >= 0 ? leftLabel(t.left) + " left" : t && t.rounds ? "Lasts " + t.rounds + " rounds" : "";
+  const readMore = e.gloss ? `<button class="fxrow flat more" data-term="${esc(e.gloss)}"><span class="fxarr">${ARROW.flat}</span><b class="fxterm">${e.rows.length ? "Other effects" : "Effects"}</b><span class="fxscope">Read more</span></button>`
+    : e.tile ? `<button class="fxrow flat more" data-a="openTile" data-id="${esc(e.tile)}"><span class="fxarr">${ARROW.flat}</span><b class="fxterm">Effects</b><span class="fxscope">Read more</span></button>` : "";
+  const body = `<p class="fxmeta"><span>${esc(e.type)}</span>${e.src ? `<span>${esc(e.src)}</span>` : ""}${when ? `<span class="fxwhen">${esc(when)}</span>` : ""}</p>
+    <div class="fxlegend"><span class="down">${ARROW.down}Penalty</span><span class="up">${ARROW.up}Bonus</span><span class="flat">${ARROW.flat}Note</span></div>
+    <div class="fxtable">${e.rows.map(rowHtml).join("")}${e.more ? readMore : ""}</div>
+    ${e.gloss ? `<button class="btn" data-term="${esc(e.gloss)}">Full rules text</button>` : e.tile ? `<button class="btn" data-a="openTile" data-id="${esc(e.tile)}">Full rules text</button>` : ""}`;
+  const foot = `<button class="btn" data-a="closeModal">Close</button>${e.step ? `<button class="btn" data-a="exhStep" data-n="-1">Lower by 1</button>` : ""}${e.noRemove ? "" : `<button class="btn danger" data-a="effectDrop" data-kind="${esc(m.kind)}" data-id="${esc(m.id)}" data-name="${esc(e.name)}">Remove</button>`}`;
   return modalShell(e.name, body, foot, "fxdetail");
 }

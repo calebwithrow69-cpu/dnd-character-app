@@ -4,6 +4,7 @@ import { feedback, sfx, setSfxEnabled, setHaptics, setVolume, preloadSamples } f
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
 import { trayFormula } from "./views/stats.js";
+import { newStats, recordRoll, summaryTiles } from "./combatstats.js";
 import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds, leftLabel } from "./duration.js";
 import { turnBlock, isSustained } from "./combat.js";
 import { attacksPerAction } from "./attackctx.js";
@@ -121,7 +122,8 @@ const rollRoot = document.getElementById("roll-root");
 
 function readPrefs() { try { const p = JSON.parse(localStorage.getItem(LS_PREFS) || "{}"); if (p && typeof p === "object" && !Array.isArray(p)) { p.sheetStyle = "classic"; return p; } return { sheetStyle: "classic" }; } catch (e) { return {}; } }
 function readFlag(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
-const recordCast = (c, n) => { c.recentCasts = [n, ...(c.recentCasts || []).filter(x => x !== n)].slice(0, 6); };
+const recordCast = (c, n) => { if (inCombat() && APP.turn.stats) APP.turn.stats.casts += 1;
+   c.recentCasts = [n, ...(c.recentCasts || []).filter(x => x !== n)].slice(0, 6); };
 function keepModalY(fn) { const b = modalRoot.querySelector(".modal-body"), y = b ? b.scrollTop : 0; fn(); const n = modalRoot.querySelector(".modal-body"); if (n) n.scrollTop = y; }
 function savePrefs() { try { localStorage.setItem(LS_PREFS, JSON.stringify(APP.prefs)); } catch (e) { } }
 let wakeLock = null;
@@ -422,7 +424,7 @@ function renderOnce() {
   maybeStorageIntro();
   maybeAutoTour();
   maybePhys();
-  syncHint(); syncVitals();
+  syncHint(); syncVitals(); syncCondbar();
   syncHelpBtn();
   syncBarHeight();
   if (fsel) {
@@ -576,6 +578,7 @@ function showRoll(title, parts, alt) {
 // advantage or disadvantage, then offers add-ons (Lucky, Primal Strike...) you can ignore.
 function commitRoll(title, parts, alt) {
   APP.roll = { title, parts, alt };
+  if (inCombat() && APP.turn.stats) { try { recordRoll(APP.turn.stats, title, parts); } catch (e) { /* stats are optional */ } }
   pushHistory(title, parts.map(p => (parts.length > 1 ? p.label + " " : "") + p.total).join(" \u00b7 "));
   render();
 }
@@ -714,6 +717,7 @@ function applyHp(mode) {
     amt = taken;
   }
   APP._hpEvent = null;
+  const hp0 = hp.cur + hp.temp, cur0 = hp.cur;
   if (mode === "damage") {
     APP._hpEvent = { dealt: amt, tempSoaked: Math.min(hp.temp, hp.cur > 0 ? amt : 0) };
     if (hp.cur <= 0) {
@@ -742,6 +746,7 @@ function applyHp(mode) {
     hp.temp = Math.max(hp.temp, amt);
     if (amt < hp.temp) toast("Temp HP don't stack — kept the higher amount");
   }
+  if (inCombat() && APP.turn.stats) { if (mode === "damage") APP.turn.stats.taken += Math.max(0, hp0 - (hp.cur + hp.temp)) || 0; else if (mode === "heal") APP.turn.stats.healed += Math.max(0, hp.cur - cur0); }
   if (input) input.value = "";
   if (APP.modal && APP.modal.type === "hp") { save(); closeModal(); } else saveAndRender();
 }
@@ -1065,6 +1070,14 @@ function playKeys(e) {
   if (k === "1" || k === "2" || k === "3") { ACTIONS.turnPip({ dataset: { k: { 1: "Action", 2: "Bonus", 3: "Reaction" }[k] } }); }
 }
 // The header shows HP and AC only while the status card is off screen (or not on this page).
+// A crowded effect bar keeps only the icons.
+function syncCondbar() {
+  document.querySelectorAll(".condbar").forEach(el => {
+    el.classList.remove("compact");
+    const first = el.querySelector(".chip"); if (!first) return;
+    if (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > first.offsetHeight * 1.8) el.classList.add("compact");
+  });
+}
 function syncVitals() {
   const bar = document.querySelector(".sheetbar"); if (!bar) return;
   const st = document.querySelector(".status.statcard"), top = bar.getBoundingClientRect().bottom;
@@ -1513,7 +1526,7 @@ const ACTIONS = {
   classicSub(el) { APP.classicSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   charSub(el) { APP.charSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   turnPip(el) { const s = APP.turn.spent, k = el.dataset.k; if (s[k]) { delete s[k]; if (k === "Action") APP.turn.attacks = 0; } else s[k] = true; render(); },
-  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
+  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
   turnNext() {
     APP.turn.round += 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
     const ended = APP.char ? tick(APP.char, 1) : []; if (APP.char) save();
@@ -1526,8 +1539,10 @@ const ACTIONS = {
   },
   turnEnd() {
     APP._ask = { title: "End combat?", body: `Round ${APP.turn.round} ends. Action, Bonus Action and Reaction reset, and effect timers stop.`, yes: "End combat", no: "Keep going", run: () => {
-      APP.turn.round = 0; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
-      if (APP.char) { clearTimers(APP.char); save(); } render(); toast("Combat ended");
+      const rounds = APP.turn.round, st = APP.turn.stats || newStats();
+      APP.turn.round = 0; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = null;
+      if (APP.char) { clearTimers(APP.char); save(); }
+      APP._sum = { tiles: summaryTiles(st, rounds) }; openModal({ type: "combatSummary" });
     } };
     openModal({ type: "confirmAsk" });
   },
@@ -3039,6 +3054,7 @@ function showTerm(key, anchor, pinned) {
 function hideTerm() { const el = pop(); if (el) { el.classList.remove("show"); el.dataset.key = ""; } }
 // Play Mode switches between its phone and laptop layouts at 760px; redraw when a resize crosses it.
 { const mq = matchMedia("(max-width:759px)"); const f = () => { if (APP.char && APP.sheetTab === "stats") render(); }; mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f); }
+window.addEventListener("resize", () => syncCondbar());
 window.addEventListener("scroll", () => { moveHint(); syncVitals(); }, { passive: true, capture: true }); window.addEventListener("resize", moveHint);
 function bindTerms() {
   let hoverT = null, leaveT = null;

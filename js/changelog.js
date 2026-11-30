@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.127";
+export const VERSION = "0.1.128";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.128",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Effect chips by name, effect tables, combat summary.",
+    groups: [
+      { title: "Effects", items: [
+        "Chips on the status card show the name only, with an icon. A crowded bar keeps just the icons. Dying sits with the other conditions.",
+        "An effect opens as a table: orange down arrow for penalties, green up arrow for bonuses, a dash for notes. Tap a row to read what the term means. Full rules text and a Read more row cover what the table cannot show.",
+      ] },
+      { title: "Combat", items: [
+        "Start combat turns into a red End combat button. Next turn and Back sit beside it.",
+        "Ending a combat shows a summary: rounds, damage dealt and taken, healing, d20 rolls and average, attacks, biggest hit, natural 20s and 1s, spells cast.",
+      ] },
+    ],
+  },
   {
     v: "0.1.127",
     date: "2026-11-30",

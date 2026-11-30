@@ -189,7 +189,7 @@ export function playTab(app, c, d) {
   const tk = (k, label, col) => `<button class="tk" style="--c:var(${col})" data-a="turnPip" data-k="${k}" aria-pressed="${!!t.spent[k]}" aria-label="${label} ${t.spent[k] ? "used" : "available"}"><i></i>${label}</button>`;
   const tracker = t.on
     ? `<div class="tracker" role="group" aria-label="This turn">${tk("Action", "Action", "--amber")}${tk("Bonus", "Bonus Action", "--green")}${tk("Reaction", "Reaction", "--blue")}
-        <button class="tk next go" data-a="${t.round ? "turnNext" : "combatStart"}">${ICONS.play}${t.round ? "Next turn" : "Start combat"}</button>${t.round ? `<button class="tk" data-a="turnBack" ${t.round <= 1 ? "disabled" : ""} aria-label="Back one turn">Back</button><button class="tk" data-a="turnEnd">End combat</button><span class="rnd">Round <b>${t.round}</b></span>` : ""}</div>${t.round ? timelineHtml(c) : ""}`
+        ${t.round ? `<button class="tk stop" data-a="turnEnd" aria-label="End combat">${ICONS.stop}End combat</button><button class="tk next go" data-a="turnNext">${ICONS.play}Next turn</button><button class="tk" data-a="turnBack" ${t.round <= 1 ? "disabled" : ""} aria-label="Back one turn">Back</button><span class="rnd">Round <b>${t.round}</b></span>` : `<button class="tk next go" data-a="combatStart">${ICONS.play}Start combat</button>`}</div>${t.round ? timelineHtml(c) : ""}`
     : `<div class="tracker"><button class="tk next go" data-a="combatStart">${ICONS.play}Start combat</button></div>`;
   const trackerOut = phone && t.on && !t.round ? `<div class="tracker"><button class="tk next go" data-a="combatStart">${ICONS.play}Start combat</button></div>` : tracker;
   const keys = app.prefs.keys !== false;

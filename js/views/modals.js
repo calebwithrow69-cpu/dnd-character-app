@@ -449,6 +449,10 @@ export function renderModal(app) {
 
     case "conditions": return renderEffectsModal(app, c);
     case "effect": return renderEffectDetail(app, c);
+    case "combatSummary": {
+      const tiles = (app._sum && app._sum.tiles) || [];
+      return modalShell("Combat over", `<div class="cbsum">${tiles.map(x => `<div class="cbt ${x.tone}"><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("")}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`, "cbmodal");
+    }
 
     case "resource": {
       const r = m.i != null ? c.resources[m.i] : { name: "", max: 2, reset: "long" };

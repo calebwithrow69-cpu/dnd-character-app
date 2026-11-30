@@ -3589,3 +3589,43 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 .pm .fxt.soon{border-color:var(--red)}
 .pm .fxt.soon b{color:var(--red)}
 .condbar .chip small{margin-left:2px}
+/* effect chips: name only, icons only when the bar is crowded */
+.condbar .chip-main .cicon{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.condbar.compact .chip .fxn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.condbar.compact .chip-main{padding-inline:9px;gap:0}
+.condbar.compact .chip.fx .chip-main:not(:has(.cicon)){padding-inline:9px}
+/* effect detail: a table of penalties and bonuses */
+.fxdetail .fxmeta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.fxdetail .fxmeta span{font:600 .68rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border:1px solid var(--line);border-radius:4px;color:var(--muted)}
+.fxdetail .fxmeta .fxwhen{color:var(--red);border-color:var(--red)}
+.fxlegend{display:flex;gap:14px;margin:0 0 8px;font-size:.72rem;color:var(--muted)}
+.fxlegend span{display:flex;align-items:center;gap:4px}
+.fxlegend svg,.fxrow .fxarr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fxlegend .down,.fxrow.down{--fx:#d9731a}
+.fxlegend .up,.fxrow.up{--fx:#2f9e5b}
+.fxlegend .flat,.fxrow.flat{--fx:var(--muted)}
+.fxlegend span{color:var(--fx)}
+.fxtable{border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 12px}
+.fxrow{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:0;color:var(--ink)}
+.fxrow:last-child{border-bottom:0}
+.fxrow summary,button.fxrow{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 12px;cursor:pointer;list-style:none}
+.fxrow summary::-webkit-details-marker{display:none}
+.fxrow .fxarr{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--fx) 16%,transparent);color:var(--fx);flex:none}
+.fxrow .fxterm{font-weight:700;color:var(--fx);background:color-mix(in srgb,var(--fx) 14%,transparent);padding:3px 8px;border-radius:4px;white-space:nowrap}
+.fxrow.flat .fxterm{color:var(--ink);background:transparent;padding-left:0}
+.fxrow .fxscope{flex:1;min-width:0;color:var(--ink)}
+.fxrow .fxon{font:600 .62rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-style:normal;white-space:nowrap}
+.fxrow p{margin:0;padding:0 12px 10px 50px;color:var(--muted);font-size:.86rem}
+.fxrow[open]{background:color-mix(in srgb,var(--fx) 6%,transparent)}
+.fxrow.more .fxscope{color:var(--muted)}
+/* combat controls and summary */
+.pm .tk.stop{--c:var(--red);background:var(--red);border-color:var(--red);color:#fff}
+.pm .tk.stop svg{width:14px;height:14px;fill:currentColor}
+.pm .tk.stop:hover{filter:brightness(1.08)}
+.cbsum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media (min-width:520px){.cbsum{grid-template-columns:repeat(3,1fr)}}
+.cbsum .cbt{border:1px solid var(--line);border-radius:6px;padding:10px 8px;text-align:center;background:var(--card)}
+.cbsum .cbt b{display:block;font:700 1.5rem/1.1 var(--display);color:var(--ink)}
+.cbsum .cbt.good b{color:#2f9e5b}
+.cbsum .cbt.bad b{color:var(--red)}
+.cbsum .cbt span{display:block;margin-top:4px;font:600 .62rem/1.2 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}

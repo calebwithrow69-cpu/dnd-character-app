@@ -198,6 +198,7 @@ export function toast(msg, opts = {}) {
 
 const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 export const ICONS = {
+  stop: svg('<rect x="6" y="6" width="12" height="12" rx="1.5" class="fill"/>'),
   play: svg('<path d="M7 4.5v15l12-7.5z" class="fill"/>'),
   back: svg('<path d="M15 18l-6-6 6-6"/>'),
   dice: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3" class="fill"/><circle cx="16" cy="16" r="1.3" class="fill"/><circle cx="12" cy="12" r="1.3" class="fill"/>'),
@@ -279,6 +280,14 @@ export function platform() {
   return { ios, android, inApp, standalone, desktop: !ios && !android };
 }
 
+// Icons for effect chips that are not conditions (conditions use conditionIcon).
+const FXI = {
+  active: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+  conc: '<circle cx="12" cy="12" r="3"/><path d="M12 4a8 8 0 018 8M12 20a8 8 0 01-8-8"/>',
+  spell: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8z"/>',
+  custom: '<path d="M5 12h14M12 5v14"/>'
+};
+export const fxIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true" class="cicon">${FXI[k] || FXI.custom}</svg>`;
 // "Turned on" abilities (Starry Form, Rage...) as chips. The player marks them; the app does not apply their effects.
 export function activeChips(c, withEnd) {
   return (c.active || []).map(a => `<span class="chip fx" data-pop="fx:${esc(a.id)}"><button class="chip-main" data-a="openTile" data-id="${esc(a.id)}"><span class="sub2" style="color:inherit">Active</span> ${esc(a.name)}</button>${withEnd ? `<button class="chip-x" data-a="endActive" data-id="${esc(a.id)}" aria-label="Turn off ${esc(a.name)}">${ICONS.close}</button>` : ""}</span>`).join("");
