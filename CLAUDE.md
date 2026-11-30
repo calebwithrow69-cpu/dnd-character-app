@@ -217,3 +217,7 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.138 (session 13)
 - Training boxes (`profsChecks`, views/profs.js) use `glList` (data-cat, data-fid, data-fv from `PROF_LIST`): opens the Rules glossary on a category with one filter set (Simple/Martial = weapon `type`; Light/Medium/Heavy/Shield = item `armor`). `armorClass(item)` in glossary.js reads the group from the first words of the item text (or the name Shield); items get an `armor` field and an Armor filter. Tool and language chips still use `glJump` (entry by name). Entries with no name get "<from> (no name)" in `buildEntries`.
+
+## 0.1.139 (session 13, Batch 5 part 1)
+- Classic sub-tabs are folder tabs: icon + label (`SUBIC` in classic.js), the open tab joins `.tabpanel` (bordered panel around the page body). CSS is the "Batch 5" block at the end of styles.css.
+- Laptop/iPad-landscape rail: Quick tools header is a button (`railQuick`, `prefs.railQuick`, false = collapsed), options sit two per row (`.hubfan` grid), rail is 100px wide with `padding-left:132px` on `.sheetview[data-sheet]`. The old rail clipped All tools off the bottom at 800px height.

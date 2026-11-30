@@ -2377,6 +2377,7 @@ const ACTIONS = {
     if (i >= 0) { if (ids.length > 1) ids.splice(i, 1); } else if (ids.length < QUICK_MAX) ids.push(id);
     APP.prefs.quick = ids; savePrefs(); render();
   },
+  railQuick() { APP.prefs.railQuick = APP.prefs.railQuick === false; savePrefs(); render(); },
   quickReset() { delete APP.prefs.quick; savePrefs(); render(); },
   toolOpen(el) { openModal({ type: "tool", id: el.dataset.id }); },
   calcKey(el) { APP.calc = calcPress(APP.calc || {}, el.dataset.k); render(); },

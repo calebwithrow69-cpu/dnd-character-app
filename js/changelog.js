@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.138";
+export const VERSION = "0.1.139";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.139",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Folder-style sheet tabs and a collapsible Quick tools rail.",
+    groups: [
+      { title: "Sheet", items: [
+        "Play, Sheet, Features, Spells and Gear are folder tabs with icons; the open tab joins a bordered panel.",
+      ] },
+      { title: "Laptop and iPad", items: [
+        "Quick tools in the side rail show two to a row and collapse from their header, so All tools no longer falls off the bottom.",
+      ] },
+    ],
+  },
   {
     v: "0.1.138",
     date: "2026-11-30",

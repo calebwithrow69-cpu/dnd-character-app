@@ -167,11 +167,14 @@ export function classicBody(app, c, d) {
     play: () => playTab(app, c, d)
   };
 
+  const SUBIC = { play: ICONS.play, sheet: ICONS.list, features: ICONS.star, spells: ICONS.spell, gear: ICONS.gear };
   return `<div class="classic">
     <div class="subtabs seg" role="group" aria-label="Sheet sections" style="--n:${subs.length}">
-      ${subs.map(([id, label]) => `<button data-a="classicSub" data-sub="${id}" aria-pressed="${sub === id}">${label}</button>`).join("")}</div>
+      ${subs.map(([id, label]) => `<button data-a="classicSub" data-sub="${id}" aria-pressed="${sub === id}">${SUBIC[id] || ""}<span>${label}</span></button>`).join("")}</div>
+    <div class="tabpanel">
     ${!c.subclass && c.level >= 3 && subclassesFor(app.library, c.class).length ? `<div class="panel"><div class="panel-body"><div class="rowline" style="border:0"><span class="nm" style="color:var(--amber)">No subclass chosen yet</span><button class="btn sm" data-a="openEdit">Choose</button></div></div></div>` : ""}
     ${needsFirstChoices(app, c) ? `<div class="panel"><div class="panel-body"><div class="rowline" style="border:0"><span class="nm" style="color:var(--amber)">Level 1 choices not made yet</span><button class="btn sm pri" data-a="startFirstChoices">Choose</button></div></div></div>` : ""}
     ${typeof pages[sub] === "function" ? pages[sub]() : pages[sub]}
+    </div>
   </div>`;
 }

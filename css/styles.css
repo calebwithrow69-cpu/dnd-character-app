@@ -3752,3 +3752,35 @@ button.profchk.on{color:var(--ink)}
 .reg-act{display:flex;flex-wrap:wrap;gap:8px}
 .reg-empty{padding:18px 12px}
 @media(min-width:900px){.reg-row{flex-direction:row;align-items:center;justify-content:space-between}.reg-main{flex:1}.reg-act{flex:none}}
+
+/* ---- Batch 5: folder-style sub-tabs, bordered panel, rail Quick tools ---- */
+.sheetview[data-sheet="classic"] .subtabs.seg{gap:4px;margin:2px 0 0;padding:0 2px;border-bottom:1.5px solid var(--edge,var(--line));align-items:flex-end}
+.sheetview[data-sheet="classic"] .subtabs.seg button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 4px 5px;margin-bottom:-1.5px;border:1.5px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;background:none;color:var(--muted)}
+.sheetview[data-sheet="classic"] .subtabs.seg button svg{width:18px;height:18px;flex:none}
+.sheetview[data-sheet="classic"] .subtabs.seg button span{font:600 .62rem var(--display);letter-spacing:.08em;text-transform:uppercase;line-height:1}
+.sheetview[data-sheet="classic"] .subtabs.seg button[aria-pressed="true"]{color:var(--ink);background:var(--bg,var(--panel));border-color:var(--edge,var(--line));border-bottom:1.5px solid var(--bg,var(--panel));box-shadow:none}
+.sheetview[data-sheet="classic"] .subtabs.seg button[aria-pressed="true"] svg{stroke:var(--amber)}
+.sheetview[data-sheet="classic"] .subtabs.seg button:not([aria-pressed="true"]):hover{background:color-mix(in srgb,var(--panel) 60%,transparent);border-color:var(--line)}
+@media (min-width:700px){.sheetview[data-sheet="classic"] .subtabs.seg button{flex-direction:row;gap:8px;min-height:46px}.sheetview[data-sheet="classic"] .subtabs.seg button span{font-size:.72rem}}
+.tabpanel{border:1.5px solid var(--edge,var(--line));border-top:0;border-radius:0 0 14px 14px;padding:14px 10px 10px;margin-bottom:12px;background:color-mix(in srgb,var(--panel) 35%,transparent)}
+@media (min-width:1100px){.tabpanel{padding:18px 16px 14px}}
+.hubhd{display:none}
+@media (min-width:1100px){
+  .sheetview[data-sheet] nav.tabs .hubhd{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:32px;padding:0;background:none;border:0;border-radius:8px;color:var(--card-label);font:700 .62rem var(--display);letter-spacing:.1em;text-transform:uppercase}
+  .sheetview[data-sheet] nav.tabs .hubhd:hover{background:#ffffff12;color:var(--card-ink)}
+  .hubhd i{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+  .hubhd[aria-expanded="false"] i{transform:rotate(-45deg)}
+  .sheetview[data-sheet] nav.tabs .hubfan,.sheetview[data-sheet] nav.tabs .hubfan:not(.is-open){display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .sheetview[data-sheet] nav.tabs .hubhd{grid-column:1/-1}
+  .sheetview[data-sheet] nav.tabs .hubfan.rail-off .hubopt{display:none}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt{min-height:46px}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{font-size:.58rem}
+}
+@media (min-width:1100px){
+  .sheetview[data-sheet]{padding-left:132px}
+  .sheetview[data-sheet] nav.tabs{width:100px;padding:8px 6px}
+  .sheetview[data-sheet] nav.tabs .hubfan,.sheetview[data-sheet] nav.tabs .hubfan:not(.is-open){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt{padding:4px 0;min-width:0;overflow:hidden}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:.56rem}
+  .sheetview[data-sheet] nav.tabs .hubhd{letter-spacing:.04em;font-size:.58rem}
+}
