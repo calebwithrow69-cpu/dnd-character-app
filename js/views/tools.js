@@ -14,6 +14,7 @@ const P = {
   insp: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
   level: '<path d="M12 20V5M6 11l6-6 6 6"/>',
   notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  spell: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8z"/>',
   rules: '<path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M8 4v13"/>',
   shop: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
   pdf: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
@@ -66,6 +67,7 @@ export const TOOLS = [
   ["edit", "Edit character", "edit", { a: "openEdit" }, "Edit"],
   ["notes", "Notes", "notes", { a: "goNotes" }],
   ["rules", "Glossary", "rules", { a: "sheetTab", attrs: 'data-tab="rules"' }],
+  ["spells", "Spell glossary", "spell", { a: "openGlossary" }, "Spells"],
   ["shop", "Shop", "shop", { a: "openShop" }],
   ["pdf", "Sheet PDF", "pdf", { a: "downloadPdf" }, "PDF"],
   ["backup", "Back up", "backup", { a: "exportAll" }]

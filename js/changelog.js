@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.145";
+export const VERSION = "0.1.146";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.146",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Learned spells stand out. Spell glossary is a tool.",
+    groups: [
+      { title: "Spells", items: [
+        "Learned spells carry a filled Learned badge and an accent edge in the spell glossary.",
+        "Filter > Show: switch Learned spells and Other class spells on or off.",
+        "Spell glossary is also in All tools and can be a Quick tool.",
+      ] },
+      { title: "Testing", items: [
+        "tests/a11y.test.mjs checks tap size, control names and text contrast on every main screen at 390, 360 and 1280 wide.",
+      ] },
+    ],
+  },
   {
     v: "0.1.145",
     date: "2026-11-30",

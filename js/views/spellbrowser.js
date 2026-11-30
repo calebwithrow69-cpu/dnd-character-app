@@ -55,9 +55,9 @@ function row(app, s, mine, wished) {
   const f = spellFacts(s), has = mine.has(s.name), cmp = (app.spCmp || []).includes(s.name);
   return `<div class="inforow sprow">
     <div class="inforow-top">
-      <button class="optcard" data-a="spgOpen" data-name="${esc(s.name)}">
+      <button class="optcard${has ? " learned" : ""}" data-a="spgOpen" data-name="${esc(s.name)}">
         ${spellIcon(s)}<span class="grow"><b>${esc(s.name)}</b><span>${esc(spellSubLine(s))}</span><span class="spchips">${chips(f, s)}</span></span>
-        ${has ? `<span class="tag amber">Learned</span>` : ""}</button>
+        ${has ? `<span class="lrn">${ICONS.check || "\u2713"}<b>Learned</b></span>` : ""}</button>
       <button class="iconbtn cmpbtn ${cmp ? "on" : ""}" data-a="spCmp" data-name="${esc(s.name)}" aria-pressed="${cmp}" aria-label="Compare: ${esc(s.name)}">${ICONS.sort}</button>
       <button class="iconbtn heart ${wished ? "on" : ""}" data-a="spWish" data-name="${esc(s.name)}" aria-pressed="${wished}" aria-label="Bookmark: ${esc(s.name)}">${ICONS.heart}</button>
     </div>
@@ -114,14 +114,15 @@ export function renderBrowserBody(app, detailFor) {
 const chipGroup = (title, key, vals, cur, label = v => v) => `<h4 class="sbh">${title}</h4><div class="chips">${vals.map(v => `<button class="chipbtn" data-a="spSb" data-k="${key}" data-v="${esc(v)}" aria-pressed="${cur.includes(v)}">${esc(label(v))}</button>`).join("")}</div>`;
 export function renderFilterModal(app) {
   const s = sbState(app), c = app.char;
-  const body = `<h4 class="sbh">Sort</h4><div class="seg" role="group" aria-label="Sort">${SORTS.map(([k, l]) => `<button data-a="spSort" data-v="${k}" aria-pressed="${s.sort === k}">${l}</button>`).join("")}</div>
+  const body = `<h4 class="sbh">Show</h4><div class="chips">
+      <button class="chipbtn" data-a="spFlag" data-v="hideAdded" aria-pressed="${!s.hideAdded}">Learned spells</button>
+      <button class="chipbtn" data-a="pickerAllClasses" data-flip="1" aria-pressed="${!!app.pickerAllClasses}">Other class spells</button></div>
+    <h4 class="sbh">Sort</h4><div class="seg" role="group" aria-label="Sort">${SORTS.map(([k, l]) => `<button data-a="spSort" data-v="${k}" aria-pressed="${s.sort === k}">${l}</button>`).join("")}</div>
     ${chipGroup("School", "school", SCHOOLS, s.school)}${chipGroup("Role", "role", ROLES, s.role)}${chipGroup("Area", "shape", SHAPES, s.shape, cap)}
     ${chipGroup("Damage", "dmg", DAMAGE_TYPES, s.dmg)}${chipGroup("Saving throw", "save", SAVES, s.save, v => v.slice(0, 3))}${chipGroup("Casting time", "time", TIMES, s.time)}
     <h4 class="sbh">Other</h4><div class="chips">
       <button class="chipbtn" data-a="spFlag" data-v="conc" aria-pressed="${s.conc}">Concentration</button>
-      <button class="chipbtn" data-a="spFlag" data-v="ritual" aria-pressed="${s.ritual}">Ritual</button>
-      <button class="chipbtn" data-a="spFlag" data-v="hideAdded" aria-pressed="${s.hideAdded}">Hide added</button>
-      <button class="chipbtn" data-a="pickerAllClasses" data-flip="1" aria-pressed="${!!app.pickerAllClasses}">Other classes</button></div>`;
+      <button class="chipbtn" data-a="spFlag" data-v="ritual" aria-pressed="${s.ritual}">Ritual</button></div>`;
   return modalShell("Filter spells", body, `<button class="btn" data-a="spSbClear">Clear</button><button class="btn pri" data-a="closeModal">Show ${browseList(app).length}</button>`);
 }
 

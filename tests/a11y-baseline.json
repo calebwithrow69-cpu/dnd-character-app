@@ -1,0 +1,191 @@
+{
+ "phone390 home": {
+  "tap": 5,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 11
+ },
+ "phone390 play": {
+  "tap": 3,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 40
+ },
+ "phone390 sheet": {
+  "tap": 88,
+  "tiny": 22,
+  "name": 3,
+  "contrast": 0,
+  "skipped": 24
+ },
+ "phone390 features": {
+  "tap": 27,
+  "tiny": 0,
+  "name": 1,
+  "contrast": 0,
+  "skipped": 140
+ },
+ "phone390 spells": {
+  "tap": 28,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 200
+ },
+ "phone390 gear": {
+  "tap": 18,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 26
+ },
+ "phone390 spellglossary": {
+  "tap": 15,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 16,
+  "skipped": 22
+ },
+ "phone390 shop": {
+  "tap": 208,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 11
+ },
+ "phone390 settings": {
+  "tap": 18,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 26
+ },
+ "phone360 home": {
+  "tap": 5,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 11
+ },
+ "phone360 play": {
+  "tap": 3,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 40
+ },
+ "phone360 sheet": {
+  "tap": 88,
+  "tiny": 22,
+  "name": 3,
+  "contrast": 0,
+  "skipped": 24
+ },
+ "phone360 features": {
+  "tap": 27,
+  "tiny": 0,
+  "name": 1,
+  "contrast": 0,
+  "skipped": 140
+ },
+ "phone360 spells": {
+  "tap": 28,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 200
+ },
+ "phone360 gear": {
+  "tap": 18,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 26
+ },
+ "phone360 spellglossary": {
+  "tap": 15,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 16,
+  "skipped": 22
+ },
+ "phone360 shop": {
+  "tap": 208,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 11
+ },
+ "phone360 settings": {
+  "tap": 18,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 26
+ },
+ "laptop home": {
+  "tap": 5,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 11
+ },
+ "laptop play": {
+  "tap": 74,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 57
+ },
+ "laptop sheet": {
+  "tap": 97,
+  "tiny": 22,
+  "name": 3,
+  "contrast": 0,
+  "skipped": 32
+ },
+ "laptop features": {
+  "tap": 18,
+  "tiny": 0,
+  "name": 1,
+  "contrast": 0,
+  "skipped": 148
+ },
+ "laptop spells": {
+  "tap": 37,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 208
+ },
+ "laptop gear": {
+  "tap": 27,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 34
+ },
+ "laptop spellglossary": {
+  "tap": 24,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 16,
+  "skipped": 31
+ },
+ "laptop shop": {
+  "tap": 220,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 20
+ },
+ "laptop settings": {
+  "tap": 27,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 34
+ }
+}

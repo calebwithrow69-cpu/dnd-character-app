@@ -3797,3 +3797,10 @@ button.profchk.on{color:var(--ink)}
 .quick > button:hover{box-shadow:inset 0 -3px 0 var(--amber)}
 .quick > div{box-shadow:none}
 .status .quick > button{box-shadow:inset 0 -3px 0 var(--card-accent,var(--amber))}
+
+/* 0.1.146 learned spells: filled badge + accent edge */
+.sprow .optcard.learned{border-color:var(--amber);box-shadow:inset 5px 0 0 var(--amber)}
+.lrn,.lrn b{color:var(--amber-ink)}
+.lrn{display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px 9px 4px 6px;border-radius:999px;background:var(--amber);font-size:.72rem;font-family:Cinzel,serif;text-transform:uppercase;letter-spacing:.04em}
+.lrn svg{width:14px;height:14px;stroke-width:3}
+.lrn b{display:inline;font-size:inherit;font-weight:700}
