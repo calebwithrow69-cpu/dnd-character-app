@@ -221,3 +221,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 ## 0.1.139 (session 13, Batch 5 part 1)
 - Classic sub-tabs are folder tabs: icon + label (`SUBIC` in classic.js), the open tab joins `.tabpanel` (bordered panel around the page body). CSS is the "Batch 5" block at the end of styles.css.
 - Laptop/iPad-landscape rail: Quick tools header is a button (`railQuick`, `prefs.railQuick`, false = collapsed), options sit two per row (`.hubfan` grid), rail is 100px wide with `padding-left:132px` on `.sheetview[data-sheet]`. The old rail clipped All tools off the bottom at 800px height.
+
+## 0.1.140 (session 13)
+- `analyzeSpell` (js/spells.js): damage is matched case-insensitively ("Necrotic Damage" in homebrew text), words in `NOTYPE` ("less", "extra"...) are skipped, upcast reads "damage of the spell increases", and `tempFrac` (0.5 or 1) is set for "you gain temporary hit points equal to half the damage dealt". 26 library spells newly read as damage spells. `spec.dmg.tempFrac` makes the roll stage (`showTemp`, rollstage.js) show a "Gain N temp HP" button once damage is rolled; it calls `opts.gainTemp` (`gainTempHp` in app.js: temp HP never stack, higher pool kept). Only the spell roll passes `gainTemp`.

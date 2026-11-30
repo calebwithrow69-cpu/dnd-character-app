@@ -30,6 +30,8 @@ function build() {
     if (m) { e.stopPropagation(); setMode(m.dataset.m); return; }
     const o = e.target.closest && e.target.closest(".rs-opts button");
     if (o) { e.stopPropagation(); useOpt(o.dataset.k, o.dataset.id); return; }
+    const tb = e.target.closest && e.target.closest(".rs-tmp button");
+    if (tb) { e.stopPropagation(); const st = pending; if (st && st.opts.gainTemp && st.opts.gainTemp(+tb.dataset.n)) { tb.disabled = true; tb.textContent = "Gained " + tb.dataset.n + " temp HP"; } return; }
     if (e.target.closest && e.target.closest(".rs-done")) { dismissRollStage(true); return; }
     tap();
   });
@@ -378,7 +380,16 @@ function showSave(st) {
   el.querySelector(".f small").textContent = "Fails the save"; el.querySelector(".f b").textContent = t;
   el.querySelector(".p small").textContent = "Passes the save"; el.querySelector(".p b").textContent = pass; $(".rs-res").appendChild(el);
 }
-function showTotal(st) { totalRow(st); showSave(st); }
+// Spells that turn damage into your own temporary hit points (Larloch's Minor Drain): a one-tap gain once the damage is rolled.
+function showTemp(st) {
+  const f = st.spec.dmg && st.spec.dmg.tempFrac; let el = $(".rs-res .rs-tmp");
+  if (!f || !st.opts.gainTemp || !st.dmgBase) { if (el) el.remove(); return; }
+  const n = Math.max(0, Math.floor((st.dmgSum || 0) * f));
+  if (!el) { el = document.createElement("div"); el.className = "rs-tmp"; el.innerHTML = "<small></small><button class=\"btn pri sm\" type=\"button\"></button>"; $(".rs-res").appendChild(el); }
+  el.querySelector("small").textContent = f === 0.5 ? "On a hit: half the damage" : "On a hit: the damage";
+  const b = el.querySelector("button"); if (!b.disabled) { b.dataset.n = n; b.textContent = "Gain " + n + " temp HP"; }
+}
+function showTotal(st) { totalRow(st); showSave(st); showTemp(st); }
 function totalRow(st) {
   let t = $(".rs-res .tot");
   if (!st.dmgRows.length) { if (t) t.remove(); return; }

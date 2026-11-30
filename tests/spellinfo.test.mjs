@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { areasIn, highlightAreas, rangeFeet } from "../js/spellinfo.js";
+import { analyzeSpell } from "../js/spells.js";
 import { areaStats, areaSvg } from "../js/areagrid.js";
 let n = 0; const t = (m, f) => { f(); n++; };
 t("sphere", () => { const a = areasIn("Each creature in a 20-foot-radius Sphere centered on that point")[0]; assert.deepEqual([a.shape, a.r], ["sphere", 20]); });
@@ -11,4 +12,7 @@ t("fireball area is about 12.5 squares of radius", () => { const s = areaStats({
 t("cone cube counts", () => { assert.equal(areaStats({ shape: "cube", size: 10 }, "square").cells, 4); const c = areaStats({ shape: "cone", size: 15 }, "square").cells; assert.ok(c >= 5 && c <= 10, String(c)); });
 t("svg renders both grids", () => { for (const m of ["square", "hex"]) assert.ok(areaSvg({ shape: "sphere", r: 20 }, m).startsWith("<svg")); });
 t("range", () => { assert.equal(rangeFeet({ range: "Self" }), 0); assert.equal(rangeFeet({ range: "150 feet" }), 150); assert.equal(rangeFeet({ range: "1 mile" }), 5280); });
+const LARLOCH = { level: 1, text: "Make a Ranged Spell Attack against the target. On a hit, the target takes 2d6 Necrotic Damage, and you gain temporary hit points equal to half the damage dealt.\n\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage of the spell increases by 1d6 for each slot level above 1st" };
+t("capitalised Damage, upcast wording and temp HP from damage", () => { const a = analyzeSpell(LARLOCH); assert.equal(a.damage.dice, "2d6"); assert.equal(a.damage.type, "Necrotic"); assert.deepEqual(a.upcast, { n: 1, die: 6, base: 1 }); assert.equal(a.tempFrac, 0.5); });
+t("not a damage type", () => { assert.equal(analyzeSpell({ level: 3, text: "the creature deals 1d4 less damage" }).damage, null); assert.equal(analyzeSpell({ level: 1, text: "2d6 Fire damage" }).tempFrac, 0); });
 console.log("spellinfo: " + n + " checks passed");

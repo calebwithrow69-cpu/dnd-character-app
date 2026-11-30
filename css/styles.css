@@ -3784,3 +3784,5 @@ button.profchk.on{color:var(--ink)}
   .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:.56rem}
   .sheetview[data-sheet] nav.tabs .hubhd{letter-spacing:.04em;font-size:.58rem}
 }
+.rs-tmp{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid #6b5a3c;background:rgba(0,0,0,.28)}
+.rs-tmp small{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:#C5B393}

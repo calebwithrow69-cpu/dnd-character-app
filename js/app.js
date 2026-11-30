@@ -596,7 +596,8 @@ function rollSpec(spec, hooks = {}) {
     consume: id => { const r = (spec.rerolls || []).find(x => x.id === id); if (!r) return; if (r.insp) c.inspiration = false; if (r.once) { APP.turn.once = APP.turn.once || {}; APP.turn.once[r.id] = true; } save(); },
     markOnce: id => { APP.turn.once = APP.turn.once || {}; APP.turn.once[id] = true; },
     onceUsed: id => !!(APP.turn.once && APP.turn.once[id]),
-    onRoll: hooks.onRoll
+    onRoll: hooks.onRoll,
+    gainTemp: hooks.gainTemp
   });
 }
 function d20Test(title, mod, targets = [], extra = "") {
@@ -3138,6 +3139,13 @@ function openCastFlow(name, lvl) {
   if (!sp) { toast("Spell not found"); return; }
   openModal({ type: "castFlow", name, lvl: lvl == null ? castDefault(APP.char, sp) : lvl });
 }
+// Temporary hit points from a spell or ability: they never stack, the higher pool is kept.
+function gainTempHp(n) {
+  const hp = APP.char.hp; n = Math.max(0, Math.floor(n) || 0);
+  if (!n) return false;
+  if (n <= hp.temp) { toast(`Temp HP kept at ${hp.temp}`); return false; }
+  hp.temp = n; save(); toast(`+${n} temp HP`); return true;
+}
 function spellRoll(sp, slotLevel, how, onRoll) {
   if (!sp) return false;
   const c = APP.char, info = analyzeSpell(sp), d = deriveCharacter(c), si = d.castInfo;
@@ -3151,6 +3159,7 @@ function spellRoll(sp, slotLevel, how, onRoll) {
   if (fx) {
     const dice = castDice(fx.dice, info, opts);
     spec.dmg = { dice, mod: (fx.flat || 0) + (fx.addMod ? si.mod : 0), type: info.damage ? info.damage.type || "" : "", label: info.heal ? "Healing" : "Damage" };
+    if (info.tempFrac && info.damage) spec.dmg.tempFrac = info.tempFrac;
     if (info.save && info.damage) spec.dmg.save = { ab: info.save, dc: si.dc, half: !!info.half };
     if (slotLevel > sp.level && info.upcast) altBits.push(`upcast at level ${slotLevel}`);
     if (sp.level === 0 && info.cantripScale && dice !== fx.dice) altBits.push(`${dice} at your level`);
@@ -3158,7 +3167,7 @@ function spellRoll(sp, slotLevel, how, onRoll) {
   spec.riders = ridersFor(APP, c, d, { kind: "spell", cantrip: sp.level === 0, heal: !!info.heal });
   if (!spec.d20) spec.riders.pre = [];
   spec.notes = altBits.join(" \u00b7 ");
-  rollSpec(spec, { onRoll });
+  rollSpec(spec, { onRoll, gainTemp: gainTempHp });
   return true;
 }
 

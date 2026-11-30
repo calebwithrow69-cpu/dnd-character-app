@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.139";
+export const VERSION = "0.1.140";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.140",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Larloch's Minor Drain rolls damage and gives temp HP.",
+    groups: [
+      { title: "Spells", items: [
+        "Spell damage is read with any capitalisation (\"Necrotic Damage\"), so homebrew spells roll damage.",
+        "Upcasting reads \"damage of the spell increases\".",
+        "Spells that grant temp HP from damage dealt add a Gain button to the roll card.",
+      ] },
+    ],
+  },
   {
     v: "0.1.139",
     date: "2026-11-30",
