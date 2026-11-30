@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.128";
+export const VERSION = "0.1.129";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.129",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Long rest review, then options. Hit Dice rule fixed.",
+    groups: [
+      { title: "Long rest", items: [
+        "Step 1 is a review: rations in your pack, rations the rest needs, rations left, whether supplies are enough, and a before and after for everything the rest changes.",
+        "Step 2 lists the choices: subclass spell list, weapon mastery, prepared spells, and any other 'when you finish a Long Rest' option from your species, class, subclass and feats.",
+        "A long rest now returns half your Hit Dice (at least one), as in the 2024 rules. It returned all of them before.",
+        "Heroic Inspiration from a species or feat that grants it on a long rest (Human, Imperial) is gained automatically.",
+      ] },
+    ],
+  },
   {
     v: "0.1.128",
     date: "2026-11-30",

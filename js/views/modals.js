@@ -17,7 +17,7 @@ import { oddsList } from "./lootbox.js";
 import {
   ABILITIES, ABILITY_LABEL, CONDITIONS, abilityMod, fmtMod, deriveCharacter, hpAverageGain, slotRows
 } from "../rules.js";
-import { findByName, subclassesFor, enabledSpecies, enabledBackgrounds, allItems, allWeapons } from "../data.js";
+import { findByName, subclassesFor, enabledSpecies, enabledBackgrounds, allItems, allWeapons, findFeat } from "../data.js";
 import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, itemCategory } from "../gear.js";
 import { formatText, infoRow, conditionIcon, glossaryEntry } from "../ui.js";
 import { detailFor, renderSpellResults, renderGearResults, acBody } from "./sheet.js";
@@ -30,7 +30,7 @@ import { ALL_TOOLS } from "../choices.js";
 import { enabledFeats } from "../data.js";
 import { customValid, loadCustom } from "../custombg.js";
 import { findTile } from "./character.js";
-import { restOptions, rationsHave, rationsNeed } from "../rest.js";
+import { restOptions, rationsHave, rationsNeed, restReminders, restAutoGains, restPlan } from "../rest.js";
 import { hpParts, FX_TARGETS } from "../effects.js";
 import { COST_LABEL, isSustained } from "../combat.js";
 import { wieldedId } from "../play.js";
@@ -438,13 +438,23 @@ export function renderModal(app) {
         }
         return `<div class="lrrow"><p class="lab">${esc(o.label)}</p><p class="sub2">${esc(o.text)}</p><button class="btn sm" data-a="${o.action}">${esc(o.button)}</button></div>`;
       };
-      return modalShell("Take a long rest?",
-        `<div class="lrrat"><div class="rowline"><span class="nm">Rations in your pack</span><span class="val">${have}</span></div>
-           <div class="rowline"><span class="nm">This rest uses</span><span class="stepper"><button data-a="lrNeed" data-n="-1" aria-label="Use fewer rations" ${need <= 0 ? "disabled" : ""}>\u2212</button><b>${need}</b><button data-a="lrNeed" data-n="1" aria-label="Use more rations" ${need >= 9 ? "disabled" : ""}>+</button></span></div>
-           ${short ? `<p class="sub2 lrwarn">Not enough rations: you have ${have} and this rest needs ${need}. Lower the number if your table allows it, or add rations to your pack.</p>` : ""}</div>
-         ${opts.length ? `<h3 class="lrh">Long rest options</h3>${opts.map(row).join("")}` : ""}
-         <p class="sub2" style="margin-top:12px">Restores HP, slots, Hit Dice, counters. Exhaustion -1.</p>`,
-        `<button class="btn" data-a="closeModal">Go back</button><button class="btn pri" data-a="confirmLongRest" ${short ? "disabled" : ""}>Long rest</button>`);
+      const step = m.step || 0, rem = restReminders(app.library, c, findFeat), auto = restAutoGains(app.library, c, findFeat), plan = restPlan(c, auto);
+      const more = opts.length > 0 || rem.length > 0;
+      const left = Math.max(0, have - need);
+      const review = `<div class="lrtab" role="table" aria-label="Rations">
+          <div class="lrt"><span>Rations in your pack</span><b>${have}</b></div>
+          <div class="lrt"><span>This rest needs</span><span class="stepper"><button data-a="lrNeed" data-n="-1" aria-label="Use fewer rations" ${need <= 0 ? "disabled" : ""}>\u2212</button><b>${need}</b><button data-a="lrNeed" data-n="1" aria-label="Use more rations" ${need >= 9 ? "disabled" : ""}>+</button></span></div>
+          <div class="lrt"><span>Left after</span><b>${short ? "-" : left}</b></div>
+          <div class="lrt ${short ? "bad" : "good"}"><span>Supplies</span><b>${short ? "Short by " + (need - have) : "Enough"}</b></div></div>
+        <h3 class="lrh">What this rest changes</h3>
+        ${plan.length ? `<div class="lrtab">${plan.map(r => `<div class="lrt"><span>${esc(r.label)}</span><b>${esc(r.from)} <em>\u2192</em> ${esc(r.to)}</b></div>`).join("")}</div>` : `<p class="sub2">Nothing to restore.</p>`}`;
+      const choices = `${opts.length ? `<h3 class="lrh">Long rest options</h3>${opts.map(row).join("")}` : ""}
+        ${rem.length ? `<h3 class="lrh">Also on a long rest</h3>${rem.map(r => `<div class="lrrow"><p class="lab">${esc(r.source)}</p><p class="sub2">${esc(r.text)}</p></div>`).join("")}` : ""}`;
+      const title = step === 0 ? "Long rest: review" : "Long rest: options";
+      const foot = step === 0
+        ? `<button class="btn" data-a="closeModal">Go back</button>${more ? `<button class="btn pri" data-a="lrStep" data-n="1" ${short ? "disabled" : ""}>Options</button>` : `<button class="btn pri" data-a="confirmLongRest" ${short ? "disabled" : ""}>Long rest</button>`}`
+        : `<button class="btn" data-a="lrStep" data-n="0">Review</button><button class="btn pri" data-a="confirmLongRest" ${short ? "disabled" : ""}>Long rest</button>`;
+      return modalShell(title, step === 0 ? review : choices, foot, "lrmodal");
     }
 
     case "conditions": return renderEffectsModal(app, c);

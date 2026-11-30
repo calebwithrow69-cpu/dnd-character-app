@@ -1,4 +1,4 @@
-import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allItems, LockedError, unlockWithPassword, verifyPassword, normalizeSubclass, setSubclassAllow } from "./data.js";
+import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allItems, LockedError, unlockWithPassword, verifyPassword, normalizeSubclass, setSubclassAllow, findFeat } from "./data.js";
 import * as store from "./store.js";
 import { feedback, sfx, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
@@ -55,7 +55,7 @@ import { moveHint, nextHint, showHint, clearHint, hintShownId, hintStale, hintMa
 import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHooks, tourReady } from "./tour.js";
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
 import { templatePayload, templateCode, readShared } from "./templates.js";
-import { rationsNeed, spendRations, applyRestPicks, isRation } from "./rest.js";
+import { rationsNeed, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
 import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells, lineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
 import { renderBrowseResults, prepResults, preparedNames, sbState, scribeResults, scribeCost, canPay, maxSpellLevel } from "./views/spellbrowser.js";
@@ -2190,6 +2190,7 @@ const ACTIONS = {
   openLongRest() { openModal({ type: "longRest", sel: {}, need: rationsNeed(APP.char) }); },
   lrNeed(el) { const m = APP.modal; m.need = Math.max(0, Math.min(9, (m.need != null ? m.need : rationsNeed(APP.char)) + +el.dataset.n)); render(); },
   lrPick(el) { const m = APP.modal; m.sel = m.sel || {}; m.sel[el.dataset.id] = el.dataset.v; render(); },
+  lrStep(el) { APP.modal.step = +el.dataset.n; render(); const b = modalRoot.querySelector(".modal-body"); if (b) b.scrollTop = 0; },
   lrSpells() { closeModal(); APP.sheetTab = "stats"; APP.charSub = "spells"; APP.classicSub = "spells"; render(); },
   confirmLongRest() {
     const c = APP.char, m = APP.modal || {};
@@ -2199,7 +2200,8 @@ const ACTIONS = {
     const picked = applyRestPicks(c, APP.library, m.sel || {}, allWeapons(APP.library, APP.campaign));
     c.hp.cur = c.hp.max; c.hp.temp = 0;
     c.spellcasting.slotsUsed = c.spellcasting.slotsUsed.map(() => 0);
-    c.hitDice.spent = 0;
+    c.hitDice.spent -= hitDiceBack(c);
+    const gains = restAutoGains(APP.library, c, findFeat); if (gains.includes("Heroic Inspiration")) c.inspiration = true;
     c.resources.forEach(r => { r.used = 0; });
     c.deathSaves = { success: 0, fail: 0 };
     c.exhaustion = Math.max(0, c.exhaustion - 1);

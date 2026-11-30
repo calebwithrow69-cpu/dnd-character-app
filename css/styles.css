@@ -3629,3 +3629,11 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 .cbsum .cbt.good b{color:#2f9e5b}
 .cbsum .cbt.bad b{color:var(--red)}
 .cbsum .cbt span{display:block;margin-top:4px;font:600 .62rem/1.2 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.lrtab{border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 6px}
+.lrt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 12px;border-bottom:1px solid var(--line)}
+.lrt:last-child{border-bottom:0}
+.lrt b{font-variant-numeric:tabular-nums}
+.lrt em{font-style:normal;color:var(--muted);padding:0 4px}
+.lrt.good b{color:#2f9e5b}
+.lrt.bad b{color:var(--red)}
+.lrt.bad{background:color-mix(in srgb,var(--red) 8%,transparent)}

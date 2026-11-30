@@ -56,3 +56,53 @@ export function applyRestPicks(c, L, sel = {}, weapons = [], rand = Math.random)
   if (gained.length) log.push(`Subclass spells: ${gained.join(", ")}`);
   return { log, random };
 }
+
+// ---- review: what a long rest changes, read before it happens (2024 rules)
+// Hit Dice come back up to half of your total (at least one), not all of them.
+export const hitDiceBack = c => { const h = c.hitDice || { total: 0, spent: 0 }; return Math.max(0, Math.min(h.spent || 0, Math.max(1, Math.floor((h.total || c.level || 1) / 2)))); };
+const LONG_GAIN = /\bgain Heroic Inspiration whenever you finish a Long Rest\b/i;
+// Species, class, subclass and feat text that says what you may do when you finish a Long Rest.
+const REST_SENT = /[^.\n]*\b(?:whenever|when|as) you finish a (?:Short or )?Long Rest,[^.\n]*\byou (?:can|gain|choose|create)\b[^.\n]*\./gi;
+export function restReminders(L, c, findFeat) {
+  const src = [], out = [], lv = c.level || 1;
+  const cls = (L.classes || []).find(x => x.name === c.class);
+  if (cls) (cls.features || []).filter(f => (Number(f.lv) || 1) <= lv).forEach(f => src.push([f.name, f.text]));
+  const sc = c.subclass && (L.subclasses || []).find(s => s.name === c.subclass && s.cls === c.class);
+  if (sc) (sc.features || []).filter(f => (Number(f.lv) || 3) <= lv).forEach(f => src.push([f.name, f.text]));
+  const sp = (L.species || []).find(s => s.name === c.species); if (sp) src.push([c.species, sp.traits]);
+  (c.feats || []).forEach(n => { const f = findFeat ? findFeat(L.feats || [], typeof n === "string" ? n : n && n.name) : null; if (f) src.push([f.name, f.text]); });
+  src.forEach(([name, text]) => {
+    if (/weapon mastery/i.test(name)) return;
+    String(text || "").replace(REST_SENT, s => {
+      const t = s.replace(/\s+/g, " ").trim();
+      if (LONG_GAIN.test(t)) return s;
+      if (/list of prepared spells|replace one spell on your list/i.test(t)) return s;
+      if (!out.some(o => o.text === t)) out.push({ source: name, text: t });
+      return s;
+    });
+  });
+  return out;
+}
+export function restAutoGains(L, c, findFeat) {
+  const sp = (L.species || []).find(s => s.name === c.species);
+  const feats = (c.feats || []).map(n => findFeat ? findFeat(L.feats || [], typeof n === "string" ? n : n && n.name) : null).filter(Boolean);
+  return [sp && sp.traits, ...feats.map(f => f.text)].some(t => LONG_GAIN.test(String(t || ""))) ? ["Heroic Inspiration"] : [];
+}
+// Rows { label, from, to } for things that actually change, so the review only lists real changes.
+export function restPlan(c, auto = []) {
+  const rows = [], h = c.hitDice || { total: 0, spent: 0 }, hp = c.hp || { cur: 0, max: 0, temp: 0 };
+  if (hp.cur < hp.max) rows.push({ label: "Hit points", from: `${hp.cur}/${hp.max}`, to: `${hp.max}/${hp.max}` });
+  if (hp.temp > 0) rows.push({ label: "Temporary HP", from: String(hp.temp), to: "0" });
+  const back = hitDiceBack(c), left = Math.max(0, (h.total || 0) - (h.spent || 0));
+  if (back > 0) rows.push({ label: "Hit Dice", from: `${left}/${h.total}`, to: `${left + back}/${h.total}` });
+  const used = ((c.spellcasting && c.spellcasting.slotsUsed) || []).reduce((a, b) => a + (b || 0), 0);
+  if (used > 0) rows.push({ label: "Spell slots used", from: String(used), to: "0" });
+  const spent = (c.resources || []).filter(r => r.used > 0).length;
+  if (spent > 0) rows.push({ label: "Counters used", from: String(spent), to: "0" });
+  if ((c.exhaustion || 0) > 0) rows.push({ label: "Exhaustion", from: String(c.exhaustion), to: String(c.exhaustion - 1) });
+  if (c.concentration) rows.push({ label: "Concentration", from: c.concentration, to: "Ends" });
+  if ((c.active || []).length) rows.push({ label: "Active abilities", from: String(c.active.length), to: "End" });
+  const ds = c.deathSaves || {}; if ((ds.success || 0) + (ds.fail || 0) > 0) rows.push({ label: "Death saves", from: `${ds.success || 0}/${ds.fail || 0}`, to: "Reset" });
+  auto.forEach(a => { if (a === "Heroic Inspiration" && !c.inspiration) rows.push({ label: a, from: "No", to: "Gained" }); });
+  return rows;
+}
