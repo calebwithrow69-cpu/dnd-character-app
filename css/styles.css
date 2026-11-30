@@ -1147,9 +1147,9 @@ body.modal-open{padding-right:var(--sbw,0px)}
 .rs-card{position:relative;width:min(620px,92vw);display:grid;justify-items:center;gap:10px;text-align:center;transform:translateY(-3vh)}
 .rs-title{font:700 1rem var(--display);letter-spacing:.2em;text-transform:uppercase;opacity:.9}
 .rs-sub{font-size:.95rem;color:#C5B393;min-height:1.4em}
-.rs-die{position:relative;width:150px;height:150px;perspective:700px;margin:4px 0}
+.rs-die{position:relative;width:150px;height:150px;perspective:700px;margin:4px 0;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
 .rs-die .rs-dd{position:absolute;inset:0;transform-style:preserve-3d;opacity:0}
-.rs-die svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.rs-die svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .rs-die .rs-pg{fill:rgba(60,42,26,.92);stroke:#C9A86A;stroke-width:2.4;stroke-linejoin:round}
 .rs-die .rs-ln{stroke:#C9A86A;stroke-width:1.4;opacity:.75;fill:none}
 .rs-num{position:absolute;inset:0;display:grid;place-items:center;font:700 2.7rem/1 var(--display);color:#F3E5C4;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -1164,12 +1164,12 @@ body.modal-open{padding-right:var(--sbw,0px)}
 .rstage.c20 .rs-ln{stroke:#FFD768;opacity:1}
 .rstage.c20 .rs-num{color:#FFF1B8;text-shadow:0 0 18px #ffbb33,0 0 40px #ff9a00}
 .rstage.c20 .rs-die.land .rs-dd{animation:rs-land20 .9s cubic-bezier(.2,1.6,.4,1)}
-.rstage.c20 .rs-die svg{filter:drop-shadow(0 0 22px #ffbb33) drop-shadow(0 0 50px #ff8a00)}
+.rstage.c20 .rs-die{filter:drop-shadow(0 0 22px #ffbb33) drop-shadow(0 0 50px #ff8a00)}
 @keyframes rs-land20{0%{transform:scale(2.1)}55%{transform:scale(.9)}100%{transform:scale(1.12)}}
 .rstage.c1 .rs-pg{fill:#2a0a0a;stroke:#b3261e;stroke-width:3}
 .rstage.c1 .rs-ln{stroke:#b3261e}
 .rstage.c1 .rs-num{color:#ff5b4a;text-shadow:2px 0 #00e5ff,-2px 0 #ff0044,0 0 16px #b3261e;animation:rs-glitch .5s steps(2) infinite}
-.rstage.c1 .rs-die svg{filter:drop-shadow(0 0 18px #b3261e)}
+.rstage.c1 .rs-die{filter:drop-shadow(0 0 18px #b3261e)}
 .rstage.c1 .rs-die.land .rs-dd{animation:rs-land1 .5s cubic-bezier(.3,0,.2,1)}
 @keyframes rs-land1{0%{transform:scale(1.5) rotate(-10deg)}40%{transform:scale(.85) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes rs-glitch{0%{transform:translate(0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}100%{transform:translate(0)}}
@@ -3354,7 +3354,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 .ft-pane{display:none}
 @container (min-width:640px){
   .ft-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);gap:16px;align-items:start}
-  .ft-pane{display:block;border:1px solid var(--line);border-radius:var(--card-ri,12px);background:var(--raised);padding:14px;position:sticky;top:12px}
+  .ft-pane{display:block;border:1px solid var(--line);border-radius:var(--card-ri,12px);background:var(--raised);padding:14px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
   .ft-pane h3{margin:0 0 8px;font:700 1rem var(--display)}
   .ft-text p{margin:0 0 8px;font-size:.9rem;line-height:1.45}
   .ft-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}

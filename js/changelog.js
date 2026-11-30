@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.121";
+export const VERSION = "0.1.122";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.122",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Weekend bug-report pass: encumbrance, Features pane, the roll die, hints.",
+    groups: [
+      { title: "Fixes", items: [
+        "Encumbrance's Apply button actually applies the penalty now. It had no action wired to it, so tapping it did nothing.",
+        "The Features detail pane no longer slides under the header when you scroll on laptop width; it now sticks just below it and scrolls on its own if it runs long.",
+        "The d20 in the roll animation no longer shows a stray square box around it mid-roll. The glow was applied to the rotating die face itself, which some browsers render as a visible box during the 3D tumble; it now sits on the die's outer frame instead.",
+        "Hints could silently stop appearing for an entire session if the storage notice on Home was closed with X instead of \"I understand\". Hints no longer wait on that.",
+      ] },
+    ],
+  },
   {
     v: "0.1.121",
     date: "2026-11-27",

@@ -267,7 +267,7 @@ const hintModal = () => !APP.modal ? "" : APP.modal.type === "detail" && APP.mod
 function syncHint() {
   if (hintCool === "pending") hintCool = hintPlace();
   if (hintCool && (hintPlace() !== hintCool || Date.now() > hintPause)) { if (hintPlace() !== hintCool) hintPause = 0; hintCool = null; }
-  const ms = hintModal(), quiet = !navigator.webdriver && hintsOn(APP.prefs) && (!APP.modal || !!ms) && !tourActive() && storageAcked()
+  const ms = hintModal(), quiet = !navigator.webdriver && hintsOn(APP.prefs) && (!APP.modal || !!ms) && !tourActive()
     && !!(ms || hintScreen()) && (APP.screen !== "sheet" || (APP.char && !APP.char.dead && !APP.hubOpen)) && Date.now() > hintPause;
   const n = quiet ? nextHint(ms || hintScreen()) : null;
   if (!n) { if (hintShownId()) clearHint(); return; }
@@ -2316,6 +2316,7 @@ const ACTIONS = {
   },
   removeCondition(el) { APP.char.conditions = APP.char.conditions.filter(x => x !== el.dataset.name); saveAndRender(); },
   exhStep(el) { APP.char.exhaustion = Math.max(0, Math.min(6, APP.char.exhaustion + +el.dataset.n)); saveAndRender(); },
+  encToggle() { APP.char.encumbrance = !APP.char.encumbrance; saveAndRender(); },
   endConc() { APP.char.concentration = null; saveAndRender(); },
 
   // trackers
