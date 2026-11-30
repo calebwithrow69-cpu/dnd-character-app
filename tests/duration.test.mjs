@@ -1,0 +1,26 @@
+import { parseAbilityRounds, parseRounds, startTimers, clearTimers, tick, timeline, arm, cleanTimer, leftLabel } from "../js/duration.js";
+let ok = 0, bad = 0;
+const t = (n, f) => { try { f(); ok++; } catch (e) { bad++; console.log("FAIL", n, e.message); } };
+const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(JSON.stringify(a) + " != " + JSON.stringify(b)); };
+t("minutes and rounds", () => { eq(parseRounds("1 minute"), 10); eq(parseRounds("Concentration, up to 1 minute"), 10); eq(parseRounds("for 3 rounds"), 3); eq(parseRounds("10 minutes"), 100); });
+t("not combat timers", () => { eq(parseRounds("Instantaneous"), null); eq(parseRounds("1 hour"), null); eq(parseRounds("Concentration, up to 8 hours"), null); eq(parseRounds("11 minutes"), null); eq(parseRounds(""), null); eq(parseRounds(null), null); });
+t("words", () => { eq(parseRounds("for one minute"), 10); eq(parseRounds("up to a minute"), 10); });
+const mk = () => ({ spellfx: [{ id: "s", name: "Bless", rounds: 10 }, { id: "n", name: "Longstrider", effects: [] }], active: [{ id: "a", name: "Rage", rounds: 2 }] });
+t("start sets full length only on timed", () => { const c = mk(); startTimers(c); eq(c.spellfx[0].left, 10); eq(c.spellfx[1].left, undefined); eq(c.active[0].left, 2); });
+t("tick counts down and reports the end once", () => { const c = mk(); startTimers(c); eq(tick(c, 1), []); eq(tick(c, 1), ["Rage"]); eq(c.active[0].left, 0); eq(tick(c, 1), []); eq(c.spellfx[0].left, 7); });
+t("back turn gives rounds back, capped", () => { const c = mk(); startTimers(c); tick(c, 1); tick(c, -1); eq(c.active[0].left, 2); tick(c, -1); eq(c.active[0].left, 2); });
+t("timeline sorted soonest first", () => { const c = mk(); startTimers(c); eq(timeline(c).map(x => x.name), ["Rage", "Bless"]); tick(c, 1); eq(timeline(c)[0].left, 1); });
+t("no timers outside combat", () => { const c = mk(); eq(timeline(c), []); eq(tick(c, 1), []); });
+t("clear", () => { const c = mk(); startTimers(c); clearTimers(c); eq(timeline(c), []); });
+t("arm joins a running combat only", () => { eq(arm({ rounds: 5 }, true).left, 5); eq(arm({ rounds: 5, left: 2 }, false).left, undefined); eq(arm({}, true).left, undefined); });
+t("cleanTimer", () => { eq(cleanTimer({ rounds: 10, left: 4 }), { rounds: 10, left: 4 }); eq(cleanTimer({ rounds: 10, left: 40 }), { rounds: 10 }); eq(cleanTimer({ rounds: -1 }), {}); eq(cleanTimer(null), {}); eq(cleanTimer({ rounds: "x" }), {}); });
+t("labels", () => { eq(leftLabel(0), "Ended"); eq(leftLabel(1), "1 round"); eq(leftLabel(4), "4 rounds"); });
+t("ability timers only for the player's own state", () => {
+  eq(parseAbilityRounds("You can maintain a Rage for up to 10 minutes."), 100);
+  eq(parseAbilityRounds("As a Bonus Action, you can unleash that magic for 1 minute, during which you gain benefits."), 10);
+  eq(parseAbilityRounds("If the creature fails its save, it has the Frightened condition for 1 minute."), null);
+  eq(parseAbilityRounds("The target has the Poisoned condition for 1 minute."), null);
+  eq(parseAbilityRounds("You can perform an esoteric rite for 1 minute."), null);
+  eq(parseAbilityRounds(""), null);
+});
+console.log(`duration: ${ok} passed, ${bad} failed`); if (bad) process.exit(1);

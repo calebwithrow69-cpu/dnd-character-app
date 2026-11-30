@@ -898,6 +898,10 @@ await check("Play Mode: first sub-tab, groups, dimmed buttons, standard actions,
     assert(await p.locator('[data-row="std:dodge"]').count() === 0, "standard actions shown by default");
     await p.locator('[data-a="playShowMenu"]').click(); await p.waitForTimeout(150); await p.locator('[data-a="playShow"][data-k="std"]').click(); await p.waitForTimeout(250); await p.locator('.pm-list').first().click({ position: { x: 4, y: 4 } }); await p.waitForTimeout(150);
     for (const id of ["std:dodge", "std:influence", "std:oa"]) assert(await p.locator('[data-row="' + id + '"]').count() === 1, "missing " + id);
+    // outside combat nothing is spent; start a combat first
+    await p.locator('[data-a="playUse"][data-id="std:dodge"]').click(); await p.waitForTimeout(250);
+    assert(await p.locator('.tk[data-k="Action"][aria-pressed="true"]').count() === 0, "Action spent outside combat");
+    await clickA(p, "combatStart"); await p.waitForTimeout(250);
     // spend the Action: Dodge dims, Opportunity Attack (Reaction) does not
     await p.locator('[data-a="playUse"][data-id="std:dodge"]').click(); await p.waitForTimeout(250);
     assert(await p.locator('.tk[data-k="Action"][aria-pressed="true"]').count() === 1, "Action not spent");
@@ -976,6 +980,7 @@ await check("Play Mode: only the weapon in hand attacks; Swap weapon is a Bonus 
   assert(await p.locator('.pm-list .row.t-attack:not([data-row="x:swap"]):not([data-row^="w:unarmed"])').count() === 1, "more than one weapon attack row");
   assert(await p.locator('.pm-list .row.t-attack[data-row="w:unarmed:base"]').count() === 1, "Unarmed Strike row is missing");
   assert(await p.locator('[data-row="x:swap"][data-cost="Bonus"]').count() === 1, "no Swap weapon bonus action");
+  await clickA(p, "combatStart"); await p.waitForTimeout(250);
   await p.locator('[data-a="playUse"][data-id="x:swap"]').click(); await p.waitForTimeout(300);
   assert(await p.locator('[data-a="swapTo"]').count() >= 2, "swap list is empty");
   await p.locator('[data-a="swapTo"]:not([disabled])').first().click(); await p.waitForTimeout(400);
@@ -1009,6 +1014,7 @@ await check("Play Mode: spending abilities ask first, one Activate/End button, a
   await p.locator(row).first().click(); await p.waitForTimeout(300);
   assert(await p.locator(".chip.fx").count() === 0, "End did not turn it off");
   // one attack uses the Action (no Extra Attack at this level); unarmed shares it
+  await clickA(p, "combatStart"); await p.waitForTimeout(250);
   await p.locator('.pm-list .row.t-attack[data-row^="w:"]:not([data-row^="w:unarmed"]) [data-a="playUse"]').first().click(); await p.waitForTimeout(400);
   await p.keyboard.press("Enter"); await p.waitForTimeout(2500);
   for (let i = 0; i < 4 && await p.locator("#rstage:not([hidden])").count(); i++) {
@@ -1735,7 +1741,7 @@ await check("Navigation: Back returns to the previous page, the header shows the
     if (await p.locator(".stylefull").count()) await pickSheet(p, "classic"); await p.waitForSelector('[data-a="openHp"]');
     const title = () => p.locator(".sheetbar .sb-phone h1:visible, .sheetbar .sb-wide h1:visible").first().innerText();
     const sub = () => p.locator(".sheetbar .sb-phone .sub:visible, .sheetbar .sb-wide .sub:visible").first().innerText();
-    assert(await p.locator("[data-a="toCharacter"]:visible").count() === 1, "home button");
+    assert(await p.locator('[data-a="toCharacter"]:visible').count() === 1, "home button");
     await p.locator('[data-a="classicSub"][data-sub="gear"]').click(); await p.waitForTimeout(250);
     await p.locator(".shopban").click(); await p.waitForSelector(".shop-page");
     if (w < 700) { assert(/Shop/i.test(await title()), "title is the page"); assert(/Gandork.*Gear/.test(await sub()), "path above it: " + await sub()); }

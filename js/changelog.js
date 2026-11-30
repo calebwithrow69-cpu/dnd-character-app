@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.126";
+export const VERSION = "0.1.127";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.127",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Combat: Back turn, confirmed End, effect timers.",
+    groups: [
+      { title: "Combat", items: [
+        "Play Mode has Back and End combat next to Next turn. End combat asks first.",
+        "Action, Bonus Action and Reaction are only spent during combat.",
+        "Effects that last rounds (Bless, Shield, Rage, Innate Sorcery) count down each turn. The remaining rounds show on the chip and in a timer list under the turn bar. An effect that runs out is announced, not removed.",
+      ] },
+    ],
+  },
   {
     v: "0.1.126",
     date: "2026-11-30",

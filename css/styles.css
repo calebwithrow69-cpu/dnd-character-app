@@ -3583,3 +3583,9 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 .fxlist li{margin:2px 0}
 .fxlist.m li{color:var(--muted)}
 .fxdetail .linkbtn{padding:6px 0}
+.pm .fxtl{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;order:9}
+.pm .fxt{display:flex;gap:8px;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:600 .7rem/1 var(--display)}
+.pm .fxt b{font-weight:600;color:var(--muted)}
+.pm .fxt.soon{border-color:var(--red)}
+.pm .fxt.soon b{color:var(--red)}
+.condbar .chip small{margin-left:2px}

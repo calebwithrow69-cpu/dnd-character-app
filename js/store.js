@@ -1,4 +1,5 @@
 import { allPortraits } from "./portraits.js";
+import { cleanTimer } from "./duration.js";
 import { parseProfs } from "./rules.js";
 import { repairLevels } from "./levelfix.js";
 import { cleanShop } from "./shopdata.js";
@@ -70,7 +71,7 @@ export function normalize(c, library) {
     speed: Number(c.speed) || 30, initBonus: Number(c.initBonus) || 0, size: c.size || "",
     hitDice: { total: c.level || 1, spent: 0, die: cls ? cls.hd : 8, ...(c.hitDice || {}) },
     deathSaves: { success: 0, fail: 0, ...(c.deathSaves || {}) },
-    conditions: c.conditions || [], encumbrance: !!c.encumbrance, shop: cleanShop(c.shop), active: Array.isArray(c.active) ? c.active.filter(a => a && a.id && a.name) : [], exhaustion: Number(c.exhaustion) || 0,
+    conditions: c.conditions || [], encumbrance: !!c.encumbrance, shop: cleanShop(c.shop), active: Array.isArray(c.active) ? c.active.filter(a => a && a.id && a.name).map(a => ({ ...a, ...cleanTimer(a) })) : [], exhaustion: Number(c.exhaustion) || 0,
     concentration: c.concentration || null,
     spellcasting: {
       slotsUsed: Array(10).fill(0),
@@ -126,7 +127,7 @@ export function normalize(c, library) {
   out.dead =c.dead && typeof c.dead === "object" ? { cause: String(c.dead.cause || "").slice(0, 300), at: String(c.dead.at || "").slice(0, 10) } : null;
   out.hpRoll = c.hpRoll && c.hpRoll.level ? { level: Number(c.hpRoll.level), v: Number(c.hpRoll.v) } : undefined;
   out.custom = (Array.isArray(c.custom) ? c.custom : []).filter(x => x && x.id && x.t).map(x => ({ id: x.id, t: x.t, v: Number(x.v) || 0, label: String(x.label || "Custom").slice(0, 40), kind: x.kind ? String(x.kind).slice(0, 12) : undefined }));
-  out.spellfx = (Array.isArray(c.spellfx) ? c.spellfx : []).filter(x => x && x.id && x.name && Array.isArray(x.effects)).slice(0, 12).map(x => ({ id: String(x.id), name: String(x.name).slice(0, 60), level: Number(x.level) || 0, conc: !!x.conc, effects: x.effects.filter(e => e && typeof e === "object" && typeof e.t === "string").slice(0, 12) }));
+  out.spellfx = (Array.isArray(c.spellfx) ? c.spellfx : []).filter(x => x && x.id && x.name && Array.isArray(x.effects)).slice(0, 12).map(x => ({ id: String(x.id), name: String(x.name).slice(0, 60), level: Number(x.level) || 0, conc: !!x.conc, ...cleanTimer(x), effects: x.effects.filter(e => e && typeof e === "object" && typeof e.t === "string").slice(0, 12) }));
   out.schema = 3;
   if (!out.profs) { const r = parseProfs(out.profsText); out.profs = r.profs; out.profsText = r.rest; }
   return out;

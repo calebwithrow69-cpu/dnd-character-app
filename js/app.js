@@ -4,6 +4,7 @@ import { feedback, sfx, setSfxEnabled, setHaptics, setVolume, preloadSamples } f
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
 import { trayFormula } from "./views/stats.js";
+import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds, leftLabel } from "./duration.js";
 import { turnBlock, isSustained } from "./combat.js";
 import { attacksPerAction } from "./attackctx.js";
 import { playRollStage, startRoll, rollStageOpen } from "./rollstage.js";
@@ -627,15 +628,16 @@ const PREF_TOGGLES = {
 // ---------------- play mode helpers ----------------
 // An attack uses one swing of the Attack action; when the swings run out the Action is spent.
 // The off-hand attack with a second Light weapon is a Bonus Action instead.
+const inCombat = () => !!(APP.turn.on && APP.turn.round > 0);
 function attackSpent(c, offhand) {
-  const t = APP.turn; if (!t.on) return;
+  const t = APP.turn; if (!inCombat()) return;
   if (offhand) { t.spent.Bonus = true; return; }
   if (t.spent.Action === true) return;
   t.attacks = (t.attacks || 0) + 1;
   t.spent.Action = t.attacks >= attacksPerAction(c) ? true : "attack";
 }
 function markSpent(e) {
-  if (APP.turn.on && ["Action", "Bonus", "Reaction"].includes(e.cost) && e.act?.a !== "attackRoll") APP.turn.spent[e.cost] = true;
+  if (inCombat() && ["Action", "Bonus", "Reaction"].includes(e.cost) && e.act?.a !== "attackRoll") APP.turn.spent[e.cost] = true;
 }
 function useEntry(e) {
   if (e.type === "std") {
@@ -682,7 +684,7 @@ function doToggle(e) {
   if (i >= 0) { c.active.splice(i, 1); toast(`${e.name} off`); saveAndRender(); return true; }
   if (e.block) { toast(e.block); return false; }
   markSpent(e);
-  c.active.push({ id: e.id, name: e.name, src: e.src });
+  c.active.push(arm({ id: e.id, name: e.name, src: e.src, rounds: parseAbilityRounds(e.text) || undefined }, inCombat()));
   queuePop("fx:" + e.id);
   toast(`${e.name} on`); saveAndRender();
   return true;
@@ -1511,12 +1513,23 @@ const ACTIONS = {
   classicSub(el) { APP.classicSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   charSub(el) { APP.charSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   turnPip(el) { const s = APP.turn.spent, k = el.dataset.k; if (s[k]) { delete s[k]; if (k === "Action") APP.turn.attacks = 0; } else s[k] = true; render(); },
-  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; render(); toast("Combat started"); },
-  turnNext() { APP.turn.round += 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; render(); },
+  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
+  turnNext() {
+    APP.turn.round += 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
+    const ended = APP.char ? tick(APP.char, 1) : []; if (APP.char) save();
+    render(); if (ended.length) toast(`${ended.join(", ")} ended`);
+  },
+  turnBack() {
+    if (APP.turn.round <= 1) return;
+    APP.turn.round -= 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
+    if (APP.char) { tick(APP.char, -1); save(); } render();
+  },
   turnEnd() {
-    const was = { ...APP.turn, spent: { ...APP.turn.spent }, once: { ...APP.turn.once } };
-    APP.turn.round = 0; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; render();
-    toast("Combat ended", { action: "Undo", onAction: () => { Object.assign(APP.turn, was); render(); } });
+    APP._ask = { title: "End combat?", body: `Round ${APP.turn.round} ends. Action, Bonus Action and Reaction reset, and effect timers stop.`, yes: "End combat", no: "Keep going", run: () => {
+      APP.turn.round = 0; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
+      if (APP.char) { clearTimers(APP.char); save(); } render(); toast("Combat ended");
+    } };
+    openModal({ type: "confirmAsk" });
   },
   toggleInsp() { APP.char.inspiration = !APP.char.inspiration; saveAndRender(); toast(APP.char.inspiration ? "Heroic Inspiration gained" : "Heroic Inspiration spent"); },
   concKeep() { APP.concPrompt = null; render(); },
@@ -2445,7 +2458,7 @@ const ACTIONS = {
     const base = n => String(n).replace(/ \(level \d+\)$/, "");
     c.spellfx = (c.spellfx || []).filter(x => base(x.name) !== sp.name);
     if (sp.conc) { c.spellfx = c.spellfx.filter(x => !x.conc); c.concentration = sp.name; }
-    c.spellfx.push(makeEntry(sp, lvl, store.newId()));
+    c.spellfx.push(arm({ ...makeEntry(sp, lvl, store.newId()), rounds: parseRounds(sp.dur) || undefined }, inCombat()));
     syncHp(c); closeModal(); saveAndRender(); toast(sp.name + " applied");
   },
   spellfxEnd(el) {
@@ -2838,14 +2851,14 @@ const ACTIONS = {
     const c = APP.char, d = deriveCharacter(c), si = d.spellInfo; if (!si) return;
     rollSpec({ title: "Luminous Arrow", d20: { mod: si.attackBonus - c.exhaustion * 2, label: "Ranged spell attack" },
       dmg: { dice: c.level >= 10 ? "2d8" : "1d8", mod: si.mod, type: "radiant", label: "Damage" }, riders: ridersFor(APP, c, d, { kind: "spell", cantrip: false }), notes: "Starry Form: Archer" },
-    { onRoll: () => { if (APP.turn.on) APP.turn.spent.Bonus = true; save(); } });
+    { onRoll: () => { if (inCombat()) APP.turn.spent.Bonus = true; save(); } });
   },
   openSwap() { openModal({ type: "swap" }); },
   swapTo(el) {
     const c = APP.char, it = itemById(c, el.dataset.id); if (!it) return;
     c.wielded = it.id;
-    if (APP.turn.on) APP.turn.spent.Bonus = true;
-    closeModal(); saveAndRender(); toast(APP.turn.on ? `${it.name} in hand \u00b7 Bonus Action used` : `${it.name} in hand`);
+    if (inCombat()) APP.turn.spent.Bonus = true;
+    closeModal(); saveAndRender(); toast(inCombat() ? `${it.name} in hand \u00b7 Bonus Action used` : `${it.name} in hand`);
   },
   // dice tab
   quickRoll(el) {

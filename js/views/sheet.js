@@ -1,4 +1,5 @@
 import { spellIcon, levelEmblem } from "./spellicon.js";
+import { leftLabel } from "../duration.js";
 import { scaleBlock, renderSpellPage, spellBanner } from "./spellbrowser.js";
 import { walletCp, COIN_INFO } from "../equipment.js";
 import { encTier } from "../encumbrance.js";
@@ -87,13 +88,12 @@ export function renderSheet(app) {
   const dying = c.hp.cur <= 0;
 
   const chips = [
-    activeChips(c, true),
     ...grantsOf(c, "resist").map(g => `<span class="chip"><span class="chip-main" title="${esc(g.src || "")}">Resist ${esc(g.name)}</span></span>`),
-    c.concentration ? `<span class="chip conc"><button class="chip-main" data-term="spell:${esc(c.concentration)}"><span class="sub2" style="color:inherit">Concentrating</span> ${esc(c.concentration)}</button><button class="chip-x" data-a="endConc" aria-label="End concentration">${ICONS.close}</button></span>` : "",
     dying ? `<span class="chip cond"><button class="chip-main" data-term="Death Saving Throw">${conditionIcon("Unconscious")}${c.deathSaves.fail >= 3 ? "Dead" : c.deathSaves.success >= 3 ? "Stable at 0 HP" : "Dying"}</button></span>` : ""
   ].join("");
-  const fxChip = (cls, kind, id, inner, title) => `<span class="chip ${cls}"><button class="chip-main" data-a="effectOpen" data-kind="${kind}" data-id="${esc(id)}"${title ? ` title="${esc(title)}"` : ""}>${inner}</button></span>`;
-  const condBar = `<div class="condbar" aria-label="Active effects">${(c.active || []).map(a => fxChip("fx", "active", a.id, `<span class="sub2" style="color:inherit">Active</span> <span>${esc(a.name)}</span>`)).join("")}${c.concentration ? fxChip("conc", "conc", "conc", `<span class="sub2" style="color:inherit">Concentrating</span> <span>${esc(c.concentration)}</span>`) : ""}${c.conditions.map(x => fxChip("cond", "cond", x, `${conditionIcon(x)}<span>${esc(x)}</span>${condTag(x) ? `<small>${esc(condTag(x))}</small>` : ""}`, condLine(x))).join("")}${c.exhaustion > 0 ? fxChip("cond", "exh", "exh", `${conditionIcon("Exhaustion")}<span>Exhaustion ${c.exhaustion}</span><small>-${c.exhaustion * 2} d20, -${c.exhaustion * 5} ft</small>`) : ""}${(c.spellfx || []).map(x => fxChip("cond", "spellfx", x.id, `<span>${esc(x.name)}</span>`, spellSummary(x.effects))).join("")}${(c.custom || []).map(x => fxChip("cond", "custom", x.id, `<span>${esc(x.label)}</span><small>${x.v > 0 ? "+" : ""}${x.v}</small>`, x.label)).join("")}<button class="chip addcond" data-a="openConditions" aria-label="Active effects">${ICONS.plus}<span>Effects</span></button></div>`;
+  const fxLeft = x => (x && x.left >= 0 && x.rounds > 0 ? `<small>${leftLabel(x.left)}</small>` : "");
+  const fxChip = (cls, kind, id, inner, title) => `<span class="chip ${cls}"${cls === "fx" ? ` data-pop="fx:${esc(id)}"` : ""}><button class="chip-main" data-a="effectOpen" data-kind="${kind}" data-id="${esc(id)}"${title ? ` title="${esc(title)}"` : ""}>${inner}</button></span>`;
+  const condBar = `<div class="condbar" aria-label="Active effects">${(c.active || []).map(a => fxChip("fx", "active", a.id, `<span class="sub2" style="color:inherit">Active</span> <span>${esc(a.name)}</span>${fxLeft(a)}`)).join("")}${c.concentration ? fxChip("conc", "conc", "conc", `<span class="sub2" style="color:inherit">Concentrating</span> <span>${esc(c.concentration)}</span>`) : ""}${c.conditions.map(x => fxChip("cond", "cond", x, `${conditionIcon(x)}<span>${esc(x)}</span>${condTag(x) ? `<small>${esc(condTag(x))}</small>` : ""}`, condLine(x))).join("")}${c.exhaustion > 0 ? fxChip("cond", "exh", "exh", `${conditionIcon("Exhaustion")}<span>Exhaustion ${c.exhaustion}</span><small>-${c.exhaustion * 2} d20, -${c.exhaustion * 5} ft</small>`) : ""}${(c.spellfx || []).map(x => fxChip("cond", "spellfx", x.id, `<span>${esc(x.name)}</span>${fxLeft(x)}`, spellSummary(x.effects))).join("")}${(c.custom || []).map(x => fxChip("cond", "custom", x.id, `<span>${esc(x.label)}</span><small>${x.v > 0 ? "+" : ""}${x.v}</small>`, x.label)).join("")}<button class="chip addcond" data-a="openConditions" aria-label="Active effects">${ICONS.plus}<span>Effects</span></button></div>`;
 
   const xpPct = c.level >= 20 ? 100 : Math.max(0, Math.min(100, Math.round(((c.xp || 0) - xpForLevel(c.level)) / Math.max(1, xpForLevel(c.level + 1) - xpForLevel(c.level)) * 100)));
   const xpReady = c.level < 20 && (c.xp || 0) >= xpForLevel(c.level + 1);

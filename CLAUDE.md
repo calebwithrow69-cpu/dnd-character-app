@@ -168,3 +168,8 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.126 (session 13)
 - Effect chips on the sheet bar (`condBar` in sheet.js, `fxChip`) are one button each (`effectOpen` kind+id) with no X. `modal "effect"` = `renderEffectDetail` (views/effects.js; `effectInfo(c, kind, id)` kinds: cond, exh, active, conc, spellfx, custom). Remove = `effectDrop`, guarded by `GUARD.effectDrop` (confirm names the effect; Keep returns to the detail). Old per-kind actions (`removeCondition`, `endActive`, `endConc`, `customRemove`, `spellfxEnd`) still exist for other callers.
+
+## 0.1.127 (session 13)
+- Combat state is `APP.turn` ({on, round, spent, once}); in combat = `inCombat()` (round > 0). Actions/Bonus/Reaction are spent only in combat. `turnBack`, `turnEnd` (asks via `_ask`/`confirmAsk`), `combatStart`, `turnNext`.
+- `js/duration.js` (pure, tests/duration.test.mjs): effect entries (`c.spellfx`, `c.active`) may carry `rounds` (from the spell's `dur` via `parseRounds`, or an ability's own-state sentence via `parseAbilityRounds`; only <= 10 minutes) and `left` (rounds remaining, only while a combat runs; saved with the character, cleared on End). `tick` runs on Next/Back turn, `timeline` feeds `.fxtl` under the tracker and the chip small text. Expiry is announced by toast, never auto-removed. No other duration counter exists.
+- tests/e2e.test.mjs: the suite is stale and does not finish in the sandbox (see HANDOFF): `goRoster` is not on an empty Home, many checks time out. A syntax error in the 0.1.124 home-button check was fixed here.

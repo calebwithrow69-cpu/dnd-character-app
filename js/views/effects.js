@@ -1,6 +1,7 @@
 // Active effects: conditions, spell effects, drains and other temporary changes in one menu.
 // Anything that changes a number is a `c.custom` entry ({id,t,v,label,kind}); the effects
 // engine reads it, so the sheet updates and ending it puts the number back.
+import { leftLabel } from "../duration.js";
 import { esc, modalShell, formatText, infoRow, conditionIcon, glossaryEntry } from "../ui.js";
 import { CONDITIONS, ABILITIES, ABILITY_LABEL } from "../rules.js";
 import { condLine } from "../conditions.js";
@@ -96,11 +97,11 @@ export function effectInfo(c, kind, id) {
   if (kind === "exh") { if (!(c.exhaustion > 0)) return null; const i = COND_INFO.Exhaustion;
     return { name: "Exhaustion " + c.exhaustion, icon: conditionIcon("Exhaustion"), type: "Condition", applied: ["-" + c.exhaustion * 2 + " on d20 Tests", "-" + c.exhaustion * 5 + " ft speed"], manual: i.others, gloss: "condition:Exhaustion", step: true }; }
   if (kind === "active") { const a = (c.active || []).find(x => x.id === id); if (!a) return null;
-    return { name: a.name, icon: "", type: "Active ability", applied: [], manual: ["You turned this on. The sheet does not apply its effects."], src: a.src, tile: a.id }; }
+    return { name: a.name, icon: "", type: "Active ability", timer: a, applied: [], manual: ["You turned this on. The sheet does not apply its effects."], src: a.src, tile: a.id }; }
   if (kind === "conc") { if (!c.concentration) return null;
     return { name: c.concentration, icon: "", type: "Concentrating", applied: [], manual: ["Ends if you cast another Concentration spell, are Incapacitated, or fail a Constitution save after damage."], gloss: "spell:" + c.concentration }; }
   if (kind === "spellfx") { const x = (c.spellfx || []).find(y => y.id === id); if (!x) return null;
-    return { name: x.name, icon: "", type: "Spell effect", applied: [summary(x.effects)], manual: x.conc ? ["Concentration"] : [] }; }
+    return { name: x.name, icon: "", type: "Spell effect", timer: x, applied: [summary(x.effects)], manual: x.conc ? ["Concentration"] : [] }; }
   if (kind === "custom") { const x = (c.custom || []).find(y => y.id === id); if (!x) return null;
     return { name: x.label, icon: "", type: x.kind === "drain" ? "Drain" : "Custom bonus", applied: [tLabel(x.t) + " " + sg(x.v)], manual: [] }; }
   return null;
@@ -109,7 +110,7 @@ export function renderEffectDetail(app, c) {
   const m = app.modal, e = effectInfo(c, m.kind, m.id);
   if (!e) return modalShell("Effect", `<p class="sub2">No longer active.</p>`, `<button class="btn" data-a="closeModal">Close</button>`);
   const list = (t, a, cls) => a.length ? `<h3 class="lrh">${t}</h3><ul class="fxlist ${cls || ""}">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  const body = `<p class="sub2">${esc(e.type)}${e.src ? " \u00b7 " + esc(e.src) : ""}</p>
+  const body = `<p class="sub2">${esc(e.type)}${e.src ? " \u00b7 " + esc(e.src) : ""}${e.timer && e.timer.left >= 0 ? " \u00b7 " + leftLabel(e.timer.left) + " left" : e.timer && e.timer.rounds ? " \u00b7 lasts " + e.timer.rounds + " rounds" : ""}</p>
     ${list("On your sheet", e.applied)}${list("You track", e.manual, "m")}
     ${e.gloss ? `<p><button class="linkbtn" data-term="${esc(e.gloss)}">Rules text</button></p>` : ""}${e.tile ? `<p><button class="linkbtn" data-a="openTile" data-id="${esc(e.tile)}">Ability details</button></p>` : ""}`;
   const foot = `<button class="btn" data-a="closeModal">Close</button>${e.step ? `<button class="btn" data-a="exhStep" data-n="-1">Lower by 1</button>` : ""}<button class="btn danger" data-a="effectDrop" data-kind="${esc(m.kind)}" data-id="${esc(m.id)}" data-name="${esc(e.name)}">Remove</button>`;
