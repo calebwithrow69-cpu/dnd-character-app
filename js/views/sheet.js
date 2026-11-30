@@ -177,7 +177,7 @@ export function hotbarGlyph(app, c, h) {
 function itemGlyphIcon(it) {
   const cat = itemCategory(it);
   return cat === "weapon" ? ICONS.sword : cat === "armor" ? ICONS.shield : cat === "shield" ? ICONS.shield
-    : cat === "potion" ? ICONS.flask : cat === "scroll" ? ICONS.scroll : cat === "ring" ? ICONS.ring
+    : cat === "food" ? ICONS.ration : cat === "potion" ? ICONS.flask : cat === "scroll" ? ICONS.scroll : cat === "ring" ? ICONS.ring
     : cat === "focus" ? ICONS.bolt : ICONS.flask;
 }
 export function hotbarLabel(app, c, h) {
@@ -435,7 +435,7 @@ export function acBody(c, d) {
 }
 
 // ---- the bag: a BG3-style icon grid, sortable, with right-click / long-press menus ----
-export const CAT_GLYPH = { weapon: "sword", armor: "shield", shield: "shield", potion: "flask", scroll: "scroll", ring: "ring", wondrous: "spell", ammo: "bolt", focus: "bolt", tool: "gear", gear: "flask" };
+export const CAT_GLYPH = { weapon: "sword", armor: "shield", shield: "shield", potion: "flask", food: "ration", scroll: "scroll", ring: "ring", wondrous: "spell", ammo: "bolt", focus: "bolt", tool: "gear", gear: "flask" };
 export const SORTS = [["type", "Type"], ["name", "Name"], ["weight", "Weight"], ["recent", "Recent"]];
 export function sortedInventory(app, c) {
   const inv = c.inventory.map((it, i) => ({ it, i }));

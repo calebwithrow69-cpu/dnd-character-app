@@ -5,7 +5,8 @@ import { subclassSpellTables, pickKey, syncSubclassSpells } from "./subclassspel
 // ---- rations: they stay ordinary bag items (so they weigh something); the count is read from the bag
 export const isRation = it => !!it && !it.weapon && /^rations?(?:\s*\(.*\))?$/i.test(String(it.name || ""));
 export const rationsHave = c => (c.inventory || []).filter(isRation).reduce((n, it) => n + Math.max(0, it.qty || 0), 0);
-export const rationsNeed = c => (Number.isFinite(c.restRations) ? Math.max(0, Math.min(9, Math.floor(c.restRations))) : 1);
+// How many rations a long rest eats: the device setting (Settings > Experimental features) when given, else 1.
+export const rationsNeed = (c, pref) => { const v = pref !== undefined ? Number(pref) : c.restRations; return Number.isFinite(v) ? Math.max(0, Math.min(9, Math.floor(v))) : 1; };
 // Takes n rations out of the bag. Returns false (and takes nothing) when there are not enough.
 export function spendRations(c, n) {
   if (n <= 0) return true;
@@ -32,7 +33,8 @@ export function restOptions(L, c, weapons = []) {
   }
   if ((c.masteries || []).length) {
     const have = c.masteries.slice(), taken = new Set(have);
-    out.push({ kind: "swap", id: "mastery", label: "Weapon mastery", have, choices: weapons.filter(w => masteryOk(c.class, w) && !taken.has(w.name)).map(w => w.name).sort() });
+    const info = {}; weapons.forEach(w => { if (w.mastery) info[w.name] = w.mastery; });
+    out.push({ kind: "swap", id: "mastery", label: "Weapon mastery", have, info, choices: weapons.filter(w => masteryOk(c.class, w) && !taken.has(w.name)).map(w => w.name).sort() });
   }
   if (PREPARES.has(c.class)) out.push({ kind: "note", id: "prepared", label: "Prepared spells", text: "You can change your prepared spells after this rest.", action: "lrSpells", button: "Open spells" });
   return out;

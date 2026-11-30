@@ -186,3 +186,8 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Roll stage: the die wrapper is `.rs-dw` (it shared `.rs-dd` with the damage-dice chips, which drew a box around the d20). `.rs-flash`/`.rs-ring` lose `go`/`red` in `finish()` and at the start of every roll: a stage hidden with display:none replays any animation whose class is still set when it shows again.
 - Play sort menu (`.psm-menu`) is a fixed panel above the bottom bar below 1100px, scrolls inside.
 - `buildCharacter` sets `inspiration` from `restAutoGains` (Human Resourceful, Imperial). Test harness note: /tmp/site is a copy, copy js/ and css/ there before browser checks.
+
+## 0.1.131 (session 13)
+- Long rest review is a rations table (bag white, consumes red, total green/yellow/red; short = greyed total + warning, Long rest disabled). Rations per rest is the device pref `prefs.restRations` ("0"-"4", default 1, Settings > Experimental features, in `SECTION_KEYS.experimental`); `rationsNeed(c, pref)` takes it, `c.restRations` is legacy only. `confirmLongRest` builds the "got back" rows from `restPlan` before changing anything, then swaps the modal to `restDone` (no close/reopen, so history state is untouched).
+- `js/views/swapboard.js` `swapBoard({id,label,have,choices,drop,add,info,icon,acts})`: the reusable "replace one choice with another" UI (cards, red out / green in, summary + Undo). State lives in `modal.sel["<id>.drop"|".add"]`, actions `swapDrop/swapAdd/swapClear`; `applyRestPicks` reads `mastery.drop/add`. `restOptions` swap rows carry `info` (weapon mastery names).
+- Rations: `itemCategory` returns "food" (`ICONS.ration`, CAT_GLYPH in sheet.js and loadout.js). `.rationic` is the inline icon.

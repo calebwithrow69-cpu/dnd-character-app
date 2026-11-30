@@ -119,7 +119,8 @@ export function settingsBody(app) {
     `<div class="setrow col" data-s="silver accent reward hints unlock">
       <div class="setinfo"><div class="setlabel">Silver accent</div><div class="sethint">${rewardEarned() ? "Unlocked." : `${Math.min(10, hintsSeenCount())}/10 hints seen`}</div></div>
     </div>`;
-  const experimental = sw("experimental", "Loot boxes", "Adds a Loot boxes shelf to the Shop", !!p.experimental, { kw: "experimental beta gamble random" }) +
+  const experimental = choice("restRations", "Rations per long rest", "Eaten from your pack on every long rest", [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(p.restRations != null ? p.restRations : 1), { kw: "food supplies ration" }) +
+    sw("experimental", "Loot boxes", "Adds a Loot boxes shelf to the Shop", !!p.experimental, { kw: "experimental beta gamble random" }) +
     sw("debug", "Debug mode", "Set sheet numbers by hand. Not for normal play.", !!p.debug, { kw: "debug override cheat edit numbers" });
   const about =
     sw("hints", "Hints", "One-time tips over parts that are new to a sheet.", p.hints !== false, { kw: "tips tutorial help bubbles" }) +

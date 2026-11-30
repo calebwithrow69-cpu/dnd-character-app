@@ -7,7 +7,7 @@ export const SECTION_KEYS = {
   play: ["wake", "vignette", "rollfx", "cxfx", "keys", "turns", "concprompt"],
   access: ["motion", "contrast", "bigtap"],
   data: ["backupDays"],
-  experimental: ["experimental"],
+  experimental: ["experimental", "restRations"],
   about: ["updateSplash", "hints"]
 };
 
@@ -16,7 +16,7 @@ const CHOICES = {
   size: ["small", "normal", "large", "xl"], font: ["tome", "plain"], corners: ["sharp", "soft", "round"],
   density: ["compact", "normal", "roomy"], sfx: ["on", "off"], haptics: ["on", "off"], startTab: ["stats", "rules"],
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
-  backupDays: ["0", "7", "14", "30"], sheetStyle: ["classic", "advanced"]
+  backupDays: ["0", "7", "14", "30"], sheetStyle: ["classic", "advanced"], restRations: ["0", "1", "2", "3", "4"]
 };
 const BOOLS = ["wake", "vignette", "cxfx", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "experimental", "updateSplash", "hints"];
 

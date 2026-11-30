@@ -218,6 +218,7 @@ export function itemCategory(it) {
   const n = (it.name || "").toLowerCase(), t = (it.type || "").toLowerCase();
   if (/\bshield\b/.test(n)) return "shield";
   if (it.armor || armorTypeFromName(it.name) || /\barmor\b|\bmail\b|breastplate|plate\b/.test(n)) return "armor";
+  if (/^rations?\b/.test(n)) return "food";
   if (/potion|elixir|oil of|philter/.test(n) || /potion/.test(t)) return "potion";
   if (/scroll|spellbook|\bbook\b|\btome\b/.test(n)) return "scroll";
   if (/\bring\b/.test(n)) return "ring";
@@ -227,7 +228,7 @@ export function itemCategory(it) {
   if (/tools|supplies|utensils|kit\b|set\b|instrument|bagpipes|drum|flute|lute|lyre|horn|viol/.test(n)) return "tool";
   return "gear";
 }
-const CAT_ORDER = ["weapon", "armor", "shield", "ammo", "focus", "potion", "scroll", "ring", "wondrous", "tool", "gear"];
+const CAT_ORDER = ["weapon", "armor", "shield", "ammo", "focus", "food", "potion", "scroll", "ring", "wondrous", "tool", "gear"];
 export const categoryRank = c => { const i = CAT_ORDER.indexOf(c); return i < 0 ? 99 : i; };
 
 // A subtle per-species tint + build for the paper-doll figure.

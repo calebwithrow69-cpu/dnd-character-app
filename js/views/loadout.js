@@ -6,7 +6,7 @@ import { carried, fmtLb } from "../weights.js";
 
 const GROUPS = [["Weapons", "amber", ["main", "off", "ranged"]], ["Armor and clothing", "green", ["head", "cloak", "armor", "gloves", "boots"]], ["Accessories", "blue", ["neck", "belt", "ring1", "ring2"]]];
 const SLOT_ICON = { head: "shield", neck: "star", cloak: "shield", armor: "shield", gloves: "shield", belt: "gear", boots: "shield", ring1: "ring", ring2: "ring", main: "sword", off: "shield", ranged: "bolt" };
-const CAT_GLYPH = { weapon: "sword", armor: "shield", shield: "shield", potion: "flask", scroll: "scroll", ring: "ring", wondrous: "spell", ammo: "bolt", focus: "bolt", tool: "gear", gear: "flask" };
+const CAT_GLYPH = { weapon: "sword", armor: "shield", shield: "shield", potion: "flask", food: "ration", scroll: "scroll", ring: "ring", wondrous: "spell", ammo: "bolt", focus: "bolt", tool: "gear", gear: "flask" };
 const glyph = it => ICONS[CAT_GLYPH[itemCategory(it)] || "flask"] || ICONS.star;
 const label = k => (SLOTS.find(s => s.key === k) || {}).label || k;
 

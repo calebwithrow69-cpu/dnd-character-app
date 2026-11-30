@@ -16,6 +16,7 @@ import { SLOTS, itemById, attunedCount, weaponsOf } from "../gear.js";
 import { classicGear } from "./classicgear.js";
 import { subclassesFor } from "../data.js";
 import { trackersPanel } from "./trackers.js";
+import { rationsNeed } from "../rest.js";
 import { playTab, trackHtml } from "./play.js";
 
 const row = (name, sub, kind, extra = "") => `<button class="rowline rollable" data-a="showDetail" data-kind="${kind}" ${extra}><span class="nm">${esc(name)}</span><span class="sub2">${esc(sub)}</span></button>`;
@@ -144,7 +145,7 @@ export function classicBody(app, c, d) {
     spellcasting: () => si ? `<div class="panel"><div class="panel-head"><h2>Spellcasting</h2></div><div class="panel-body">
       <div class="cvals three">${val("Ability", ABILITY_LABEL[si.ability])}${val("Modifier", fmtMod(si.mod))}${val("Spell save DC", si.dc)}${val("Spell attack", fmtMod(si.attackBonus))}</div>${slotPips(si, c)}</div></div>` : "",
     senses: () => sensesPanel(c, d),
-    trackers: () => trackersPanel(c),
+    trackers: () => trackersPanel(c, rationsNeed(c, (app.prefs || {}).restRations != null ? app.prefs.restRations : 1)),
     statweb: () => statCard(app, c, d),
     skills: () => skillsMain(app, c, d),
     equipped: () => { const eq = SLOTS.map(sl => [sl.label, itemById(c, c.equipment && c.equipment[sl.key])]).filter(x => x[1]);

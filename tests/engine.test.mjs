@@ -413,7 +413,7 @@ t("class trackers: counts from the level, short-rest regain, rest type changes w
 });
 t("long rest: rations come from the bag, picks stay unless changed, a missing required pick is random", () => {
   const c = { inventory: [{ name: "Rations", qty: 2 }, { name: "Rations (1 day)", qty: 1 }, { name: "Ration Box", qty: 9 }, { name: "Dagger", qty: 1, weapon: {} }] };
-  eq(rationsHave(c), 3); eq(rationsNeed(c), 1); c.restRations = 0; eq(rationsNeed(c), 0); c.restRations = 2; eq(rationsNeed(c), 2);
+  eq(rationsHave(c), 3); eq(rationsNeed(c), 1); c.restRations = 0; eq(rationsNeed(c), 0); c.restRations = 2; eq(rationsNeed(c), 2); eq(rationsNeed(c, 3), 3); eq(rationsNeed(c, "0"), 0); eq(rationsNeed({}, 99), 9);
   eq(spendRations(c, 4), false); eq(rationsHave(c), 3); eq(spendRations(c, 2), true); eq(rationsHave(c), 1); eq(spendRations(c, 0), true);
   const L = { spells: ["Blur", "Fireball", "Fog Cloud", "Cone of Cold"].map(name => ({ name })), subclasses: [{ cls: "Druid", name: "Land", features: [{ lv: 3, name: "Land Spells", text: "Arid Land\n\nDruid Level / Circle Spells\n\n3 / Blur\n\n5 / Fireball\n\nPolar Land\n\nDruid Level / Circle Spells\n\n3 / Fog Cloud\n\n5 / Cone of Cold" }] }] };
   const d = { class: "Druid", subclass: "Land", level: 5, choices: {}, spellcasting: { spells: [] }, masteries: ["Club", "Dagger"] };

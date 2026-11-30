@@ -198,6 +198,8 @@ export function toast(msg, opts = {}) {
 
 const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 export const ICONS = {
+  swap: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
+  ration: svg('<path d="M3.5 15.5c0-4 3.8-7 8.5-7s8.5 3 8.5 7v2.5h-17z"/><path d="M8.5 12.5l1.2 2.2M12.5 11.5l1.2 2.2M16 12.8l.9 1.8"/>'),
   stop: svg('<rect x="6" y="6" width="12" height="12" rx="1.5" class="fill"/>'),
   play: svg('<path d="M7 4.5v15l12-7.5z" class="fill"/>'),
   back: svg('<path d="M15 18l-6-6 6-6"/>'),

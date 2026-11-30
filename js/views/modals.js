@@ -30,6 +30,7 @@ import { ALL_TOOLS } from "../choices.js";
 import { enabledFeats } from "../data.js";
 import { customValid, loadCustom } from "../custombg.js";
 import { findTile } from "./character.js";
+import { swapBoard } from "./swapboard.js";
 import { restOptions, rationsHave, rationsNeed, restReminders, restAutoGains, restPlan } from "../rest.js";
 import { hpParts, FX_TARGETS } from "../effects.js";
 import { COST_LABEL, isSustained } from "../combat.js";
@@ -421,7 +422,7 @@ export function renderModal(app) {
     }
 
     case "longRest": {
-      const sel = m.sel || {}, have = rationsHave(c), need = m.need != null ? m.need : rationsNeed(c), short = have < need;
+      const sel = m.sel || {}, have = rationsHave(c), need = rationsNeed(c, app.prefs && app.prefs.restRations != null ? app.prefs.restRations : 1), left = have - need, short = left < 0;
       const opts = restOptions(app.library, c, allWeapons(app.library, app.campaign));
       const row = o => {
         if (o.kind === "pick") {
@@ -431,21 +432,19 @@ export function renderModal(app) {
             <p class="sub2">${cur ? esc((o.options.find(x => x.v === cur) || {}).hint || "") : "Nothing chosen yet. If you leave this, one is picked at random."}</p></div>`;
         }
         if (o.kind === "swap") {
-          const opt = (list, val, blank) => `<option value="">${blank}</option>${list.map(n => `<option ${val === n ? "selected" : ""}>${esc(n)}</option>`).join("")}`;
-          return `<div class="lrrow"><p class="lab">${esc(o.label)} <span class="sub2">(optional: change one)</span></p>
-            <div class="lrswap"><select class="f" data-modal-sel="mastery.drop" aria-label="Weapon to replace">${opt(o.have, sel["mastery.drop"], "Keep all: " + o.have.join(", "))}</select>
-            <select class="f" data-modal-sel="mastery.add" aria-label="New weapon">${opt(o.choices, sel["mastery.add"], "Replace with...")}</select></div></div>`;
+          return `<div class="lrrow">${swapBoard({ id: o.id, label: o.label, have: o.have, choices: o.choices, info: o.info, icon: ICONS.sword,
+            drop: sel[o.id + ".drop"], add: sel[o.id + ".add"], acts: { drop: "swapDrop", add: "swapAdd", clear: "swapClear" } })}</div>`;
         }
         return `<div class="lrrow"><p class="lab">${esc(o.label)}</p><p class="sub2">${esc(o.text)}</p><button class="btn sm" data-a="${o.action}">${esc(o.button)}</button></div>`;
       };
       const step = m.step || 0, rem = restReminders(app.library, c, findFeat), auto = restAutoGains(app.library, c, findFeat), plan = restPlan(c, auto);
       const more = opts.length > 0 || rem.length > 0;
-      const left = Math.max(0, have - need);
-      const review = `<div class="lrtab" role="table" aria-label="Rations">
-          <div class="lrt"><span>Rations in your pack</span><b>${have}</b></div>
-          <div class="lrt"><span>This rest needs</span><span class="stepper"><button data-a="lrNeed" data-n="-1" aria-label="Use fewer rations" ${need <= 0 ? "disabled" : ""}>\u2212</button><b>${need}</b><button data-a="lrNeed" data-n="1" aria-label="Use more rations" ${need >= 9 ? "disabled" : ""}>+</button></span></div>
-          <div class="lrt"><span>Left after</span><b>${short ? "-" : left}</b></div>
-          <div class="lrt ${short ? "bad" : "good"}"><span>Supplies</span><b>${short ? "Short by " + (need - have) : "Enough"}</b></div></div>
+      const tone = short ? "bad" : left === 0 ? "warn" : "good";
+      const review = `<div class="lrtab rations ${short ? "short" : ""}" role="table" aria-label="Rations">
+          <div class="lrt"><span><i class="rationic">${ICONS.ration}</i>Rations in your bag</span><b>${have}</b></div>
+          <div class="lrt neg"><span>Rations long rest consumes</span><b>\u2212${need}</b></div>
+          <div class="lrt total ${tone}"><span>Total rations after long rest</span><b>${left}</b></div></div>
+        ${short ? `<p class="lrwarn">You do not have enough rations to take a long rest</p>` : ""}
         <h3 class="lrh">What this rest changes</h3>
         ${plan.length ? `<div class="lrtab">${plan.map(r => `<div class="lrt"><span>${esc(r.label)}</span><b>${esc(r.from)} <em>\u2192</em> ${esc(r.to)}</b></div>`).join("")}</div>` : `<p class="sub2">Nothing to restore.</p>`}`;
       const choices = `${opts.length ? `<h3 class="lrh">Long rest options</h3>${opts.map(row).join("")}` : ""}
@@ -455,6 +454,13 @@ export function renderModal(app) {
         ? `<button class="btn" data-a="closeModal">Go back</button>${more ? `<button class="btn pri" data-a="lrStep" data-n="1" ${short ? "disabled" : ""}>Options</button>` : `<button class="btn pri" data-a="confirmLongRest" ${short ? "disabled" : ""}>Long rest</button>`}`
         : `<button class="btn" data-a="lrStep" data-n="0">Review</button><button class="btn pri" data-a="confirmLongRest" ${short ? "disabled" : ""}>Long rest</button>`;
       return modalShell(title, step === 0 ? review : choices, foot, "lrmodal");
+    }
+    case "restDone": {
+      const rows = m.rows || [];
+      return modalShell("Long rest complete", `<div class="lrtab got">${rows.map(r => `<div class="lrt ${r.tone || ""}"><span>${r.icon ? `<i class="rationic">${r.icon}</i>` : ""}${esc(r.label)}</span><b>${esc(r.from)} <em>\u2192</em> ${esc(r.to)}</b></div>`).join("")}</div>
+        ${(m.log || []).length ? `<h3 class="lrh">Choices</h3><div class="lrtab">${m.log.map(t => `<div class="lrt"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}
+        ${(m.random || []).length ? `<h3 class="lrh">Picked at random</h3><div class="lrtab">${m.random.map(t => `<div class="lrt"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}`,
+        `<button class="btn pri" data-a="closeModal">Done</button>`, "lrmodal");
     }
 
     case "conditions": return renderEffectsModal(app, c);

@@ -55,7 +55,7 @@ import { moveHint, nextHint, showHint, clearHint, hintShownId, hintStale, hintMa
 import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHooks, tourReady } from "./tour.js";
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
 import { templatePayload, templateCode, readShared } from "./templates.js";
-import { rationsNeed, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
+import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
 import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells, lineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
 import { renderBrowseResults, prepResults, preparedNames, sbState, scribeResults, scribeCost, canPay, maxSpellLevel } from "./views/spellbrowser.js";
@@ -2188,27 +2188,31 @@ const ACTIONS = {
     toast("Short rest done" + (c.class === "Warlock" ? " — pact slots back" : ""));
   },
   openLongRest() { openModal({ type: "longRest", sel: {}, need: rationsNeed(APP.char) }); },
-  lrNeed(el) { const m = APP.modal; m.need = Math.max(0, Math.min(9, (m.need != null ? m.need : rationsNeed(APP.char)) + +el.dataset.n)); render(); },
   lrPick(el) { const m = APP.modal; m.sel = m.sel || {}; m.sel[el.dataset.id] = el.dataset.v; render(); },
   lrStep(el) { APP.modal.step = +el.dataset.n; render(); const b = modalRoot.querySelector(".modal-body"); if (b) b.scrollTop = 0; },
   lrSpells() { closeModal(); APP.sheetTab = "stats"; APP.charSub = "spells"; APP.classicSub = "spells"; render(); },
+  swapDrop(el) { const m = APP.modal, k = el.dataset.id; m.sel = m.sel || {}; const same = m.sel[k + ".drop"] === el.dataset.v; m.sel[k + ".drop"] = same ? "" : el.dataset.v; m.sel[k + ".add"] = ""; render(); },
+  swapAdd(el) { const m = APP.modal, k = el.dataset.id; m.sel = m.sel || {}; m.sel[k + ".add"] = m.sel[k + ".add"] === el.dataset.v ? "" : el.dataset.v; render(); },
+  swapClear(el) { const m = APP.modal, k = el.dataset.id; m.sel = m.sel || {}; m.sel[k + ".drop"] = ""; m.sel[k + ".add"] = ""; render(); },
   confirmLongRest() {
     const c = APP.char, m = APP.modal || {};
-    const need = m.need != null ? m.need : rationsNeed(c);
-    if (!spendRations(c, need)) { toast("Not enough rations for a long rest"); return; }
-    c.restRations = need; // remembered for next time
+    const need = rationsNeed(c, APP.prefs.restRations != null ? APP.prefs.restRations : 1), had = rationsHave(c);
+    if (had < need) { toast("Not enough rations"); return; }
+    const gains = restAutoGains(APP.library, c, findFeat), rows = restPlan(c, gains).map(r => ({ ...r, tone: "good" }));
+    if (need) rows.unshift({ label: "Rations eaten", icon: ICONS.ration, from: String(had), to: String(had - need), tone: had - need ? "" : "warn" });
+    spendRations(c, need);
     const picked = applyRestPicks(c, APP.library, m.sel || {}, allWeapons(APP.library, APP.campaign));
     c.hp.cur = c.hp.max; c.hp.temp = 0;
     c.spellcasting.slotsUsed = c.spellcasting.slotsUsed.map(() => 0);
     c.hitDice.spent -= hitDiceBack(c);
-    const gains = restAutoGains(APP.library, c, findFeat); if (gains.includes("Heroic Inspiration")) c.inspiration = true;
+    if (gains.includes("Heroic Inspiration")) c.inspiration = true;
     c.resources.forEach(r => { r.used = 0; });
     c.deathSaves = { success: 0, fail: 0 };
     c.exhaustion = Math.max(0, c.exhaustion - 1);
     c.concentration = null;
     c.active = [];
-    save(); closeModal();
-    toast(picked.random.length ? `Long rest done. Picked at random: ${picked.random.join("; ")}` : need ? `Long rest: everything restored. ${need} ration${need === 1 ? "" : "s"} eaten` : "Long rest: everything restored");
+    save();
+    APP.modal = { type: "restDone", rows, log: picked.log, random: picked.random }; render();
   },
 
   // level up (full screen)

@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.130";
+export const VERSION = "0.1.131";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.131",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Long rest redesigned: rations table, results list, visual mastery swap.",
+    groups: [
+      { title: "Long rest", items: [
+        "Review is a table: rations in your bag, rations the rest consumes (red), and the total after (green above 0, yellow at 0, red and greyed when short).",
+        "When you are short, the screen says you do not have enough rations and Long rest stays off.",
+        "After a long rest a list shows everything you got back, plus any choices you made.",
+        "Weapon mastery swap is now cards: pick the mastery to drop, pick its replacement, see the swap before you confirm.",
+        "Rations per long rest moved to Settings > Experimental features (0 to 4, default 1).",
+      ] },
+      { title: "Rations", items: [
+        "Rations have a food icon in the bag, loadouts, Trackers and the long rest screen.",
+      ] },
+    ],
+  },
   {
     v: "0.1.130",
     date: "2026-11-30",
