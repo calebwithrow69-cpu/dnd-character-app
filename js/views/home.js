@@ -100,7 +100,7 @@ export function renderHome(app) {
         <div class="hgrid" id="home-grid">${homeGrid(app)}</div>
       </section>
       <section class="hparts" aria-label="Reference">
-        <button class="hpart press" data-a="goRules"><span class="hp-ic">${ic("book", 28)}</span><span class="hp-b"><b>Rules</b><small>Classes, spells, items, conditions</small></span></button>
+        <button class="hpart press" data-a="goRules"><span class="hp-ic">${ic("book", 28)}</span><span class="hp-b"><b>Glossary</b><small>Classes, spells, items, conditions</small></span></button>
         <button class="hpart press" data-a="goNotes"><span class="hp-ic">${ic("notes", 28)}</span><span class="hp-b"><b>Notes</b><small>Yours, not tied to one character</small></span></button>
         <button class="hpart press" data-a="rsOpen"><span class="hp-ic">${ic("sliders", 28)}</span><span class="hp-b"><b>Rulesets</b><small>Content allowed: ${esc(app.campaign && app.campaign.rulesetName || "Base game")}</small></span></button>
         <button class="hpart press" data-a="openSettings"><span class="hp-ic">${ic("gear", 28)}</span><span class="hp-b"><b>Settings</b><small>Look, play, backups, about</small></span></button>
@@ -112,7 +112,7 @@ export function renderHome(app) {
 }
 
 export function renderRulesPage(app) {
-  return `${topbar("Rules glossary", app.campaign?.name || "", { back: "goHome" })}
+  return `${topbar("Glossary", app.campaign?.name || "", { back: "goHome" })}
     <main class="wrap page wide">${rulesTab(app)}</main>`;
 }
 

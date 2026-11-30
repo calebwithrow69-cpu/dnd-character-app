@@ -227,3 +227,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.141 (session 13)
 - Play list: spells with a "Not prepared" block are left out (`lazy` in views/play.js) and replaced by one `.gh.unprep` row at the end (`playBlocked` toggles `APP.playBlocked`, not saved); a search shows them regardless. At 1440px this cut the Gandork Play page from 4150px to 2500px.
+
+## 0.1.142 (session 13)
+- Rules is renamed Glossary in every visible label: sheet tab (`sheetTabs`), tools list, Home card and screen title, search ("Go to", "Search the glossary for"), Back/path labels (`PAGE_LABEL`/`SCREEN_LABEL` in nav.js), Settings start-tab choice, tour copy. Ids stay `rules` (`sheetTab "rules"`, `goRules`, `prefs.startTab`, `[data-tab="rules"]`) so saved prefs and tests keep working. The "Rules" category tab inside the glossary (entries of kind rule) keeps its name.

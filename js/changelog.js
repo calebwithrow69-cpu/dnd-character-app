@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.141";
+export const VERSION = "0.1.142";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.142",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Rules is now Glossary.",
+    groups: [
+      { title: "Navigation", items: [
+        "The Rules tab, Home card, search results, Back labels and the start-tab setting read Glossary.",
+        "The Rules category inside the Glossary keeps its name.",
+      ] },
+    ],
+  },
   {
     v: "0.1.141",
     date: "2026-11-30",

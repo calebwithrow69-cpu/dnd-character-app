@@ -20,7 +20,7 @@ function places(app, c) {
   const out = adv
     ? [sub("play", "Play"), caster ? sub("spells", "Spells") : null, sub("gear", "Gear"), sub("rolls", "Rolls"), sub("features", "Features"), sub("stats", "Stats")]
     : [sub("play", "Play"), sub("sheet", "Sheet"), sub("features", "Features"), caster ? sub("spells", "Spells") : null, sub("gear", "Gear")];
-  [["notes", "Notes"], ["rules", "Rules"], ["shop", "Shop"], ["settings", "Settings"]].forEach(([t, l]) => out.push({ g: "Go to", label: l, sub: "Page", a: "sheetTab", data: { tab: t } }));
+  [["notes", "Notes"], ["rules", "Glossary"], ["shop", "Shop"], ["settings", "Settings"]].forEach(([t, l]) => out.push({ g: "Go to", label: l, sub: "Page", a: "sheetTab", data: { tab: t } }));
   return out.filter(Boolean);
 }
 
@@ -31,7 +31,7 @@ export function jumpItems(app, qRaw) {
   TOOLS.forEach(([id, label]) => { const it = { g: "Tools", label, sub: "Tool", a: "hubGo", data: { id } }; if (match(it)) items.push(it); });
   if (q.length >= 2) {
     sheetHits(app, qRaw).slice(0, 12).forEach(([g, n, v, attrs]) => { const p = parseAttrs(attrs); items.push({ g: "On your character", label: n, sub: [g, v].filter(Boolean).join(" · "), a: p.a, data: p.data }); });
-    items.push({ g: "Rules", label: `Search all rules for “${String(qRaw).trim()}”`, sub: "Glossary", a: "searchRules", data: {}, q: String(qRaw).trim() });
+    items.push({ g: "Glossary", label: `Search the glossary for “${String(qRaw).trim()}”`, sub: "Glossary", a: "searchRules", data: {}, q: String(qRaw).trim() });
   }
   return items;
 }

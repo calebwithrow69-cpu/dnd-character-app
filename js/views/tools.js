@@ -65,7 +65,7 @@ export const TOOLS = [
   ["stats", "Stat sources", "stats", { a: "openBreakdown" }, "Sources"],
   ["edit", "Edit character", "edit", { a: "openEdit" }, "Edit"],
   ["notes", "Notes", "notes", { a: "goNotes" }],
-  ["rules", "Rules", "rules", { a: "sheetTab", attrs: 'data-tab="rules"' }],
+  ["rules", "Glossary", "rules", { a: "sheetTab", attrs: 'data-tab="rules"' }],
   ["shop", "Shop", "shop", { a: "openShop" }],
   ["pdf", "Sheet PDF", "pdf", { a: "downloadPdf" }, "PDF"],
   ["backup", "Back up", "backup", { a: "exportAll" }]

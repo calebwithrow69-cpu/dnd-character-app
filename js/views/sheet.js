@@ -41,7 +41,7 @@ export function sheetTabs(app) {
     ["stats", "Character", ICONS.stats],
     ["notes", "Notes", ICONS.notes, "goNotes"],
     ["hub", "Quick tools", ""],
-    ["rules", "Rules", ICONS.book],
+    ["rules", "Glossary", ICONS.book],
     ["settings", "Settings", ICONS.settings]
   ];
 }

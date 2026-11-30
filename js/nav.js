@@ -6,8 +6,8 @@
 
 export const TRACKED = ["home", "roster", "rules", "notes", "sheet", "graveyard"];
 export const MAIN_SUB = ["", "sheet", "play"];
-const PAGE_LABEL = { stats: "Character", notes: "Notes", rules: "Rules", shop: "Shop", spellgl: "Spell glossary", settings: "Settings" };
-const SCREEN_LABEL = { home: "Main menu", roster: "Characters", rules: "Rules", notes: "Notes", graveyard: "Graveyard" };
+const PAGE_LABEL = { stats: "Character", notes: "Notes", rules: "Glossary", shop: "Shop", spellgl: "Spell glossary", settings: "Settings" };
+const SCREEN_LABEL = { home: "Main menu", roster: "Characters", rules: "Glossary", notes: "Notes", graveyard: "Graveyard" };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const keyOf = l => l.screen + "|" + l.tab + "|" + l.id;

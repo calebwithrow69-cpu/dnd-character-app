@@ -8,7 +8,7 @@ export const TOURS = {
       { sel: "#home-book", title: "Main button", body: "Opens your last character, or starts your first. In DM mode it opens the last campaign." },
       { sel: ".hmode", title: "Player or DM", body: "Switch between your characters and your campaigns. Each DM campaign keeps its own party, creatures and fights." },
       { sel: ".hsec", title: "Your list", body: "Newest first. New creates one, and search appears past six. Manage holds imports and the graveyard." },
-      { sel: ".hparts", title: "Rules and Notes", body: "Both work offline. Rules is the glossary. Notes belong to you, not to one character." },
+      { sel: ".hparts", title: "Glossary and Notes", body: "Both work offline. The glossary Notes belong to you, not to one character." },
       { sel: ".hbk", title: "Backups", body: "Everything is stored in this browser only. Back up here, and install the app so the browser keeps it." },
       { sel: '[data-a="openSettings"]', title: "Settings", body: "Sheet style, rulesets, sounds, the update history and data tools." }
     ]
@@ -31,7 +31,7 @@ export const TOURS = {
     name: "Sheet tour",
     steps: [
       { sel: ".status .vitals", title: "Level, HP, AC", body: "The seal is level and XP. The vial is hit points. The shield is armor class. Each one opens its own controls." },
-      { sel: 'nav.tabs [data-tab="rules"]', title: "Rules", body: "Every class, spell, item and condition, searchable offline. Notes sits beside it." },
+      { sel: 'nav.tabs [data-tab="rules"]', title: "Glossary", body: "Every class, spell, item and condition, searchable offline. Notes sits beside it." },
       { sel: ".addcond", title: "Active effects", body: "Conditions, spell effects and drains. They change your numbers, and End removes them." },
       { sel: ".hubcell", wideSel: ".hubfan", title: "Quick tools", body: "The round button opens dice, effects, calculator, rest and initiative. Edit the list in Settings.", wideBody: "The sidebar lists dice, effects, calculator, rest and initiative. Edit the list in Settings." },
       { sel: '[data-a="jumpOpen"]', title: "Search and jump", body: "Find any tab, tool, skill, feature or item. Edit character is in here too: level up, feats, scores." },
