@@ -32,10 +32,10 @@ export const toolIco = ico;
 
 // The Quick button on the sheet bar shows the tools in prefs.quick (up to QUICK_MAX), picked from TOOLS.
 export const QUICK_MAX = 5;
-export const QUICK_DEFAULT = ["dice", "cond", "calc", "rest", "init"];
+export const QUICK_DEFAULT = ["dice", "cond", "calc", "rest", "hp"];
 export function quickIds(prefs) {
   const ok = new Set(TOOLS.map(t => t[0])), raw = prefs && Array.isArray(prefs.quick) ? prefs.quick : [];
-  const ids = raw.filter((x, i, arr) => ok.has(x) && arr.indexOf(x) === i).slice(0, QUICK_MAX);
+  const ids = raw.map(x => MERGED[x] || x).filter((x, i, arr) => ok.has(x) && arr.indexOf(x) === i).slice(0, QUICK_MAX);
   return ids.length ? ids : QUICK_DEFAULT;
 }
 // Phone: an arc above the button (slot positions are pixel offsets from its centre; fewer tools use the middle slots).
@@ -53,15 +53,10 @@ export function hubCell(app) {
 // [id, label, icon, how]: how = {modal} opens a tool, {a, ...attrs} runs an action.
 export const TOOLS = [
   ["dice", "Dice roller", "dice", { modal: "dice" }, "Dice"],
-  ["d20", "Roll d20", "d20", { a: "quickRoll", attrs: 'data-sides="20" data-count="1"' }],
-  ["calc", "Calculator", "calc", { modal: "calc" }, "Calc"],
   ["cond", "Effects", "cond", { a: "openConditions" }],
-  ["hp", "Hit points", "hp", { a: "openHp" }],
-  ["init", "Initiative", "init", { a: "rollInit" }],
-  ["death", "Death save", "death", { a: "rollDeathSave" }],
+  ["calc", "Calculator", "calc", { modal: "calc" }, "Calc"],
+  ["hp", "Hit points", "hp", { a: "openHp" }, "HP"],
   ["rest", "Rest", "short", { a: "restPick" }],
-  ["short", "Short rest", "short", { a: "openShortRest" }],
-  ["long", "Long rest", "long", { a: "openLongRest" }],
   ["insp", "Inspiration", "insp", { a: "toggleInsp" }],
   ["level", "Level up", "level", { a: "openLevelMenu" }],
   ["stats", "Stat sources", "stats", { a: "openBreakdown" }, "Sources"],
@@ -73,28 +68,30 @@ export const TOOLS = [
   ["pdf", "Sheet PDF", "pdf", { a: "downloadPdf" }, "PDF"],
   ["backup", "Back up", "backup", { a: "exportAll" }]
 ];
+// Configure groups (display order). Initiative, d20 and death saves live inside Dice and Hit points; Short and Long rest inside Rest.
+export const TOOL_GROUPS = [["Play", ["dice", "cond", "calc", "hp", "rest", "insp"]], ["Character", ["level", "stats", "edit"]], ["Library", ["notes", "rules", "spells", "shop"]], ["Files", ["pdf", "backup"]]];
+// Saved Quick lists from before the merge keep working: removed tools map to the tool that absorbed them.
+const MERGED = { d20: "dice", init: "dice", death: "hp", short: "rest", long: "rest" };
 
-// The Quick menu editor: pick up to QUICK_MAX tools, in the order tapped.
-export function renderQuickEdit(app) {
-  const ids = quickIds(app.prefs);
-  const rows = TOOLS.map(([id, label, icon]) => {
-    const on = ids.includes(id), full = !on && ids.length >= QUICK_MAX;
-    return `<button class="optcard" data-a="quickToggle" data-id="${id}" aria-pressed="${on}" ${full ? "disabled" : ""}><span class="qe-ic">${ico(icon)}</span><span class="grow"><b>${esc(label)}</b></span>${on ? `<span class="tag amber">${ids.indexOf(id) + 1}</span>` : ""}</button>`;
-  }).join("");
-  return modalShell("Quick tools", `<p class="sub2">${ids.length}/${QUICK_MAX}</p><div class="optlist">${rows}</div>`, `<button class="btn" data-a="quickReset">Reset</button><button class="btn pri" data-a="closeModal">Done</button>`, "toolm");
-}
-
-// Every tool in one modal: no trip through Settings to use one that is not in Quick tools.
+// Configure: every tool in one window. Tools in the Quick list sit on top, marked, in slot order; Edit mode swaps, moves and removes them.
+const tbadge = (c, id) => id === "cond" ? (c.conditions.length + (c.exhaustion > 0 ? 1 : 0) || "") : id === "insp" ? (c.inspiration ? "On" : "") : "";
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export function renderAllTools(app, c) {
-  const badge = id => id === "cond" ? (c.conditions.length + (c.exhaustion > 0 ? 1 : 0) || "") : id === "insp" ? (c.inspiration ? "On" : "") : "";
-  const tiles = TOOLS.map(([id, label, icon]) => { const b = badge(id);
-    return `<button class="toolbtn press" data-a="hubGo" data-id="${id}"><span class="tb-ic">${ico(icon)}${b !== "" ? `<i class="tb-b">${esc(b)}</i>` : ""}</span><span class="tb-l">${esc(label)}</span></button>`; }).join("");
-  return modalShell("Configure", `<section class="toolgrid" aria-label="Tools">${tiles}</section>`, `<button class="btn" data-a="quickEditOpen">Edit Quick tools</button><button class="btn pri" data-a="closeModal">Done</button>`, "toolm");
+  const cfg = app.cfg || {}, edit = !!cfg.edit, ids = quickIds(app.prefs), by = id => TOOLS.find(t => t[0] === id);
+  const tile = id => { const t = by(id), [, label, icon] = t, b = tbadge(c, id), at = ids.indexOf(id), on = at >= 0, act = edit ? `data-a="cfgPut" data-id="${id}"` : `data-a="hubGo" data-id="${id}"`;
+    return `<button class="toolbtn press${on ? " on" : ""}${edit && on && cfg.slot === at ? " pick" : ""}" ${act} aria-label="${esc(label)}${on ? ", Quick tools slot " + (at + 1) : ""}"><span class="tb-ic">${ico(icon)}${b !== "" ? `<i class="tb-b">${esc(b)}</i>` : ""}</span><span class="tb-l">${esc(label)}</span>${on ? `<i class="tb-sel">${CHECK}<b>${at + 1}</b></i>` : ""}</button>`; };
+  const quick = `<h3 class="toolsec">Quick tools <em>${ids.length}/${QUICK_MAX}</em></h3>`
+    + (edit ? `<div class="cfgslots" role="group" aria-label="Quick tool slots">${Array.from({ length: QUICK_MAX }, (_, i) => { const id = ids[i], t = id && by(id);
+      return `<button class="cfgslot${cfg.slot === i ? " sel" : ""}${t ? "" : " empty"}" data-a="cfgSlot" data-i="${i}" aria-pressed="${cfg.slot === i}" aria-label="Slot ${i + 1}${t ? ": " + esc(t[1]) : ": empty"}"><i>${i + 1}</i>${t ? ico(t[2]) + `<span>${esc(t[4] || t[1])}</span>` : `<span>Empty</span>`}</button>`; }).join("")}</div>`
+      + (cfg.slot != null && ids[cfg.slot] ? `<div class="cfgacts"><button class="btn sm" data-a="cfgMove" data-d="-1" ${cfg.slot === 0 ? "disabled" : ""}>Left</button><button class="btn sm" data-a="cfgMove" data-d="1" ${cfg.slot >= ids.length - 1 ? "disabled" : ""}>Right</button><button class="btn sm danger" data-a="cfgRemove">Remove</button></div>` : "")
+    : `<section class="toolgrid" aria-label="Quick tools">${ids.map(tile).join("")}</section>`);
+  const groups = TOOL_GROUPS.map(([name, list]) => { const rest = list.filter(id => edit || !ids.includes(id)); return rest.length ? `<h3 class="toolsec">${name}</h3><section class="toolgrid" aria-label="${name}">${rest.map(tile).join("")}</section>` : ""; }).join("");
+  return modalShell("Configure", quick + groups, `<button class="btn${edit ? " pri" : ""}" data-a="cfgEdit">${edit ? "Done editing" : "Edit"}</button>${edit ? `<button class="btn" data-a="quickReset">Reset</button>` : `<button class="btn pri" data-a="closeModal">Done</button>`}`, "toolm");
 }
 
 export function toolGrid(app, c) {
   const badge = id => id === "cond" ? (c.conditions.length + (c.exhaustion > 0 ? 1 : 0) || "") : id === "insp" ? (c.inspiration ? "On" : "") : "";
-  return `<div class="toolbar"><button class="btn sm" data-a="quickEditOpen">Edit Quick tools</button></div><section class="toolgrid" aria-label="Tools">${TOOLS.map(([id, label, icon, how]) => {
+  return `<div class="toolbar"><button class="btn sm" data-a="quickEditOpen">Edit list</button></div><section class="toolgrid" aria-label="Tools">${TOOLS.map(([id, label, icon, how]) => {
     const b = badge(id), act = how.modal ? `data-a="toolOpen" data-id="${how.modal}"` : `data-a="${how.a}" ${how.attrs || ""}`;
     return `<button class="toolbtn press" ${act}><span class="tb-ic">${ico(icon)}${b !== "" ? `<i class="tb-b">${esc(b)}</i>` : ""}</span><span class="tb-l">${esc(label)}</span></button>`;
   }).join("")}</section>`;
@@ -133,7 +130,8 @@ function calcBody(app) {
 export function renderToolModal(app, c, d) {
   const id = app.modal.id;
   if (id === "calc") return modalShell("Calculator", calcBody(app), `<button class="btn" data-a="closeModal">Done</button>`, "toolm");
-  return modalShell("Dice roller", rollsTab(app, c, d), `<button class="btn" data-a="closeModal">Done</button>`, "toolm toolwide");
+  const modes = `<div class="dicemodes" role="group" aria-label="Quick rolls"><button class="chipbtn" data-a="quickRoll" data-sides="20" data-count="1">d20</button><button class="chipbtn" data-a="rollInit">Initiative</button></div>`;
+  return modalShell("Dice roller", modes + rollsTab(app, c, d), `<button class="btn" data-a="closeModal">Done</button>`, "toolm toolwide");
 }
 
 // What the active conditions do, for the conditions modal.

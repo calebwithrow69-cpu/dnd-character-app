@@ -2380,7 +2380,7 @@ const ACTIONS = {
   // conditions & concentration
   hubToggle() { APP.hubOpen = !APP.hubOpen; render(); },
   hubClose() { if (APP.hubOpen) { APP.hubOpen = false; render(); } },
-  toolsAll() { APP.hubOpen = false; openModal({ type: "allTools" }); },
+  toolsAll() { APP.hubOpen = false; APP.cfg = { edit: false, slot: null }; openModal({ type: "allTools" }); },
   hubGo(el) {
     const t = TOOLS.find(x => x[0] === el.dataset.id); APP.hubOpen = false; if (APP.modal && APP.modal.type === "allTools") APP.modal = null; render();
     if (!t) return;
@@ -2391,7 +2391,32 @@ const ACTIONS = {
     const fn = ACTIONS[how.a]; if (fn) fn({ dataset: data, closest: () => null, getAttribute: () => null });
   },
   restPick() { openModal({ type: "restPick" }); },
-  quickEditOpen() { APP.hubOpen = false; openModal({ type: "quickEdit" }); },
+  quickEditOpen() { APP.hubOpen = false; APP.cfg = { edit: true, slot: null }; openModal({ type: "allTools" }); },
+  cfgEdit() { const g = APP.cfg || (APP.cfg = {}); g.edit = !g.edit; g.slot = null; render(); },
+  cfgSlot(el) { const g = APP.cfg || (APP.cfg = { edit: true }), i = +el.dataset.i; g.slot = g.slot === i ? null : i; render(); },
+  cfgPut(el) {
+    const g = APP.cfg || (APP.cfg = { edit: true }), ids = quickIds(APP.prefs).slice(), id = el.dataset.id, i = ids.indexOf(id), s = g.slot;
+    if (s == null) {
+      if (i >= 0) { g.slot = i; render(); return; }
+      if (ids.length >= QUICK_MAX) { toast("Full. Pick a slot to replace."); return; }
+      ids.push(id);
+    } else if (i === s) { g.slot = null; render(); return; }
+    else if (s >= ids.length) { if (i >= 0) ids.splice(i, 1); ids.push(id); }
+    else if (i >= 0) { ids[i] = ids[s]; ids[s] = id; }
+    else ids[s] = id;
+    g.slot = null; APP.prefs.quick = ids; savePrefs(); render();
+  },
+  cfgMove(el) {
+    const g = APP.cfg || {}, ids = quickIds(APP.prefs).slice(), s = g.slot, t = s + (+el.dataset.d);
+    if (s == null || t < 0 || t >= ids.length) return;
+    [ids[s], ids[t]] = [ids[t], ids[s]]; g.slot = t; APP.prefs.quick = ids; savePrefs(); render();
+  },
+  cfgRemove() {
+    const g = APP.cfg || {}, ids = quickIds(APP.prefs).slice();
+    if (g.slot == null || !ids[g.slot]) return;
+    if (ids.length <= 1) { toast("Keep one tool"); return; }
+    ids.splice(g.slot, 1); g.slot = null; APP.prefs.quick = ids; savePrefs(); render();
+  },
   quickToggle(el) {
     const id = el.dataset.id, ids = quickIds(APP.prefs).slice(), i = ids.indexOf(id);
     if (i >= 0) { if (ids.length > 1) ids.splice(i, 1); } else if (ids.length < QUICK_MAX) ids.push(id);

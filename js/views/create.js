@@ -3,7 +3,7 @@
 // final page for the name and roleplay details. "View progress" opens a sheet of every chapter.
 // All data and validation live in ../creation.js. ASCII only in this file.
 import { PHYS } from "../phys.js";
-import { esc, topbar, formatText, searchBox, infoRow, snipOf, kRow, ICONS } from "../ui.js";
+import { esc, topbar, formatText, searchBox, infoRow, snipOf, kRow, ICONS, recBadge } from "../ui.js";
 import { enabledClasses, enabledSpecies, enabledBackgrounds, findByName, subclassesFor } from "../data.js";
 import { ABILITIES, ABILITY_LABEL, ABILITY_BY_LABEL, SKILLS, parseList, abilityMod, fmtMod, speciesSpeed, speciesSize, primaryAbilities } from "../rules.js";
 import { speciesFit } from "../speciesfit.js";
@@ -259,6 +259,7 @@ function cfgFor(app, d, kind) {
         ["Feat", backgroundFeatNames(b).join(" or ")], ["Equipment", eq || ""]].filter(f => f[1]);
     },
     fitFor: d.class || "",
+    badges: b => { const cls = findByName(L.classes, d.class); return cls && bgAbilityIds(b).some(a => abilFit(L, cls, a).tone === "good") ? recBadge("Recommended", "Recommended for " + d.class) : ""; },
     recLabel: d.class ? "Recommended for " + d.class : "Recommended",
     synergyScore: b => {
       const cls = findByName(L.classes, d.class); if (!cls) return 0;

@@ -3815,15 +3815,33 @@ button.profchk.on{color:var(--ink)}
 .recbadge{display:inline-flex;align-items:center;gap:4px;flex:none;vertical-align:middle;padding:2px 8px 2px 5px;border-radius:999px;border:1.5px solid var(--amber);background:var(--amber-dim);color:var(--ink);font:700 .66rem var(--display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .recbadge svg{width:15px;height:15px;stroke:var(--amber);fill:none;stroke-width:2;flex:none}
 .recbadge b{font:inherit}
-/* Laptop rail: the Quick tools panel is white and stands apart from the page tabs */
+/* Laptop rail: the Quick tools panel stays blue, lifted and bright so it reads apart from the page tabs */
 @media (min-width:1100px){
-  .sheetview[data-sheet] nav.tabs .hubfan,.sheetview[data-sheet] nav.tabs .hubfan:not(.is-open){background:#fff;border-radius:12px;padding:4px;box-shadow:0 1px 0 #ffffff55,0 4px 12px #0004}
-  .sheetview[data-sheet] nav.tabs .hubhd{color:#4a101a}
-  .sheetview[data-sheet] nav.tabs .hubhd:hover{background:#4a101a14;color:#4a101a}
-  .sheetview[data-sheet] nav.tabs .hubfan .hubopt{color:#2a1a14}
-  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{color:#2a1a14}
-  .sheetview[data-sheet] nav.tabs .hubfan .hubopt:hover{background:#4a101a14}
-  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-ic{background:#4a101a;color:#fff}
+  .sheetview[data-sheet] nav.tabs .hubfan,.sheetview[data-sheet] nav.tabs .hubfan:not(.is-open){background:#ffffff1f;border:1px solid #ffffff59;border-radius:12px;padding:3px 1px}
+  .sheetview[data-sheet] nav.tabs .hubhd,.sheetview[data-sheet] nav.tabs .hubhd:hover{color:#fff}
+  .sheetview[data-sheet] nav.tabs .hubhd:hover{background:#ffffff1f}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{color:#fff}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt:hover{background:#ffffff24}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-ic{background:#fff;color:#1c3f6e}
 }
-@media (min-width:1100px){.sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{letter-spacing:0;text-transform:none;font-size:.55rem}}
+@media (min-width:1100px){.sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{letter-spacing:0;text-transform:none;font-size:.53rem}}
 .skr .skp{height:auto;min-height:38px;width:34px}
+
+/* 0.1.148 Configure: selected tools, slots, sections */
+.toolsec{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px;font:700 .7rem var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.toolsec em{font-style:normal;color:var(--amber)}
+.toolbtn{position:relative}
+.toolbtn.on{border-color:var(--amber);background:var(--amber-dim);box-shadow:inset 0 0 0 1.5px var(--amber)}
+.toolbtn.pick{outline:3px solid var(--amber);outline-offset:2px}
+.tb-sel{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;gap:2px;padding:1px 6px 1px 3px;border-radius:99px;background:var(--amber);color:var(--amber-ink);font-style:normal}
+.tb-sel svg{width:12px;height:12px}
+.tb-sel b{font:700 .68rem var(--mono)}
+.cfgslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cfgslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:6px 2px;border:1.5px solid var(--amber);border-radius:10px;background:var(--amber-dim);color:var(--ink)}
+.cfgslot svg{width:20px;height:20px}
+.cfgslot span{font-size:.62rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfgslot i{position:absolute;top:3px;left:5px;font:700 .6rem var(--mono);font-style:normal;color:var(--muted)}
+.cfgslot.empty{border-style:dashed;background:none;color:var(--muted)}
+.cfgslot.sel{outline:3px solid var(--amber);outline-offset:2px}
+.cfgacts{display:flex;gap:8px;margin-top:8px}
+.dicemodes{display:flex;gap:8px;margin:0 0 10px}

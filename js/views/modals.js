@@ -6,7 +6,7 @@ import { renderBrowserBody, renderFilterModal, renderPrepModal, renderLoadPrevie
 import { areaSvg, areaStats, describeArea, originNote } from "../areagrid.js";
 import { PHYS } from "../phys.js";
 import { renderDmModal } from "./dmmode.js";
-import { renderToolModal, renderQuickEdit, renderAllTools, condEffectsBlock } from "./tools.js";
+import { renderToolModal, renderAllTools, condEffectsBlock } from "./tools.js";
 import { condLine, condNotes } from "../conditions.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
@@ -67,7 +67,7 @@ export function renderModal(app) {
       ${app.resetError ? `<p class="small" style="color:var(--red)">${esc(app.resetError)}</p>` : ""}</div>`,
       `<button class="btn" data-a="closeModal">Cancel</button><button class="btn danger" data-a="resetAppGo" ${app.resetBusy ? "disabled" : ""}>${app.resetBusy ? "Checking" : "Erase everything"}</button>`);
     case "tool": return renderToolModal(app, c, deriveCharacter(c));
-    case "quickEdit": return renderQuickEdit(app);
+    case "quickEdit": return renderAllTools(app, c);
     case "allTools": return renderAllTools(app, c);
     case "detail": {
       const d = detailFor(app, m.kind, m.name, m.i, m.from);
@@ -584,6 +584,7 @@ export function renderModal(app) {
             <button class="btn" data-a="hpApply" data-mode="temp" style="border-color:var(--blue);color:var(--blue)">Temp HP</button>
           </div>
           ${hp.cur <= 0 ? `<p class="small muted">At 0 HP: damage adds a death-save failure, healing restores you.</p>` : ""}
+          <button class="btn block" data-a="rollDeathSave" ${hp.cur > 0 ? "disabled" : ""}>Death save</button>
         </div>`,
         "").replace('class="modal-back"', 'class="modal-back top"');
     }

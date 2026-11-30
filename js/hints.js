@@ -7,8 +7,8 @@ const KEY = "dnd-hints-v1";
 export const HINTS = [
   { id: "cap", where: "*", sel: '[data-a="helpOpen"]', title: "Hints", body: "Tap the cap any time to see a hint for what is on screen, even one you have seen." },
   { id: "quick", where: "sheet", sel: ".hubbtn", wideSel: ".hubfan", title: "Quick tools",
-    body: "Tap for dice, effects, rest, initiative and your own shortcuts. Edit the list in Settings.",
-    wideBody: "Always open at the side: dice, effects, rest, initiative. Edit the list in Settings." },
+    body: "Tap for dice, effects, rest, hit points and your own shortcuts. Edit the list in Settings.",
+    wideBody: "Always open at the side: dice, effects, rest, hit points. Edit the list in Settings." },
   { id: "effects", where: "sheet", sel: ".addcond", title: "Active effects",
     body: "Conditions, spell effects and drains that change your numbers. End any of them with one tap." },
   { id: "hotbar", where: "sheet", sel: ".hotbar-panel, .hb-slim", title: "Favorites",

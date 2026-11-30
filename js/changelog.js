@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.147";
+export const VERSION = "0.1.148";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.148",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Tools merged. Configure edits Quick tools.",
+    groups: [
+      { title: "Tools", items: [
+        "Dice roller holds d20 and Initiative. Hit points holds Death save. Rest holds Short and Long rest.",
+        "Configure lists Quick tools first, marked with a check and slot number; the rest are grouped.",
+        "Configure > Edit: pick a slot, then swap, move left or right, or remove. Settings opens it in Edit.",
+        "Saved Quick lists keep working; merged tools map to their new home.",
+      ] },
+      { title: "Interface", items: [
+        "Quick tools panel on laptop stays blue, with brighter labels and icons.",
+        "Recommended badge on the Background list in character creation.",
+      ] },
+    ],
+  },
   {
     v: "0.1.147",
     date: "2026-11-30",
