@@ -200,3 +200,7 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 ## 0.1.133 (session 13)
 - Creation footer: `cxPrimary` (views/create.js) returns the sticky bar's main button. A Class/Species/Background entry that is open and not yet chosen turns it into `cxChoose` (Choose <name>); otherwise Continue/Create. `refreshWizardChrome` (app.js) swaps the button in place on open/close, so no full render. The in-entry Choose button stays.
 - `combatStart` now confirms (`_ask`), the work moved to `combatBegin`.
+
+## 0.1.134 (session 13)
+- Spells tab (views/sheet.js `spellsTab`): slot panel toggle is Adjust/Done; the Always prepared key sits above the list. `spellChips(sp)` (spellbrowser.js) = area, Conc., material cost chip (`matCost`, "used" when consumed; the browser uses the same `chips` plus roles). Slot chip taps still spend at once with an Undo toast (no confirm).
+- Prepared lists (`c.spellLoadouts`): the modal heading is "Prepared lists"; `renderLoadPreview` lists every spell A-Z with level, green check = known, red X = not known (skipped on Apply).

@@ -3710,3 +3710,14 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 .rs-sv b{font:700 1.5rem/1 var(--display);color:#F3E5C4}
 .rs-sv .f{border-color:#b3261e}.rs-sv .f b{color:#ff8a7a}
 .rs-sv .p{border-color:#6fd3a0}.rs-sv .p b{color:#9be8bd}
+
+/* A15: prepared-list preview, gold cost chip */
+.pl-list{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.pl-row{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line,rgba(0,0,0,.12))}
+.pl-row .pl-lv{font-size:.75rem;opacity:.7}
+.pl-mark{font-weight:700}
+.pl-mark.ok,.pl-row.ok .pl-mark{color:#2e7d32}
+.pl-mark.no,.pl-row.no .pl-mark{color:#b3261e}
+.pl-row.no b{opacity:.7}
+.pl-key{margin-top:10px}
+.spchip.gold{border-color:#b8860b;color:#8a6508}

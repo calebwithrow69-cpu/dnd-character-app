@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.133";
+export const VERSION = "0.1.134";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.134",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Clearer spell slots, area and cost tags, and readable prepared lists.",
+    groups: [
+      { title: "Spells", items: [
+        "The slot panel button reads Adjust / Done instead of Details.",
+        "The Always prepared key sits above the spell list.",
+        "Spell rows show an area tag (Cube 5 ft) and the material gold cost, marked used when the spell consumes it. The spell browser shows the same cost.",
+        "Prepared lists are labelled, and a list preview shows every spell A to Z with its level: green check when it is in your spells, red X when it is not.",
+      ] },
+    ],
+  },
   {
     v: "0.1.133",
     date: "2026-11-30",

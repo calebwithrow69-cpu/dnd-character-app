@@ -1,5 +1,5 @@
 import { spellIcon, levelEmblem } from "./spellicon.js";
-import { scaleBlock, renderSpellPage, spellBanner } from "./spellbrowser.js";
+import { scaleBlock, renderSpellPage, spellBanner, spellChips } from "./spellbrowser.js";
 import { walletCp, COIN_INFO } from "../equipment.js";
 import { encTier } from "../encumbrance.js";
 import { purseCard } from "./shopkit.js";
@@ -219,13 +219,13 @@ function slotsPanel(app, c, info) {
   const open = !!(app.prefs && app.prefs.slotsOpen), rows = info.slots;
   const used = r => c.spellcasting.slotsUsed[r.level - 1] || 0;
   const total = rows.reduce((t, r) => t + r.max - used(r), 0), max = rows.reduce((t, r) => t + r.max, 0);
-  const head = `<div class="slp-hd"><h2 class="sec2">Spell slots</h2><span class="slp-n"><b>${total}</b>/${max}</span><button class="btn sm ghost" data-a="slotsToggle" aria-expanded="${open}">${open ? "Less" : "Details"}</button></div>`;
+  const head = `<div class="slp-hd"><h2 class="sec2">Spell slots</h2><span class="slp-n"><b>${total}</b>/${max}</span><button class="btn sm ghost" data-a="slotsToggle" aria-expanded="${open}">${open ? "Done" : "Adjust"}</button></div>`;
   if (!rows.length) return `<div class="sp2-side slp">${head}<p class="muted small">No spell slots at this level.</p></div>`;
   const chips = `<div class="slotchips">${rows.map(r => { const left = r.max - used(r);
     return `<button class="slotchip ${left ? "" : "empty"} ${r.pact ? "pact" : ""}" data-a="slotSpend" data-lvl="${r.level}" data-max="${r.max}" aria-label="${r.pact ? "Pact " : ""}${levelLabel(r.level)}: ${left} of ${r.max} left. Spend one">${levelEmblem(r.level, "small")}<span class="n"><b>${left}</b>/${r.max}</span></button>`; }).join("")}</div>`;
   const detail = open ? `<div class="slp-rows">${rows.map(r => `<div class="sp2-slot"><span class="lv">${r.pact ? `Pact \u00b7 level ${r.level}` : levelLabel(r.level)}</span>
       <span class="gems">${Array.from({ length: r.max }, (_, i) => `<button class="pip ${i < r.max - used(r) ? "" : "used"}" data-a="toggleSlot" data-lvl="${r.level}" data-i="${i}" data-max="${r.max}" aria-label="${levelLabel(r.level)} slot ${i + 1}, ${i < r.max - used(r) ? "available" : "used"}"></button>`).join("")}</span></div>`).join("")}
-    ${rows.some(r => r.pact) ? `<p class="sub2">Pact slots come back on a short rest.</p>` : ""}<p class="sub2 sp2-key">\u2726 always prepared</p></div>` : "";
+    ${rows.some(r => r.pact) ? `<p class="sub2">Pact slots come back on a short rest.</p>` : ""}</div>` : "";
   return `<div class="sp2-side slp">${head}${chips}${detail}</div>`;
 }
 
@@ -270,6 +270,7 @@ export function spellsTab(app, c, d) {
     <div class="sp2-main"><div class="sp2-head"><h2 class="sec2">Your spells</h2><span class="sp2-btns"><button class="btn sm" data-a="spPrepOpen">Prepare</button>${c.class === "Wizard" ? `<button class="btn sm" data-a="spScribeOpen">Scribe</button>` : ""}<button class="btn sm ${app.spEdit ? "pri" : ""}" data-a="spEditToggle" aria-pressed="${!!app.spEdit}">Edit list</button></span></div>
       ${recentStrip(app, c, known)}
       ${filterBar}
+      ${known.some(s => s.always) ? `<p class="sub2 sp2-key">\u2726 Always prepared</p>` : ""}
       ${known.length ? (levels.length ? "" : `<p class="muted small" style="padding:12px 0">Nothing matches.</p>`) + levels.map(lv => kGroup(lv, byLevel[lv].length, { tone: lv === "Cantrip" || lv === "Cantrips" ? "faint" : "amber" }) + `<div class="k-list">` + byLevel[lv].map(s => {
         const lvn = lvOf(s);
         const r = s.ref;
@@ -278,7 +279,7 @@ export function spellsTab(app, c, d) {
         const unprep = lvn > 0 && !s.always && !s.prepared;
         return kRow({
           icon: r ? spellIcon(r) : "", glyph: (r?.school || s.name)[0], tone: lvn === 0 ? "blue" : "amber", off: unprep,
-          title: s.name + (s.always ? " \u2726" : ""), capHtml: `${esc(r?.school || "")}${r?.conc ? ` <i class="spchip">Conc.</i>` : ""}${r?.ritual ? ` <i class="spchip">Ritual</i>` : ""}${s.always ? ` <i class="spchip">Always</i>` : lvn > 0 && s.prepared ? ` <i class="spchip">Prepared</i>` : ""}`, sub, snip: snipOf(r?.text),
+          title: s.name + (s.always ? " \u2726" : ""), capHtml: `${esc(r?.school || "")}${r ? spellChips(r) : ""}${r?.ritual ? ` <i class="spchip">Ritual</i>` : ""}${s.always ? ` <i class="spchip">Always</i>` : lvn > 0 && s.prepared ? ` <i class="spchip">Prepared</i>` : ""}`, sub, snip: snipOf(r?.text),
           mainAttrs: `data-a="showDetail" data-kind="spell" data-name="${esc(s.name)}"`,
           actions: `${c.class === "Wizard" && lvn > 0 && r?.ritual && !s.prepared && !s.always ? `<button class="btn sm" data-a="castRitual" data-name="${esc(s.name)}">Ritual</button>` : ""}${info && (lvn === 0 || s.prepared || s.always) ? `<button class="btn sm ${lvn === 0 ? "" : "pri"}" data-a="${lvn === 0 ? "castCantrip" : "openCast"}" data-name="${esc(s.name)}">Cast</button>` : ""}
             ${app.spEdit && !s.always ? `<button class="iconbtn sp2-x" data-a="askRemove" data-do="removeSpell" data-what="spell" data-name="${esc(s.name)}" aria-label="Remove ${esc(s.name)}">${ICONS.close}</button>` : ""}`

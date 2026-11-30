@@ -39,13 +39,16 @@ export function browseList(app) {
   return list.sort(by[s.sort] || by.level);
 }
 
-function chips(spf) {
+function chips(spf, sp, lean) {
   const out = [];
   if (spf.area) out.push(`<i class="spchip area">${esc(cap(spf.shape))} ${spf.area.r || spf.area.size || spf.area.len} ft</i>`);
-  spf.roles.slice(0, 2).forEach(r => out.push(`<i class="spchip">${esc(r)}</i>`));
+  if (!lean) spf.roles.slice(0, 2).forEach(r => out.push(`<i class="spchip">${esc(r)}</i>`));
   if (spf.conc) out.push(`<i class="spchip">Conc.</i>`);
+  const mc = matCost(sp);
+  if (mc) out.push(`<i class="spchip gold">${mc.gp.toLocaleString("en-US")}${mc.min ? "+" : ""} gp${mc.consumed ? " used" : ""}</i>`);
   return out.join("");
 }
+export const spellChips = sp => chips(spellFacts(sp), sp, true);
 export const spellSubLine = s => [s.school, s.time, s.range].filter(Boolean).join(" · ");
 
 function row(app, s, mine, wished) {
@@ -53,7 +56,7 @@ function row(app, s, mine, wished) {
   return `<div class="inforow sprow">
     <div class="inforow-top">
       <button class="optcard" data-a="spgOpen" data-name="${esc(s.name)}">
-        ${spellIcon(s)}<span class="grow"><b>${esc(s.name)}</b><span>${esc(spellSubLine(s))}</span><span class="spchips">${chips(f)}</span></span>
+        ${spellIcon(s)}<span class="grow"><b>${esc(s.name)}</b><span>${esc(spellSubLine(s))}</span><span class="spchips">${chips(f, s)}</span></span>
         ${has ? `<span class="tag amber">Learned</span>` : ""}</button>
       <button class="iconbtn cmpbtn ${cmp ? "on" : ""}" data-a="spCmp" data-name="${esc(s.name)}" aria-pressed="${cmp}" aria-label="Compare: ${esc(s.name)}">${ICONS.sort}</button>
       <button class="iconbtn heart ${wished ? "on" : ""}" data-a="spWish" data-name="${esc(s.name)}" aria-pressed="${wished}" aria-label="Bookmark: ${esc(s.name)}">${ICONS.heart}</button>
@@ -146,10 +149,10 @@ export function renderPrepModal(app) {
     ${searchBox("spprep", app.spPQ, "Search known spells")}
     <div class="seg sblv" role="group" aria-label="Spell level"><button data-a="spPLv" data-lv="" aria-pressed="${lv == null}">All</button>${levels.map(l => `<button data-a="spPLv" data-lv="${l}" aria-pressed="${lv === l}">${NUMERAL[l]}</button>`).join("")}</div>
     <div class="results" id="results-spprep">${prepList(shown)}</div>
-    <h4 class="sbh">Loadouts</h4>
+    <h4 class="sbh">Prepared lists</h4>
     ${loads.length ? `<div class="optlist">${loads.map(l => `<div class="inforow"><div class="inforow-top"><button class="optcard" data-a="spLoadPreview" data-id="${esc(l.id)}"><span class="grow"><b>${esc(l.name)}</b><span>${l.prep.length} spells${gone(app, c, l) ? ` \u00b7 ${gone(app, c, l)} removed` : ""}</span></span><span class="tag">Apply</span></button>
-        <button class="iconbtn" data-a="spLoadDelete" data-id="${esc(l.id)}" aria-label="Delete ${esc(l.name)}">${ICONS.close}</button></div></div>`).join("")}</div>` : `<p class="muted small">No loadouts</p>`}
-    <div class="sbsave"><input class="f" id="sp-lname" maxlength="30" placeholder="Loadout name" autocomplete="off"><button class="btn sm" data-a="spLoadSave" ${loads.length >= 8 ? "disabled" : ""}>Save current</button></div>`;
+        <button class="iconbtn" data-a="spLoadDelete" data-id="${esc(l.id)}" aria-label="Delete ${esc(l.name)}">${ICONS.close}</button></div></div>`).join("")}</div>` : `<p class="muted small">No prepared lists</p>`}
+    <div class="sbsave"><input class="f" id="sp-lname" maxlength="30" placeholder="List name" autocomplete="off"><button class="btn sm" data-a="spLoadSave" ${loads.length >= 8 ? "disabled" : ""}>Save current</button></div>`;
   return modalShell("Prepare spells", body, `<button class="btn pri" data-a="closeModal">Done</button>`);
 }
 export function prepList(shown) {
@@ -164,11 +167,14 @@ export function prepResults(app) {
 
 export function renderLoadPreview(app, id) {
   const c = app.char, l = (c.spellLoadouts || []).find(x => x.id === id);
-  if (!l) return modalShell("Loadout", `<p>Loadout gone</p>`, `<button class="btn pri" data-a="closeModal">Close</button>`);
-  const known = new Set(c.spellcasting.spells.map(s => s.name)), cur = new Set(preparedNames(c)), want = new Set(l.prep);
-  const on = [...want].filter(n => known.has(n) && !cur.has(n)), off = [...cur].filter(n => !want.has(n)), miss = [...want].filter(n => !known.has(n));
-  const list = (t, a, tone) => a.length ? `<h4 class="sbh">${t} (${a.length})</h4><div class="chips">${a.map(n => `<span class="tag ${tone}">${esc(n)}</span>`).join("")}</div>` : "";
-  return modalShell(l.name, `${list("Prepare", on, "amber")}${list("Unprepare", off, "")}${list("Removed, will be skipped", miss, "")}${!on.length && !off.length && !miss.length ? `<p class="muted small">Already matches</p>` : ""}`,
+  if (!l) return modalShell("Prepared list", `<p>List gone</p>`, `<button class="btn pri" data-a="closeModal">Close</button>`);
+  const pool = enabledSpells(app.library, app.campaign), known = new Set(c.spellcasting.spells.map(s => s.name));
+  const lvl = n => { const sp = findByName(pool, n) || findByName(app.library.spells, n); return sp ? sp.level : 99; };
+  const rows = [...new Set(l.prep)].map(n => ({ n, lv: lvl(n), ok: known.has(n) })).sort((a, b) => a.n.localeCompare(b.n));
+  const okN = rows.filter(r => r.ok).length;
+  const list = rows.length ? `<div class="pl-list">${rows.map(r => `<div class="pl-row ${r.ok ? "ok" : "no"}"><span class="pl-mark" aria-label="${r.ok ? "Can prepare" : "Not in your spells"}">${r.ok ? "\u2713" : "\u2715"}</span><b>${esc(r.n)}</b><span class="pl-lv">${r.lv === 99 ? "" : r.lv ? "Level " + r.lv : "Cantrip"}</span></div>`).join("")}</div>
+    <p class="sub2 pl-key"><span class="pl-mark ok">\u2713</span> in your spells \u00b7 <span class="pl-mark no">\u2715</span> not in your spells, skipped</p>` : `<p class="muted small">Empty list</p>`;
+  return modalShell(l.name, `<p class="sub2">${okN} of ${rows.length} can be prepared</p>${list}`,
     `<button class="btn" data-a="closeModal">Back</button><button class="btn pri" data-a="spLoadApply" data-id="${esc(l.id)}">Apply</button>`);
 }
 
