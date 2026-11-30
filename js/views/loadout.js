@@ -3,8 +3,6 @@
 import { esc, ICONS, kRow, kGroup } from "../ui.js";
 import { SLOTS, itemById, fitsOk, computeAC, itemCategory } from "../gear.js";
 import { carried, fmtLb } from "../weights.js";
-import { shopRowMap, shopCtx } from "./shop.js";
-import { fmtPrice } from "../equipment.js";
 
 const GROUPS = [["Weapons", "amber", ["main", "off", "ranged"]], ["Armor and clothing", "green", ["head", "cloak", "armor", "gloves", "boots"]], ["Accessories", "blue", ["neck", "belt", "ring1", "ring2"]]];
 const SLOT_ICON = { head: "shield", neck: "star", cloak: "shield", armor: "shield", gloves: "shield", belt: "gear", boots: "shield", ring1: "ring", ring2: "ring", main: "sword", off: "shield", ranged: "bolt" };
@@ -48,12 +46,6 @@ export function loadoutPlan(c, l) {
   return { eq, changes, acNow, acNew, missing, illegal, needAttune, total, ready: total - missing.length - illegal.length };
 }
 
-// Missing items with a shop price: [{slot, name, row|null, cp}]. Items the shop does not sell have row null.
-export function missingBuys(app, c, p) {
-  const wide = { ...app, shopTrained: false }, map = shopRowMap(wide), ctx = shopCtx(wide);
-  return p.missing.map(x => { const row = map.get(x.name) || null; return { ...x, row, cp: row ? Math.round(ctx.price(row) * 100) : 0 }; });
-}
-
 const pips = n => [0, 1, 2].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("");
 
 export function readinessStrip(app, c, d) {
@@ -67,16 +59,10 @@ export function readinessStrip(app, c, d) {
   </div>`;
 }
 
-export function loadoutCards(app, c) {
-  const ls = loadoutsOf(c), acNow = computeAC(c).total;
-  return `<div class="ld-row">${kGroup("Loadouts", ls.length ? "tap to preview" : "")}
-    <div class="ld-cards">${ls.map(l => {
-    const on = isActive(c, l), p = loadoutPlan(c, l), dlt = p.acNew - acNow;
-    return `<button class="ld-card ${on ? "on" : ""}" data-a="loadoutOpen" data-id="${esc(l.id)}"><b>${esc(l.name)}</b><span class="n">AC ${p.acNew}</span>
-      <span class="d ${on ? "" : dlt > 0 ? "up" : dlt < 0 ? "dn" : ""}">${on ? "Equipped" : p.missing.length ? `${p.missing.length} missing` : `${dlt > 0 ? "+" : ""}${dlt} AC · ${p.changes.length} change${p.changes.length === 1 ? "" : "s"}`}</span></button>`;
-  }).join("")}
-      <button class="ld-card add" data-a="loadoutSaveOpen"><b>+ Save current gear</b><span class="d">as a loadout</span></button></div>
-    ${ls.length ? "" : `<p class="sub2" style="margin:4px 2px 0">Saved sets of worn and held gear. Applying shows a preview.</p>`}</div>`;
+// The way into the Loadouts page: a wide button like the Shop banner.
+export function loadoutBanner(c) {
+  const ls = loadoutsOf(c), on = ls.find(l => isActive(c, l));
+  return `<button class="shopban ldban press" data-a="loadoutsMenu"><span class="sb-ic">${ICONS.loadout}</span><span class="sb-t"><b>Loadouts</b><i>${ls.length ? `${ls.length} saved${on ? " \u00b7 " + esc(on.name) + " worn" : ""}` : "Browse or save one"}</i></span><span class="sb-go" aria-hidden="true">${ICONS.chev || "\u203a"}</span></button>`;
 }
 
 export function wornRows(app, c) {
@@ -91,34 +77,25 @@ export function wornRows(app, c) {
   }).join("");
 }
 
-// ---- the preview modal ----
-export function renderLoadoutBody(app, c, m) {
+// ---- the equip confirmation: what changes, nothing applied until Equip ----
+export function renderLoadoutEquip(app, c, m) {
   const l = loadoutsOf(c).find(x => x.id === m.id);
   if (!l) return { title: "Loadout", body: `<p class="muted">That loadout is gone.</p>`, foot: `<button class="btn" data-a="closeModal">Close</button>` };
-  const p = loadoutPlan(c, l), on = isActive(c, l), dlt = p.acNew - p.acNow;
+  const p = loadoutPlan(c, l), dlt = p.acNew - p.acNow;
   const rows = p.changes.map(ch => {
     const word = ch.to && ch.from ? "Swap" : ch.to ? "Equip" : "Take off";
-    return kRow({ icon: ch.to ? glyph(ch.to) : glyph(ch.from), tone: ch.to ? (ch.from ? "amber" : "green") : "red", cap: `${label(ch.slot)} · ${word}`,
+    return kRow({ icon: ch.to ? glyph(ch.to) : glyph(ch.from), tone: ch.to ? (ch.from ? "amber" : "green") : "red", cap: `${label(ch.slot)} \u00b7 ${word}`,
       title: ch.to ? ch.to.name : ch.from.name, sub: ch.from && ch.to ? `Instead of ${ch.from.name}` : "" });
   }).join("");
   const warn = [
+    ...p.missing.map(x => `${x.name} is not in your bag. ${label(x.slot)} stays empty.`),
     ...p.illegal.map(([k, n, why]) => `${label(k)}: ${n} ${why}, so it is skipped.`),
-    ...(p.needAttune.length ? [`Needs attunement first: ${p.needAttune.join(", ")}. Attune from the item menu.`] : [])
+    ...(p.needAttune.length ? [`Needs attunement first: ${p.needAttune.join(", ")}.`] : [])
   ];
-  const buys = missingBuys(app, c, p), sel = m.pick || new Set(buys.filter(b => b.row).map(b => b.name)), chosen = buys.filter(b => b.row && sel.has(b.name));
-  const cost = chosen.reduce((t, b) => t + b.cp, 0);
-  const miss = buys.length ? kGroup("Not in your bag", buys.length, { tone: "red" }) + `<div class="k-list">${buys.map(b => b.row
-    ? kRow({ icon: ICONS.cart, tone: "red", cap: label(b.slot), title: b.name, sub: fmtPrice(b.cp / 100), mainAttrs: `data-a="ldPick" data-name="${esc(b.name)}" aria-pressed="${sel.has(b.name)}"`, status: sel.has(b.name) ? "Buying" : "Skip" })
-    : kRow({ icon: ICONS.cart, tone: "faint", off: true, cap: label(b.slot), title: b.name, sub: "Not sold in the shop" })).join("")}</div>
-    ${buys.some(b => b.row) ? `<div class="ld-edit"><button class="linkbtn" data-a="ldPickAll" data-on="${chosen.length === buys.filter(b => b.row).length ? "0" : "1"}">${chosen.length === buys.filter(b => b.row).length ? "Select none" : "Select all"}</button></div>` : ""}` : "";
-  const body = `${on ? `<p class="sub2">This is what you are wearing now.</p>` : ""}
-    <div class="quick" style="grid-template-columns:repeat(2,1fr);margin:0 0 6px"><div><b>${p.acNow}</b><span>AC now</span></div><div><b>${p.acNew}${dlt ? ` <small style="color:var(--${dlt > 0 ? "green" : "red"})">${dlt > 0 ? "+" : ""}${dlt}</small>` : ""}</b><span>AC after</span></div></div>
+  const body = `<div class="quick" style="grid-template-columns:repeat(2,1fr);margin:0 0 6px"><div><b>${p.acNow}</b><span>AC now</span></div><div><b>${p.acNew}${dlt ? ` <small style="color:var(--${dlt > 0 ? "green" : "red"})">${dlt > 0 ? "+" : ""}${dlt}</small>` : ""}</b><span>AC after</span></div></div>
     ${p.changes.length ? kGroup("What changes", p.changes.length, { tone: "amber" }) + `<div class="k-list">${rows}</div>` : `<p class="muted small" style="padding:10px 0">Nothing would change.</p>`}
-    ${miss}
-    ${warn.length ? `<div class="tilewhy" role="note" style="margin-top:12px">${warn.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : ""}
-    <div class="ld-edit"><button class="linkbtn" data-a="loadoutUpdate" data-id="${esc(l.id)}">Update from worn</button>
-      ${m.confirmDelete ? `<button class="btn danger sm" data-a="loadoutDelete" data-id="${esc(l.id)}">Yes, delete it</button>` : `<button class="linkbtn" data-a="loadoutAskDelete">Delete loadout</button>`}</div>`;
-  return { title: l.name, body, foot: `<button class="btn" data-a="closeModal">Cancel</button>${chosen.length ? `<button class="btn" data-a="ldBuy" data-id="${esc(l.id)}">Add to cart \u00b7 ${fmtPrice(cost / 100)}</button>` : ""}<button class="btn pri" data-a="loadoutApply" data-id="${esc(l.id)}" ${p.changes.length ? "" : "disabled"}>${p.missing.length && p.changes.length ? `Equip ${p.ready} of ${p.total}` : "Equip loadout"}</button>` };
+    ${warn.length ? `<div class="tilewhy" role="note" style="margin-top:12px">${warn.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : ""}`;
+  return { title: `Equip ${l.name}?`, body, foot: `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="loadoutApply" data-id="${esc(l.id)}" ${p.changes.length ? "" : "disabled"}>${p.missing.length && p.changes.length ? `Equip ${p.ready} of ${p.total}` : "Equip"}</button>` };
 }
 
 export function renderLoadoutSave(app, c) {

@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.149";
+export const VERSION = "0.1.150";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.150",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Loadouts get their own page.",
+    groups: [
+      { title: "Loadouts", items: [
+        "New Loadouts page under Gear, laid out like the Shop: My Loadouts, Browse, Imported.",
+        "Browse lists the shop's premade kits. Open one to see every item as OWNED or NOT OWNED with its cost.",
+        "Buy remaining gear puts the chosen missing items in the cart and saves the kit to My Loadouts.",
+        "Three-dot menu per loadout: view, equip, rename, update from worn, export, delete.",
+        "Equip and delete both ask first. Equip shows what changes.",
+        "Export a loadout as a code or file; Import reads either.",
+        "New backpack icon for loadouts.",
+      ] },
+    ],
+  },
   {
     v: "0.1.149",
     date: "2026-11-30",

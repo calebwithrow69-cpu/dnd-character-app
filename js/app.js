@@ -34,7 +34,9 @@ import { trashAdd, trashTake, trashList } from "./trash.js";
 import { deviceInfo, assess } from "./storagerisk.js";
 import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
 import { cxStop } from "./cxfx.js";
-import { loadoutPlan, loadoutsOf, loadoutNames, namesOfWorn, missingBuys } from "./views/loadout.js";
+import { loadoutPlan, loadoutsOf, namesOfWorn } from "./views/loadout.js";
+import { loadoutFor, priceFn, kitLoadouts, renderLoadoutsPage } from "./views/loadouts.js";
+import * as LD from "./loadouts.js";
 import { emblemFor } from "./emblems.js";
 import {
   CHAPTERS, ALIGNMENTS, blankDraft, saveDraft, loadDraft, clearDraft, pruneDraftToLibrary, cleanName, cartAdd, cartRemove, pruneCart, validateChapter, validateAll, buildCharacter,
@@ -1203,6 +1205,7 @@ function onChange(e) {
   if (ds.dmcFile != null && el.files && el.files[0]) { ACTIONS.dmImportFile(el.files[0]); el.value = ""; return; }
   if (ds.dmf != null) { ACTIONS.dmField(el); return; }
   if (ds.dmFile != null && el.files && el.files[0]) { ACTIONS.dmImportFile(el.files[0]); el.value = ""; return; }
+  if (ds.ldFile != null && el.files && el.files[0]) { el.files[0].text().then(t => { const ta = document.getElementById("ld-imp"); if (ta) ta.value = t.slice(0, 60000); }); el.value = ""; return; }
   if (ds.loadFile != null && el.files && el.files[0]) { el.files[0].text().then(t => loadText(t), () => { APP.load.error = "Could not open that file."; render(); }); el.value = ""; return; }
   if (ds.dmPick != null) { const inp = el.parentElement && el.parentElement.querySelector("input"); if (inp && el.value) { inp.value = el.value; } el.value = ""; return; }
   if (ds.dmBulk != null && APP.dm) { ACTIONS.dmBulkSet(ds.kind, ds.key, el.value); return; }
@@ -1304,6 +1307,18 @@ function grantRow(c, row, qty) {
 const shopSnap = c => ({ coins: { ...c.coins }, inv: c.inventory.map(i => ({ ...i })), shop: JSON.parse(JSON.stringify(SD.shopOf(c))) });
 function shopRestore(c, b) { c.coins = b.coins; c.inventory = b.inv; c.shop = b.shop; saveAndRender(); }
 function keepY(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+
+// Save a shop kit into the character's loadouts (once); worn slots are guessed from what each piece fits.
+function saveKit(kitId) {
+  const c = APP.char, kit = kitLoadouts(APP).find(k => k.from === "kit:" + kitId); if (!kit) return null;
+  const have = loadoutsOf(c), same = have.find(l => l.from === kit.from); if (same) return same;
+  if (have.length >= LD.MAX_LOADOUTS) { toast(`${LD.MAX_LOADOUTS} loadouts max`); return null; }
+  const L = APP.library, C = APP.campaign, refs = { weapons: allWeapons(L, C), items: allItems(L, C) }, ghost = { equipment: {}, inventory: [] };
+  const fitsFn = (name, slot) => { if (slot === "ranged" && !/bow|sling|blowgun/i.test(name)) return false; try { return fitsOk(makeItem(name, refs, store.newId), slot, ghost); } catch (e) { return false; } };
+  const names = LD.autoSlots(kit.items.map(x => x.name), fitsFn);
+  const l = { id: "ld" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: kit.name, blurb: kit.blurb, src: "mine", from: kit.from, names, items: kit.items, eq: {} };
+  c.loadouts = [...have, l]; return l;
+}
 
 const ACTIONS = {
   // roster
@@ -2778,17 +2793,44 @@ const ACTIONS = {
     c.inventory = c.inventory.filter(y => y.id !== x.id); c.hotbar = (c.hotbar || []).filter(h => h.id !== x.id);
     if (APP.modal) APP.modal.adding = false; toast(`Put ${x.name} in ${it.name}`); saveAndRender();
   },
-  loadoutsMenu() { openModal({ type: "loadouts" }); },
+  loadoutsMenu() { APP.ldTab = APP.ldTab || "mine"; openPage("loadouts"); },
+  ldTab(el) { APP.ldTab = el.dataset.v; render(); },
   bagFilter(el) { APP.bagFilter = el.dataset.k; render(); },
-  loadoutOpen(el) { openModal({ type: "loadout", id: el.dataset.id }); },
-  loadoutAskDelete() { if (APP.modal) { APP.modal.confirmDelete = true; render(); } },
+  loadoutOpen(el) { openModal(el.dataset.kit ? { type: "loadout", kit: el.dataset.kit } : { type: "loadout", id: el.dataset.id }); },
+  loadoutMenu(el) { openModal({ type: "loadoutMenu", id: el.dataset.id }); },
+  loadoutEquipAsk(el) { openModal({ type: "loadoutEquip", id: el.dataset.id }); },
+  loadoutRenameOpen(el) { openModal({ type: "loadoutRename", id: el.dataset.id }); setTimeout(() => { const f = document.getElementById("f-ldren"); if (f) { f.focus(); f.select(); } }, 60); },
+  loadoutRename(el) {
+    const l = loadoutsOf(APP.char).find(x => x.id === el.dataset.id), f = document.getElementById("f-ldren"); if (!l) return;
+    const n = ((f && f.value) || "").trim().slice(0, 24); if (!n) { toast("Name needed"); return; }
+    l.name = n; closeModal(); saveAndRender(); toast("Renamed");
+  },
+  loadoutKeep(el) { const l = loadoutsOf(APP.char).find(x => x.id === el.dataset.id); if (!l) return; l.src = "mine"; closeModal(); saveAndRender(); toast("Moved to My Loadouts"); },
+  loadoutDelAsk(el) {
+    const c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id); if (!l) return;
+    APP._ask = { title: `Delete ${l.name}?`, body: "The loadout is removed. Your gear stays.", yes: "Delete", no: "Keep", run: () => { const i = loadoutsOf(c).findIndex(x => x.id === l.id); c.loadouts = loadoutsOf(c).filter(x => x.id !== l.id); saveAndRender(); toast(`Deleted ${l.name}`, { action: "Undo", onAction: () => { c.loadouts.splice(Math.min(i, c.loadouts.length), 0, l); saveAndRender(); } }); } };
+    openModal({ type: "confirmAsk" });
+  },
+  loadoutExportOpen(el) { openModal({ type: "loadoutExport", id: el.dataset.id }); },
+  async loadoutExportCopy() { const t = document.getElementById("ld-code"); if (!t) return; try { await navigator.clipboard.writeText(t.value); toast("Code copied"); } catch (e) { t.focus(); t.select(); toast("Select and copy the code"); } },
+  loadoutExportSave(el) { const l = loadoutsOf(APP.char).find(x => x.id === el.dataset.id); if (!l) return; const safe = l.name.replace(/[^\w-]+/g, "-").slice(0, 30) || "loadout"; shareOrDownload(`loadout-${safe}-${dateStamp()}.json`, JSON.stringify(LD.loadoutFile(l), null, 1)); },
+  loadoutImportOpen() { openModal({ type: "loadoutImport" }); },
+  loadoutImportGo() {
+    const c = APP.char, m = APP.modal, ta = document.getElementById("ld-imp"); if (!m || !ta) return;
+    m.text = ta.value;
+    let list; try { list = LD.decodeLoadouts(ta.value); } catch (e) { m.error = e.message; render(); return; }
+    const have = loadoutsOf(c); if (have.length + list.length > LD.MAX_LOADOUTS) { m.error = `${LD.MAX_LOADOUTS} loadouts max.`; render(); return; }
+    list.forEach(l => have.push({ ...l, id: "ld" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), eq: {} }));
+    c.loadouts = have; APP.ldTab = "imported"; closeModal(); saveAndRender(); toast(`Imported ${list.length}`);
+  },
+  ldSaveKit(el) { const l = saveKit(el.dataset.kit); if (!l) return; closeModal(); APP.ldTab = "mine"; saveAndRender(); toast(`Saved ${l.name}`); },
   loadoutSaveOpen() { openModal({ type: "loadoutSave" }); setTimeout(() => { const f = document.getElementById("f-ldname"); if (f) { f.focus(); f.select(); } }, 60); },
   loadoutSave() {
     const c = APP.char, f = document.getElementById("f-ldname");
     const list = loadoutsOf(c);
-    if (list.length >= 12) { toast("12 loadouts max"); return; }
+    if (list.length >= LD.MAX_LOADOUTS) { toast(`${LD.MAX_LOADOUTS} loadouts max`); return; }
     const name = ((f && f.value) || "").trim().slice(0, 24) || "Loadout " + (list.length + 1);
-    c.loadouts = [...list, { id: "ld" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, names: namesOfWorn(c), eq: { ...c.equipment } }];
+    c.loadouts = [...list, { id: "ld" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, src: "mine", names: namesOfWorn(c), items: [], eq: { ...c.equipment } }];
     closeModal(); saveAndRender(); toast(`Saved "${name}"`);
   },
   loadoutApply(el) {
@@ -2804,22 +2846,24 @@ const ACTIONS = {
   },
   ldPick(el) {
     const m = APP.modal; if (!m || m.type !== "loadout") return;
-    const c = APP.char, l = loadoutsOf(c).find(x => x.id === m.id); if (!l) return;
-    if (!m.pick) m.pick = new Set(missingBuys(APP, c, loadoutPlan(c, l)).filter(b => b.row).map(b => b.name));
-    const n = el.dataset.name; if (m.pick.has(n)) m.pick.delete(n); else m.pick.add(n); render();
+    const c = APP.char, l = loadoutFor(APP, c, m); if (!l) return;
+    if (!m.pick) m.pick = new Set(LD.ownership(c, l, priceFn(APP)).buyable.map(r => r.name.toLowerCase()));
+    const n = el.dataset.name.toLowerCase(); if (m.pick.has(n)) m.pick.delete(n); else m.pick.add(n); render();
   },
   ldPickAll(el) {
     const m = APP.modal; if (!m || m.type !== "loadout") return;
-    const c = APP.char, l = loadoutsOf(c).find(x => x.id === m.id); if (!l) return;
-    m.pick = new Set(el.dataset.on === "1" ? missingBuys(APP, c, loadoutPlan(c, l)).filter(b => b.row).map(b => b.name) : []); render();
+    const c = APP.char, l = loadoutFor(APP, c, m); if (!l) return;
+    m.pick = new Set(el.dataset.on === "1" ? LD.ownership(c, l, priceFn(APP)).buyable.map(r => r.name.toLowerCase()) : []); render();
   },
-  // Buy Remaining Gear: the chosen missing items go into the ordinary shop cart; nothing is paid or equipped here.
+  // Buy Remaining Gear: a premade kit is saved first, then the chosen missing items go into the ordinary shop cart.
+  // Nothing is paid or equipped here; checkout and Equip stay separate steps.
   ldBuy(el) {
-    const m = APP.modal, c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id); if (!l) return;
-    const buys = missingBuys(APP, c, loadoutPlan(c, l)).filter(b => b.row && (!m.pick || m.pick.has(b.name)));
+    const m = APP.modal, c = APP.char; if (!m) return;
+    let l = loadoutFor(APP, c, m); if (!l) return;
+    const pick = m.pick, o = LD.ownership(c, l, priceFn(APP)), buys = o.buyable.filter(r => !pick || pick.has(r.name.toLowerCase()));
     if (!buys.length) { toast("Nothing selected"); return; }
-    const need = {}; buys.forEach(b => { need[b.name] = (need[b.name] || 0) + 1; });
-    Object.entries(need).forEach(([n, q]) => { const have = SD.cartQty(c, n); if (have < q) SD.cartAdd(c, n, q - have); });
+    if (l.kit && !saveKit(el.dataset.kit)) return;
+    buys.forEach(r => { const have = SD.cartQty(c, r.name); if (have < r.lack) SD.cartAdd(c, r.name, r.lack - have); });
     APP.shopView = "cart"; save(); openPage("shop");
     toast(`${buys.length} item${buys.length === 1 ? "" : "s"} in your cart`);
   },
@@ -2827,11 +2871,6 @@ const ACTIONS = {
     const c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id);
     if (!l) return;
     l.eq = { ...c.equipment }; l.names = namesOfWorn(c); saveAndRender(); toast(`${l.name} now matches what you are wearing`);
-  },
-  loadoutDelete(el) {
-    const c = APP.char, l = loadoutsOf(c).find(x => x.id === el.dataset.id);
-    c.loadouts = loadoutsOf(c).filter(x => x.id !== el.dataset.id);
-    closeModal(); saveAndRender(); if (l) toast(`Deleted "${l.name}"`);
   },
   slotTap(el) {
     const slot = el.dataset.slot, c = APP.char;

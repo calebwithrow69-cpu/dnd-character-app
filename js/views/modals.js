@@ -42,7 +42,8 @@ import { renderBadges, renderLevelUp, renderDiscard } from "./notes.js";
 import { renderContentUpdate } from "./contentupdate.js";
 import { applyDeltas, netCp, fmtNet, COIN_INFO } from "../equipment.js";
 import { packBody, packAddBody, isPack } from "./packview.js";
-import { renderLoadoutBody, renderLoadoutSave, loadoutsOf, isActive, loadoutPlan } from "./loadout.js";
+import { renderLoadoutEquip, renderLoadoutSave } from "./loadout.js";
+import { renderLoadoutView, renderLoadoutMenu, renderLoadoutRename, renderLoadoutExport, renderLoadoutImport } from "./loadouts.js";
 import { renderCxShop } from "./cxshop.js";
 import { layoutModal } from "./layoutedit.js";
 import { ftFilterModal } from "./features.js";
@@ -344,14 +345,12 @@ export function renderModal(app) {
       return modalShell(it.name, m.adding ? packAddBody(app, c, it) : packBody(app, c, it), m.adding ? `<button class="btn" data-a="packAdd" data-id="${esc(it.id)}">Back</button>` : `<button class="btn pri" data-a="closeModal">Done</button>`);
     }
 
-    case "loadouts": {
-      const ls = loadoutsOf(c), acNow = computeAC(c).total;
-      const rows = ls.map(l => { const on = isActive(c, l), p = loadoutPlan(c, l), dlt = p.acNew - acNow;
-        return `<button class="optcard" data-a="loadoutOpen" data-id="${esc(l.id)}" aria-pressed="${on}"><span class="grow"><b>${esc(l.name)}</b><span>${on ? "Equipped now" : `${p.changes.length} change${p.changes.length === 1 ? "" : "s"}`}</span></span><span class="acprev ${on ? "" : dlt > 0 ? "up" : dlt < 0 ? "dn" : ""}">AC ${p.acNew}</span></button>`; }).join("");
-      return modalShell("Loadouts", `${rows ? `<div class="optlist" style="margin-top:0">${rows}</div>` : `<p class="muted small">No saved loadouts.</p>`}`, `<button class="btn" data-a="closeModal">Close</button><button class="btn pri" data-a="loadoutSaveOpen">Save current gear</button>`);
-    }
-
-    case "loadout": { const r = renderLoadoutBody(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "loadout": { const r = renderLoadoutView(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "loadoutEquip": { const r = renderLoadoutEquip(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "loadoutMenu": { const r = renderLoadoutMenu(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "loadoutRename": { const r = renderLoadoutRename(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "loadoutExport": { const r = renderLoadoutExport(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "loadoutImport": { const r = renderLoadoutImport(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutSave": { const r = renderLoadoutSave(app, c); return modalShell(r.title, r.body, r.foot); }
 
     case "slot": {

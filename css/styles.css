@@ -3845,3 +3845,16 @@ button.profchk.on{color:var(--ink)}
 .cfgslot.sel{outline:3px solid var(--amber);outline-offset:2px}
 .cfgacts{display:flex;gap:8px;margin-top:8px}
 .dicemodes{display:flex;gap:8px;margin:0 0 10px}
+
+/* Loadouts page (0.1.150) */
+.ld-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ld-acts .btn svg{width:16px;height:16px;margin-right:6px}
+.ld-own{font-size:.72rem;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;font-weight:700}
+.ld-own.ok,.ld-on{color:var(--green)}
+.ld-on{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+.ld-on svg{width:14px;height:14px}
+.own{font-size:.72rem;letter-spacing:.05em;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.own.ok{color:var(--green)}.own.no{color:var(--red)}
+.own .gold{color:#8a6a10;font-weight:800}
+.k-row.ldskip{opacity:.5}
+.shop-empty .btnrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
