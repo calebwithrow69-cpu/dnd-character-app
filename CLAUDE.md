@@ -230,3 +230,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.142 (session 13)
 - Rules is renamed Glossary in every visible label: sheet tab (`sheetTabs`), tools list, Home card and screen title, search ("Go to", "Search the glossary for"), Back/path labels (`PAGE_LABEL`/`SCREEN_LABEL` in nav.js), Settings start-tab choice, tour copy. Ids stay `rules` (`sheetTab "rules"`, `goRules`, `prefs.startTab`, `[data-tab="rules"]`) so saved prefs and tests keep working. The "Rules" category tab inside the glossary (entries of kind rule) keeps its name.
+
+## 0.1.143 (session 13)
+- Tap affordance rule (end of styles.css): a rollable or tappable value has an accent edge, a static one has none. Skill/save rows `.skr` (left edge), ability modifier pill `.skm` (bottom edge), `.quick > button` (bottom edge; `.status .quick` uses `--card-accent`); the Proficiency tile is a `div`, so it stays plain. New rollable numbers should reuse these edges. Not yet audited: Stats page score tiles, Play tile numbers, AC/HP in the wide header.

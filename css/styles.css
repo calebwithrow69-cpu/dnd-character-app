@@ -3787,3 +3787,13 @@ button.profchk.on{color:var(--ink)}
 .rs-tmp{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid #6b5a3c;background:rgba(0,0,0,.28)}
 .rs-tmp small{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:#C5B393}
 .pm .gh.unprep{margin-top:10px;width:100%;color:var(--muted)}
+
+/* ---- Tap affordance: a rollable value carries an accent edge, a static one does not ---- */
+.skr{border-left:3px solid color-mix(in srgb,var(--amber) 45%,transparent);padding-left:5px;transition:border-color .15s,background .15s}
+.skr:hover{border-left-color:var(--amber);background:color-mix(in srgb,var(--amber) 7%,transparent)}
+.skr .skv{color:var(--amber)}
+.skm{border-bottom:3px solid var(--amber)}
+.quick > button{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--amber) 70%,transparent)}
+.quick > button:hover{box-shadow:inset 0 -3px 0 var(--amber)}
+.quick > div{box-shadow:none}
+.status .quick > button{box-shadow:inset 0 -3px 0 var(--card-accent,var(--amber))}

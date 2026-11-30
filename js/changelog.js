@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.142";
+export const VERSION = "0.1.143";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.143",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Rollable numbers look tappable.",
+    groups: [
+      { title: "Sheet", items: [
+        "Skill and save rows, ability modifiers, Initiative, Speed and Passive Perception carry an accent edge; Proficiency, which does nothing, does not.",
+      ] },
+    ],
+  },
   {
     v: "0.1.142",
     date: "2026-11-30",
