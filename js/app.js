@@ -63,7 +63,7 @@ import { renderBrowseResults, prepResults, preparedNames, sbState, scribeResults
 import { listsFor, listPlan } from "./spelllists.js";
 import { matCost } from "./spellinfo.js";
 import { renderSheet, renderSpellResults, renderGearResults, needsFirstChoices, detailFor } from "./views/sheet.js";
-import { glState, glTabs, glFilters, glPane, renderRulesResults, marksOf, effCat } from "./views/glossary.js";
+import { glState, glEntries, glTabs, glFilters, glPane, renderRulesResults, marksOf, effCat } from "./views/glossary.js";
 import { loadMarks, saveMarks, toggleMark } from "./glossary.js";
 import { openKv, idbBackend, estimate } from "./kv.js";
 import { nbDirty } from "./views/notes.js";
@@ -1685,6 +1685,14 @@ const ACTIONS = {
     APP.prefs.sheetStyle = APP._style; APP._style = null; savePrefs(); closeModal(); render(); window.scrollTo(0, 0);
     toast("Switched to the " + APP.prefs.sheetStyle + " sheet");
   },
+  profEdit() { APP.profEdit = !APP.profEdit; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  // Open the Rules glossary on the entry with this name (or a search for it when there is none).
+  glJump(el) {
+    const name = el.dataset.name || "", norm = s => String(s).toLowerCase().replace(/[\u2019']/g, "").replace(/s\b/g, "").trim(), n = norm(name);
+    const hits = glEntries(APP).filter(e => norm(e.name) === n), pick = hits.find(e => e.cat === "rule") || hits[0] || null;
+    Object.assign(glState(APP), { cat: "all", picked: true, sel: pick ? pick.id : null, f: {}, sort: "", desc: false, limit: 150 });
+    APP._glDirect = pick ? pick.id : null; APP.rulesQuery = pick ? "" : name; APP.sheetTab = "rules"; render(); window.scrollTo(0, 0);
+  },
   searchRules() { APP.rulesQuery = APP.sheetQuery || APP.jumpQ || ""; Object.assign(glState(APP), { cat: "all", picked: true, sel: null, f: {}, sort: "", desc: false, limit: 150 }); APP.sheetTab = "rules"; render(); window.scrollTo(0, 0); },
   resetSection(el) {
     if (!window.confirm("Reset this section to its defaults?")) return;
@@ -2039,7 +2047,9 @@ const ACTIONS = {
   navBack() {
     // One step at a time: an open window closes first, then a detail inside the page, then the page itself.
     if (APP.modal) { closeModal(); return; }
-    const inner = [...document.querySelectorAll('[data-a="spgBack"],[data-a="glBack"],[data-a="nbBack"]')].find(e => e.offsetParent !== null);
+    // An entry opened straight from a sheet chip goes back to the sheet in one step, not via the glossary list.
+    const direct = APP._glDirect && APP.sheetTab === "rules" && APP.gl && APP.gl.sel === APP._glDirect; APP._glDirect = null;
+    const inner = direct ? null : [...document.querySelectorAll('[data-a="spgBack"],[data-a="glBack"],[data-a="nbBack"]')].find(e => e.offsetParent !== null);
     if (inner && !(inner.closest(".sheetbar") )) { ACTIONS[inner.dataset.a](inner); return; }
     const t = navTop(APP.nav || navBlank());
     APP.hubOpen = false;

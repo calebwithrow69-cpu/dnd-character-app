@@ -10,6 +10,7 @@ import { ABILITIES, ABILITY_LABEL, fmtMod, deriveCharacter, PROF_GROUPS } from "
 import { findByName, enabledSpells } from "../data.js";
 import { grantsOf } from "../effects.js";
 import { optionNames, optionGroup } from "../progression.js";
+import { profsChecks, profsBody } from "./profs.js";
 import { cantripRow, attacksPanel, needsFirstChoices, spellsTab, coinsPanel, weightBar, hotbar } from "./sheet.js";
 import { statCard, skillsMain } from "./stats.js";
 import { SLOTS, itemById, attunedCount, weaponsOf } from "../gear.js";
@@ -37,12 +38,7 @@ function skillCards(app, c, d) {
 }
 
 
-// Armor and weapon training as check boxes. Read-only: training comes from your class and does not change by tapping.
-export function profsChecks(c) {
-  const p = c.profs || { armor: [], weapons: [] };
-  return PROF_GROUPS.map(([g, label, opts]) => `<div class="profgrp"><span class="lab">${label}</span><div class="profopts">${opts.map(([k, l]) =>
-    `<label class="profchk ${(p[g] || []).includes(k) ? "on" : ""}"><input type="checkbox" disabled ${(p[g] || []).includes(k) ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>`).join("");
-}
+export { profsChecks };
 
 // Cantrips sit in the weapons list like the printed sheet: name, casting time and range, a Cast button.
 function cantripRows(app, c, d) {
@@ -120,9 +116,7 @@ export function classicBody(app, c, d) {
   const subs = [["play", "Play"], ["sheet", "Sheet"], ["features", "Features"], si ? ["spells", "Spells"] : null, ["gear", "Gear"]].filter(Boolean);
   const sub = subs.some(x => x[0] === app.classicSub) ? app.classicSub : "sheet";
   const profsBox = `<div class="panel"><div class="panel-head"><h2>Equipment training and proficiencies</h2></div><div class="panel-body stack">
-      ${profsChecks(c)}
-      <div class="field"><label>Tools and other training</label><textarea class="f" data-field="profsText" style="min-height:60px">${esc(c.profsText)}</textarea></div>
-      <div class="field"><label>Languages</label><input class="f" data-field="languages" value="${esc(c.languages)}"></div>
+      ${profsBody(app, c)}
     </div></div>`;
   const blk = {
     identity: () => `<div class="panel paperid"><div class="panel-body">

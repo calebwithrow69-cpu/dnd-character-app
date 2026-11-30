@@ -207,3 +207,7 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.135 (session 13)
 - Weapon and cantrip rows are one `kRow` shape: `attacksPanel` (weapons) and `cantripRow` (sheet.js, used by Classic `cantripRows`). Spell numbers come from `spellNumberBits(ref, charLevel, castInfo)` (spellinfo.js), shared with Play's tile text. Both rows: icon, name, category line, numbers, hotbar star, `.btn.pri.sm` (Attack / Cast, same min-width).
+
+## 0.1.136 (session 13)
+- `js/views/profs.js` (new, in SHELL_FILES): `profsBody(app, c)` is the Proficiencies panel on both sheets (Classic `profsBox`, Stats aside): `profsChecks` training buttons, tool and language chips from `c.profsText` / `c.languages` (`splitList`), `Edit lists` (`APP.profEdit`) reveals the text fields. Every chip and box is `data-a="glJump"`: `glJump` opens the Rules glossary on the entry with that name (rule entries first), else a search for it. `PROF_TERM` maps training keys to glossary names (Armor Training, Weapon). `APP._glDirect` = the entry id opened this way; `navBack` skips the in-page glossary back once, so Back lands on the character.
+- `glossary.js` heading uses `String(e.name || "#")`: homebrew subclass features without a name used to crash the list.

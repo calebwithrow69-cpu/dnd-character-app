@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.135";
+export const VERSION = "0.1.136";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.136",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Proficiencies, tools and languages open their rules entry.",
+    groups: [
+      { title: "Proficiencies", items: [
+        "Armor and weapon training boxes open the matching rules entry.",
+        "Tools and languages are chips with an icon. Tap one to open its entry, or a search for it when the rules have none.",
+        "Back from that entry returns to the character in one step.",
+        "Edit lists shows the text fields for tools and languages.",
+      ] },
+      { title: "Fixes", items: [
+        "The Rules list no longer fails on homebrew subclass features without a name.",
+      ] },
+    ],
+  },
   {
     v: "0.1.135",
     date: "2026-11-30",

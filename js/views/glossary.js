@@ -85,7 +85,7 @@ export function renderRulesResults(app) {
   const heads = !g.sort && !q && (cat === "spell" || cat === "feature" || list.length > 80);
   for (const e of shown) {
     if (heads) {
-      const h = cat === "spell" ? (e.lv === 0 ? "Cantrips" : `Level ${e.lv}`) : cat === "feature" ? (e.classes[0] || "") : (cat === "marks" ? "" : e.name[0].toUpperCase());
+      const h = cat === "spell" ? (e.lv === 0 ? "Cantrips" : `Level ${e.lv}`) : cat === "feature" ? (e.classes[0] || "") : (cat === "marks" ? "" : String(e.name || "#")[0].toUpperCase());
       if (h && h !== last) { rows += `<div class="gl-letter">${esc(h)}</div>`; last = h; }
     }
     rows += `<div class="gl-row${g.sel === e.id ? " sel" : ""}"><button class="gl-open" data-a="glOpen" data-id="${esc(e.id)}"><span class="gl-name">${esc(e.name)}</span><span class="gl-meta">${esc(cat === "condition" ? "" : cat === "all" || cat === "marks" ? e.lab : e.meta)}</span><span class="gl-src">${esc(e.src)}</span></button>${star(app, e)}</div>`;

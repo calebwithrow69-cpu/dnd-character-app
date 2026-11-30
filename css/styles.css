@@ -3724,3 +3724,13 @@ html[data-mode="dark"] .spi .em-c{fill:hsl(var(--h) 70% 62%)}
 
 /* A14: weapon and cantrip rows share one action column */
 .k-go .btn.pri.sm[data-a="attackRoll"],.k-go .btn.pri.sm[data-a="castCantrip"]{min-width:84px}
+
+/* A20: tappable proficiencies */
+button.profchk{background:none;font:inherit;cursor:pointer;color:var(--faint)}
+button.profchk.on{color:var(--ink)}
+.profchk .pcb{width:20px;height:20px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:4px;font-size:.8rem;line-height:1}
+.profchk.on .pcb{border-color:var(--amber);background:var(--amber);color:#fff}
+.profchips{display:flex;flex-wrap:wrap;gap:8px}
+.profchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px}
+.profchip .pci{display:inline-flex;width:16px;height:16px}
+.profchip .pci svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

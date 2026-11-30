@@ -3,7 +3,7 @@
 import { esc, ICONS, kRow, kGroup } from "../ui.js";
 import { ABILITIES, ABILITY_LABEL, ABILITY_SHORT, fmtMod } from "../rules.js";
 import { findByName } from "../data.js";
-import { profsChecks } from "./classic.js";
+import { profsBody } from "./profs.js";
 
 const AB = a => ABILITY_SHORT[a].toUpperCase();
 const DICE = [4, 6, 8, 10, 12, 20, 100];
@@ -79,9 +79,7 @@ export function statsTab(app, c, d) {
     ${main}
     <aside class="st-side">
       <div class="panel"><div class="panel-head"><h2>Proficiencies &amp; languages</h2></div><div class="panel-body stack">
-        ${profsChecks(c)}
-        <div class="field"><label>Tools and other training</label><textarea class="f" data-field="profsText" style="min-height:60px">${esc(c.profsText)}</textarea></div>
-        <div class="field"><label>Languages</label><input class="f" data-field="languages" value="${esc(c.languages)}"></div>
+        ${profsBody(app, c)}
       </div></div>
       <button class="btn block pdfbtn" data-a="downloadPdf">Download character sheet (PDF)</button>
     </aside></div>`;
