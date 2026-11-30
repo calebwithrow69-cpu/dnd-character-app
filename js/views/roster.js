@@ -1,32 +1,44 @@
 import { esc, ICONS } from "../ui.js";
 import { listCharacters } from "../store.js";
 import { trashList } from "../trash.js";
-import { emblem, emblemFor } from "../emblems.js";
 import { glance, PLUS } from "./home.js";
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 
 export function renderRoster(app) {
-  const all = listCharacters(), chars = all.filter(c => !c.dead), fallen = all.length - chars.length;
+  const all = listCharacters(), living = all.filter(c => !c.dead), dead = all.filter(c => c.dead);
+  const tab = app.regTab === "dead" && dead.length ? "dead" : "living";
   const seedAvailable = app.seedGandork && !all.some(c => c.id === app.seedGandork.id);
-  const cards = chars.map(r => {
-    const g = glance(app, r.id), c = g.c, pct = g.max ? Math.max(0, Math.min(100, Math.round(100 * g.hp / g.max))) : 0;
-    const e = emblemFor("class", c.class);
-    return `<button class="ccard rosteritem press" data-a="openChar" data-id="${esc(r.id)}" aria-label="${esc(c.name || "Unnamed")}">
-      <span class="cband" style="--eh:${e.hue}">${emblem("class", c.class)}</span>
-      <span class="cbody"><h3>${esc(c.name || "Unnamed")}</h3>
-        <span class="cl">${esc([`Level ${c.level || 1}`, c.species, c.class].filter(Boolean).join(" "))}</span>
-        <span class="cbar"><i class="${pct < 30 ? "low" : ""}" style="width:${pct}%"></i></span>
-        <span class="cbl"><span>HP</span><span>${esc(g.hp)}/${esc(g.max)}</span></span>
-        <span class="cchips"><div><b>${esc(g.ac)}</b><small>AC</small></div><div><b>${esc(g.speed)}</b><small>SPEED</small></div><div><b>+${g.prof}</b><small>PROF</small></div></span>
-        <span class="copen">OPEN SHEET</span></span></button>`;
+  const recent = (app.prefs && app.prefs.recent) || {};
+  const list = (tab === "dead" ? dead.slice().sort((a, b) => String(b.dead.at || "").localeCompare(String(a.dead.at || "")))
+    : living.slice().sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0)));
+  const acts = (r, isDead) => `<span class="reg-act">
+      <button class="btn sm" data-a="regEdit" data-id="${esc(r.id)}">Edit</button>
+      <button class="btn sm" data-a="regPdf" data-id="${esc(r.id)}">PDF</button>
+      <button class="btn sm" data-a="regBackup" data-id="${esc(r.id)}">Backup</button>
+      ${isDead ? `<button class="btn sm" data-a="reviveAsk" data-id="${esc(r.id)}" data-name="${esc(r.name)}">Revive</button>` : ""}
+      <button class="btn sm danger" data-a="regDelete" data-id="${esc(r.id)}">Delete</button></span>`;
+  const rows = list.map(r => {
+    const g = glance(app, r.id), c = g.c, isDead = tab === "dead", nm = esc(c.name || "Unnamed");
+    const sub = [`Level ${c.level || 1}`, c.species, c.class].filter(Boolean).join(" ");
+    return `<div class="reg-row ${isDead ? "dead" : ""}" role="row">
+      <button class="reg-main" data-a="openChar" data-id="${esc(r.id)}" aria-label="Open ${nm}">
+        ${isDead ? `<i class="reg-skull">${ICONS.skull}</i>` : ""}
+        <span class="reg-nm">${isDead ? "RIP " : ""}${nm}</span>
+        <span class="reg-sub">${esc(sub)}</span>
+        <span class="reg-st">${isDead ? esc(r.dead.cause || "Cause unknown") : `HP ${esc(g.hp)}/${esc(g.max)} \u00b7 AC ${esc(g.ac)}`}</span></button>
+      ${acts(r, isDead)}</div>`;
   }).join("");
-  const add = `<button class="ccard new press" data-a="newChar">${PLUS}NEW CHARACTER</button>`;
-  return `<main class="rs" aria-label="Characters">
-    <header class="hh"><button class="ibtn2" data-a="goHome" aria-label="Back">${BACK}</button><h1 class="hh-t">CHARACTERS</h1><span class="hh-r"><button class="ibtn2" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button><button class="ibtn2" data-a="newChar" aria-label="New character">${PLUS}</button></span></header>
+  const seg = dead.length ? `<div class="seg reg-seg" role="group" aria-label="Characters">
+      <button data-a="regTab" data-v="living" aria-pressed="${tab === "living"}">Living (${living.length})</button>
+      <button data-a="regTab" data-v="dead" aria-pressed="${tab === "dead"}">Dead (${dead.length})</button></div>` : "";
+  return `<main class="regscr" aria-label="Manage characters">
+    <header class="hh"><button class="ibtn2" data-a="goHome" aria-label="Back">${BACK}</button><h1 class="hh-t">MANAGE</h1><span class="hh-r"><button class="ibtn2" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button><button class="ibtn2" data-a="newChar" aria-label="New character">${PLUS}</button></span></header>
     ${app.needsNewPassword ? `<div class="rs-note"><button class="hwarn" data-a="enterNewPassword">New rules are waiting. Enter the new password.</button></div>` : ""}
-    <div class="deck">${cards}${add}</div>
+    ${seg}
+    <div class="reg" role="table">${rows || `<p class="muted reg-empty">${tab === "dead" ? "Nobody has died" : "No characters"}</p>`}</div>
     <div class="rs-foot">
-      ${fallen ? `<button class="btn" data-a="goGraveyard">Graveyard (${fallen})</button>` : ""}
+      <button class="btn" data-a="newChar">New character</button>
+      <button class="btn" data-a="exportAll">Backup all</button>
       <button class="btn" data-a="importPrompt">Restore backup</button>
       ${trashList().length ? `<button class="btn" data-a="openTrash">Recently deleted (${trashList().length})</button>` : ""}
       <button class="btn" data-a="dmOpen">DM editor</button>

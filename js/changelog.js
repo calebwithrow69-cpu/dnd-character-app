@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.136";
+export const VERSION = "0.1.137";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.137",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Manage is a register with Edit, PDF, Backup and Delete per character.",
+    groups: [
+      { title: "Manage", items: [
+        "One row per character: Edit, PDF, Backup and Delete without opening the sheet. Delete still asks for the name and keeps 30 days.",
+        "Living and Dead tabs with counts. Dead appears after the first death, with a skull, RIP before the name, the cause of death and Revive.",
+        "Backup all, Restore backup, Recently deleted and the DM editor sit under the list.",
+        "The card carousel and the separate Graveyard screen are gone.",
+      ] },
+    ],
+  },
   {
     v: "0.1.136",
     date: "2026-11-30",

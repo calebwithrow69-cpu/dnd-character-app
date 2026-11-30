@@ -27,7 +27,6 @@ import { applyPatch, loadPatch } from "./dm.js";
 import { exportSettings, cleanSettings, resetKeys } from "./prefsdata.js";
 import { toast, platform, dateStamp, setGlossary, glossaryEntry, formatText, esc, ICONS, conditionIcon } from "./ui.js";
 import { renderRoster, renderUnlock } from "./views/roster.js";
-import { renderGraveyard } from "./views/graveyard.js";
 import { renderHome, renderRulesPage, lastCharacter, homeGrid } from "./views/home.js";
 import { promptInstall, downloadShortcut, appUrl, installInfo } from "./install.js";
 import { trashAdd, trashTake, trashList } from "./trash.js";
@@ -460,7 +459,6 @@ function renderNow() {
   if (APP.screen === "home") mount.innerHTML = renderHome(APP);
   else if (APP.screen === "rules") mount.innerHTML = renderRulesPage(APP);
   else if (APP.screen === "roster") mount.innerHTML = renderRoster(APP);
-  else if (APP.screen === "graveyard") mount.innerHTML = renderGraveyard(APP);
   else if (APP.screen === "dm" && APP.dm) mount.innerHTML = renderDm(APP);
   else if (APP.screen === "dmmode" && APP.dmm) mount.innerHTML = renderDmMode(APP);
   else if (APP.screen === "dmview" && APP.dmm) mount.innerHTML = renderDmView(APP);
@@ -554,6 +552,7 @@ function openModal(m) {
 function closeModal() {
   if (!APP.modal) return;
   if (APP.modal.type === "castFlow") APP._castFor = null;
+  if (APP._regDel && APP.modal.type === "confirmDelete") { APP._regDel = false; APP.char = null; }
   if (APP.modal.type === "died" && APP.char && !APP.char.dead && APP.char.deathSaves.fail >= 3) { APP.char.deathSaves.fail = 2; save(); }
   if (APP._under) {
     APP.modal = APP._under; APP._under = null; render();
@@ -2094,7 +2093,21 @@ const ACTIONS = {
     if (fn) fn({ dataset: { ...it.data }, closest: () => null, getAttribute: () => null });
   },
   askDelete() { openModal({ type: "confirmDelete" }); },
-  goGraveyard() { APP.screen = "graveyard"; render(); window.scrollTo(0, 0); },
+  goGraveyard() { APP.regTab = "dead"; APP.screen = "roster"; render(); window.scrollTo(0, 0); },
+  regTab(el) { APP.regTab = el.dataset.v === "dead" ? "dead" : "living"; render(); },
+  regEdit(el) { ACTIONS.openChar(el); ACTIONS.openEdit(); },
+  async regPdf(el) {
+    const raw = store.getCharacter(el.dataset.id); if (!raw) return;
+    const c = store.normalize(raw, APP.library);
+    toast("Making the sheet");
+    try { await downloadSheetPdf(APP, c); toast("PDF saved"); } catch (e) { console.error(e); toast("PDF failed. Check your connection"); }
+  },
+  regBackup(el) { const raw = store.getCharacter(el.dataset.id); if (!raw) return; exportChars([raw.id], raw.name); APP.prefs.lastBackup = Date.now(); savePrefs(); },
+  // Delete from the register: the delete window works on APP.char, so it is set for the window only.
+  regDelete(el) {
+    const raw = store.getCharacter(el.dataset.id); if (!raw) return;
+    APP.char = store.normalize(raw, APP.library); APP._regDel = true; openModal({ type: "confirmDelete" });
+  },
   markDeadAsk() { openModal({ type: "died" }); },
   confirmDead() {
     const c = APP.char, v = ((document.getElementById("f-cause") || {}).value || "").trim().slice(0, 300);
@@ -2132,14 +2145,14 @@ const ACTIONS = {
     if (!trashList().length) closeModal(); else render();
     toast(`${back.name} restored`); render();
   },
-  cancelDelete() { APP.modal = { type: "edit" }; render(); },
+  cancelDelete() { if (APP._regDel) { APP._regDel = false; APP.char = null; APP.modal = null; render(); return; } APP.modal = { type: "edit" }; render(); },
   deleteChar() {
     const typed = ((document.getElementById("del-name") || {}).value || "").trim().toLowerCase();
     if (typed !== String(APP.char.name || "Unnamed").trim().toLowerCase()) { toast("Name does not match"); return; }
     const gone = JSON.parse(JSON.stringify(APP.char)), name = gone.name;
     trashAdd(gone);
     store.deleteCharacter(gone.id);
-    APP.char = null; APP.modal = null; APP.screen = "roster"; render();
+    APP.char = null; APP._regDel = false; APP.modal = null; APP.screen = "roster"; render();
     toast(`${name} deleted. Restore in 30 days`, { action: "Undo", onAction: () => { const c = trashTake(gone.id); if (c) store.saveCharacter(c); render(); toast(`${name} is back`); } });
   },
   async downloadPdf() {
