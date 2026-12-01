@@ -7,10 +7,10 @@ export const TOURS = {
     steps: [
       { sel: "#home-book", title: "Main button", body: "Opens your last character, or starts your first. In DM mode it opens the last campaign." },
       { sel: ".hmode", title: "Player or DM", body: "Switch between your characters and your campaigns. Each DM campaign keeps its own party, creatures and fights." },
-      { sel: ".hsec", title: "Your list", body: "Newest first. New creates one, and search appears past six. Manage holds imports and the graveyard." },
+      { sel: ".hsec", title: "Your list", body: "Newest first. New creates one, and search appears past six. Manage lists every character with backup, PDF and delete." },
       { sel: ".hparts", title: "Glossary and Notes", body: "Both work offline. The glossary Notes belong to you, not to one character." },
       { sel: ".hbk", title: "Backups", body: "Everything is stored in this browser only. Back up here, and install the app so the browser keeps it." },
-      { sel: '[data-a="openSettings"]', title: "Settings", body: "Sheet style, rulesets, sounds, the update history and data tools." }
+      { sel: '[data-a="openSettings"]', title: "Settings", body: "Rulesets, sounds, the update history and data tools." }
     ]
   },
   dm: {
@@ -37,7 +37,7 @@ export const TOURS = {
       { sel: '[data-a="jumpOpen"]', title: "Search and jump", body: "Find any tab, tool, skill, feature or item. Edit character is in here too: level up, feats, scores." },
       { sel: '[data-a="toCharacter"]', title: "Home", body: "Home jumps to your character from any page. The arrow goes back one page." },
       { sel: '[data-a="helpOpen"]', title: "Help", body: "The ? replays this tour. Every screen has one in its header." },
-      { sel: 'nav.tabs [data-tab="settings"]', title: "Settings", body: "Sheet style, sounds, rule sets and backups. Backups matter: there is no account behind this app." }
+      { sel: 'nav.tabs [data-tab="settings"]', title: "Settings", body: "Sheet layout, sounds, rule sets and backups. Backups matter: there is no account behind this app." }
     ]
   }
 };

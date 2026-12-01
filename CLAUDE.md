@@ -431,3 +431,8 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Roll card clicks: `onClick` (rollcard.js) handles `.rc-chips button, .rc-lucky button`; the Lucky chip lives in `.rc-lucky`, outside `.rc-chips`, and was never wired (tests/lucky.test.mjs covers the card and the death bar). `.rc-foot` is a fit-content rounded pill, not a full-width gradient.
 - Random physical traits: `rollPhys` also returns `eyes/hair/skin` from `rollColors` (phys.js: `PALETTES` by species name regex, human fallback; its own seeded stream, so age/height/weight results for existing seeds are unchanged). `ROLL_KEYS` (six keys) drives `applyRoll` and `physRollGo`; a reroll asks before replacing typed values in any of the six.
 - Features tab has no Level/Level up header any more (the warnings panel remains when there is something to say).
+
+## 0.1.185 (session 13)
+- Roll card `showResult` measures with `getBoundingClientRect` (the step's `offsetTop` was relative to a nearer positioned parent, so "Show result" scrolled nowhere on short screens). tests/rollresult.test.mjs forces the scrolled-up state at four short sizes and checks the click scrolls and the label becomes Done.
+- Plain roll panel (`.rollcard .res`) aligns columns to the top, so Total no longer drops below the others.
+- Hints added: `plannerOpen`, `plTabs`, `plChips`, `bldTabs` (sheet screen; level-up screen has no hint host). Tour copy no longer mentions the graveyard or sheet style.

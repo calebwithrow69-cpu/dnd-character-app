@@ -213,7 +213,7 @@ nav.tabs button[aria-current="page"] svg{stroke:var(--card-accent)}
 .rollcard.solo{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 @keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 .rollcard .ttl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:.92rem}
-.rollcard .res{display:flex;gap:14px;margin-top:6px;align-items:flex-end;flex-wrap:wrap}
+.rollcard .res{display:flex;gap:14px;margin-top:6px;align-items:flex-start;flex-wrap:wrap}
 .rollcard .res > div{min-width:0}
 .rollcard .big{font-family:var(--display);font-size:2.6rem;font-weight:700;line-height:1}
 .rollcard .lbl{font-size:.74rem;color:var(--muted)}

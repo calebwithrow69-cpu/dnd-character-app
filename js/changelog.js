@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.184";
+export const VERSION = "0.1.185";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.185",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Show result fix, planner hints.",
+    groups: [
+      { title: "Fixes", items: [
+        "Show result on the roll card scrolls to the result and then becomes Done.",
+        "The Total in the quick roll panel lines up with the other columns.",
+        "Tour text no longer mentions the graveyard or the sheet style chooser."
+      ] },
+      { title: "Hints", items: [
+        "Four hints for the Build Planner: banner, Plan and Builds, level cards, saved and preset builds."
+      ] }
+    ]
+  },
   {
     v: "0.1.184",
     date: "2026-12-01",

@@ -52,8 +52,9 @@ function resSeen() {
 }
 function showResult(st) {
   const w = $(".rc-wrap"), r = resEl(), f = $(".rc-foot"); if (!w || !r || r.hidden || !f) return;
-  const top = r.offsetTop + r.offsetHeight - (w.clientHeight - f.offsetHeight) + 10;
-  w.scrollTo({ top: Math.max(0, top), behavior: st && st.calm ? "auto" : "smooth" });
+  // how far the Result's bottom edge sits below the top of the footer, by real positions
+  const over = r.getBoundingClientRect().bottom - f.getBoundingClientRect().top + 12;
+  w.scrollTo({ top: Math.max(0, w.scrollTop + over), behavior: st && st.calm ? "auto" : "smooth" });
 }
 const armedNow = st => !!(st.armed && performance.now() < st.armed);
 // true when the tap must not close the card yet
