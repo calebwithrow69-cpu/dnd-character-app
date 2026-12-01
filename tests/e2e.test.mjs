@@ -73,7 +73,7 @@ const openSample = async p => {
   await p.waitForSelector('[data-a="openHp"]', { timeout: 10000 });
   await p.waitForSelector('[data-a="openHp"]', { timeout: 10000 });
 };
-const goAdvanced = async p => { await clickA(p, "openEdit"); await p.locator('[data-a="setPrefV"][data-v="advanced"]').first().click(); await p.waitForTimeout(300); await clickA(p, "confirmStyle"); };
+const goAdvanced = async () => {}; // the Advanced sheet is gone; Classic holds Play, Spells and Gear
 const noErrs = p => assert(p.errs.length === 0, p.errs.join(" || "));
 
 // The rules engine, pure and fast (also validates every effect in the unlocked rules file).
@@ -109,15 +109,6 @@ for (const [name, w, h, o] of [VIEWS[0], VIEWS[2], VIEWS[4]]) {
     assert(await hscroll(p) <= 0, "horizontal scroll"); noErrs(p); await p.context().close();
   });
 }
-
-await check("advanced sheet: every Character sub-tab opens (phone)", async () => {
-  const p = await open(390, 844, { touch: true }); await openSample(p);
-  await goAdvanced(p);
-  const subs = await p.locator('.subtabs [data-a="charSub"]').evaluateAll(es => es.map(e => e.dataset.v || e.dataset.t || e.textContent.trim()));
-  assert(subs.length === 6, "expected 6 sub-tabs, got " + subs.length);
-  for (let i = 0; i < subs.length; i++) { await p.locator('.subtabs [data-a="charSub"]').nth(i).click(); await p.waitForTimeout(250); assert(await hscroll(p) <= 0, "hscroll on sub-tab " + i); }
-  noErrs(p); await p.context().close();
-});
 
 await check("Stats and Rolls: radar, check rolls, pin persists, dice tray rolls", async () => {
   const p = await open(390, 844, { touch: true }); await openSample(p); await goAdvanced(p);
@@ -493,20 +484,6 @@ await check("Storage safety: explainer, typed delete, Recently deleted restore",
     assert(await p.evaluate(() => JSON.parse(localStorage.getItem("dnd-trash-v1")).length === 0), "trash not emptied");
     noErrs(p); await p.context().close();
   }
-});
-
-await check("advanced sheet: every sheet tab opens, no sideways scroll (phone)", async () => {
-  const p = await open(390, 844, { touch: true }); await openSample(p); await goAdvanced(p);
-  const n = await p.locator('[data-a="sheetTab"]').count(); assert(n >= 2, "tabs: " + n);
-  for (let i = 0; i < n; i++) { await p.locator('[data-a="sheetTab"]').nth(i).click(); await p.waitForTimeout(300); assert(await hscroll(p) <= 0, "hscroll on tab " + i); }
-  noErrs(p); await p.context().close();
-});
-
-await check("advanced sheet: every sheet tab opens, no sideways scroll (laptop 1100)", async () => {
-  const p = await open(1100, 800); await openSample(p); await goAdvanced(p);
-  const n = await p.locator('[data-a="sheetTab"]').count(); assert(n >= 2, "tabs: " + n);
-  for (let i = 0; i < n; i++) { await p.locator('[data-a="sheetTab"]').nth(i).click(); await p.waitForTimeout(300); assert(await hscroll(p) <= 0, "hscroll on tab " + i); }
-  noErrs(p); await p.context().close();
 });
 
 await check("HP vial: tapping it opens the HP dialog", async () => {
@@ -1350,25 +1327,6 @@ await check("new character: start menu, random with locks, template save and loa
   await clickA(p, "loadAdd"); await p.waitForTimeout(400);
   const after = await p.evaluate(async () => { const l = (await import("/js/store.js")).listCharacters(); return { n: l.length, ids: new Set(l.map(c => c.id)).size }; });
   assert(after.n === before + 1 && after.ids === after.n, "character file should add a new character, got " + JSON.stringify(after) + " from " + before);
-  noErrs(p); await p.context().close();
-});
-
-await check("loadouts (advanced Gear): save, preview does not change gear, apply does; Combat sub-tab is gone", async () => {
-  const p = await open(390, 844, { touch: true }); await openSample(p); await goAdvanced(p);
-  assert(await p.locator('[data-a="charSub"][data-sub="combat"]').count() === 0, "Combat sub-tab still there");
-  await p.locator('[data-a="charSub"][data-sub="gear"]').click(); await p.waitForTimeout(400);
-  await clickA(p, "loadoutSaveOpen"); await p.locator("#f-ldname").fill("Test set"); await clickA(p, "loadoutSave"); await p.waitForTimeout(300);
-  await p.locator('[data-a="slotTap"][data-slot="main"]').first().click(); await p.waitForTimeout(250);
-  await p.locator('[data-a="equipHere"]').first().click(); await p.waitForTimeout(300);
-  const worn = async () => (await p.locator('[data-a="slotTap"][data-slot="main"] h4').first().innerText()).trim();
-  const before = await worn(); assert(before !== "Empty", "weapon was not equipped");
-  await p.locator('[data-a="loadoutOpen"]').first().click(); await p.waitForTimeout(300);
-  await clickA(p, "closeModal"); await p.waitForTimeout(200);
-  assert(await worn() === before, "opening the preview changed the gear");
-  await p.locator('[data-a="loadoutOpen"]').first().click(); await p.waitForTimeout(300);
-  await clickA(p, "loadoutApply"); await p.waitForTimeout(400);
-  assert(await worn() === "Empty", "applying the loadout did not restore it");
-  assert(await hscroll(p) <= 0, "hscroll on gear");
   noErrs(p); await p.context().close();
 });
 
