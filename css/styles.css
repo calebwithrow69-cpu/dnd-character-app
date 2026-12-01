@@ -4034,3 +4034,15 @@ button.profchk.on{color:var(--ink)}
   .sp-pane .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 }
 .k-row.sel{background:color-mix(in srgb,var(--amber) 12%,transparent);box-shadow:inset 3px 0 0 var(--amber)}
+
+/* 0.1.159 tap affordance, second pass: tappable score tiles, Initiative, pinned checks and hotbar slots carry the accent edge */
+.st-six{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--amber) 70%,transparent);transition:box-shadow .15s}
+.st-six:hover{box-shadow:inset 0 -3px 0 var(--amber)}
+.st-six.p{box-shadow:0 0 0 1px var(--amber) inset,inset 0 -3px 0 var(--amber)}
+.st-init{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--amber) 70%,transparent)}
+.st-init:hover{box-shadow:inset 0 -3px 0 var(--amber)}
+button.rl-pin{border-left:3px solid color-mix(in srgb,var(--amber) 45%,transparent)}
+button.rl-pin:hover{border-left-color:var(--amber)}
+.hb-btn{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--amber) 70%,transparent)}
+.hb-btn:hover{box-shadow:inset 0 -3px 0 var(--amber)}
+.hb-btn:disabled{box-shadow:none}

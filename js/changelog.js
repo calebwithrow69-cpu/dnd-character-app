@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.158";
+export const VERSION = "0.1.159";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.159",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Tappable numbers show an accent edge.",
+    groups: [
+      { title: "Sheet", items: [
+        "Ability score tiles, the Initiative button, pinned checks and hotbar slots now carry the accent edge that marks a value you can tap."
+      ] }
+    ]
+  },
   {
     v: "0.1.158",
     date: "2026-12-01",

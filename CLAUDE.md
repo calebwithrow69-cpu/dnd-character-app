@@ -311,3 +311,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.158 (session 13)
 - Spells tab filters: the level / Prepared only / Rituals / Group by rows are one `.shop-sortbtn` (`spListFilterOpen`, modal `spListFilter` = `spFilterModal` in views/sheet.js, `spListReset`) beside the `#sp-q` search, with a count badge. Do not reuse the names `spFilterOpen` / modal `spFilter`: those are the spell glossary's own (a duplicate key in `ACTIONS` silently overrides the earlier one).
+
+## 0.1.159 (session 13)
+- Tap affordance, second pass (end of styles.css): `.st-six` (Stats score tiles), `.st-init`, `.hb-btn` get the bottom accent edge (`.st-six.p` keeps its primary-ability ring and adds the edge), pinned checks `button.rl-pin` get the left edge. Static values stay plain: the wide-header HP/AC pills (`.sb-pill`, spans), `.quick > div`. Dice-tray buttons (`.st-die`) add dice and are not rollable values, so no edge. Play rows already had the edge through `.k-row:has(> button.k-main)`.
