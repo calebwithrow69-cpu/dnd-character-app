@@ -4242,3 +4242,4 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 
 /* The pinned status row covers the top of the page: scrolled-to targets (focus, jumps, tours) stop below it. */
 html:has(.statwrap){scroll-padding-top:150px}
+.prepnote{margin:0 0 8px}.prepnote.over{color:var(--danger,#c0392b)}

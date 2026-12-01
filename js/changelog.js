@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.170";
+export const VERSION = "0.1.171";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.171",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Prepared-spell change rules by class.",
+    groups: [
+      { title: "Spells", items: [
+        "The Prepare window shows how your class may change prepared spells: any spell after a Long Rest (Cleric, Druid, Wizard), one spell after a Long Rest (Paladin, Ranger), one spell on level-up (Bard, Sorcerer, Warlock).",
+        "A counter shows changes since your last Long Rest or level-up and turns red when over. Nothing is blocked."
+      ] }
+    ]
+  },
   {
     v: "0.1.170",
     date: "2026-12-01",

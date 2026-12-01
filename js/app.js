@@ -2345,6 +2345,7 @@ const ACTIONS = {
     c.exhaustion = Math.max(0, c.exhaustion - 1);
     c.concentration = null;
     c.active = [];
+    c.prepBase = preparedNames(c);
     save();
     APP.modal = { type: "restDone", rows, log: picked.log, random: picked.random }; render();
   },
@@ -3465,6 +3466,7 @@ function applyLevelUp() {
   const subSp = syncSubclassSpells(c, APP.library);
   if (subSp.length) log.push(`Subclass spells: ${subSp.join(", ")}`);
   c.levelLog.push({ level: d.next, at: new Date().toISOString().slice(0, 10), summary: log.join("; "), undo: diffLevel(snap, c) });
+  c.prepBase = preparedNames(c);
   save();
   APP.lvl = null; APP.screen = "sheet"; APP.sheetTab = "stats";
   if (APP.shopAfterChoices) { APP.shopAfterChoices = false; APP.charSub = "gear"; APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.sheetTab = "shop"; }

@@ -7,6 +7,7 @@ import { applyDeltas } from "../equipment.js";
 import { tableCounts } from "../progression.js";
 import { SCHOOLS, NUMERAL, ROLES, DAMAGE_TYPES, spellFacts, scaleRows, matCost } from "../spellinfo.js";
 import { describeArea } from "../areagrid.js";
+import { prepStatus } from "../prepsrule.js";
 import { spellIcon } from "./spellicon.js";
 
 const SHAPES = ["sphere", "cone", "line", "cube", "cylinder", "emanation"];
@@ -145,7 +146,9 @@ export function renderPrepModal(app) {
   const levels = [...new Set(rows.map(s => s.ref.level))].sort((a, b) => a - b);
   const shown = rows.filter(s => (lv == null || s.ref.level === lv) && (!q || s.name.toLowerCase().includes(q))).sort((a, b) => a.ref.level - b.ref.level || a.name.localeCompare(b.name));
   const loads = c.spellLoadouts || [];
-  const body = `<div class="prepstat ${lim != null && n > lim ? "over" : ""}"><b>${n}${lim != null ? ` / ${lim}` : ""}</b><span>Prepared</span>
+  const nowP = preparedNames(c), ps = prepStatus(c.class, c.prepBase && c.prepBase.length ? c.prepBase : nowP, nowP);
+  const rule = ps ? `<p class="sub2 prepnote ${ps.over ? "over" : ""}">${esc(ps.text)}${ps.limit === Infinity ? "" : ` \u00b7 ${ps.swaps}/${ps.limit} changed`}</p>` : "";
+  const body = `${rule}<div class="prepstat ${lim != null && n > lim ? "over" : ""}"><b>${n}${lim != null ? ` / ${lim}` : ""}</b><span>Prepared</span>
       <button class="btn sm" data-a="spPrepAll">All</button><button class="btn sm" data-a="spPrepNone">None</button></div>
     ${searchBox("spprep", app.spPQ, "Search known spells")}
     <div class="seg sblv" role="group" aria-label="Spell level"><button data-a="spPLv" data-lv="" aria-pressed="${lv == null}">All</button>${levels.map(l => `<button data-a="spPLv" data-lv="${l}" aria-pressed="${lv === l}">${NUMERAL[l]}</button>`).join("")}</div>

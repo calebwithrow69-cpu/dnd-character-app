@@ -115,6 +115,7 @@ export function normalize(c, library) {
     : (h.kind === "attack" || h.kind === "item") ? out.inventory.some(i => i.id === h.id)
     : h.kind === "ability" ? true : false));
   out.featMarks = (Array.isArray(c.featMarks) ? c.featMarks : []).filter((k, i, a) => typeof k === "string" && k.length < 160 && a.indexOf(k) === i).slice(0, 200);
+  out.prepBase = (Array.isArray(c.prepBase) ? c.prepBase : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 80);
   out.featRead = (Array.isArray(c.featRead) ? c.featRead : []).filter((k, i, a) => typeof k === "string" && k.length < 160 && a.indexOf(k) === i).slice(0, 400);
   if (Number.isFinite(c.featBase)) out.featBase = Math.max(0, Math.min(20, Math.floor(c.featBase))); else delete out.featBase;
   out.recentCasts = (Array.isArray(c.recentCasts) ? c.recentCasts : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 6);
