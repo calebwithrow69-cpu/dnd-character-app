@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.173";
+export const VERSION = "0.1.174";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.174",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Spells that add damage to your attacks.",
+    groups: [
+      { title: "Spells", items: [
+        "Conjure Minor Elementals, Elemental Weapon, Zephyr Strike, Absorb Elements, Bestow Curse and Enlarge now add their extra damage as a button on weapon attack rolls once applied.",
+        "Crusader's Mantle adds its 1d4 radiant to weapon and unarmed hits automatically.",
+        "The extra dice grow with the slot level you applied the spell at."
+      ] }
+    ]
+  },
   {
     v: "0.1.173",
     date: "2026-12-01",

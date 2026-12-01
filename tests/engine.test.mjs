@@ -194,6 +194,17 @@ if (existsSync(new URL("../data/library.json", import.meta.url))) {
     const plain = numA(hold([], "longbow")).toHit, arch = numA(hold(["Archery"], "longbow")).toHit;
     eq(arch - plain, 2); eq(numA(hold(["Archery"], "longsword")).toHit, numA(hold([], "longsword")).toHit);
   }));
+  t("real rules: damage-adding spells give weapon riders (upcast scales)", () => withReal(() => {
+    const sp = n => LIB.spells.find(x => x.name === n);
+    const fx = (n, lv) => makeEntry(sp(n), lv, n);
+    const rid = (n, lv, w = "longsword") => numA({ ...hold([], w), spellfx: [fx(n, lv)] }).riders.dmg.map(r => [r.src, r.dice]);
+    eq(rid("Conjure Minor Elementals", 4)[0][1], "2d8"); eq(rid("Conjure Minor Elementals", 6)[0][1], "4d8");
+    eq(rid("Elemental Weapon", 5)[0][1], "2d4"); eq(rid("Zephyr Strike", 1)[0][1], "1d8");
+    eq(rid("Absorb Elements", 3)[0][1], "3d6");
+    const crus = numA({ ...hold([], "longsword"), spellfx: [fx("Crusader's Mantle", 3)] });
+    eq(crus.parts.dmg.filter(x => /Crusader/.test(x[0])).map(x => x[1]), ["1d4"]);
+    eq(LIB.spells.filter(x => x.effects).flatMap(x => x.effects.flatMap(validateEffect)), []);
+  }));
   t("Sneak Attack is a once-per-turn rider for finesse or ranged weapons, scaling with level", () => withReal(() => {
     const rg = (w, lv) => numA(hold([], w, null, { class: "Rogue", level: lv })).riders.dmg.map(r => [r.src, r.dice, r.once]);
     eq(rg("dagger", 1), [["Sneak Attack", "1d6", true]]); eq(rg("dagger", 5), [["Sneak Attack", "3d6", true]]); eq(rg("dagger", 20), [["Sneak Attack", "10d6", true]]);
@@ -519,6 +530,13 @@ t("castSteps: attack, save with half or none, healing, and no dice", () => {
   const cw = analyzeSpell({ level: 1, text: "A creature regains Hit Points equal to 2d8 plus your spellcasting ability modifier." });
   eq(castSteps({ level: 1 }, cw, si, c, 1).map(x => x.v), ["2d8+4"]); eq(castLabel(cw), "Roll healing");
   eq(castSteps({ level: 1 }, analyzeSpell({ level: 1, text: "You bless creatures." }), si, c, 1), []);
+});
+t("damage-adding spells: dice upcast scaling and every-step", () => {
+  const mk = (sp, lvl) => makeEntry(sp, lvl, "x").effects[0].v;
+  const cme = { level: 4, effects: [{ t: "dmg", v: "2d8", rider: true, upd: "1d8" }] };
+  eq(mk(cme, 4), "2d8"); eq(mk(cme, 6), "4d8");
+  const ew = { level: 3, effects: [{ t: "dmg", v: "1d4", rider: true, upd: "1d4", every: 2 }] };
+  eq(mk(ew, 3), "1d4"); eq(mk(ew, 4), "1d4"); eq(mk(ew, 5), "2d4"); eq(mk(ew, 6), "2d4"); eq(mk(ew, 7), "3d4");
 });
 console.log(`${pass}/${pass + fail} engine checks passed`);
 process.exit(fail ? 1 : 0);

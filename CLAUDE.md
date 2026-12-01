@@ -381,3 +381,8 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.173 (session 13)
 - Laptop rail Quick tools is reversed again on Caleb's request: white panel, blue round buttons with white icons, dark blue labels (last CSS block). The last button is labelled More... with the list icon (`P.list` in tools.js); the window it opens keeps the name Configure.
+
+## 0.1.174 (session 13, D2 damage-adding spells)
+- Audit of spells whose text adds damage to your attacks: smites already live in `SMITES` (riders.js); Hex, Hunter's Mark and Divine Favor already had effects. Added `effects` (rules file, locked) to Conjure Minor Elementals, Elemental Weapon, Zephyr Strike, Enlarge/Reduce (enlarge only), Crusader's Mantle (automatic), Bestow Curse, Absorb Elements. A multi-type choice is written in the rider `note` ("Acid, Cold, Fire or Lightning"), which `typesIn` turns into a type question on the roll card.
+- `makeEntry` (spellfx.js) scales dice on upcast: `upd:"1d8"` adds that many dice per step, `every:N` makes a step N levels (Elemental Weapon: 1d4, 2d4 at 5, 3d4 at 7). `up` (numbers) honours `every` too. Tests: engine.test.mjs "damage-adding spells".
+- Not modelled: Elemental Weapon's +1/+2/+3 attack bonus and "only the touched weapon"; Zephyr Strike's advantage and speed; Absorb Elements' resistance (needs the triggering type); Reduce's 1d4 loss; Booming Blade, True Strike and other weapon cantrips (their own cast roll). Still not applied automatically: Aura-style spells only reach you, not allies.

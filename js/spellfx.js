@@ -7,11 +7,22 @@ export const hasFx = sp => !!sp && Array.isArray(sp.effects) && sp.effects.lengt
 export const spellsWithFx = lib => ((lib && lib.spells) || []).filter(hasFx).sort((a, b) => a.name.localeCompare(b.name));
 export const upLevels = sp => (hasFx(sp) && sp.effects.some(e => e.up) ? [0, 1, 2].map(i => sp.level + i).filter(l => l <= 9) : []);
 
+// Upcast scaling on an effect: `up` adds that much to a number per slot level above the spell's own;
+// `upd` ("1d8") adds that many dice per step, a step being `every` levels (default 1). Dice are ASCII "NdM".
+export function scaleDice(v, upd, steps) {
+  const a = /^(\d*)d(\d+)$/.exec(String(v)), b = /^(\d*)d(\d+)$/.exec(String(upd));
+  if (!a || !b || a[2] !== b[2]) return v;
+  return ((+a[1] || 1) + (+b[1] || 1) * Math.max(0, steps)) + "d" + a[2];
+}
 export function makeEntry(sp, lvl, id) {
-  const lv = Math.max(sp.level || 1, Number(lvl) || sp.level || 1), up = sp.effects.some(e => e.up);
+  const lv = Math.max(sp.level || 1, Number(lvl) || sp.level || 1), up = sp.effects.some(e => e.up || e.upd), over = lv - (sp.level || 1);
   return {
     id, name: sp.name + (up ? ` (level ${lv})` : ""), level: lv, conc: !!sp.conc,
-    effects: sp.effects.map(e => { const { up: u, ...r } = e; return u && typeof e.v === "number" ? { ...r, v: e.v + u * (lv - (sp.level || 1)) } : { ...r }; })
+    effects: sp.effects.map(e => {
+      const { up: u, upd, every, ...r } = e, st = Math.floor(over / (every || 1));
+      if (upd && typeof e.v === "string") return { ...r, v: scaleDice(e.v, upd, st) };
+      return u && typeof e.v === "number" ? { ...r, v: e.v + u * st } : { ...r };
+    })
   };
 }
 const sg = n => (n > 0 ? "+" : "") + n;
