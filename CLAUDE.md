@@ -375,3 +375,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.171 (session 13, prepared-spell rules)
 - `js/prepsrule.js` (pure, tests/prepsrule.test.mjs, in SHELL_FILES): `PREP_RULES` per class from the 2024 class text (Cleric/Druid/Wizard: any spell on a Long Rest; Paladin/Ranger: one on a Long Rest; Bard/Sorcerer/Warlock: one on level-up). `c.prepBase` (store.js sanitized) = prepared names saved by `confirmLongRest` and `applyLevelUp`; the Prepare window (`renderPrepModal`) shows the rule and `changes/limit` against it (`.prepnote.over` when exceeded). Warning only, nothing blocks. With no baseline the counter starts at 0.
+
+## 0.1.172 (session 13, spell rules audit)
+- Audited the PHB spellcasting chapter against the code: spell DC/attack formulas, slot upcasting, `spellfx` replacement of a repeat cast, one-slot-spell-per-turn warning were already right. Fixed: the cast window's Ritual chip showed for any ritual spell; `canRitual` (prepsrule.js) now requires prepared/always (Wizard: any known spell). Still not modelled: casting times of 1 minute or more (Magic action each turn, no slot lost if Concentration breaks), Study action to identify an ongoing spell (DC 15 Arcana).

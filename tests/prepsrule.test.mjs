@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prepRule, ruleText, changes, prepStatus } from "../js/prepsrule.js";
+import { canRitual, prepRule, ruleText, changes, prepStatus } from "../js/prepsrule.js";
 assert.equal(prepRule("Fighter"), null);
 assert.equal(ruleText("Cleric"), "Change any prepared spell after a Long Rest");
 assert.equal(ruleText("Paladin"), "Replace one prepared spell after a Long Rest");
@@ -12,4 +12,10 @@ assert.equal(prepStatus("Paladin", ["A", "B"], ["A", "C"]).over, false);
 assert.equal(prepStatus("Paladin", ["A", "B"], ["C", "D"]).over, true);
 assert.equal(prepStatus("Cleric", ["A", "B"], ["C", "D", "E"]).over, false);
 assert.equal(prepStatus("Barbarian", [], []), null);
+const mk = (cls, sp) => ({ class: cls, spellcasting: { spells: [sp] } });
+assert.equal(canRitual(mk("Cleric", { name: "Detect Magic" }), "Detect Magic"), false);
+assert.equal(canRitual(mk("Cleric", { name: "Detect Magic", prepared: true }), "Detect Magic"), true);
+assert.equal(canRitual(mk("Druid", { name: "X", always: true }), "X"), true);
+assert.equal(canRitual(mk("Wizard", { name: "X" }), "X"), true);
+assert.equal(canRitual(mk("Wizard", { name: "X" }), "Y"), false);
 console.log("prepsrule: ok");

@@ -8,6 +8,7 @@ import { slotRows, deriveCharacter, fmtMod } from "../rules.js";
 import { spellIcon } from "./spellicon.js";
 import { componentNote } from "../spellinfo.js";
 import { untrainedArmor } from "../gear.js";
+import { canRitual } from "../prepsrule.js";
 
 const ORD = ["Cantrip", "1st level", "2nd level", "3rd level", "4th level", "5th level", "6th level", "7th level", "8th level", "9th level"];
 
@@ -51,7 +52,7 @@ export function renderCastFlow(app, c, m) {
   const picker = sp.level > 0 ? `<div class="cfslots" role="group" aria-label="Spell slot">
       ${slots.map(s => chip(s.level, s.pact ? "Pact" : "Level " + s.level, s.left + " left", lvl === s.level, s.left <= 0, s.level > sp.level ? "Upcast" : "")).join("")}
       ${chip(0, "No slot", "Free cast", lvl === 0, false, "")}
-      ${sp.ritual ? chip(-1, "Ritual", "+10 minutes", lvl === -1, false, "") : ""}
+      ${sp.ritual && canRitual(c, sp.name) ? chip(-1, "Ritual", "+10 minutes", lvl === -1, false, "") : ""}
     </div>` : "";
   const steps = castSteps(sp, info, si, c, lvl);
   const tiles = steps.length ? `<div class="cfsteps" role="list">${steps.map((s, i) => `<div class="cfst ${s.t}" role="listitem"><small>${i + 1}</small><span>${esc(s.k)}</span><b>${esc(s.v)}</b>${s.s ? `<em>${esc(s.s)}</em>` : ""}</div>`).join("")}</div>`

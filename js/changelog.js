@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.171";
+export const VERSION = "0.1.172";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.172",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Ritual casting follows the prepared rule.",
+    groups: [
+      { title: "Spells", items: [
+        "The Ritual option in the cast window now shows only for spells you have prepared (Wizards: any spell in the spellbook), as the 2024 rules require."
+      ] }
+    ]
+  },
   {
     v: "0.1.171",
     date: "2026-12-01",

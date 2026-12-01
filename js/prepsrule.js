@@ -26,3 +26,9 @@ export function prepStatus(cls, base, now) {
   const ch = changes(base, now);
   return { text: ruleText(cls), swaps: ch.swaps, limit: r.n, over: ch.swaps > r.n, added: ch.added, removed: ch.removed };
 }
+// Ritual casting needs the spell prepared (2024 rules); a Wizard may also use a spell in the spellbook.
+export function canRitual(c, name) {
+  const sp = ((c && c.spellcasting && c.spellcasting.spells) || []).find(x => x && x.name === name);
+  if (!sp) return false;
+  return !!(sp.prepared || sp.always || (c.class === "Wizard"));
+}
