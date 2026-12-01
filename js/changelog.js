@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.172";
+export const VERSION = "0.1.173";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.173",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Quick tools: white panel, blue buttons.",
+    groups: [
+      { title: "Tools", items: [
+        "The laptop Quick tools panel is white with blue round buttons.",
+        "The last button reads More... with a list icon; it opens the full tool list."
+      ] }
+    ]
+  },
   {
     v: "0.1.172",
     date: "2026-12-01",

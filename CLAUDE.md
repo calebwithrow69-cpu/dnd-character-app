@@ -378,3 +378,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.172 (session 13, spell rules audit)
 - Audited the PHB spellcasting chapter against the code: spell DC/attack formulas, slot upcasting, `spellfx` replacement of a repeat cast, one-slot-spell-per-turn warning were already right. Fixed: the cast window's Ritual chip showed for any ritual spell; `canRitual` (prepsrule.js) now requires prepared/always (Wizard: any known spell). Still not modelled: casting times of 1 minute or more (Magic action each turn, no slot lost if Concentration breaks), Study action to identify an ongoing spell (DC 15 Arcana).
+
+## 0.1.173 (session 13)
+- Laptop rail Quick tools is reversed again on Caleb's request: white panel, blue round buttons with white icons, dark blue labels (last CSS block). The last button is labelled More... with the list icon (`P.list` in tools.js); the window it opens keeps the name Configure.
