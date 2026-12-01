@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.160";
+export const VERSION = "0.1.161";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.161",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Raised and lowered stats show an arrow and their source.",
+    groups: [
+      { title: "Sheet", items: [
+        "A number changed by a temporary effect turns red (lowered) or green (raised) with a small arrow button beside it. Tap the arrow to see each effect, where it came from and the total.",
+        "Covers Speed, Initiative, Passive Perception, Armor Class, ability scores, saving throws and skills. Conditions, exhaustion, encumbrance, spell effects, drains and custom bonuses count; permanent class and feat bonuses do not."
+      ] }
+    ]
+  },
   {
     v: "0.1.160",
     date: "2026-12-01",

@@ -4048,10 +4048,25 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 .hb-btn:disabled{box-shadow:none}
 
 /* 0.1.160 effective ability scores: lowered red, raised green */
-.scdn{color:var(--bad,#b3261e)!important}
-.scdn::after{content:" \25BE"}
-.scup{color:var(--good,#2e7d32)!important}
-.scup::after{content:" \25B4"}
 
 /* 0.1.160 the panel meets the tab line: the column gap (12px) sat between them */
 .classic > .subtabs.seg + .tabpanel{margin-top:-12px}
+
+/* 0.1.161 stat change markers: red/green number plus a small arrow button that lists the sources */
+.fxc-down,.skr .skv .fxc-down{color:var(--red,#b3261e)!important}
+.fxc-up,.skr .skv .fxc-up{color:var(--green,#2e7d32)!important}
+.fxm{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border-radius:99px;border:1.5px solid currentColor;background:var(--panel);font-size:.62rem;line-height:1;cursor:pointer}
+.fxm.down{color:var(--red,#b3261e)}
+.fxm.up{color:var(--green,#2e7d32)}
+.fxm:hover{background:color-mix(in srgb,currentColor 14%,var(--panel))}
+.skc > header h3{flex:1;min-width:0}
+.quick{position:relative}
+.quick > .fxm{position:absolute;top:3px;left:calc((100% - 18px) / 4 * var(--i) + 6px * (var(--i) - 1) - 28px);width:24px;height:24px;min-height:0;padding:0;border:1.5px solid currentColor;border-radius:99px;background:var(--panel);display:grid;place-items:center;box-shadow:none}
+.shwrap{position:relative;display:grid;justify-items:center}
+.shwrap > .fxm{position:absolute;top:-4px;right:-8px;width:24px;height:24px}
+.fxa{font-size:.7rem}
+.fxa.down{color:var(--red,#b3261e)}
+.fxa.up{color:var(--green,#2e7d32)}
+.skr .fxm{width:18px;height:18px;font-size:.5rem;border-width:1px;align-self:center;margin-left:-2px;position:relative}
+.skr .fxm::after{content:"";position:absolute;inset:-9px -4px}
+.skc > header .fxm{width:22px;height:22px;font-size:.55rem}

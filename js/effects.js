@@ -175,10 +175,10 @@ export const whenOk = (w, ctx) => evalCond(w, ctx || {}, {}); // older name (no 
 export function collectEffects(c) {
   const s = SRC(), out = [];
   const add = (label, list) => (list || []).forEach(e => { if (e && e.t && (e.lv || 0) <= (c.level || 1)) out.push({ ...e, src: e.name || label }); });
-  (c.spellfx || []).forEach(sf => (sf.effects || []).forEach(e => { if (e && e.t) out.push({ ...e, src: sf.name, spellfx: sf.id }); }));
-  (c.custom || []).forEach(e => { if (e && e.t) out.push({ t: e.t, v: Number(e.v) || 0, src: e.label || "Custom", custom: true, id: e.id }); });
-  conditionEffects(c).forEach(e => out.push(e));
-  encumbranceEffects(c).forEach(e => out.push(e));
+  (c.spellfx || []).forEach(sf => (sf.effects || []).forEach(e => { if (e && e.t) out.push({ ...e, src: sf.name, spellfx: sf.id, temp: true }); }));
+  (c.custom || []).forEach(e => { if (e && e.t) out.push({ t: e.t, v: Number(e.v) || 0, src: e.label || "Custom", custom: true, id: e.id, temp: true }); });
+  conditionEffects(c).forEach(e => out.push({ ...e, temp: true }));
+  encumbranceEffects(c).forEach(e => out.push({ ...e, temp: true }));
   if (!s) return out;
   (c.feats || []).forEach(f => { const b = baseName(f), e = s.feats.find(x => x.name === f) || s.feats.find(x => x.name === b); if (e) add(b, e.effects); const opt = (/\((.+)\)$/.exec(f) || [])[1], oe = opt && s.feats.find(x => x.name === opt); if (oe) add(opt, oe.effects); });
   const cls = s.classes.find(x => x.name === c.class);

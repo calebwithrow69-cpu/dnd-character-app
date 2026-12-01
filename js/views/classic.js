@@ -13,6 +13,7 @@ import { optionNames, optionGroup } from "../progression.js";
 import { profsChecks, profsBody } from "./profs.js";
 import { cantripRow, attacksPanel, needsFirstChoices, spellsTab, coinsPanel, weightBar, hotbar } from "./sheet.js";
 import { statCard, skillsMain } from "./stats.js";
+import { statFx, fxClass, fxMark } from "../statfx.js";
 import { SLOTS, itemById, attunedCount } from "../gear.js";
 import { classicGear } from "./classicgear.js";
 import { subclassesFor } from "../data.js";
@@ -23,14 +24,15 @@ import { playTab } from "./play.js";
 const row = (name, sub, kind, extra = "") => `<button class="rowline rollable" data-a="showDetail" data-kind="${kind}" ${extra}><span class="nm">${esc(name)}</span><span class="sub2">${esc(sub)}</span></button>`;
 
 function skillCards(app, c, d) {
+  const sfx = statFx(c);
   const only = app.stF === "Proficient";
   const card = a => {
     const sk = d.skills.filter(s => s.ability === a && (!only || s.proficient || s.expert));
     const rows = sk.map(s => `<div class="skr ${s.expert ? "ex" : s.proficient ? "pr" : ""}"><button class="skp" data-a="cycleSkill" data-id="${s.id}" aria-label="${esc(s.label)} proficiency: ${s.expert ? "expertise" : s.proficient ? "proficient" : "none"}"><i></i></button>
-      <button class="skn" data-a="rollSkill" data-id="${s.id}">${esc(s.label)}</button><button class="skv" data-a="rollSkill" data-id="${s.id}" aria-label="Roll ${esc(s.label)}">${fmtMod(s.bonus)}</button></div>`).join("");
+      <button class="skn" data-a="rollSkill" data-id="${s.id}">${esc(s.label)}</button><button class="skv" data-a="rollSkill" data-id="${s.id}" aria-label="Roll ${esc(s.label)}"><span class="${fxClass(sfx, "skill." + s.id)}">${fmtMod(s.bonus)}</span></button>${fxMark(sfx, "skill." + s.id)}</div>`).join("");
     return `<section class="skc" aria-label="${ABILITY_LABEL[a]}"><header><h3>${ABILITY_LABEL[a]}</h3>
-        <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${d.scores[a] < c.abilities[a] ? "scdn" : d.scores[a] > c.abilities[a] ? "scup" : ""}">${d.scores[a]}</span></button></header>
-      <div class="skr sv ${c.saveProf.includes(a) ? "pr" : ""}"><span class="skp static"><i></i></span><button class="skn" data-a="rollSave" data-ab="${a}">Saving throw</button><button class="skv" data-a="rollSave" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]} save">${fmtMod(d.saves[a])}</button></div>
+        <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>${fxMark(sfx, "abil." + a)}</header>
+      <div class="skr sv ${c.saveProf.includes(a) ? "pr" : ""}"><span class="skp static"><i></i></span><button class="skn" data-a="rollSave" data-ab="${a}">Saving throw</button><button class="skv" data-a="rollSave" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]} save"><span class="${fxClass(sfx, "save." + a)}">${fmtMod(d.saves[a])}</span></button>${fxMark(sfx, "save." + a)}</div>
       ${rows ? `<div class="sk-rows">${rows}</div>` : ""}</section>`;
   };
   return `<div class="panel"><div class="panel-head"><h2>Abilities and skills</h2><button class="chipbtn" data-a="stFilter" data-k="${only ? "All" : "Proficient"}" aria-pressed="${only}">Proficient only</button></div>

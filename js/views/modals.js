@@ -10,7 +10,7 @@ import { renderToolModal, renderAllTools } from "./tools.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
 import { renderWhatsNew } from "./whatsnew.js";
-import { renderEffectsModal, renderEffectDetail } from "./effects.js";
+import { renderEffectsModal, renderEffectDetail, renderStatFx } from "./effects.js";
 import { hasFx, upLevels, summary as spellSummary } from "../spellfx.js";
 import { oddsList } from "./lootbox.js";
 import { ABILITIES, ABILITY_LABEL, abilityMod, fmtMod, deriveCharacter, slotRows } from "../rules.js";
@@ -467,6 +467,7 @@ export function renderModal(app) {
 
     case "conditions": return renderEffectsModal(app, c);
     case "effect": return renderEffectDetail(app, c);
+    case "statFx": return renderStatFx(app, c);
     case "combatSummary": {
       const tiles = (app._sum && app._sum.tiles) || [];
       return modalShell("Combat over", `<div class="cbsum">${tiles.map(x => `<div class="cbt ${x.tone}"><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("")}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`, "cbmodal");

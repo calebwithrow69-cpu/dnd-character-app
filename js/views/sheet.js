@@ -6,6 +6,7 @@ import { encTier } from "../encumbrance.js";
 import { purseCard } from "./shopkit.js";
 import { renderLoadoutsPage } from "./loadouts.js";
 import { tourCard } from "../tour.js";
+import { statFx, fxClass, fxMark } from "../statfx.js";
 import { here as navHere, top as navTop, label as navLabel, sheetPath, MAIN_SUB } from "../nav.js";
 import { tabIsNew, markTabSeen } from "../tabsseen.js";
 import { esc, topbar, ICONS, formatText, conditionIcon, glossaryEntry, infoRow, fxIcon, hotbarToggle, kRow, kGroup, snipOf } from "../ui.js";
@@ -70,7 +71,7 @@ function sheetBar(app, c, d, meta) {
 
 export function renderSheet(app) {
   const c = app.char;
-  const d = deriveCharacter(c);
+  const d = deriveCharacter(c), sfx = statFx(c);
   const tabs = sheetTabs(app);
   if (!PAGES.includes(app.sheetTab)) app.sheetTab = "stats";
   if (app.sheetTab === "notes" && !(app.nb && app.nb.data)) app.sheetTab = "stats";
@@ -117,7 +118,7 @@ export function renderSheet(app) {
             <span class="wax"><b>${c.level}</b></span><span class="sealcap">Level</span>
             ${xpReady ? `<span class="canlevel">Level up</span>` : ""}
           </button>
-          <button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>
+          <span class="shwrap"><button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>${fxMark(sfx, "ac")}</span>
           <button class="hpwrap hpbtn" data-a="openHp" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}${c.hp.temp ? ", " + c.hp.temp + " temporary" : ""}">
             <span class="hpstage"><canvas id="hpc" aria-hidden="true"></canvas><span class="hpover" aria-hidden="true"><b class="hpnum">${c.hp.cur}</b><i>/ ${c.hp.max}</i><em>HP</em></span></span>
             <span class="hptext">${c.hp.temp ? `<span class="hptmp">+${c.hp.temp} temp</span>` : `<span></span>`}<span class="hpedit">${ICONS.edit}Change</span></span>
@@ -126,10 +127,11 @@ export function renderSheet(app) {
         <div class="statmeta">${app.prefs.showxp === false || c.levelMode === "milestone" ? "" : `<p class="xpline">${c.level >= 20 ? "" : `<span class="xpmini" aria-hidden="true"><i style="width:${xpReady ? 100 : xpPct}%"></i></span>`}${c.level >= 20 ? "Max level" : `${(c.xp || 0).toLocaleString()} XP \u00b7 ${xpReady ? "ready for level " + (c.level + 1) : (xpForLevel(c.level + 1) - (c.xp || 0)).toLocaleString() + " to level " + (c.level + 1)}`}</p>`}
         ${condBar}</div>
         ${app.prefs.showquick === false ? "" : `<div class="quick">
-          <button data-a="rollInit" aria-label="Roll initiative"><b>${fmtMod(d.initiative)}</b><span>Initiative</span></button>
-          <button data-a="openBreakdown" aria-label="Speed ${d.speed} feet"><b>${d.speed}</b><span>Speed</span></button>
+          <button data-a="rollInit" aria-label="Roll initiative"><b class="${fxClass(sfx, "init")}">${fmtMod(d.initiative)}</b><span>Initiative</span></button>
+          <button data-a="openBreakdown" aria-label="Speed ${d.speed} feet"><b class="${fxClass(sfx, "speed")}">${d.speed}</b><span>Speed</span></button>
           <div><b>${fmtMod(d.prof)}</b><span>Proficiency</span></div>
-          <button data-term="Passive Perception"><b>${d.passivePerception}</b><span>Passive Perc.</span></button>
+          <button data-term="Passive Perception"><b class="${fxClass(sfx, "pp")}">${d.passivePerception}</b><span>Passive Perc.</span></button>
+          ${fxMark(sfx, "init", 1)}${fxMark(sfx, "speed", 2)}${fxMark(sfx, "pp", 4)}
         </div>`}
         ${chips ? `<div class="chips">${chips}</div>` : ""}
         ${concBanner(app)}

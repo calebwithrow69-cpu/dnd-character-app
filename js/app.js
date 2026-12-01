@@ -2398,6 +2398,7 @@ const ACTIONS = {
   quickReset() { delete APP.prefs.quick; savePrefs(); render(); },
   toolOpen(el) { openModal({ type: "tool", id: el.dataset.id }); },
   calcKey(el) { APP.calc = calcPress(APP.calc || {}, el.dataset.k); render(); },
+  statFxOpen(el) { openModal({ type: "statFx", k: el.dataset.k }); },
   openConditions() { APP.fxQ = ""; APP.fxTab = "all"; openModal({ type: "conditions" }); },
   fxTab(el) { APP.fxTab = el.dataset.v; APP.fxQ = ""; render(); },
   fxPreset(el) {

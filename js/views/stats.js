@@ -41,7 +41,7 @@ function statParts(app, c, d) {
   const cls = findByName(app.library.classes, c.class);
   const prim = a => cls && String(cls.primary || "").includes(ABILITY_LABEL[a]);
   const tiles = ABILITIES.map(a => `<button class="st-six ${prim(a) ? "p" : ""}" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} ${d.scores[a]}, modifier ${fmtMod(d.mods[a])}. Roll check">
-      ${c.saveProf.includes(a) ? `<i class="sv" title="Save proficiency"></i>` : ""}<span class="dc">${dieIcon}</span><span class="n">${AB(a)}</span><b class="${d.scores[a] < c.abilities[a] ? "scdn" : d.scores[a] > c.abilities[a] ? "scup" : ""}">${d.scores[a]}</b><em>${fmtMod(d.mods[a])}</em></button>`).join("");
+      ${c.saveProf.includes(a) ? `<i class="sv" title="Save proficiency"></i>` : ""}<span class="dc">${dieIcon}</span><span class="n">${AB(a)}</span><b class="${d.scores[a] < c.abilities[a] ? "fxc-down" : d.scores[a] > c.abilities[a] ? "fxc-up" : ""}">${d.scores[a]}</b><em>${fmtMod(d.mods[a])}</em></button>`).join("");
   const saves = ABILITIES.map(a => {
     const key = "save:" + a, p = c.saveProf.includes(a);
     return kRow({ glyph: AB(a), tone: p ? "amber" : "faint", title: ABILITY_LABEL[a] + " save", cap: p ? "Proficient" : "", mainAttrs: `data-a="rollSave" data-ab="${a}"`,

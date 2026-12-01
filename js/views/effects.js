@@ -8,6 +8,7 @@ import { condLine } from "../conditions.js";
 import { condEffectsBlock } from "./tools.js";
 import { FX_TARGETS } from "../effects.js";
 import { spellsWithFx, summary } from "../spellfx.js";
+import { statFx, fxLabel, fxSigned } from "../statfx.js";
 
 export const FX_TABS = [["all", "All"], ["conditions", "Conditions"], ["spells", "Spells"], ["drains", "Drains"], ["custom", "Custom"]];
 
@@ -128,4 +129,13 @@ export function renderEffectDetail(app, c) {
     ${e.gloss ? `<button class="btn" data-term="${esc(e.gloss)}">Full rules text</button>` : e.tile ? `<button class="btn" data-a="openTile" data-id="${esc(e.tile)}">Full rules text</button>` : ""}`;
   const foot = `<button class="btn" data-a="closeModal">Close</button>${e.step ? `<button class="btn" data-a="exhStep" data-n="-1">Lower by 1</button>` : ""}${e.noRemove ? "" : `<button class="btn danger" data-a="effectDrop" data-kind="${esc(m.kind)}" data-id="${esc(m.id)}" data-name="${esc(e.name)}">Remove</button>`}`;
   return modalShell(e.name, body, foot, "fxdetail");
+}
+
+// Why one number is raised or lowered: every temporary effect acting on it and what it adds.
+export function renderStatFx(app, c) {
+  const m = app.modal || {}, key = m.k, o = statFx(c)[key];
+  if (!o) return modalShell(fxLabel(key || ""), `<p class="sub2">No temporary effects.</p>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
+  const rows = o.parts.map(p => `<div class="rowline"><span class="nm"><span class="fxa ${p.v > 0 ? "up" : "down"}" aria-hidden="true">${p.v > 0 ? "\u25B2" : "\u25BC"}</span> ${esc(p.src)}</span><b class="${p.v > 0 ? "fxc-up" : "fxc-down"}">${esc(fxSigned(p.v, key))}</b></div>`).join("");
+  return modalShell(fxLabel(key), `<div class="bd">${rows}</div><div class="rowline"><span class="nm">Total</span><b class="${o.net > 0 ? "fxc-up" : "fxc-down"}">${esc(fxSigned(o.net, key))}</b></div>`,
+    `<button class="btn" data-a="openConditions">Active effects</button><button class="btn pri" data-a="closeModal">Done</button>`);
 }
