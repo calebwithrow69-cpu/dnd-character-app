@@ -4124,3 +4124,5 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 .slfold .rowline{border:0;width:100%;min-height:48px;padding:0 14px}
 .sl-bar{margin-bottom:8px}
 @media (max-width:699px){.cl-flow .cvals.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 0.1.164 standard action window */
+.sfsteps{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}

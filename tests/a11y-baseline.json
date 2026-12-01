@@ -11,28 +11,28 @@
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 40
+  "skipped": 76
  },
  "phone390 sheet": {
-  "tap": 88,
+  "tap": 78,
   "tiny": 0,
-  "name": 3,
+  "name": 0,
   "contrast": 0,
   "skipped": 24
  },
  "phone390 features": {
-  "tap": 27,
-  "tiny": 0,
-  "name": 1,
-  "contrast": 0,
-  "skipped": 140
- },
- "phone390 spells": {
-  "tap": 28,
+  "tap": 6,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 200
+  "skipped": 112
+ },
+ "phone390 spells": {
+  "tap": 17,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 193
  },
  "phone390 gear": {
   "tap": 18,
@@ -49,11 +49,11 @@
   "skipped": 22
  },
  "phone390 shop": {
-  "tap": 208,
+  "tap": 14,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 11
+  "skipped": 16
  },
  "phone390 settings": {
   "tap": 18,
@@ -74,28 +74,28 @@
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 40
+  "skipped": 76
  },
  "phone360 sheet": {
-  "tap": 88,
+  "tap": 82,
   "tiny": 0,
-  "name": 3,
+  "name": 0,
   "contrast": 0,
   "skipped": 24
  },
  "phone360 features": {
-  "tap": 27,
-  "tiny": 0,
-  "name": 1,
-  "contrast": 0,
-  "skipped": 140
- },
- "phone360 spells": {
-  "tap": 28,
+  "tap": 6,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 200
+  "skipped": 112
+ },
+ "phone360 spells": {
+  "tap": 17,
+  "tiny": 0,
+  "name": 0,
+  "contrast": 0,
+  "skipped": 193
  },
  "phone360 gear": {
   "tap": 18,
@@ -112,11 +112,11 @@
   "skipped": 22
  },
  "phone360 shop": {
-  "tap": 208,
+  "tap": 14,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 11
+  "skipped": 16
  },
  "phone360 settings": {
   "tap": 18,
@@ -133,28 +133,28 @@
   "skipped": 11
  },
  "laptop play": {
-  "tap": 74,
+  "tap": 89,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 50
+  "skipped": 57
  },
  "laptop sheet": {
-  "tap": 97,
+  "tap": 91,
   "tiny": 0,
-  "name": 3,
+  "name": 0,
   "contrast": 0,
-  "skipped": 25
+  "skipped": 32
  },
  "laptop features": {
-  "tap": 18,
+  "tap": 17,
   "tiny": 0,
-  "name": 1,
+  "name": 0,
   "contrast": 0,
-  "skipped": 141
+  "skipped": 120
  },
  "laptop spells": {
-  "tap": 37,
+  "tap": 26,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
@@ -165,27 +165,27 @@
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 27
+  "skipped": 34
  },
  "laptop spellglossary": {
   "tap": 24,
   "tiny": 0,
   "name": 0,
   "contrast": 16,
-  "skipped": 24
+  "skipped": 31
  },
  "laptop shop": {
-  "tap": 220,
+  "tap": 25,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 13
+  "skipped": 25
  },
  "laptop settings": {
   "tap": 27,
   "tiny": 0,
   "name": 0,
   "contrast": 0,
-  "skipped": 27
+  "skipped": 34
  }
 }

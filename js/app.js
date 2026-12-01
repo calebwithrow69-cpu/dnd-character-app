@@ -53,6 +53,7 @@ import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHook
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
 import { templatePayload, templateCode, readShared } from "./templates.js";
 import { castDefault } from "./views/castflow.js";
+import { flowOf, skillChoices } from "./stdactions.js";
 import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
 import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
@@ -617,14 +618,14 @@ function rollSpec(spec, hooks = {}) {
     gainTemp: hooks.gainTemp
   });
 }
-function d20Test(title, mod, targets = [], extra = "") {
+function d20Test(title, mod, targets = [], extra = "", hooks = {}) {
   const c = APP.char, d = deriveCharacter(c);
   const exh = c.exhaustion * 2;
   const adv = [], dis = [];
   targets.forEach(t => { const m = rollMods(c, t); adv.push(...m.adv); dis.push(...m.dis); });
   const mode = adv.length && !dis.length ? "adv" : dis.length && !adv.length ? "dis" : null;
   const fx = mode ? `${(mode === "adv" ? adv : dis).join(", ")}: ${mode === "adv" ? "advantage" : "disadvantage"}` : "";
-  rollSpec({ title, d20: { mod: mod - exh, label: "Result", adv: mode }, riders: ridersFor(APP, c, d, { kind: "check" }), notes: [exh ? `includes \u2212${exh} exhaustion` : "", fx, extra].filter(Boolean).join(" \u00b7 ") });
+  rollSpec({ title, d20: { mod: mod - exh, label: "Result", adv: mode }, riders: ridersFor(APP, c, d, { kind: "check" }), notes: [exh ? `includes \u2212${exh} exhaustion` : "", fx, extra].filter(Boolean).join(" \u00b7 ") }, hooks);
 }
 
 // ---------------- settings toggles ----------------
@@ -663,6 +664,7 @@ function markSpent(e) {
   if (inCombat() && ["Action", "Bonus", "Reaction"].includes(e.cost) && e.act?.a !== "attackRoll") APP.turn.spent[e.cost] = true;
 }
 function useEntry(e) {
+  if (e.type === "std" && flowOf(e.id)) { openModal({ type: "stdFlow", id: e.id, skill: null }); return; }
   if (e.type === "std") {
     markSpent(e);
     toast(`${e.name}: ${e.cost === "Bonus" ? "Bonus Action" : e.cost} used`);
@@ -1612,6 +1614,25 @@ const ACTIONS = {
     const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, APP.modal && APP.modal.id);
     if (!e) return;
     if (doToggle(e)) closeModal();
+  },
+  stdPick(el) { APP.modal.skill = el.dataset.id; render(); },
+  stdGo() {
+    const c = APP.char, d = deriveCharacter(c), m = APP.modal, id = m.id, fl = flowOf(id), e = findTile(APP, c, d, id);
+    if (!fl || !e) return;
+    const spend = () => { markSpent(e); save(); };
+    if (fl.kind === "check") {
+      const opts = skillChoices(fl, d.skills), s = opts.find(x => x.id === m.skill) || opts[0]; if (!s) return;
+      closeModal();
+      d20Test(`${e.name}: ${s.label}`, s.bonus, ["skill." + s.id, "skill.all", "check." + s.ability], fl.dc ? `DC ${fl.dc}` : "", { onRoll: spend });
+      return;
+    }
+    const fx = fl.effect ? fl.effect(c, d) : null;
+    if (fx) {
+      c.spellfx = (c.spellfx || []).filter(x => x.name !== fx.name);
+      c.spellfx.push(arm({ id: store.newId(), name: fx.name, conc: false, effects: fx.effects, rounds: 1 }, inCombat()));
+    }
+    markSpent(e); closeModal(); saveAndRender();
+    toast(fl.done ? fl.done(deriveCharacter(c)) : `${e.name} used`);
   },
   playUse(el) {
     const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, el.dataset.id);

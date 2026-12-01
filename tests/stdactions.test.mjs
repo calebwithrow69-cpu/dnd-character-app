@@ -1,0 +1,12 @@
+import { STD_FLOW, flowOf, skillChoices, grappleDc } from "../js/stdactions.js";
+import { SKILLS } from "../js/rules.js";
+let pass = 0, fail = 0;
+const t = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.log("FAIL " + n + " - " + e.message); } };
+const ok = (v, m) => { if (!v) throw new Error(m); };
+t("check actions have skills that exist", () => Object.entries(STD_FLOW).filter(([, f]) => f.kind === "check").forEach(([k, f]) => f.skills.forEach(s => ok(SKILLS.some(x => x.id === s), k + " " + s))));
+t("dash doubles speed for a round", () => { const x = STD_FLOW.dash.effect({}, { speed: 30 }); ok(x.effects[0].t === "speed" && x.effects[0].v === 30, "v"); });
+t("dodge gives dex save advantage", () => ok(STD_FLOW.dodge.effect().effects[0].op === "adv", "adv"));
+t("flowOf strips the std: prefix", () => ok(flowOf("std:hide") === STD_FLOW.hide && !flowOf("std:oa"), "flowOf"));
+t("skills sort best first", () => { const r = skillChoices(STD_FLOW.search, [{ id: "insight", bonus: 1 }, { id: "perception", bonus: 5 }]); ok(r[0].id === "perception" && r.length === 2, "order"); });
+t("grapple dc", () => ok(grappleDc({ mods: { str: 3 }, prof: 3 }) === 14, "dc"));
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

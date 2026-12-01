@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.163";
+export const VERSION = "0.1.164";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.164",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Standard actions on Play, with a walk-through.",
+    groups: [
+      { title: "Play", items: [
+        "Dash, Disengage, Dodge, Help, Ready, Utilize, Grapple and Shove open a short walk-through. Using one spends the Action in combat.",
+        "Dash adds your Speed for the turn and Dodge gives Dexterity save Advantage; both show as effects with a one-round timer.",
+        "Hide, Influence, Search and Study ask for a skill, then open the roll card. The Action is spent when the die lands.",
+        "Standard actions are shown on Play by default."
+      ] }
+    ]
+  },
   {
     v: "0.1.163",
     date: "2026-12-01",

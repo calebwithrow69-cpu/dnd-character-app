@@ -11,7 +11,7 @@ import { spellNumberBits } from "./spellinfo.js";
 import { ensureLuck, starryOn, pbOf } from "./riders.js";
 
 export const SOURCES = [["feature", "Class features"], ["feat", "Feats"], ["attack", "Attacks"], ["spell", "Spells"], ["item", "Items"], ["std", "Standard actions"]];
-export const DEFAULT_SHOW = { feature: true, feat: true, attack: true, spell: true, item: true, std: false };
+export const DEFAULT_SHOW = { feature: true, feat: true, attack: true, spell: true, item: true, std: true };
 
 export function playShow(app) {
   const s = (app.prefs && app.prefs.playShow) || {};

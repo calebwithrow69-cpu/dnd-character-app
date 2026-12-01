@@ -30,6 +30,7 @@ import { customValid, loadCustom } from "../custombg.js";
 import { findTile } from "./character.js";
 import { swapBoard } from "./swapboard.js";
 import { renderCastFlow } from "./castflow.js";
+import { renderStdFlow } from "./stdflow.js";
 import { restOptions, rationsHave, rationsNeed, restReminders, restAutoGains, restPlan } from "../rest.js";
 import { hpParts, FX_TARGETS } from "../effects.js";
 import { COST_LABEL, isSustained } from "../combat.js";
@@ -192,6 +193,7 @@ export function renderModal(app) {
          : `<button class="btn pri block" data-a="applySpellGo" data-lvl="${sp.level}">Apply to yourself</button>`}
          <button class="btn ghost block" style="margin-top:10px" data-a="closeModal">Not now</button>`);
     }
+    case "stdFlow": { const r = renderStdFlow(app, c, m); return r ? modalShell(r.title, r.body, r.foot, "cfmodal") : ""; }
     case "castFlow": { const r = renderCastFlow(app, c, m); return r ? modalShell(r.title, r.body, r.foot, "cfmodal") : ""; }
     case "cast": {
       const sp = findByName(app.library.spells, m.name) || { name: m.name, level: 1 };
