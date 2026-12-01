@@ -18,7 +18,8 @@ import {
   ABILITIES, ABILITY_LABEL, CONDITIONS, abilityMod, fmtMod, deriveCharacter, hpAverageGain, slotRows
 } from "../rules.js";
 import { findByName, subclassesFor, enabledSpecies, enabledBackgrounds, allItems, allWeapons, findFeat } from "../data.js";
-import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, itemCategory } from "../gear.js";
+import { unitWeight } from "../weights.js";
+import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, itemCategory, isConsumable } from "../gear.js";
 import { formatText, infoRow, conditionIcon, glossaryEntry } from "../ui.js";
 import { detailFor, renderSpellResults, renderGearResults, acBody } from "./sheet.js";
 import { getCredits } from "../dice.js";
@@ -227,6 +228,7 @@ export function renderModal(app) {
           <div class="grid2">
             <div class="field"><label>Name</label><input class="f" data-item-field="name" value="${esc(it.name)}"></div>
             <div class="field"><label>Quantity</label><input class="f num" type="number" inputmode="numeric" min="0" data-item-field="qty" value="${it.qty}"></div>
+            <div class="field"><label>Weight each (lb)</label><input class="f num" type="number" inputmode="decimal" min="0" step="0.25" data-item-field="weight" value="${typeof it.weight === "number" && (it.weight > 0 || it.wset) ? it.weight : ""}" placeholder="${(() => { const a = unitWeight({ ...it, weight: undefined, wset: undefined }); return a == null ? "Unknown" : a + " automatic"; })()}"></div>
           </div>
           ${w ? `<div class="grid3">
               <div class="field"><label>Damage</label><input class="f num" data-weapon-field="dice" value="${esc(w.dice)}"></div>
@@ -264,7 +266,7 @@ export function renderModal(app) {
       const kind = wearKind(it), k = slotOf(c, it.id);
       const ref = findByName(allItems(app.library, app.campaign), it.name) || findByName(allWeapons(app.library, app.campaign), it.name);
       const fitSlot = SLOTS.map(s => s.key).find(s => !c.equipment[s] && fitsOk(it, s, c)) || SLOTS.map(s => s.key).find(s => fitsOk(it, s, c));
-      const consumable = /potion|elixir|scroll|oil|ammunition|arrow|bolt|bullet|ration|food|dust|bead/i.test(it.name + " " + (it.type || ""));
+      const consumable = isConsumable(it);
       const row = (a, data, label, extra = "") => `<button class="menu-row ${extra}" data-a="${a}" ${Object.entries(data).map(([kk, v]) => `data-${kk}="${esc(v)}"`).join(" ")}>${label}</button>`;
       const items = [
         it.weapon ? row("attackRoll", { id: it.id, close: "1" }, "⚔ Attack") : "",
@@ -276,7 +278,7 @@ export function renderModal(app) {
         `<div class="menu-row qtyrow"><span>Quantity</span><span class="stepper"><button data-a="qtyStep" data-id="${it.id}" data-n="-1" aria-label="One fewer">−</button><b>${it.qty}</b><button data-a="qtyStep" data-id="${it.id}" data-n="1" aria-label="One more">+</button></span></div>`,
         boxByName(it.name) && app.prefs.experimental ? row("askOpenBox", { box: boxByName(it.name).id }, "Open") : "",
         row("openItemEdit", { id: it.id }, "✎ Edit details"),
-        row("removeItem", { id: it.id }, "🗑 Drop", "danger")
+        row("removeItem", { id: it.id }, "🗑 Remove", "danger")
       ].filter(Boolean).join("");
       return modalShell(it.name, `${ref?.text ? `<p class="sub2" style="margin-bottom:10px">${esc((ref.text.split("\n")[0] || "").slice(0, 120))}</p>` : ""}<div class="menu-list">${items}</div>`,
         `<button class="btn" data-a="closeModal">Close</button>`);

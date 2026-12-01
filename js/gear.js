@@ -223,10 +223,19 @@ export function itemCategory(it) {
   if (/scroll|spellbook|\bbook\b|\btome\b/.test(n)) return "scroll";
   if (/\bring\b/.test(n)) return "ring";
   if (/amulet|necklace|periapt|cloak|cape|boots|gloves|gauntlets|bracers|belt|helm|\bhat\b|circlet|crown|goggles|\bmask\b|wondrous/.test(n) || /wondrous/.test(t)) return "wondrous";
-  if (/arrow|bolt|bullet|needle|dart\b|ammunition/.test(n)) return "ammo";
+  if (!/thunderbolt|lightning bolt/.test(n) && /\b(arrows?|bolts?|bullets?|needles?|darts?)\b|ammunition/.test(n)) return "ammo";
   if (/focus|holy symbol|wand\b|\brod\b|\bstaff\b|orb|crystal|sprig|totem/.test(n)) return "focus";
   if (/tools|supplies|utensils|kit\b|set\b|instrument|bagpipes|drum|flute|lute|lyre|horn|viol/.test(n)) return "tool";
   return "gear";
+}
+// Used up when you use it: potions, scrolls, ammunition, rations, oils, dusts, beads. Worn or wielded gear, containers
+// and magic items that only mention a word (Ring of Regeneration, Hammer of Thunderbolts) are not.
+export function isConsumable(it) {
+  if (!it || it.weapon || it.armor) return false;
+  const n = String(it.name || "").toLowerCase(), t = String(it.type || "").toLowerCase();
+  if (/\b(case|quiver|pouch|bag|chest|box|shield|armor|mail)\b/.test(n)) return false;
+  if (/\b(ring|wand|rod|staff|amulet|cloak|boots|helm|hammer|sword|axe|bow)\b.*\bof\b|\bof\b.*\b(thunderbolts?|lightning bolts?|prayer beads)\b/.test(n)) return false;
+  return /\b(potions?|elixirs?|scrolls?|philters?|rations?|arrows?|bolts?|bullets?|needles?|ammunition|food|oil|dust|beads?|acid|antitoxin|holy water|alchemist's fire)\b/.test(n) || /^(potion|scroll)/.test(t);
 }
 const CAT_ORDER = ["weapon", "armor", "shield", "ammo", "focus", "food", "potion", "scroll", "ring", "wondrous", "tool", "gear"];
 export const categoryRank = c => { const i = CAT_ORDER.indexOf(c); return i < 0 ? 99 : i; };

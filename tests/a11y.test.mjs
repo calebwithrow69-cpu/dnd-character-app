@@ -38,7 +38,7 @@ const seed = readFileSync(join(tmp, "data/seed-gandork.json"), "utf8");
 
 // Runs in the page: returns { tap:[], name:[], contrast:[], skipped }
 const SCAN = () => {
-  const vis = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && r.bottom > 0 && r.right > 0 && r.left < innerWidth && el.closest("[hidden],[inert]") == null; };
+  const vis = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && r.bottom > 0 && r.right > 0 && r.left < innerWidth && el.closest("[hidden],[inert]") == null && !(el.closest("details:not([open])") && !el.closest("summary")); };
   const label = el => (el.getAttribute("data-a") || el.id || el.className || el.tagName).toString().slice(0, 40);
   const out = { tap: [], name: [], contrast: [], skipped: 0 };
   const ctl = [...document.querySelectorAll("button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea")].filter(vis);

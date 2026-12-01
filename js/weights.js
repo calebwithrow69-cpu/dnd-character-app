@@ -11,7 +11,7 @@ const W = {
   // martial ranged
   "blowgun": 1, "hand crossbow": 3, "heavy crossbow": 18, "longbow": 2, "musket": 10, "pistol": 3,
   // armor
-  "padded armor": 8, "leather armor": 10, "studded leather armor": 13, "hide armor": 12, "chain shirt": 20, "scale mail": 45, "breastplate": 20, "half plate armor": 40,
+  "padded armor": 8, "leather armor": 10, "studded leather armor": 13, "hide armor": 12, "chain shirt": 20, "scale mail": 45, "breastplate": 20, "half plate armor": 40, "half plate": 40,
   "ring mail": 40, "chain mail": 55, "splint armor": 60, "plate armor": 65, "shield": 6,
   // adventuring gear
   "backpack": 5, "bedroll": 7, "rope": 5, "torch": 1, "rations": 2, "waterskin": 5, "healer's kit": 3, "tinderbox": 1, "crowbar": 5, "hooded lantern": 2, "bullseye lantern": 2,
@@ -26,23 +26,45 @@ const W = {
   // packs
   "burglar's pack": 46.5, "diplomat's pack": 39, "dungeoneer's pack": 61.5, "entertainer's pack": 38, "explorer's pack": 55, "priest's pack": 29, "scholar's pack": 22
 };
-const clean = n => String(n || "").toLowerCase().replace(/^\s*[+-]\d+\s+/, "").replace(/\s+[+-]\d+\s*$/, "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+const clean = n => String(n || "").toLowerCase().replace(/^\s*(adamantine|mithral|silvered)\s+/, "").replace(/^\s*[+-]\d+\s+/, "").replace(/\s+[+-]\d+\s*$/, "").replace(/\s*\([^)]*\)\s*$/, "").trim();
 const lookup = n => { const full = String(n || "").toLowerCase().trim(); if (full in W) return W[full]; const k = clean(n); return k in W ? W[k] : (k.endsWith("s") && k.slice(0, -1) in W ? W[k.slice(0, -1)] : null); };
 
-// Weight of ONE of the item, in lb, or null if unknown.
+// Magic items weigh what their kind weighs (SRD 5.2 Wand 1, Rod 2, Staff 4, Potion 1/2 lb).
+const KIND = [[/^wand\b/, 1], [/^rod\b/, 2], [/^staff\b/, 4], [/^potions?\b/, .5]];
+// Weight of ONE of the item, in lb, or null if unknown. A saved weight wins when it is above 0 or was set on purpose
+// (`wset`); a bare 0 from an import never hides the table weight.
+const own = it => typeof it.weight === "number" && Number.isFinite(it.weight) && it.weight >= 0 && (it.weight > 0 || it.wset === true);
 export function unitWeight(it) {
-  if (typeof it.weight === "number") return it.weight;
+  if (own(it)) return it.weight;
   if (Array.isArray(it.contents)) return it.contents.reduce((t, x) => t + (lookup(x.name) ?? 0) * (x.qty || 0), 0);
   const w = lookup(it.name);
   if (w != null) return w;
+  const kind = KIND.find(([re]) => re.test(String(it.name || "").toLowerCase()));
+  if (kind && !it.weapon) return kind[1];
   return it.weapon && it.weapon.base ? lookup(it.weapon.base) : null;
 }
+export const qtyOf = it => { const q = it && it.qty == null ? 1 : Number(it && it.qty); return Number.isFinite(q) && q > 0 ? q : 0; };
 export const fmtLb = n => (Math.round(n * 100) / 100).toString().replace(/\.0+$/, "") + " lb";
 
 // { total, unknown, coins, capacity } for a character. Coins weigh 1 lb per 50. Capacity is Strength x 15.
 export function carried(c) {
   let total = 0, unknown = 0;
-  (c.inventory || []).forEach(it => { const u = unitWeight(it); if (u == null) { unknown++; return; } total += u * (it.qty == null ? 1 : it.qty); });
+  (c.inventory || []).forEach(it => { const u = unitWeight(it); if (u == null) { unknown++; return; } total += u * qtyOf(it); });
   const coins = Object.values(c.coins || {}).reduce((a, n) => a + (+n || 0), 0) / 50;
   return { total: total + coins, unknown, coins, capacity: (c.abilities?.str || 10) * 15 };
+}
+
+// Where the weight goes: [{ key, label, lb }] biggest first (coins included), the heaviest single stacks, and the
+// items with no weight. `catOf` maps an item to a label key (the caller passes itemCategory).
+export function weightBreakdown(c, catOf) {
+  const by = {}, stacks = [], unknown = [];
+  (c.inventory || []).forEach(it => {
+    const u = unitWeight(it); if (u == null) { unknown.push(it); return; }
+    const lb = u * qtyOf(it); if (lb <= 0) return;
+    const k = catOf(it); by[k] = (by[k] || 0) + lb; stacks.push({ it, lb });
+  });
+  const coins = Object.values(c.coins || {}).reduce((a, n) => a + (+n || 0), 0) / 50;
+  if (coins > 0) by.coins = coins;
+  const rows = Object.entries(by).map(([key, lb]) => ({ key, lb })).sort((a, b) => b.lb - a.lb);
+  return { rows, total: rows.reduce((t, r) => t + r.lb, 0), heaviest: stacks.sort((a, b) => b.lb - a.lb).slice(0, 3), unknown };
 }

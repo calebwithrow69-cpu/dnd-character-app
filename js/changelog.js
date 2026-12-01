@@ -2,11 +2,32 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.151";
+export const VERSION = "0.1.152";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.152",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Gear and inventory fixes.",
+    groups: [
+      { title: "Gear", items: [
+        "Drop is now Remove. Remove has no confirm; Undo puts the item back in its bag spot, worn slot and hotbar spot.",
+        "The item detail pane sits beside the list and follows you down the page. Equip, Attack and Remove are at its top.",
+        "Packs fold open in the list. Search finds items inside packs.",
+        "Weight breakdown by kind, heaviest stacks, and a No weight filter. Set any item's weight in Edit details.",
+        "Zero weights from old imports no longer hide real weights. Wands, staffs, rods and potions use their kind's weight.",
+      ] },
+      { title: "Fixes", items: [
+        "Removing an item no longer leaves a dead hotbar slot.",
+        "An item at quantity 0 is taken off and cannot be equipped.",
+        "Consumables list no longer includes Ring of Regeneration, Hammer of Thunderbolts, scroll cases or prayer beads.",
+        "Thunderbolt and Lightning Bolt items no longer count as ammunition.",
+      ] },
+    ],
+  },
   {
     v: "0.1.151",
     date: "2026-11-30",

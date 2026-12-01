@@ -3268,7 +3268,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 
 /* Gear on laptop: two columns of items, detail pane beside */
 @media (min-width:1100px){
-  .cg-rows{display:block;column-count:2;column-gap:18px}
+  .cg-rows{display:block}
   .cg-rows .bl-head{display:none}
   .cg-rows .cg-grp{break-after:avoid;break-inside:avoid}
   .cg-rows .cg-row{break-inside:avoid}
@@ -3907,3 +3907,28 @@ button.profchk.on{color:var(--ink)}
 .kitcard .kc-m{display:grid;gap:2px;font-size:.78rem}.kitcard .kc-m i{font-style:normal;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:.68rem;font-weight:700}.kitcard .kc-m i.ok{color:var(--green)}
 .sh-h{display:flex;justify-content:space-between;align-items:center}
 .sh-all{display:flex;justify-content:center;padding:6px 0 12px}
+
+/* Gear (0.1.152): detail pane stays beside the list, breakdown, folding packs */
+@media (min-width:900px){
+  .cg-left{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;align-self:start;scrollbar-width:thin}
+  .cg-left>.cg-detail{order:-1}
+}
+.cg-wb{border-top:1px solid var(--line);padding-top:4px}
+.cg-wb summary{cursor:pointer;list-style:none;min-height:36px;display:flex;align-items:center;font:600 .64rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cg-wb summary::after{content:"\25be";margin-left:auto}
+.cg-wb[open] summary::after{content:"\25b4"}
+.wb-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 8px;box-shadow:inset 0 0 0 1px var(--line)}
+.wb-bar i{display:block;min-width:2px}
+.wb-rows{display:grid;gap:4px}
+.wb-rows div{display:grid;grid-template-columns:12px minmax(0,1fr) auto 3.2em;gap:8px;align-items:center;font-size:.85rem}
+.wb-rows .dot{width:10px;height:10px;border-radius:50%}
+.wb-rows em{font-style:normal;color:var(--muted);text-align:right}
+.wb-heavy{display:grid;margin:8px 0 4px}
+.wb-heavy .lab{font:600 .6rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:2px 0}
+.wb-h{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;border-top:1px dotted var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wb-h:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.wb-h b{font-weight:600;font-variant-numeric:tabular-nums}
+.cg-wb .chipbtn{margin-top:4px}
+.cg-pk{padding:4px 8px 10px 38px;border-bottom:1px dotted var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.tag.fold{cursor:pointer}
+.tag.fold:hover{border-color:var(--amber)}

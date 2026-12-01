@@ -272,3 +272,11 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - `encPreview(c, addLb, unknown)` (shop.js) is the checkout/item-modal weight block (current, purchase, after, tier colours). Cart order: Your purse, After checkout, encumbrance, warnings. The heart is gone from checkout and the item modal footer.
 - `shopBanner` text is the owner's exact wording; the line carries `// copy-ok` which `tools/copy-lint.mjs` now skips.
 - Not tested: real device, a11y suite not re-run for Discover.
+
+## 0.1.152 (session 13, Batch 6 part 4: inventory and gear)
+- `isConsumable(it)` (gear.js) is the one "used up" check (potion, scroll, ammo, ration, oil, dust, bead; excludes weapons, armor, containers, "Ring/Wand of ..." items). The old regex was copied in three places and matched "ration" inside Regeneration; do not re-add one. `itemCategory` no longer files Thunderbolts/Lightning Bolts as ammo.
+- Weights (weights.js): a saved `weight` counts only when above 0 or `wset: true` (set on purpose in Edit details > Weight each). Seed/import data stores `weight: 0`, which used to hide table weights. `KIND` gives wands 1, rods 2, staffs 4, potions .5 lb. `qtyOf(it)` reads quantity (0 is 0, not 1); `carried` and `weightBreakdown(c, catOf)` use it. store.js coerces `qty` and `weight`.
+- Remove (`removeItem`, app.js) has no confirm. It snapshots bag index, worn slots and hotbar spots and shows an Undo toast (5.5 s). It also clears `gearSel` and the hotbar entry. A quantity of 0 takes a worn item off (`qtyStep`, `useItem`); `equip` refuses a stack with none left; `recheckEquipped` uses `qtyOf`.
+- Classic Gear (classicgear.js): the detail pane is the first item of `.cg-left` (explicit `order:-1`, the old `order` rules would otherwise put it third), `.cg-left` is sticky with its own scroll at >= 900px, the list is one column at every width. Packs fold in place (`pkFold`, `APP.pkFold`), search matches pack contents (`inside`) and opens the pack. `breakdown(c)` is the collapsed Weight breakdown; `No weight` filter chip appears when any item has no weight.
+- tests/inventory.test.mjs (pure Node). `tests/a11y.test.mjs` now ignores controls inside a closed `<details>` (their text is not rendered, so they read as unnamed).
+- Phones still open the `itemMenu` window on tap; the detail pane is laptop/tablet only.

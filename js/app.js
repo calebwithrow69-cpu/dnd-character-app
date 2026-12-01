@@ -95,7 +95,8 @@ import { stepValidFor, spellsFor } from "./progression.js";
 import { downloadSheetPdf } from "./pdf.js";
 import { featUiDefault } from "./views/feats.js";
 import { parsePack, packable } from "./packs.js";
-import { SLOTS, ARMOR, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem } from "./gear.js";
+import { qtyOf } from "./weights.js";
+import { SLOTS, ARMOR, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem, isConsumable } from "./gear.js";
 import { rollFormula, rollD20, describeGroups, spin } from "./dice.js";
 import { analyzeSpell, castDice } from "./spells.js";
 import {
@@ -944,7 +945,6 @@ function onClick(e) {
 // Destructive actions that ask first: each returns what to name, or null to go ahead.
 const GUARD = {
   effectDrop: el => ({ what: "effect", name: el.dataset.name || "this effect", note: el.dataset.kind === "custom" || el.dataset.kind === "spellfx" ? "The numbers it changed go back." : el.dataset.kind === "exh" ? "All exhaustion levels clear." : "It comes off your sheet." }),
-  removeItem: el => { const it = itemById(APP.char, el.dataset.id); return it && { what: "item", name: it.name, note: Array.isArray(it.contents) && it.contents.length ? "Everything inside goes with it." : "It leaves your bag and any worn slot." }; },
   customRemove: el => { const x = (APP.char.custom || []).find(y => y.id === el.dataset.id); return x && { what: "bonus", name: x.label || "Custom bonus", note: "The numbers it changed go back." }; },
   debugClear: () => ({ what: "debug", name: "debug changes", note: "AC, speed and other numbers return to the rules." }),
   deleteResource: () => { const r = APP.char.resources[APP.modal && APP.modal.i]; return r && { what: "counter", name: r.name || "this counter", note: "Its uses are lost." }; },
@@ -1231,6 +1231,7 @@ function onChange(e) {
     const it = itemById(c, APP.modal.id), v = el.value, f = ds.itemField;
     if (f === "name") it.name = v.trim() || it.name;
     else if (f === "qty") it.qty = Math.max(0, parseInt(v, 10) || 0);
+    else if (f === "weight") { const w = parseFloat(v); if (v.trim() === "" || !Number.isFinite(w) || w < 0) { delete it.weight; delete it.wset; } else { it.weight = Math.round(Math.min(w, 99999) * 100) / 100; it.wset = true; } }
     else if (f === "slot") { if (v === "none") it.slot = "none"; else it.slot = v; }
     else if (f === "armorType") { if (v) it.armor = { type: v }; else delete it.armor; }
     else it[f] = parseInt(v, 10) || 0;
@@ -2782,6 +2783,7 @@ const ACTIONS = {
     c.coins = out; save(); render(); toast("Coins combined", { action: "Undo", onAction: () => { c.coins = prev; save(); render(); } });
   },
   packOpen(el) { openModal({ type: "pack", id: el.dataset.id }); },
+  pkFold(el) { const id = el.dataset.id, o = APP.pkFold = APP.pkFold || {}; if (o[id]) delete o[id]; else o[id] = true; render(); },
   packTake(el) {
     const c = APP.char, it = itemById(c, el.dataset.id); if (!it) return; const list = packEnsure(c, it); if (!list) return;
     const x = list.find(y => y.id === el.dataset.cid); if (!x) return;
@@ -2914,6 +2916,7 @@ const ACTIONS = {
     if (!it) return;
     if ((it.qty || 0) <= 0) { toast(`No ${it.name} left`); return; }
     it.qty -= 1;
+    if (it.qty === 0 && slotOf(c, it.id)) unequip(it.id, true);
     closeModal(); saveAndRender();
     toast(`Used ${it.name}${it.qty === 0 ? " — last one" : ` · ${it.qty} left`}`, it.qty === 0 ? {} : undefined);
   },
@@ -2973,16 +2976,31 @@ const ACTIONS = {
     }
     if (h.kind === "ability") { openModal({ type: "detail", kind: "classFeature", name: h.name, from: c.class }); }
   },
+  // Remove has no confirm: the Undo toast puts the item back where it was (bag spot, worn slot, hotbar spot, pack contents).
   removeItem(el) {
-    const c = APP.char, id = el.dataset.id;
+    const c = APP.char, id = el.dataset.id, idx = c.inventory.findIndex(i => i.id === id);
+    if (idx < 0) return;
+    const it = c.inventory[idx], worn = Object.keys(c.equipment).filter(k => c.equipment[k] === id);
+    const bar = (c.hotbar || []).map((h, at) => ({ h, at })).filter(x => x.h.id === id);
     unequip(id, true);
-    c.inventory = c.inventory.filter(i => i.id !== id);
-    closeModal(); saveAndRender();
+    c.inventory.splice(idx, 1);
+    c.hotbar = (c.hotbar || []).filter(h => h.id !== id);
+    if (APP.gearSel === id) APP.gearSel = null;
+    if (APP.selItem === id) APP.selItem = null;
+    closeModal(); save(); render();
+    toast(`Removed ${it.name}`, { action: "Undo", onAction: () => {
+      const cur = APP.char; if (!cur || cur.id !== c.id || cur.inventory.some(i => i.id === id)) return;
+      cur.inventory.splice(Math.min(idx, cur.inventory.length), 0, it);
+      worn.forEach(k => { if (!cur.equipment[k]) cur.equipment[k] = id; });
+      cur.hotbar = cur.hotbar || [];
+      bar.forEach(x => { if (cur.hotbar.length < 12) cur.hotbar.splice(Math.min(x.at, cur.hotbar.length), 0, x.h); });
+      recheckEquipped(); save(); render(); toast(`${it.name} back in your bag`);
+    } });
   },
   qtyStep(el) {
     const it = itemById(APP.char, el.dataset.id);
-    it.qty = Math.max(0, (it.qty || 0) + +el.dataset.n);
-    if (it.qty === 0) toast(`Out of ${it.name}`);
+    it.qty = Math.max(0, qtyOf(it) + (+el.dataset.n || 0));
+    if (it.qty === 0) { const worn = slotOf(APP.char, it.id); if (worn) unequip(it.id, true); toast(worn ? `Out of ${it.name}, taken off` : `Out of ${it.name}`); }
     saveAndRender();
   },
   ammoStep(el) { const w = itemById(APP.char, el.dataset.id).weapon; w.ammo.cur = Math.max(0, w.ammo.cur + +el.dataset.n); saveAndRender(); },
@@ -3116,6 +3134,7 @@ function equip(id, slot, from, confirmed) {
   const c = APP.char, it = itemById(c, id);
   const r = fits(it, slot, c);
   if (r !== true) { toast(r); return; }
+  if (qtyOf(it) === 0) { toast(`No ${it.name} left`); return; }
   const eq = c.equipment;
   if (eq[slot] === id) { APP.selItem = null; render(); return; }
   // One item per slot: a different item bounces unless the player confirms the replacement.
@@ -3128,7 +3147,7 @@ function equip(id, slot, from, confirmed) {
   }
   // A stack (qty 2 daggers) can fill several slots, one copy each. With no spare copy left, or when
   // dragging out of a slot, equipping moves the item instead.
-  const used = slotsOf(c, id), spare = (it.qty || 1) > used.length;
+  const used = slotsOf(c, id), spare = qtyOf(it) > used.length;
   let added = false;
   if (from && eq[from] === id) delete eq[from];
   else if (used.length && spare) added = true;
@@ -3160,7 +3179,7 @@ function recheckEquipped() {
   Object.entries(c.equipment).forEach(([k, id]) => { const it = itemById(c, id); if (!it || !fitsOk(it, k, c)) delete c.equipment[k]; });
   // fewer copies than slots (qty lowered): drop the extras
   const seen = {};
-  Object.keys(c.equipment).forEach(k => { const id = c.equipment[k], it = itemById(c, id); seen[id] = (seen[id] || 0) + 1; if (it && seen[id] > (it.qty || 1)) delete c.equipment[k]; });
+  Object.keys(c.equipment).forEach(k => { const id = c.equipment[k], it = itemById(c, id); seen[id] = (seen[id] || 0) + 1; if (it && seen[id] > qtyOf(it)) delete c.equipment[k]; });
 }
 
 async function tryUnlock(pw) {
