@@ -1,4 +1,4 @@
-// Roll card: the interactive roll, top to bottom. 1 Attack (d20, advantage), 2 Add to this roll (riders, rerolls),
+// Roll card: the interactive roll, top to bottom. 1 Attack (d20, advantage), 2 Bonuses & reactions (riders, rerolls),
 // 3 Damage (one row per damage type, each with its own look and a burst when it lands), 4 Result (total, save).
 // Finished steps fold into one line; upcoming steps stay visible and dim. A natural 20 or 1 still takes over the screen.
 // The old stage in rollstage.js only plays plain (non-interactive) rolls now.
@@ -28,12 +28,12 @@ function build() {
   root.className = "rstage rcard"; root.id = "rcard"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Roll"); root.hidden = true;
   root.innerHTML = '<div class="rs-scrim"></div><div class="rs-rays"></div><div class="rs-vig"></div><svg class="rs-cracks" preserveAspectRatio="none" aria-hidden="true"></svg>' +
     '<div class="rc-wrap"><div class="rc-head"><div class="rc-title"></div><div class="rc-sub"></div></div><div class="rc-info"></div>' +
-    STEP("atk", "Attack") + STEP("add", "Add to this roll") + STEP("dmg", "Damage") + STEP("res", "Result") +
+    STEP("atk", "Attack") + STEP("add", "Bonuses &amp; reactions") + STEP("dmg", "Damage") + STEP("res", "Result") +
     '<div class="rc-foot"><button type="button" class="rs-btn rs-main"></button><button type="button" class="rs-btn ghost rs-done">Cancel</button></div></div>' +
     '<canvas class="rs-canvas" aria-hidden="true"></canvas><div class="rs-flash"></div><div class="rc-live sr-only" aria-live="polite"></div>';
   const atk = root.querySelector('[data-s="atk"] .rc-body');
   atk.innerHTML = '<div class="rs-adv" role="group" aria-label="Roll mode"><button type="button" data-m="dis">Disadvantage</button><button type="button" data-m="normal">Normal</button><button type="button" data-m="adv">Advantage</button></div>' +
-    '<div class="rs-dice">' + DIE + DIE.replace('class="rs-die"', 'class="rs-die rs-d2" hidden') + '</div><div class="rs-line"></div><div class="rs-banner"></div><div class="rs-note"></div><div class="rc-fxs"></div><div class="rc-lucky"></div>';
+    '<div class="rs-dice">' + DIE + DIE.replace('class="rs-die"', 'class="rs-die rs-d2" hidden') + '</div><div class="rs-line"></div><div class="rs-banner"></div><div class="rs-note"></div><div class="rs-tap" hidden>Tap to continue</div><div class="rc-fxs"></div><div class="rc-lucky"></div>';
   root.querySelector('[data-s="add"] .rc-body').innerHTML = '<div class="rc-chips"></div>';
   root.querySelector('[data-s="dmg"] .rc-body').innerHTML = '<div class="rc-dc"></div><div class="rc-types"></div>';
   root.querySelector('[data-s="res"] .rc-body').innerHTML = '<div class="rc-total"><small>Total</small><b>—</b></div><div class="rc-save rs-sv"></div><div class="rs-tmp" hidden></div>';
@@ -49,6 +49,7 @@ function onClick(e) {
   if ((b = q(".rs-adv button"))) { setMode(b.dataset.m); return; }
   if (q(".rs-main")) { main(); return; }
   if (q(".rs-done")) { finish(true); return; }
+  if (st.waiting && q('[data-s="atk"]')) { release(st); return; }
   if (st.busy) return;
   if ((b = q(".rc-chips button"))) { chip(b.dataset.k, b.dataset.id, b.dataset.v); return; }
   if ((b = q(".rc-mode"))) { cycleMode(+b.dataset.g); return; }
@@ -110,6 +111,7 @@ function paint() {
   paintInfo(st);
   if (!st.dmgDone && hasD) previewRows(st);
   paintChips(st);
+  { const n = $$(".rc-chips .rs-chip:not(.ghost)").length; $('[data-s="add"] .rc-sum').textContent = n && !st.busy ? n + " available" : ""; const box = $(".rc-chips"); box.classList.toggle("pop", n > 0 && !st.addShown); if (n > 0 && !st.busy) st.addShown = true; $('[data-s="add"]').classList.toggle("nudge", n > 0 && !st.busy && !st.addNudged); if (n > 0 && !st.busy) st.addNudged = true; }
   paintFoot(st, hasD, miss);
   const two = !!sp.d20 && (!st.fired || st.two) && effAdv(st) !== "normal";
   if (!st.fired) { $(".rs-d2").hidden = !two; root.classList.toggle("two", two); }
@@ -134,7 +136,8 @@ function paintFoot(st, hasD, miss) {
   const dice = () => /d\d/i.test([sp.dmg.dice, ...(sp.dmg.extras || []).map(x => x.dice), ...[...st.queued].map(id => (sp.riders.damage.find(r => r.id === id) || {}).dice)].join(" "));
   const verb = () => (sp.dmg.label === "Healing" ? (dice() ? "Roll healing" : "Apply healing") : dice() ? "Roll damage" : "Deal damage");
   let txt = "";
-  if (st.busy) txt = "";
+  if (st.waiting) txt = "Continue";
+  else if (st.busy) txt = "";
   else if (!st.fired) txt = sp.d20 ? "Roll d20" : hasD ? verb() : "Roll";
   else if (sp.d20 && hasD && !st.dmgDone && !miss) txt = verb();
   else txt = "Done";
@@ -290,6 +293,14 @@ async function rollD20(st) {
   }
   await sleep(hold);
   if (!pending || pending.id !== id) return;
+  const more = !!(sp.dmg || sp.riders.attack.length || sp.riders.damage.length || (sp.rerolls || []).length);
+  if (!st.quick && more) {
+    st.waiting = true; $(".rs-tap").hidden = false; paintFoot(st, !!sp.dmg, false);
+    const m = $(".rs-main"); if (m) m.focus({ preventScroll: true });
+    await new Promise(r => { st.tapGo = r; });
+    st.waiting = false; $(".rs-tap").hidden = true;
+    if (!pending || pending.id !== id) return;
+  }
   st.rolled = true; st.busy = false; st.openAtk = false;
   if (sp.onLand && !st.landed) { st.landed = true; sp.onLand(st.pick); }
   paint();
@@ -401,8 +412,10 @@ async function addLate(st, r) {
 
 // ---------- flow ----------
 function setMode(m) { const st = pending; if (!st || st.fired || st.busy) return; st.adv = m; sfx("rchip"); paint(); }
+function release(st) { if (st.waiting && st.tapGo) { const g = st.tapGo; st.tapGo = null; g(); } }
 async function main() {
-  const st = pending; if (!st || st.busy) return;
+  const st = pending; if (st && st.waiting) { release(st); return; }
+  if (!st || st.busy) return;
   const sp = st.spec;
   if (!st.fired) {
     st.fired = true; if (st.opts.onRoll) st.opts.onRoll();

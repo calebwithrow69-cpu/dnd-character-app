@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.155";
+export const VERSION = "0.1.156";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.156",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Roll card waits for a tap after the d20.",
+    groups: [
+      { title: "Roll card", items: [
+        "After the d20 lands the card holds on it with a Tap to continue prompt and a Continue button. Quick roll still skips the wait.",
+        "The second step is now called Bonuses & reactions. It shows how many are available, glows when it opens and pops its choices in. These stay usable after the damage too."
+      ] }
+    ]
+  },
   {
     v: "0.1.155",
     date: "2026-12-01",
