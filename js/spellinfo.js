@@ -55,7 +55,6 @@ export function areasIn(text) {
   return out;
 }
 export const areaOf = sp => areasIn(sp && sp.text)[0] || null;
-export const areaKey = a => a ? [a.shape, a.r || a.size || a.len || 0, a.h || a.wid || 0].join("_") : "";
 
 // Wrap each area phrase in already-escaped HTML as a button that opens the grid diagram.
 export function highlightAreas(html) {

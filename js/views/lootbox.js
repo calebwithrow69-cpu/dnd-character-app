@@ -1,6 +1,6 @@
 // Loot boxes (experimental): the shop shelf, the item pool, and the open overlay (reel, fanfare, inspect).
 // The overlay lives in #loot-root, outside #app, so a re-render never interrupts it. ASCII only.
-import { esc, ICONS, formatText } from "../ui.js";
+import { esc, ICONS } from "../ui.js";
 import { ARMOR } from "../gear.js";
 import { allItems, allWeapons } from "../data.js";
 import { shopStock, walletCp, fmtPrice } from "../equipment.js";
@@ -57,7 +57,6 @@ export function renderLootPage(app) {
 
 // ---- the open overlay ----
 let root = null, raf = 0, fxRaf = 0, esc_ = null;
-export function lootBusy() { return !!root; }
 export function closeLoot() {
   if (raf) cancelAnimationFrame(raf); if (fxRaf) cancelAnimationFrame(fxRaf); raf = fxRaf = 0;
   if (esc_) { document.removeEventListener("keydown", esc_); esc_ = null; }

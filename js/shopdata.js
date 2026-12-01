@@ -21,7 +21,6 @@ export const cartCount = c => shopOf(c).cart.reduce((t, x) => t + x.qty, 0);
 export function cartAdd(c, name, n = 1) { const s = shopOf(c), x = s.cart.find(y => y.name === name); if (x) x.qty = qty(x.qty + n); else s.cart.push({ name, qty: qty(n) }); }
 export function cartSet(c, name, n) { const s = shopOf(c); if (n <= 0) s.cart = s.cart.filter(x => x.name !== name); else { const x = s.cart.find(y => y.name === name); if (x) x.qty = qty(n); } }
 export const cartRemove = (c, name) => cartSet(c, name, 0);
-export const cartClear = c => { shopOf(c).cart = []; };
 export function cartLater(c, name) { const s = shopOf(c), x = s.cart.find(y => y.name === name); if (!x) return; s.cart = s.cart.filter(y => y !== x); const l = s.later.find(y => y.name === name); if (l) l.qty = qty(l.qty + x.qty); else s.later.push({ ...x }); }
 export function laterBack(c, name) { const s = shopOf(c), x = s.later.find(y => y.name === name); if (!x) return; s.later = s.later.filter(y => y !== x); cartAdd(c, name, x.qty); }
 export const laterRemove = (c, name) => { const s = shopOf(c); s.later = s.later.filter(x => x.name !== name); };

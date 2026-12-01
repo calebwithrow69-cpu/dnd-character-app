@@ -86,13 +86,3 @@ export function cxBurst() {
   for (let i = 0; i < 150; i++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5; P.push({ x: W / 2, y: H / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1.5 + Math.random() * 2.5, l: 60 + Math.random() * 50, t: 0, k: "burst", h: 20 }); }
   if (!raf) raf = requestAnimationFrame(frame);
 }
-// The wax seal that stamps over the new sheet. Does not block taps and removes itself.
-export function cxSeal(name, hue) {
-  if (reduced()) return;
-  const el = document.createElement("div"); el.className = "cx-seal"; el.setAttribute("aria-hidden", "true");
-  el.innerHTML = '<div class="cx-seal-in"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#a63a2c"/><circle cx="50" cy="50" r="38" fill="none" stroke="#e98a78" stroke-width="2" opacity=".8"/><path d="M50 22c12 4 20 14 18 26-2 12-10 20-18 24-8-4-16-12-18-24-2-12 6-22 18-26Z" fill="none" stroke="#f6c0b3" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 72V38M50 52l8-6M50 60l-8-6" fill="none" stroke="#f6c0b3" stroke-width="2.4" stroke-linecap="round"/></svg><b></b></div>';
-  el.querySelector("b").textContent = name;
-  el.style.setProperty("--cx-h", hue);
-  document.body.appendChild(el); cxBurst();
-  setTimeout(() => el.classList.add("out"), 1500); setTimeout(() => el.remove(), 2100);
-}

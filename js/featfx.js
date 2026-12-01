@@ -24,12 +24,6 @@ export function featAbilityIncrease(feat, c) {
   return ids.length ? { options: [...new Set(ids)], cap } : null;
 }
 
-// Tough: "Hit Point maximum increases by an amount equal to twice your character level ... +2 each level"
-export function featHp(feat) {
-  const t = feat?.text || "";
-  if (/Hit Point maximum increases by an amount equal to twice your character level/i.test(t)) return { perLevel: 2, now: lvl => 2 * lvl };
-  return null;
-}
 
 // Rows for the little "what changes" box: [{ label, from, to, extra }]
 export function previewFeat(feat, c, level, pickAb) {

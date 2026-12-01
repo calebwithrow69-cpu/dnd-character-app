@@ -70,11 +70,9 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth - doc
 const clickA = async (p, a, sel = "") => { await p.locator(`[data-a="${a}"]${sel}:visible`).first().click(); await p.waitForTimeout(350); };
 const openSample = async p => {
   await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]');
-  await p.waitForSelector('[data-a="openHp"], .stylefull', { timeout: 10000 });
-  if (await p.locator(".stylefull").count()) { await pickSheet(p, "classic"); await p.waitForTimeout(350); }
+  await p.waitForSelector('[data-a="openHp"]', { timeout: 10000 });
   await p.waitForSelector('[data-a="openHp"]', { timeout: 10000 });
 };
-const pickSheet = async (p, v) => { if (await p.locator('[data-a="styleRun"]').count()) { await p.locator('[data-a="styleRun"]').click(); await p.waitForTimeout(200); } await p.locator(`[data-a="stylePick"][data-v="${v}"]`).click(); await p.waitForTimeout(150); await p.locator('[data-a="styleConfirm"]').click(); };
 const goAdvanced = async p => { await clickA(p, "openEdit"); await p.locator('[data-a="setPrefV"][data-v="advanced"]').first().click(); await p.waitForTimeout(300); await clickA(p, "confirmStyle"); };
 const noErrs = p => assert(p.errs.length === 0, p.errs.join(" || "));
 
@@ -187,8 +185,7 @@ await check("Button law: sizes, label style, radius and a press on every kind of
   };
   await scan("home"); await press("home");
   await clickA(p, "goRoster"); await clickA(p, "importGandork"); await scan("roster"); await press("roster");
-  await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForSelector('[data-a="openHp"], .stylefull');
-  if (await p.locator(".stylefull").count()) await pickSheet(p, "classic");
+  await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForSelector('[data-a="openHp"]');
   await p.waitForSelector('[data-a="openHp"]'); await p.waitForTimeout(400); await scan("sheet"); await press("sheet");
   await goAdvanced(p); await p.waitForTimeout(400);
   for (const sub of ["play", "spells", "gear", "rolls", "features", "stats"]) { await p.locator('.subtabs [data-a="charSub"][data-sub="' + sub + '"]').click(); await p.waitForTimeout(300); await scan(sub); await press(sub); }
@@ -423,8 +420,7 @@ await check("Tours: home runs 6 steps and sheet 7, skip works, finishing unlocks
     assert(await p.locator('[data-k="accent"] [data-v="silver"], [data-pref="accent"][data-v="silver"], button:has-text("Silver")').count() > 0, "Silver option missing");
     await p.evaluate(() => CR.ACTIONS.closeModal && CR.ACTIONS.closeModal());
     // sheet tour, skip with Escape on step 2
-    await clickA(p, "homeContinue"); await p.waitForSelector(".status .vitals, .stylefull"); if (await p.locator(".stylefull").count()) await pickSheet(p, "classic");
-    await p.waitForSelector(".status .vitals"); await p.waitForTimeout(300);
+    await clickA(p, "homeContinue"); await p.waitForSelector(".status .vitals");    await p.waitForSelector(".status .vitals"); await p.waitForTimeout(300);
     await p.evaluate(() => CR.ACTIONS.tourStart({ dataset: { id: "sheet" } })); await p.waitForSelector("#tour-card");
     await p.locator('[data-a="tourNext"]').click(); await p.keyboard.press("Escape"); await p.waitForTimeout(100);
     assert(await p.locator("#tour-card").count() === 0, "Escape did not skip");
@@ -448,7 +444,6 @@ await check("Hostile storage: damaged saves, bad imports, full or blocked storag
   const { parseImport } = await import(pathToFileURL(join(root, "js/store.js")).href);
   for (const t of ["[null,null]", "[1,2]", "[[]]", "{}", '{"characters":"no"}', "null"]) { let threw = false; try { parseImport(t); } catch (e) { threw = true; } assert(threw, "parseImport accepted " + t); }
   { const p = await open(390, 844); await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForTimeout(600);
-    if (await p.locator(".stylefull").count()) await pickSheet(p, "classic");
     await p.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException("full", "QuotaExceededError"); }; CR.ACTIONS.openHp(); document.getElementById("hp-amt").value = "5"; CR.ACTIONS.hpApply({ dataset: { mode: "damage" } }); });
     await p.waitForTimeout(400); const toastTxt = await p.evaluate(() => document.getElementById("toast").innerText);
     assert(/Couldn.t save/.test(toastTxt), "no warning when storage is full: " + toastTxt); await p.context().close(); }
@@ -460,7 +455,6 @@ await check("Hostile storage: damaged saves, bad imports, full or blocked storag
 
 await check("Small phone: no sideways scroll at 320px on the sheet and Settings", async () => {
   const p = await open(320, 568, { touch: true }); await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForTimeout(600);
-  if (await p.locator(".stylefull").count()) await pickSheet(p, "classic");
   await p.waitForSelector('[data-a="openHp"]'); await p.waitForTimeout(300);
   for (const tab of ["stats", "settings"]) { await p.evaluate(t => CR.ACTIONS.sheetTab({ dataset: { tab: t } }), tab); await p.waitForTimeout(400); const sx = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert(sx <= 2, tab + " scrolls sideways by " + sx); }
   await p.context().close();
@@ -483,7 +477,6 @@ await check("Storage safety: explainer, typed delete, Recently deleted restore",
     assert(await p.evaluate(() => !!localStorage.getItem("dnd-storage-intro-v1")), "ack not stored"); assert(await p.locator(".stormodal").count() === 0, "explainer did not close");
     // typed delete
     await clickA(p, "goRoster"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForTimeout(500);
-    if (await p.locator(".stylefull").count()) await pickSheet(p, "classic");
     await p.waitForSelector('[data-a="openEdit"]:visible'); await clickA(p, "openEdit"); await p.locator('[data-a="askDelete"]').click(); await p.waitForSelector("#del-name");
     assert(await p.locator("#del-go").isDisabled(), "Delete must start disabled");
     await p.evaluate(() => CR.ACTIONS.deleteChar()); await p.waitForTimeout(200);
@@ -863,26 +856,11 @@ await check("Goliath Stone's Endurance is a Reaction that rolls 1d12 + Con and s
 await check("random character builds and lands on a sheet", async () => {
   const p = await open(390, 844, { touch: true }); await clickA(p, "goRoster"); await clickA(p, "newChar"); await clickA(p, "startManual");
   await clickA(p, "randomAll"); await p.waitForTimeout(1500);
-  for (let i = 0; i < 12 && !(await p.locator('[data-a="openHp"], .stylefull').count()); i++) {
+  for (let i = 0; i < 12 && !(await p.locator('[data-a="openHp"]').count()); i++) {
     const nxt = p.locator('[data-a="nextStep"], [data-a="finishCreate"]'); if (!(await nxt.count())) break;
     await nxt.first().click(); await p.waitForTimeout(500);
   }
-  if (await p.locator(".stylefull").count()) { await pickSheet(p, "classic"); await p.waitForTimeout(350); }
   assert(await p.locator('[data-a="openHp"]').count() > 0, "random build did not reach a sheet");
-  noErrs(p); await p.context().close();
-});
-
-await check("a new character always asks which sheet to use, even after a style was chosen (phone)", async () => {
-  const p = await open(390, 844, { touch: true }); await openSample(p);
-  await p.evaluate(() => CR.ACTIONS.backToRoster()); await clickA(p, "goRoster"); await clickA(p, "newChar"); await clickA(p, "startManual"); await clickA(p, "randomAll"); await p.waitForTimeout(1500);
-  for (let i = 0; i < 12 && !(await p.locator(".stylefull").count()); i++) {
-    const nxt = p.locator('[data-a="nextStep"], [data-a="finishCreate"]'); if (!(await nxt.count())) break;
-    await nxt.first().click(); await p.waitForTimeout(500);
-  }
-  assert(await p.locator(".stylefull").count() === 1, "no sheet choice after finishing the character");
-  await pickSheet(p, "advanced"); await p.waitForTimeout(500);
-  assert(await p.locator('[data-a="openHp"]').count() > 0, "choice did not open the sheet");
-  assert(await p.locator('[data-a="charSub"]').count() > 0, "advanced was not applied");
   noErrs(p); await p.context().close();
 });
 
@@ -1207,8 +1185,6 @@ await check("effects: old characters keep their HP, Hearty adds its level, custo
 await check("trackers: class counters appear on the Classic sheet, spend, and a short rest gives back what the rules say", async () => {
   const p = await open(390, 844, { touch: true });
   await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]');
-  await p.waitForSelector(".stylefull", { timeout: 10000 });
-  await pickSheet(p, "classic"); await p.waitForTimeout(400);
   const res = await p.evaluate(() => APP.char.resources.map(r => [r.name, r.max, r.used, r.reset, r.shortRegain || 0]));
   assert(res.some(r => r[0] === "Wild Shape" && r[1] >= 2), "Wild Shape counter missing: " + JSON.stringify(res));
   assert(await p.locator(".classic .rowline", { hasText: "Wild Shape" }).count() >= 1, "Trackers panel does not list Wild Shape");
@@ -1222,8 +1198,6 @@ await check("trackers: class counters appear on the Classic sheet, spend, and a 
 await check("long rest: rations are eaten, picks stay unless changed, no rations means no rest", async () => {
   const p = await open(390, 844, { touch: true });
   await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]');
-  await p.waitForSelector(".stylefull", { timeout: 10000 });
-  await pickSheet(p, "classic"); await p.waitForTimeout(400);
   await p.evaluate(() => { APP.char.subclass = "Circle of the Land"; APP.char.hp.cur = 3; });
   await p.locator('[data-a="openLongRest"]:visible').first().click(); await p.waitForTimeout(300);
   const txt = await p.locator(".modal-back").innerText();
@@ -1244,8 +1218,6 @@ await check("long rest: rations are eaten, picks stay unless changed, no rations
 await check("reload: a level-up in progress comes back, and a pull-down cannot refresh the page", async () => {
   const p = await open(390, 844, { touch: true });
   await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]');
-  await p.waitForSelector(".stylefull", { timeout: 10000 });
-  await pickSheet(p, "classic"); await p.waitForTimeout(400);
   assert(await p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY === "none"), "pull-to-refresh is not blocked");
   await p.evaluate(() => { APP.screen = "levelup"; APP.lvl = null; });
   await p.evaluate(async () => { const m = await import("/js/views/levelup.js"); APP.lvl = m.newLevelDraft(APP.char); APP.lvl.hpMode = "roll"; APP.lvl.rolled = 5; APP.lvl.step = 1; APP.screen = "levelup"; window.CR.render(); });
@@ -1378,46 +1350,6 @@ await check("new character: start menu, random with locks, template save and loa
   await clickA(p, "loadAdd"); await p.waitForTimeout(400);
   const after = await p.evaluate(async () => { const l = (await import("/js/store.js")).listCharacters(); return { n: l.length, ids: new Set(l.map(c => c.id)).size }; });
   assert(after.n === before + 1 && after.ids === after.n, "character file should add a new character, got " + JSON.stringify(after) + " from " + before);
-  noErrs(p); await p.context().close();
-});
-
-await check("style chooser: shows first, picking applies at once, switching later asks first; classic holds spells, gear and a working search", async () => {
-  const p = await open(390, 844, { touch: true });
-  await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]');
-  await p.waitForSelector(".stylefull", { timeout: 10000 });
-  assert(await p.locator(".sp-card").count() === 2 && await p.locator('[data-a="downloadPdf"]').count() === 1, "expected the Paper and Digital cards");
-  assert(await p.locator('[data-a="sheetTab"]').count() === 0, "chooser should be full screen");
-  await p.locator('[data-a="styleRun"]').click(); await p.waitForTimeout(200);
-  assert(await p.locator(".sp-card").count() === 2 && await p.locator('[data-a="stylePick"]').count() === 2, "expected the Classic and Advanced cards");
-  assert(await p.locator('[data-a="styleConfirm"]').isDisabled(), "confirm should wait for a choice");
-  await p.locator('[data-a="stylePick"][data-v="classic"]').click(); await p.waitForTimeout(150);
-  assert(await p.locator('.sp-card.sel').count() === 1 && /classic/i.test(await p.locator('[data-a="styleConfirm"]').innerText()) && !(await p.locator('[data-a="styleConfirm"]').isDisabled()), "picking a sheet should select it and name it on the confirm button");
-  assert(await p.evaluate(() => !APP.prefs.sheetStyle), "a tap alone must not apply the sheet");
-  await pickSheet(p, "classic"); await p.waitForTimeout(350);
-  assert(await p.locator(".classic").count() === 1, "classic sheet missing");
-  assert(await p.locator('[data-a="sheetTab"]').count() === 3, "sheet tabs should be Character, Rules, Settings (Notes is its own action, Tools is the hub)");
-  assert(await p.locator('.profchk').count() === 0, "profs belong on the Features sub-tab");
-  await p.locator('[data-a="classicSub"][data-sub="features"]').click(); await p.waitForTimeout(250);
-  assert(await p.locator('.profchk input').count() === 6, "expected 6 training check boxes");
-  assert(await p.locator('.profchk input:disabled').count() === 6, "training boxes must be read-only");
-  assert(await p.locator('.profchk.on').count() >= 2, "a druid should have some training checked");
-  await p.locator('[data-a="classicSub"][data-sub="gear"]').click(); await p.waitForTimeout(250);
-  assert(await p.locator(".doll").count() === 0, "classic Gear tab must not have the paper doll");
-  assert(await p.locator(".cg-equipped").count() === 1 && await p.locator(".cg-row").count() >= 1, "classic Gear tab needs an Equipped strip and an item list");
-  assert(await p.locator(".cg-list .w").count() >= 1, "item rows show weight");
-  assert(await p.locator(".coins, .coin-row, [data-a=\"openCoins\"]").count() >= 1 || /\bgp\b/i.test(await p.locator(".cgear").innerText()), "coins shown");
-  await p.locator('[data-a="classicSub"][data-sub="sheet"]').click(); await p.waitForTimeout(250);
-  await p.locator('[data-query="sheet"]').fill("stealth"); await p.waitForTimeout(250);
-  assert(await p.locator('#results-sheet [data-a="rollSkill"]').count() >= 1, "search found no skill");
-  await clickA(p, "openEdit");
-  await p.locator('[data-a="setPrefV"][data-v="advanced"]').first().click(); await p.waitForTimeout(300);
-  assert(await p.locator(".classic").count() === 1, "switched without asking");
-  await clickA(p, "closeModal");
-  assert(await p.locator(".classic").count() === 1, "cancel changed the sheet");
-  await clickA(p, "openEdit");
-  await p.locator('[data-a="setPrefV"][data-v="advanced"]').first().click(); await p.waitForTimeout(300);
-  await clickA(p, "confirmStyle");
-  assert(await p.locator(".classic").count() === 0 && await p.locator('[data-a="charSub"][data-sub="gear"]').count() === 1, "advanced did not open with a Gear sub-tab");
   noErrs(p); await p.context().close();
 });
 
@@ -1684,7 +1616,7 @@ await check("Home: 12 characters and 12 campaigns, modes, search, back label", a
     assert((await p.locator(".topbar h1").first().innerText()) === "Stonehell", "new campaign opens");
     await p.locator('.topbar .btn:has-text("Main menu")').click(); await p.waitForSelector("#home-book");
     assert(await p.locator("#home-grid .hcard.camp").count() === 13, "13th campaign");
-    await clickA(p, "homeMode", '[data-v="player"]'); await p.locator("#home-grid .hcard:not(.new)").first().click(); await p.waitForTimeout(400); await pickSheet(p, "classic"); const dbg = await p.evaluate(() => ({ s: APP.screen, m: APP.modal && APP.modal.type, e: document.getElementById("app").innerText.slice(0, 120) })).catch(() => null); await p.waitForSelector(".sheetbar", { timeout: 5000 }).catch(e => { throw new Error("no sheetbar " + JSON.stringify(dbg)); });
+    await clickA(p, "homeMode", '[data-v="player"]'); await p.locator("#home-grid .hcard:not(.new)").first().click(); await p.waitForTimeout(400); const dbg = await p.evaluate(() => ({ s: APP.screen, m: APP.modal && APP.modal.type, e: document.getElementById("app").innerText.slice(0, 120) })).catch(() => null); await p.waitForSelector(".sheetbar", { timeout: 5000 }).catch(e => { throw new Error("no sheetbar " + JSON.stringify(dbg)); });
     assert(await p.locator('.sheetbar [data-a="navBack"][aria-label="Back to Main menu"]').count() >= 1, "sheet back label");
     await p.locator('.sheetbar [data-a="navBack"]:visible').first().click(); await p.waitForSelector("#home-book");
     noErrs(p); await p.context().close();
@@ -1737,8 +1669,8 @@ await check("Classic 2.0: conditions above the HP bar change speed, Tools grid, 
 await check("Navigation: Back returns to the previous page, the header shows the path, the portrait jumps to the character", async () => {
   for (const [w, h] of [[390, 844], [1280, 800]]) {
     const p = await open(w, h, { touch: w < 700 });
-    await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForSelector('[data-a="openHp"], .stylefull');
-    if (await p.locator(".stylefull").count()) await pickSheet(p, "classic"); await p.waitForSelector('[data-a="openHp"]');
+    await clickA(p, "goRoster"); await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForSelector('[data-a="openHp"]');
+     await p.waitForSelector('[data-a="openHp"]');
     const title = () => p.locator(".sheetbar .sb-phone h1:visible, .sheetbar .sb-wide h1:visible").first().innerText();
     const sub = () => p.locator(".sheetbar .sb-phone .sub:visible, .sheetbar .sb-wide .sub:visible").first().innerText();
     assert(await p.locator('[data-a="toCharacter"]:visible').count() === 1, "home button");
@@ -1765,8 +1697,8 @@ await check("Help: ? button on every screen, first-run popup, full reset needs a
   assert((await p.locator('[data-a="helpOpen"]:visible').getAttribute("aria-label")) === "Help", "label");
   await clickA(p, "goRoster"); await vis("roster");
   await clickA(p, "helpOpen"); assert(await p.locator('.modal [data-a="tourStart"]').count() === 3, "help list on a screen without a tour"); await clickA(p, "closeModal");
-  await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForSelector('[data-a="openHp"], .stylefull');
-  if (await p.locator(".stylefull").count()) await pickSheet(p, "classic"); await p.waitForSelector('[data-a="openHp"]'); await vis("sheet");
+  await clickA(p, "importGandork"); await clickA(p, "openChar", '[data-id="gandork"]'); await p.waitForSelector('[data-a="openHp"]');
+   await p.waitForSelector('[data-a="openHp"]'); await vis("sheet");
   await clickA(p, "helpOpen"); await p.waitForSelector("#tour-card"); assert(/1 of 7/.test(await p.locator(".tour-prog em").innerText()), "sheet tour from ?"); await p.evaluate(() => CR.ACTIONS.tourSkip());
   await p.evaluate(() => { CR.ACTIONS.backToRoster(); CR.ACTIONS.goDmMode(); }); await p.waitForSelector(".dmmode"); await vis("dm");
   await clickA(p, "helpOpen"); await p.waitForSelector("#tour-card"); await p.evaluate(() => CR.ACTIONS.tourSkip());

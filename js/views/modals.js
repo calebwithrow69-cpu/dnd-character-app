@@ -6,21 +6,18 @@ import { renderBrowserBody, renderFilterModal, renderPrepModal, renderLoadPrevie
 import { areaSvg, areaStats, describeArea, originNote } from "../areagrid.js";
 import { PHYS } from "../phys.js";
 import { renderDmModal } from "./dmmode.js";
-import { renderToolModal, renderAllTools, condEffectsBlock } from "./tools.js";
-import { condLine, condNotes } from "../conditions.js";
+import { renderToolModal, renderAllTools } from "./tools.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
 import { renderWhatsNew } from "./whatsnew.js";
 import { renderEffectsModal, renderEffectDetail } from "./effects.js";
 import { hasFx, upLevels, summary as spellSummary } from "../spellfx.js";
 import { oddsList } from "./lootbox.js";
-import {
-  ABILITIES, ABILITY_LABEL, CONDITIONS, abilityMod, fmtMod, deriveCharacter, hpAverageGain, slotRows
-} from "../rules.js";
+import { ABILITIES, ABILITY_LABEL, abilityMod, fmtMod, deriveCharacter, slotRows } from "../rules.js";
 import { findByName, subclassesFor, enabledSpecies, enabledBackgrounds, allItems, allWeapons, findFeat } from "../data.js";
 import { unitWeight } from "../weights.js";
-import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, itemCategory, isConsumable } from "../gear.js";
-import { formatText, infoRow, conditionIcon, glossaryEntry } from "../ui.js";
+import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, isConsumable } from "../gear.js";
+import { formatText } from "../ui.js";
 import { detailFor, renderSpellResults, renderGearResults, acBody } from "./sheet.js";
 import { getCredits } from "../dice.js";
 import { installCard, installBody, installInfo } from "../install.js";
@@ -55,7 +52,6 @@ import { shopItemModal, shopListsModal, shopListNameModal, shopFilterModal } fro
 import { COPY, backupAge, storageReport } from "../storagerisk.js";
 import { trashList, daysLeft } from "../trash.js";
 import { listCharacters } from "../store.js";
-import { trainingFromChar, trainingSummary, isTrained } from "../creation.js";
 
 export function renderModal(app) {
   const m = app.modal;
@@ -163,11 +159,6 @@ export function renderModal(app) {
     case "install": return renderInstallIntro(app);
     case "storage": return renderStorage(app);
     case "trash": return renderTrash(app);
-    case "confirmStyle": {
-      const to = app._style === "advanced" ? "advanced" : "classic";
-      return modalShell(`Switch to the ${to} sheet?`, `<p>Characters are not changed.</p>`,
-        `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="confirmStyle">Switch</button>`);
-    }
     case "confirmAsk": {
       const a = app._ask || {};
       return modalShell(a.title || "Confirm", `<p>${esc(a.body || "")}</p>`, `<button class="btn" data-a="askNo">${esc(a.no || "Cancel")}</button><button class="btn pri" data-a="askYes">${esc(a.yes || "OK")}</button>`);

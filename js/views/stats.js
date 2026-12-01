@@ -3,7 +3,6 @@
 import { esc, ICONS, kRow, kGroup } from "../ui.js";
 import { ABILITIES, ABILITY_LABEL, ABILITY_SHORT, fmtMod } from "../rules.js";
 import { findByName } from "../data.js";
-import { profsBody } from "./profs.js";
 
 const AB = a => ABILITY_SHORT[a].toUpperCase();
 const DICE = [4, 6, 8, 10, 12, 20, 100];

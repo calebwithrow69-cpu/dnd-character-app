@@ -4,17 +4,11 @@
 //   persists to sessionStorage, and reports what's unresolved.
 
 import { physOf } from "./phys.js";
-import { ABILITIES, ABILITY_LABEL, SKILLS, parseList, skillIdByLabel, abilityMod, fmtMod,
-  primaryAbility, speciesSpeed, speciesSize, hpAverageGain, standardArray,
-  roll4d6DropLowest, SUGGESTED_ARRAYS, parseProfs } from "./rules.js";
+import { ABILITIES, SKILLS, parseList, skillIdByLabel, abilityMod, primaryAbility, speciesSpeed, speciesSize, hpAverageGain, standardArray, roll4d6DropLowest, SUGGESTED_ARRAYS, parseProfs } from "./rules.js";
 import { newId, normalize } from "./store.js";
 import { restAutoGains } from "./rest.js";
 import { levelUpPlan, stepValidFor, optionPrereq, spellsFor, expertiseOptions, masteryOk } from "./progression.js";
-import {
-  draftChoices, optionsFor, isAnswered, applyChoices, backgroundToolChoice,
-  backgroundFeatNames, bgSkillIds, bgAbilityIds, speciesBaseText, grantedSpells,
-  syncLineageSpells, randomize, TOOLS, ALL_TOOLS, LANGUAGES
-} from "./choices.js";
+import { draftChoices, optionsFor, isAnswered, applyChoices, backgroundToolChoice, backgroundFeatNames, bgSkillIds, bgAbilityIds, speciesBaseText, syncLineageSpells, randomize, TOOLS, ALL_TOOLS, LANGUAGES } from "./choices.js";
 import { enabledClasses, enabledSpecies, enabledBackgrounds, enabledFeats, findByName, findFeat, subclassesFor,
   allWeapons, allItems } from "./data.js";
 import { parseEquipment, resolveItem, shopStock, pay } from "./equipment.js";

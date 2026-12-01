@@ -1,10 +1,10 @@
 // Full-screen level-up, one decision per step (Baldur's Gate style).
 import { subclassSpellGrants } from "../subclassspells.js";
 import { subRow, subList } from "./subclass.js";
-import { esc, topbar, formatText, searchBox, infoRow, glossaryEntry, ICONS, kRow, kGroup, snipOf } from "../ui.js";
+import { esc, topbar, formatText, searchBox, infoRow, glossaryEntry, kGroup, snipOf } from "../ui.js";
 import { detailFor, spellSub } from "./sheet.js";
 import { ABILITIES, ABILITY_LABEL, SKILLS, abilityMod, fmtMod, hpAverageGain, slotRows } from "../rules.js";
-import { findByName, findFeat, enabledFeats, allWeapons, subclassesFor } from "../data.js";
+import { findFeat, enabledFeats, allWeapons } from "../data.js";
 import { levelUpPlan, featEligible, optionPrereq, spellsFor, stepValidFor, expertiseOptions, masteryOk } from "../progression.js";
 import { lineageSpells, LANGUAGES } from "../choices.js";
 import { recommendFeats } from "../featfit.js";
@@ -80,7 +80,6 @@ function pickList(items, chosen, action, { max, render, disabled, detail, kind =
       badge: on ? `<span class="tag amber">Chosen</span>` : "" });
   }).join("");
 }
-const featDetail = f => `${f.type ? `<p class="sub2" style="margin-bottom:8px">${esc(f.type)}</p>` : ""}${formatText(f.text)}`;
 const masteryDetail = w => `<p class="sub2" style="margin-bottom:8px">${esc([w.cat, w.kind, w.dice + " " + (w.dtype || ""), w.props].filter(Boolean).join(" · "))}</p>${formatText(glossaryEntry(w.mastery)?.text || "")}`;
 
 

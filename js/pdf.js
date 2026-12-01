@@ -2,7 +2,7 @@
 // buildTemplateSheetPdf writes onto the official 2024 sheet (artwork stored in the locked rules file as library.sheetTemplate);
 // buildSheetPdf is the plain fillable layout used only if that artwork is not in the rules data.
 // pdf-lib is loaded on demand from js/vendor. ASCII only in this file.
-import { profsString, deriveCharacter, weaponNumbers, SKILLS, ABILITIES, ABILITY_LABEL, fmtMod, slotRows, CASTER_TYPE } from "./rules.js";
+import { profsString, deriveCharacter, weaponNumbers, SKILLS, ABILITIES, ABILITY_LABEL, fmtMod } from "./rules.js";
 import { parseSpecies } from "./species.js";
 import { optionGroup, optionNames } from "./progression.js";
 import { dateStamp } from "./ui.js";

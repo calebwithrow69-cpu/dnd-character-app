@@ -295,10 +295,6 @@ const FXI = {
   custom: '<path d="M5 12h14M12 5v14"/>'
 };
 export const fxIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true" class="cicon">${FXI[k] || FXI.custom}</svg>`;
-// "Turned on" abilities (Starry Form, Rage...) as chips. The player marks them; the app does not apply their effects.
-export function activeChips(c, withEnd) {
-  return (c.active || []).map(a => `<span class="chip fx" data-pop="fx:${esc(a.id)}"><button class="chip-main" data-a="openTile" data-id="${esc(a.id)}"><span class="sub2" style="color:inherit">Active</span> ${esc(a.name)}</button>${withEnd ? `<button class="chip-x" data-a="endActive" data-id="${esc(a.id)}" aria-label="Turn off ${esc(a.name)}">${ICONS.close}</button>` : ""}</span>`).join("");
-}
 
 // Bookmark-style toggle for the hotbar: outline when off, filled with a pop when on.
 const BM_ICON = '<svg class="bmi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1 1 0 011 1V21l-6-4.2L6 21V4.5a1 1 0 011-1z"/></svg>';
@@ -309,14 +305,6 @@ export function hotbarToggle(c, kind, ref, name, withLabel) {
 }
 
 
-// Action / Bonus Action / Reaction tracker used on the Combat and Play Mode tabs.
-export function turnBar(app) {
-  const t = app.turn;
-  const pip = (k, label) => `<button class="tpip ${k.toLowerCase()} ${t.spent[k] ? "used" : ""}" data-a="turnPip" data-k="${k}" aria-pressed="${!!t.spent[k]}" aria-label="${label} ${t.spent[k] ? "used" : "available"}"><i></i>${label}</button>`;
-  return `<div class="turnbar"><div class="tround">${t.round ? `Round <b>${t.round}</b>` : "Not in combat"}</div>
-    <div class="tpips">${pip("Action", "Action")}${pip("Bonus", "Bonus")}${pip("Reaction", "Reaction")}</div>
-    <div class="btnrow">${t.round ? `<button class="btn sm pri" data-a="turnNext">Next turn</button><button class="btn sm" data-a="turnEnd">End</button>` : `<button class="btn sm pri" data-a="turnNext">Start combat</button>`}</div></div>`;
-}
 
 // The one Recommended badge: same icon and look on feats, subclasses, species and backgrounds.
 export const recBadge = (text = "Recommended", full = "") => `<span class="recbadge"${full ? ` aria-label="${esc(full)}"` : ""}>${ICONS.rec}<b>${esc(text)}</b></span>`;

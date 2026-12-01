@@ -15,11 +15,9 @@ export function parseAttrs(str) {
 
 // Every place a player can go, in the order shown when the box is empty.
 function places(app, c) {
-  const adv = app.prefs.sheetStyle === "advanced", caster = !!CASTER_TYPE[c.class] || (c.spellcasting.spells || []).length > 0;
-  const sub = (id, label) => ({ g: "Go to", label, sub: "Character", stats: true, a: adv ? "charSub" : "classicSub", data: { sub: id } });
-  const out = adv
-    ? [sub("play", "Play"), caster ? sub("spells", "Spells") : null, sub("gear", "Gear"), sub("rolls", "Rolls"), sub("features", "Features"), sub("stats", "Stats")]
-    : [sub("play", "Play"), sub("sheet", "Sheet"), sub("features", "Features"), caster ? sub("spells", "Spells") : null, sub("gear", "Gear")];
+  const caster = !!CASTER_TYPE[c.class] || (c.spellcasting.spells || []).length > 0;
+  const sub = (id, label) => ({ g: "Go to", label, sub: "Character", stats: true, a: "classicSub", data: { sub: id } });
+  const out = [sub("play", "Play"), sub("sheet", "Sheet"), sub("features", "Features"), caster ? sub("spells", "Spells") : null, sub("gear", "Gear")];
   [["notes", "Notes"], ["rules", "Glossary"], ["shop", "Shop"], ["settings", "Settings"]].forEach(([t, l]) => out.push({ g: "Go to", label: l, sub: "Page", a: "sheetTab", data: { tab: t } }));
   return out.filter(Boolean);
 }

@@ -17,10 +17,6 @@ export function shopPrice(c, row) {
   const crafter = (c.feats || []).some(f => /^Crafter\b/.test(f));
   return crafter && !row.magic ? Math.round(row.gp * 80) / 100 : row.gp;
 }
-export function fmtWallet(coins) {
-  const parts = ["pp", "gp", "ep", "sp", "cp"].filter(k => +coins?.[k]).map(k => `${coins[k]} ${k}`);
-  return parts.length ? parts.join(", ") : "no money";
-}
 export function shopRows(app) {
   const L = app.library, C = app.campaign, c = app.char, t = trainingFromChar(c), dec = shopDecorator(L, C);
   const stock = shopStock(L, C, allWeapons(L, C), allItems(L, C), Object.keys(ARMOR).filter(a => a !== "Clothing"));

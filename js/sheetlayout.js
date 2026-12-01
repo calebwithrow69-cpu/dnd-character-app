@@ -63,5 +63,5 @@ export function toggleBlock(layout, id) {
 
 // The Favorites bar lives on the Sheet page of the Classic sheet when that block is shown; otherwise Play keeps it.
 export function favoritesOnSheet(prefs) {
-  return prefs && prefs.sheetStyle !== "advanced" && layoutOf(prefs).blocks.some(b => b.id === "favorites" && b.on);
+  return prefs && layoutOf(prefs).blocks.some(b => b.id === "favorites" && b.on);
 }

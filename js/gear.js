@@ -68,7 +68,6 @@ export function wearKind(item) {
 }
 
 const isTwoHanded = it => !!(it && it.weapon && /two-handed/i.test(it.weapon.props || ""));
-const isLight = it => !!(it && it.weapon && /\blight\b/i.test(it.weapon.props || ""));
 
 // Can `item` go in `slotKey`? Returns true, or a short reason string.
 export function fits(item, slotKey, char) {

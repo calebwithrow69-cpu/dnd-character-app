@@ -7,7 +7,6 @@ import { itemCategory, weaponsOf, itemById } from "./gear.js";
 import { findByName, findFeat } from "./data.js";
 import { optionNames, optionGroup, tableCounts } from "./progression.js";
 import { weaponNumbers, fmtMod, slotRows } from "./rules.js";
-import { analyzeSpell, castDice } from "./spells.js";
 import { spellNumberBits } from "./spellinfo.js";
 import { ensureLuck, starryOn, pbOf } from "./riders.js";
 

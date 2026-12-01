@@ -187,12 +187,3 @@ export function buildCombat(app, c, d) {
   return out;
 }
 
-export function sortCombat(list, how) {
-  const rank = { Action: 0, Bonus: 1, Reaction: 2, Other: 3, Passive: 4 };
-  const by = {
-    avail: (a, b) => (!!a.block - !!b.block) || rank[a.cost] - rank[b.cost] || a.name.localeCompare(b.name),
-    name: (a, b) => a.name.localeCompare(b.name),
-    source: (a, b) => a.src.localeCompare(b.src) || a.name.localeCompare(b.name)
-  };
-  return [...list].sort(by[how] || by.avail);
-}

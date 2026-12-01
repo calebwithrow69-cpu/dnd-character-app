@@ -5,20 +5,20 @@ import { featuresView } from "./features.js";
 import { layoutOf, PRESETS, blockOf } from "../sheetlayout.js";
 import { PHYS } from "../phys.js";
 import { toolGrid } from "./tools.js";
-import { esc, ICONS, searchBox } from "../ui.js";
-import { ABILITIES, ABILITY_LABEL, fmtMod, deriveCharacter, PROF_GROUPS } from "../rules.js";
+import { esc, ICONS } from "../ui.js";
+import { ABILITIES, ABILITY_LABEL, fmtMod, deriveCharacter } from "../rules.js";
 import { findByName, enabledSpells } from "../data.js";
 import { grantsOf } from "../effects.js";
 import { optionNames, optionGroup } from "../progression.js";
 import { profsChecks, profsBody } from "./profs.js";
 import { cantripRow, attacksPanel, needsFirstChoices, spellsTab, coinsPanel, weightBar, hotbar } from "./sheet.js";
 import { statCard, skillsMain } from "./stats.js";
-import { SLOTS, itemById, attunedCount, weaponsOf } from "../gear.js";
+import { SLOTS, itemById, attunedCount } from "../gear.js";
 import { classicGear } from "./classicgear.js";
 import { subclassesFor } from "../data.js";
 import { trackersPanel } from "./trackers.js";
 import { rationsNeed } from "../rest.js";
-import { playTab, trackHtml } from "./play.js";
+import { playTab } from "./play.js";
 
 const row = (name, sub, kind, extra = "") => `<button class="rowline rollable" data-a="showDetail" data-kind="${kind}" ${extra}><span class="nm">${esc(name)}</span><span class="sub2">${esc(sub)}</span></button>`;
 

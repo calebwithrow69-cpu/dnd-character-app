@@ -89,7 +89,7 @@ export function renderEffectsModal(app, c) {
     `<button class="btn pri" data-a="closeModal">Done</button>`);
 }
 // One effect on the sheet bar, opened from its chip. Closing never removes; Remove asks first.
-import { conditionRows, exhaustionRows, numberRow, TIPS } from "../effectrows.js";
+import { conditionRows, exhaustionRows, numberRow } from "../effectrows.js";
 import { fxIcon } from "../ui.js";
 const ARROW = {
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg>',

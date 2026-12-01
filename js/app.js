@@ -5,27 +5,27 @@ import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
 import { trayFormula } from "./views/stats.js";
 import { newStats, recordRoll, summaryTiles } from "./combatstats.js";
-import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds, leftLabel } from "./duration.js";
-import { turnBlock, isSustained } from "./combat.js";
+import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds } from "./duration.js";
+import { isSustained } from "./combat.js";
 import { attacksPerAction } from "./attackctx.js";
 import { playRollStage, rollStageOpen } from "./rollstage.js";
 import { startRoll, rollCardOpen } from "./rollcard.js";
 import { inferType, typesIn } from "./damagetypes.js";
 import { swipeDir, swipeOk, hasHScroll } from "./swipe.js";
-import { playShow, healingFormula, SOURCES, wieldedId, playEntries } from "./play.js";
+import { playShow, healingFormula, SOURCES } from "./play.js";
 import { captureLevel, diffLevel, deLevel } from "./levelfix.js";
 import { ridersFor, rerollsFor, ensureLuck, shortRestRefill } from "./riders.js";
 import { VERSION, CHANGELOG } from "./changelog.js";
 import { splashPlan } from "./whatsnew.js";
 import { here as navHere, step as navStep, blank as navBlank, top as navTop, MAIN_SUB } from "./nav.js";
-import { loadPortraits, savePortrait, removePortrait, importPortraits, portraitsBroken } from "./portraits.js";
+import { loadPortraits, savePortrait, removePortrait, importPortraits } from "./portraits.js";
 import { spUiDefault, favKey } from "./views/codex.js";
 import { renderDm, dmActions, dmListHtml } from "./views/dm.js";
 import { renderDmMode, dmUiDefault } from "./views/dmmode.js";
 import { renderDmView } from "./views/dmview.js";
 import { dmModeActions } from "./dmactions.js";
 import * as dmData from "./dmmode.js";
-import { renderRulesets, rsActions, rsUiDefault } from "./views/rulesets.js";
+import { renderRulesets, rsActions } from "./views/rulesets.js";
 import { applyPatch, loadPatch } from "./dm.js";
 import { exportSettings, cleanSettings, resetKeys } from "./prefsdata.js";
 import { toast, platform, dateStamp, setGlossary, glossaryEntry, formatText, esc, ICONS, conditionIcon } from "./ui.js";
@@ -33,19 +33,12 @@ import { renderRoster, renderUnlock } from "./views/roster.js";
 import { renderHome, renderRulesPage, lastCharacter, homeGrid } from "./views/home.js";
 import { promptInstall, downloadShortcut, appUrl, installInfo } from "./install.js";
 import { trashAdd, trashTake, trashList } from "./trash.js";
-import { deviceInfo, assess } from "./storagerisk.js";
 import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
 import { cxStop } from "./cxfx.js";
 import { loadoutPlan, loadoutsOf, namesOfWorn } from "./views/loadout.js";
-import { loadoutFor, priceFn, kitLoadouts, renderLoadoutsPage } from "./views/loadouts.js";
+import { loadoutFor, priceFn, kitLoadouts } from "./views/loadouts.js";
 import * as LD from "./loadouts.js";
-import { emblemFor } from "./emblems.js";
-import {
-  CHAPTERS, ALIGNMENTS, blankDraft, saveDraft, loadDraft, clearDraft, pruneDraftToLibrary, cleanName, cartAdd, cartRemove, pruneCart, validateChapter, validateAll, buildCharacter,
-  bgAbilities, classSkillOptions, takenSkills, gearChoices, finalAbilities,
-  choicePlan, startRolling, rollOne, swapRolled, applyStandardArray, generateRandom, randomizeStep, startPointBuy, pointBuyStep, PB_BUDGET, pbSpent,
-  pickSpecies as mPickSpecies, pickClass as mPickClass, pickBackground as mPickBackground
-} from "./creation.js";
+import { CHAPTERS, ALIGNMENTS, blankDraft, saveDraft, loadDraft, clearDraft, pruneDraftToLibrary, cleanName, cartAdd, cartRemove, pruneCart, validateChapter, validateAll, buildCharacter, classSkillOptions, takenSkills, gearChoices, finalAbilities, choicePlan, startRolling, rollOne, swapRolled, applyStandardArray, generateRandom, randomizeStep, startPointBuy, pointBuyStep, PB_BUDGET, pbSpent, pickSpecies as mPickSpecies, pickClass as mPickClass, pickBackground as mPickBackground } from "./creation.js";
 import { rollMods } from "./effects.js";
 import { autoFailBy } from "./conditions.js";
 import { calcPress, TOOLS, quickIds, QUICK_MAX } from "./views/tools.js";
@@ -61,17 +54,17 @@ import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./
 import { templatePayload, templateCode, readShared } from "./templates.js";
 import { castDefault } from "./views/castflow.js";
 import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
-import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells, lineageSpells } from "./choices.js";
+import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
 import { renderBrowseResults, prepResults, preparedNames, sbState, scribeResults, scribeCost, canPay, maxSpellLevel } from "./views/spellbrowser.js";
 import { listsFor, listPlan } from "./spelllists.js";
 import { matCost } from "./spellinfo.js";
-import { renderSheet, renderSpellResults, renderGearResults, needsFirstChoices, detailFor } from "./views/sheet.js";
+import { renderSheet, renderGearResults, detailFor } from "./views/sheet.js";
 import { glState, glEntries, glTabs, glFilters, glPane, renderRulesResults, marksOf, effCat } from "./views/glossary.js";
-import { loadMarks, saveMarks, toggleMark } from "./glossary.js";
+import { saveMarks, toggleMark } from "./glossary.js";
 import { openKv, idbBackend, estimate } from "./kv.js";
 import { nbDirty } from "./views/notes.js";
-import { cuState, cuRecord } from "./views/contentupdate.js";
+import { cuState } from "./views/contentupdate.js";
 import { pendingUpdate, shouldShow, seenId, markSeen } from "./contentupdate.js";
 import * as notes from "./notes.js";
 import { downloadNotesPdf } from "./notespdf.js";
@@ -86,26 +79,23 @@ import { ftState, ftResults } from "./views/features.js";
 import { featureEntries, ftDefault } from "./featurelist.js";
 import * as SD from "./shopdata.js";
 import { renderCxShopResults } from "./views/cxshop.js";
-import { shopStock, pay, fmtPrice, walletCp, applyDeltas, netCp } from "./equipment.js";
+import { pay, fmtPrice, walletCp, applyDeltas, netCp } from "./equipment.js";
 import { renderLevelUp, renderLevelResults, newLevelDraft, plan as levelPlan, fullPlan, stepValid, asiResult, featDef } from "./views/levelup.js";
 import { syncCustom, loadCustom, saveCustom, blankCustom, customValid } from "./custombg.js";
 import { featAbilityIncrease, applyFeat, ASI_FEAT } from "./featfx.js";
-import { setEffectsSource, syncHp, FX_TARGETS } from "./effects.js";
+import { setEffectsSource, syncHp } from "./effects.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
 import { hasFx, makeEntry } from "./spellfx.js";
-import { stepValidFor, spellsFor } from "./progression.js";
+import { stepValidFor } from "./progression.js";
 import { downloadSheetPdf } from "./pdf.js";
 import { featUiDefault } from "./views/feats.js";
 import { parsePack, packable } from "./packs.js";
 import { put as stashPutRaw, take as stashTake, stashOf, checkPut, kindOf } from "./containers.js";
 import { qtyOf } from "./weights.js";
-import { SLOTS, ARMOR, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem, isConsumable } from "./gear.js";
-import { rollFormula, rollD20, describeGroups, spin } from "./dice.js";
+import { SLOTS, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem } from "./gear.js";
+import { rollFormula, describeGroups, spin } from "./dice.js";
 import { analyzeSpell, castDice } from "./spells.js";
-import {
-  deriveCharacter, weaponNumbers, abilityMod, fmtMod, ABILITY_LABEL, SKILLS, slotRows,
-  standardArray, roll4d6DropLowest, hpAverageGain, rollDie, ABILITIES, primaryAbility, xpForLevel
-} from "./rules.js";
+import { deriveCharacter, weaponNumbers, abilityMod, fmtMod, ABILITY_LABEL, slotRows, standardArray, hpAverageGain, rollDie, ABILITIES, xpForLevel } from "./rules.js";
 
 const LS_PREFS = "dnd-prefs-v1";
 const LS_INSTALL = "dnd-install-dismissed";
@@ -127,7 +117,7 @@ const mount = document.getElementById("app");
 const modalRoot = document.getElementById("modal-root");
 const rollRoot = document.getElementById("roll-root");
 
-function readPrefs() { try { const p = JSON.parse(localStorage.getItem(LS_PREFS) || "{}"); if (p && typeof p === "object" && !Array.isArray(p)) { p.sheetStyle = "classic"; return p; } return { sheetStyle: "classic" }; } catch (e) { return {}; } }
+function readPrefs() { try { const p = JSON.parse(localStorage.getItem(LS_PREFS) || "{}"); if (p && typeof p === "object" && !Array.isArray(p)) { delete p.sheetStyle; return p; } return {}; } catch (e) { return {}; } }
 function readFlag(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
 const recordCast = (c, n) => { if (inCombat() && APP.turn.stats) APP.turn.stats.casts += 1;
    c.recentCasts = [n, ...(c.recentCasts || []).filter(x => x !== n)].slice(0, 6); };
@@ -291,7 +281,7 @@ function syncHint() {
 // A character made before physical traits existed is asked once when its sheet opens.
 function maybePhys() {
   const c = APP.char;
-  if (navigator.webdriver || APP.screen !== "sheet" || !c || c.dead || c.physAsked || APP.modal || tourActive() || !storageAcked() || APP.styleAsk) return;
+  if (navigator.webdriver || APP.screen !== "sheet" || !c || c.dead || c.physAsked || APP.modal || tourActive() || !storageAcked()) return;
   c.physAsked = true; save();
   openModal({ type: "phys" });
 }
@@ -309,7 +299,7 @@ function maybeAutoTour() {
   const quiet = () => {
     if (APP.modal || tourActive() || APP.screen !== sc) return false;
     if (id === "intro") return true;
-    if (id === "sheet" && (APP.sheetTab !== "stats" || APP.styleAsk || APP._shopLater || APP.shopAfterChoices)) return false;
+    if (id === "sheet" && (APP.sheetTab !== "stats" || APP.shopAfterChoices)) return false;
     return tourReady(id);
   };
   const attempt = n => setTimeout(() => {
@@ -1009,7 +999,6 @@ function bindContext() {
   const cancel = () => { if (t) { clearTimeout(t); t = 0; } startEl = null; };
   ["pointerup", "pointermove", "pointercancel"].forEach(ev => document.addEventListener(ev, cancel, true));
   // swallow the click that follows a long-press so it doesn't also open the menu
-  document.addEventListener("click", e => { if (APP._lpFired) { APP._lpFired = false; const el = e.target.closest && e.target.closest("[data-a=itemCell]"); if (el) { e.preventDefault(); e.stopPropagation(); } } }, true);
 }
 
 
@@ -1017,18 +1006,6 @@ function randomGear(d) {
   for (const g of gearChoices(APP, d)) if (!g.fixed && !d.picks[g.id]) d.picks[g.id] = g.options[Math.floor(Math.random() * g.options.length)];
 }
 function clearPicks(d, prefix) { Object.keys(d.picks || {}).forEach(k => { if (k.startsWith(prefix)) delete d.picks[k]; }); }
-// +2 to the background ability the class wants most, +1 to another
-function randomBonus(d) {
-  const opts = bgAbilities(APP, d);
-  if (!opts.length) return;
-  const cls = findByName(APP.library.classes, d.class);
-  const sug = suggestedArray(APP, d.class) || {};
-  const ranked = [...opts].sort((a, b) => (sug[b] || 0) - (sug[a] || 0));
-  const prim = primaryAbility(cls?.primary);
-  d.bonusMode = "21";
-  d.plus2 = opts.includes(prim) ? prim : ranked[0];
-  d.plus1 = ranked.find(a => a !== d.plus2);
-}
 const NAME_A = ["Bram", "Cor", "Dag", "El", "Fen", "Gar", "Hal", "Isk", "Jor", "Kael", "Lir", "Mor", "Nym", "Os", "Pell", "Quin", "Ros", "Syl", "Tor", "Ul", "Vex", "Wren", "Yor", "Zan"];
 const NAME_B = ["a", "en", "ith", "or", "ia", "ric", "wyn", "ak", "is", "ell", "ow", "ra", "un", "ex", "iel", "ard"];
 const NAME_C = ["the Bold", "the Quiet", "of the Vale", "Ashborn", "Thornfield", "Blackwater", "Stonehand", "the Lucky", "Swiftfoot", "Greycloak", "", "", ""];
@@ -1572,8 +1549,6 @@ const ACTIONS = {
   openSettings() { if (APP.char && APP.screen === "sheet") openPage("settings"); else openModal({ type: "settings" }); },
   importPrompt() { importPrompt(); },
   exportAll() { exportChars(null, backupLabel(store.listCharacters())); APP.prefs.lastBackup = Date.now(); savePrefs(); },
-  setTheme(el) { APP.prefs.theme = el.dataset.v; savePrefs(); applyPrefs(); render(); },
-  setSize(el) { APP.prefs.size = el.dataset.v; savePrefs(); applyPrefs(); render(); },
   openBreakdown() { openModal({ type: "breakdown" }); },
   customAdd() {
     const t = document.getElementById("cb-t"), v = document.getElementById("cb-v"), l = document.getElementById("cb-l");
@@ -1650,10 +1625,6 @@ const ACTIONS = {
     if (e.type === "feature" && e.cost !== "Passive") { activateEntry(e); return; }
     useEntry(e);
   },
-  playToggle(el) {
-    const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, el.dataset.id);
-    if (e) doToggle(e);
-  },
   playShow(el) {
     const cur = playShow(APP), k = el.dataset.k, next = { ...cur, [k]: !cur[k] };
     if (!SOURCES.some(([x]) => next[x])) { toast("Keep at least one source on"); return; }
@@ -1674,11 +1645,9 @@ const ACTIONS = {
     const s = new Set(APP.playFeatOpen || []); if (s.has(el.dataset.id)) s.delete(el.dataset.id); else s.add(el.dataset.id);
     APP.playFeatOpen = [...s]; render();
   },
-  playJump(el) { const g = document.getElementById("pg-" + el.dataset.g); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); },
   playClear() { APP.playQ = ""; APP.playFilter = "All"; render(); },
   playLv(el) { APP.playLv = +el.dataset.lv; render(); },
   playPassive() { APP.playPassive = !APP.playPassive; render(); },
-  endActive(el) { APP.char.active = (APP.char.active || []).filter(a => a.id !== el.dataset.id); saveAndRender(); },
   openHp() { APP.hpRes = "normal"; openModal({ type: "hp" }); },
   hpRes(el) {
     APP.hpRes = el.dataset.v;
@@ -1719,29 +1688,9 @@ const ACTIONS = {
   },
   setPrefV(el) {
     // Changing an already-chosen sheet style asks first; the very first pick applies at once.
-    if (el.dataset.k === "sheetStyle" && APP.styleAsk) { // the "which sheet?" screen after creating a character: apply at once
-      APP.styleAsk = null; APP.prefs.sheetStyle = el.dataset.v; savePrefs(); applyPrefs();
-      if (APP._shopLater) { APP._shopLater = false; APP.charSub = "gear"; APP.classicSub = "gear"; render(); ACTIONS.openShop(); } else render();
-      window.scrollTo(0, 0); return;
-    }
-    if (el.dataset.k === "sheetStyle" && APP.prefs.sheetStyle && APP.prefs.sheetStyle !== el.dataset.v) { APP._style = el.dataset.v; openModal({ type: "confirmStyle" }); return; }
     APP.prefs[el.dataset.k] = el.dataset.v; savePrefs(); applyPrefs();
     el.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el ? "true" : "false"));
-    if (el.dataset.k === "sheetStyle") { render(); window.scrollTo(0, 0); }
     if (el.dataset.k === "startTab") toast("Characters will open on " + el.textContent);
-  },
-  stylePick(el) { APP.stylePending = el.dataset.v; render(); },
-  styleRun() { APP.styleStep = "style"; APP.stylePending = APP.stylePending || "classic"; render(); window.scrollTo(0, 0); },
-  styleBack() { APP.styleStep = "mode"; APP.stylePending = null; render(); window.scrollTo(0, 0); },
-  styleConfirm() {
-    const v = APP.stylePending; if (v !== "classic" && v !== "advanced") return;
-    APP.stylePending = null; APP.styleAsk = null; APP.styleStep = null; APP.prefs.sheetStyle = v; savePrefs(); applyPrefs();
-    if (APP._shopLater) { APP._shopLater = false; APP.charSub = "gear"; APP.classicSub = "gear"; render(); ACTIONS.openShop(); } else render();
-    window.scrollTo(0, 0);
-  },
-  confirmStyle() {
-    APP.prefs.sheetStyle = APP._style; APP._style = null; savePrefs(); closeModal(); render(); window.scrollTo(0, 0);
-    toast("Switched to the " + APP.prefs.sheetStyle + " sheet");
   },
   // Open the Rules glossary on a category with one filter set (Simple weapons, Light armor...).
   glList(el) {
@@ -2057,13 +2006,6 @@ const ACTIONS = {
     APP.spUi.k[c.kind].open = c.name; render();
     requestAnimationFrame(() => { const r = mount.querySelector(".sp-row.open"); if (r) r.scrollIntoView({ block: "start", behavior: "smooth" }); });
   },
-  randomChoices() {
-    const d = APP.createDraft, kind = chapterId(d);
-    const scope = kind === "background" ? "bg" : "species";
-    for (let i = 0; i < 4; i++) randomize(draftChoices(APP, d, scope), APP, d); // repeat: some choices appear only after others
-    d.classSkills = d.classSkills.filter(sk => !takenSkills(APP, d).includes(sk));
-    render(); toast("Filled in. Change anything you like");
-  },
   randomSkills() {
     const d = APP.createDraft;
     for (let i = 0; i < 2; i++) randomize(draftChoices(APP, d, "class"), APP, d);
@@ -2100,7 +2042,7 @@ const ACTIONS = {
     APP.shopAfterChoices = goldOnly;
     if (cp && (cp.steps.length || cp.expertise)) { APP.lvl = cp.lvl; applyLevelUp(); } // applies subclass, spells, invocations... and opens the sheet
     else {
-      if (goldOnly) { APP.shopAfterChoices = false; APP._shopLater = true; }
+      if (goldOnly) { APP.shopAfterChoices = false; APP.charSub = "gear"; APP.classicSub = "gear"; APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.sheetTab = "shop"; }
       render(); window.scrollTo(0, 0);
     }
     if (goldOnly) toast("Spend your gold on starting gear");
@@ -2343,9 +2285,7 @@ const ACTIONS = {
     render();
   },
   lvlRollCancel() { APP.lvl.askRoll = false; APP.lvl.hpMode = "avg"; render(); },
-  lvlGainOpen(el) { const d = APP.lvl; d.gainOpen = d.gainOpen === el.dataset.name ? "" : el.dataset.name; render(); },
   lvlGap(el) { const d = APP.lvl; d.gapMode = d.gapMode === el.dataset.v ? "" : el.dataset.v; Object.assign(d, { feat: "", featAb: "", featNeedsAb: false, fxOpen: false, query: "" }); render(); },
-  lvlSubclass(el) { APP.lvl.subclass = el.dataset.name; render(); },
   scOpen(el) { openModal({ type: "subclass", name: el.dataset.name }); },
   scStep(el) {
     const subs = scList(APP), i = subs.findIndex(x => x.name === APP.modal.name), n = subs[i + Number(el.dataset.n)];
@@ -2356,7 +2296,6 @@ const ACTIONS = {
     APP.lvl.subclass = was ? "" : name; render();
     if (!was) setTimeout(() => { if (APP.modal && APP.modal.type === "subclass") closeModal(); }, 120);
   },
-  lvlAsiMode(el) { APP.lvl.asiMode = el.dataset.v; APP.lvl.query = ""; render(); },
   lvlAsiSplit(el) { Object.assign(APP.lvl, { asiSplit: el.dataset.v, a2: "", a1a: "", a1b: "" }); render(); },
   lvlAsiPick(el) {
     const d = APP.lvl, ab = el.dataset.ab;
@@ -2372,7 +2311,6 @@ const ACTIONS = {
   featCloseBackdrop() { APP.featUi.open = null; render(); },
   featSort(el) { APP.featUi.sort = el.value; render(); },
   featType(el) { APP.featUi.type = el.value; render(); },
-  featBenefit(el) { const t = APP.featUi.tOpen, k = el.dataset.key; if (t.has(k)) t.delete(k); else t.add(k); render(); },
   featChoose(el) { APP.featUi.open = null; ACTIONS[el.dataset.pick]({ dataset: { name: el.dataset.name } }); },
   lvlFeat(el) {
     const d = APP.lvl, name = el.dataset.name;
@@ -2456,11 +2394,6 @@ const ACTIONS = {
     if (ids.length <= 1) { toast("Keep one tool"); return; }
     ids.splice(g.slot, 1); g.slot = null; APP.prefs.quick = ids; savePrefs(); render();
   },
-  quickToggle(el) {
-    const id = el.dataset.id, ids = quickIds(APP.prefs).slice(), i = ids.indexOf(id);
-    if (i >= 0) { if (ids.length > 1) ids.splice(i, 1); } else if (ids.length < QUICK_MAX) ids.push(id);
-    APP.prefs.quick = ids; savePrefs(); render();
-  },
   railQuick() { APP.prefs.railQuick = APP.prefs.railQuick === false; savePrefs(); render(); },
   quickReset() { delete APP.prefs.quick; savePrefs(); render(); },
   toolOpen(el) { openModal({ type: "tool", id: el.dataset.id }); },
@@ -2501,10 +2434,8 @@ const ACTIONS = {
     else if (k === "custom") { c.custom = (c.custom || []).filter(x => x.id !== id); syncHp(c); }
     closeModal(); saveAndRender();
   },
-  removeCondition(el) { APP.char.conditions = APP.char.conditions.filter(x => x !== el.dataset.name); saveAndRender(); },
   exhStep(el) { APP.char.exhaustion = Math.max(0, Math.min(6, APP.char.exhaustion + +el.dataset.n)); saveAndRender(); },
   encToggle() { APP.char.encumbrance = !APP.char.encumbrance; saveAndRender(); },
-  endConc() { APP.char.concentration = null; saveAndRender(); },
 
   // trackers
   openResource(el) {
@@ -2566,7 +2497,6 @@ const ACTIONS = {
     used[lvl - 1] = Math.max(0, Math.min(max, (used[lvl - 1] || 0) + (i < avail ? 1 : -1)));
     saveAndRender();
   },
-  togglePrepared(el) { const s = APP.char.spellcasting.spells.find(x => x.name === el.dataset.name); if (s) s.prepared = el.checked; if (el.checked) queuePop("prep:" + el.dataset.name); saveAndRender(); },
   openCast(el) { openCastFlow(el.dataset.name, null); },
   castWith(el) {
     const c = APP.char, lvl = +el.dataset.lvl, name = APP.modal.name, entry = APP._castFor;
@@ -2780,13 +2710,6 @@ const ACTIONS = {
   toggleShield(el) { APP.char.ac.shield = el.checked; saveAndRender(); },
 
   // bag & equipment
-  itemTap(el) {
-    const c = APP.char, id = el.dataset.id, it = itemById(c, id);
-    if (!it) return;
-    if (APP.selItem === id || !SLOTS.some(s => fitsOk(it, s.key, c))) { APP.selItem = null; openModal({ type: "itemMenu", id }); return; }
-    APP.selItem = id; render();
-  },
-  clearSel() { APP.selItem = null; render(); },
   // Loadouts (Advanced sheet > Gear). Opening one only previews it; loadoutApply is the confirm.
   walOpen() { openModal({ type: "wallet", d: {}, step: 1 }); },
   walStep(el) { const m = APP.modal, k = el.dataset.k; m.d[k] = String((parseInt(m.d[k], 10) || 0) + (+el.dataset.s) * m.step); render(); },
@@ -2946,12 +2869,6 @@ const ACTIONS = {
   openItem(el) { openModal({ type: "item", id: el.dataset.id }); },
   openItemEdit(el) { openModal({ type: "item", id: el.dataset.id }); },
   // left-tap: select-to-equip if it fits a slot, else open its details (BG3: right-click/long-press/⋮ = menu)
-  itemCell(el) {
-    const c = APP.char, id = el.dataset.id, it = itemById(c, id);
-    if (!it) return;
-    if (APP.selItem === id || !SLOTS.some(s => fitsOk(it, s.key, c))) { APP.selItem = null; openModal({ type: "itemMenu", id }); return; }
-    APP.selItem = id; render();
-  },
   itemMenu(el) { openModal({ type: "itemMenu", id: el.dataset.id }); },
   gearSel(el) {
     const id = el.dataset.id;
@@ -3436,7 +3353,7 @@ function applyLevelUp() {
   c.levelLog.push({ level: d.next, at: new Date().toISOString().slice(0, 10), summary: log.join("; "), undo: diffLevel(snap, c) });
   save();
   APP.lvl = null; APP.screen = "sheet"; APP.sheetTab = "stats";
-  if (APP.shopAfterChoices) { APP.shopAfterChoices = false; if (APP.styleAsk) APP._shopLater = true; else { APP.charSub = "gear"; APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.sheetTab = "shop"; } }
+  if (APP.shopAfterChoices) { APP.shopAfterChoices = false; APP.charSub = "gear"; APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.sheetTab = "shop"; }
   render(); window.scrollTo(0, 0);
   toast(d.fromCreation ? (APP.charSub === "gear" ? "Now spend your gold on starting gear" : "Level 1 choices saved") : `${c.name} is now level ${c.level}!`);
 }

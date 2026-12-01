@@ -20,6 +20,5 @@ export function trashTake(id, ls = localStorage, now = Date.now()) {
   write(ls, list.filter(e => e !== hit));
   return hit.char;
 }
-export function trashDrop(id, ls = localStorage, now = Date.now()) { return write(ls, trashList(ls, now).filter(e => e.char.id !== id)); }
 export function daysLeft(e, now = Date.now()) { return Math.max(0, Math.ceil(DAYS - (now - e.at) / DAY)); }
 export const TRASH_DAYS = DAYS;

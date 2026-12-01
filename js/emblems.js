@@ -112,4 +112,3 @@ export function emblem(kind, name, opts = {}) {
 export function emblemIcon(key, hue, opts = {}) {
   return `<span class="em${opts.motion && opts.mo ? " mo-" + opts.mo : ""}" style="--eh:${hue}" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${IC[key] || IC.rune}</svg></span>`;
 }
-export const hasEmblemIcon = k => !!IC[k];

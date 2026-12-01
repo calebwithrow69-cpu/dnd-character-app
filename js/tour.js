@@ -27,7 +27,6 @@ const target = sel => [...document.querySelectorAll(sel)].find(el => { const r =
 export function tourActive() { return !!run; }
 // A tour may start when its first target is on screen (or the step moves there itself).
 export function tourReady(id) { const st = TOURS[id] && TOURS[id].steps[0]; return !!st && (!st.sel || !!st.go || !!target(st.sel)); }
-export function tourStep() { return run ? { id: run.id, i: run.i, n: TOURS[run.id].steps.length } : null; }
 
 export function startTour(id) {
   if (!TOURS[id]) return false;

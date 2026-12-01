@@ -401,27 +401,6 @@ export function renderGearResults(app, kind) {
   }).join("") + `</div>` : (custom ? "" : `<p class="muted small" style="padding:12px 0">Nothing matches.</p>`));
 }
 
-// ---------------- Dice ----------------
-export function diceTab(app) {
-  return `
-    <div class="panel"><div class="panel-head"><h2>Roll dice</h2></div><div class="panel-body">
-      <div class="diegrid">
-        ${[4, 6, 8, 10, 12, 20, 100].map(n => `<button class="diebtn" data-a="quickRoll" data-sides="${n}" data-hold="egg"><b>d${n}</b></button>`).join("")}
-        <button class="diebtn" data-a="quickRoll" data-sides="20" data-count="2"><b>2d20</b></button>
-      </div>
-      <form data-form="customRoll" class="field" style="margin-top:14px">
-        <label for="f-formula">Formula, e.g. 2d6+3</label>
-        <div class="row"><input class="f grow" id="f-formula" value="${esc(app.diceFormula || "")}" placeholder="1d20+5" autocomplete="off" enterkeyhint="go">
-          <button class="btn pri" type="submit">Roll</button></div>
-      </form>
-    </div></div>
-    <div class="panel history"><div class="panel-head"><h2>Recent rolls</h2>${app.history.length ? `<button class="btn sm ghost" data-a="clearHistory">Clear</button>` : ""}</div>
-      <div class="panel-body flush">
-      ${app.history.length ? app.history.map(h => `<div class="rowline"><span class="nm">${esc(h.title)}</span><span class="val">${esc(h.summary)}</span></div>`).join("")
-        : `<p class="muted small" style="padding:12px 0">Rolls from anywhere on the sheet show up here.</p>`}
-      </div></div>`;
-}
-
 // ---------------- Detail lookup (shared by every "tap to read") ----------------
 export function detailFor(app, kind, name, i, from) {
   const L = app.library, C = app.campaign, c = app.char;

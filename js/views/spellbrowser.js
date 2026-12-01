@@ -1,11 +1,11 @@
 // Spell browser (Add spells), Wanted shelf, filter + sort menu, prepare menu and spell loadouts.
-import { esc, ICONS, searchBox, modalShell, formatText } from "../ui.js";
+import { esc, ICONS, searchBox, modalShell } from "../ui.js";
 import { enabledSpells, findByName } from "../data.js";
 import { parseList, slotRows } from "../rules.js";
 import { listsFor, listPlan } from "../spelllists.js";
 import { applyDeltas } from "../equipment.js";
 import { tableCounts } from "../progression.js";
-import { SCHOOLS, NUMERAL, ROLES, DAMAGE_TYPES, spellFacts, scaleRows, schoolKey, matCost } from "../spellinfo.js";
+import { SCHOOLS, NUMERAL, ROLES, DAMAGE_TYPES, spellFacts, scaleRows, matCost } from "../spellinfo.js";
 import { describeArea } from "../areagrid.js";
 import { spellIcon } from "./spellicon.js";
 

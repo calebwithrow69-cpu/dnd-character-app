@@ -87,13 +87,6 @@ function traitRow(app, o, t, kind, bundle, defs, vhtml) {
     <div class="about">${formatText(t.body)}</div>${vhtml ? `<div class="sp-inline">${vhtml}</div>` : ""}${has ? `<div class="sp-inline">${bundle.on ? defs.map(d => bundle.render(d)).join("") : `<p class="sub2">Choose ${esc(o.name)} first</p>`}</div>` : ""}
   </div>`;
 }
-function plainRow(app, o, kind, key, title, text) {
-  const k = kind + ":" + o.name + ":" + key, open = app.spUi.traits.has(k);
-  return `<div class="sp-trait ${open ? "open" : ""}">
-    <button class="sp-tbtn" data-a="cxTrait" data-key="${esc(k)}" aria-expanded="${open}">
-      <span class="grow"><b>${esc(title)}</b></span><span class="chev">${I.chev}</span></button>
-    ${open ? `<div class="about">${formatText(text)}</div>` : ""}</div>`;
-}
 
 // Order: image, description, facts, variants (A to Z), abilities (a choice sits under its ability), other choices, then Choose.
 function detail(app, cfg, o) {

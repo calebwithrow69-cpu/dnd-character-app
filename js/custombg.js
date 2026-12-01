@@ -1,7 +1,7 @@
 // Custom backgrounds (2024 rules): the player picks the three ability scores,
 // an Origin feat, two skills and a tool. Saved on this device only and added to
 // the background list as if they were part of the rules. ASCII only.
-import { ABILITY_LABEL, ABILITIES, SKILLS } from "./rules.js";
+import { ABILITY_LABEL, SKILLS } from "./rules.js";
 
 const LS = "dnd-custom-bg-v1";
 export const loadCustom = () => { try { const v = JSON.parse(localStorage.getItem(LS)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };

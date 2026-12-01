@@ -139,15 +139,6 @@ export function slotRows(className, level) {
   return (table[lv] || []).map((max, i) => ({ level: i + 1, max, pact: false }));
 }
 
-// Which ability a weapon swings with. A stored str/dex choice wins;
-// Finesse uses the better of the two; otherwise ranged = Dex, melee = Str.
-export function weaponAbilityMod(weapon, abilities) {
-  const str = abilityMod(abilities.str), dex = abilityMod(abilities.dex);
-  if (weapon.ability === "str") return str;
-  if (weapon.ability === "dex") return dex;
-  if (weapon.ability === "fin" || /finesse/i.test(weapon.props || "")) return Math.max(str, dex);
-  return weapon.kind === "Ranged" ? dex : str;
-}
 
 export function rollDie(sides) {
   if (window.crypto && crypto.getRandomValues) {

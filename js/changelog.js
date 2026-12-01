@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.154";
+export const VERSION = "0.1.155";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.155",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Old sheet-style code removed.",
+    groups: [
+      { title: "Cleanup", items: [
+        "Removed the unused sheet chooser, Advanced-sheet leftovers and other dead code. Nothing visible changes.",
+        "A new character with gold and no gear opens the Shop right away."
+      ] }
+    ]
+  },
   {
     v: "0.1.154",
     date: "2026-12-01",

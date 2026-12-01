@@ -459,7 +459,6 @@ export function startRoll(spec, opts) {
   const m = $(".rs-main"); if (m && !m.hidden) m.focus({ preventScroll: true });
 }
 export const rollCardOpen = () => !!pending;
-export function dismissRollCard() { if (pending) finish(true); }
 
 document.addEventListener("keydown", e => {
   const st = pending; if (!st) return;

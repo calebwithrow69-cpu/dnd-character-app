@@ -13,7 +13,7 @@ t("clean rejects other files", () => {
   assert.throws(() => cleanSettings({ characters: [] })); assert.throws(() => cleanSettings(null));
 });
 t("round trip", () => {
-  const p = { theme: "light", accent: "violet", size: "small", corners: "round", density: "roomy", width: "wide", showxp: false, sheetStyle: "advanced" };
+  const p = { theme: "light", accent: "violet", size: "small", corners: "round", density: "roomy", width: "wide", showxp: false };
   assert.deepEqual(cleanSettings(exportSettings(p)), p);
 });
 t("resetKeys clears one section only", () => {

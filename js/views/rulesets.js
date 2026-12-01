@@ -1,6 +1,6 @@
 // Rulesets screen: make, copy, share and edit sets of allowed books and entries. ASCII only.
 import { esc, topbar, searchBox } from "../ui.js";
-import { KINDS, bookTitle, listBooks, allowed, allowedBy, entryKey, blankRuleset, copyRuleset, groupRuleset, srdRuleset, builtinSets, findSet, saveSets, clean, encodeRuleset, decodeRuleset, countAllowed, problems, GROUP_ID, SRD_ID, bookName } from "../rulesets.js";
+import { KINDS, bookTitle, listBooks, allowed, allowedBy, entryKey, blankRuleset, copyRuleset, builtinSets, findSet, saveSets, encodeRuleset, decodeRuleset, countAllowed, problems, GROUP_ID, SRD_ID, bookName } from "../rulesets.js";
 
 export const rsUiDefault = () => ({ edit: null, tab: "books", kind: "classes", q: "", filter: "all", share: null, confirmDel: null, msg: "" });
 const LIMIT = 120;

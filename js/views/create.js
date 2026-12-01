@@ -7,7 +7,7 @@ import { esc, topbar, formatText, searchBox, infoRow, snipOf, kRow, ICONS, recBa
 import { enabledClasses, enabledSpecies, enabledBackgrounds, findByName, subclassesFor } from "../data.js";
 import { ABILITIES, ABILITY_LABEL, ABILITY_BY_LABEL, SKILLS, parseList, abilityMod, fmtMod, speciesSpeed, speciesSize, primaryAbilities } from "../rules.js";
 import { speciesFit } from "../speciesfit.js";
-import { variantDef, stripVariantText, draftChoices, optionsFor, isAnswered, backgroundToolChoice, backgroundFeatNames, bgSkillIds, bgAbilityIds } from "../choices.js";
+import { variantDef, stripVariantText, draftChoices, optionsFor, isAnswered, backgroundToolChoice, backgroundFeatNames, bgAbilityIds } from "../choices.js";
 import { fmtPrice } from "../equipment.js";
 import { purseCard, shopDecorator } from "./shopkit.js";
 import { parseSpecies, classifyText } from "../species.js";
@@ -18,11 +18,7 @@ import { normalize } from "../store.js";
 import { computeAC } from "../gear.js";
 import { emblem, emblemFor, emblemIcon } from "../emblems.js";
 import { cxSync } from "../cxfx.js";
-import {
-  CHAPTERS, ALIGNMENTS, validateChapter, validateAll, unresolvedDecisions, choicePlan, bgAbilities, takenSkills, classSkillOptions,
-  finalAbilities, equipOptions, gearChoices, buildCharacter, PB_BUDGET, pbSpent, rolledCount,
-  startCp, walletLeftCp, cartRows, priceCp
-} from "../creation.js";
+import { CHAPTERS, ALIGNMENTS, validateChapter, unresolvedDecisions, choicePlan, bgAbilities, takenSkills, classSkillOptions, finalAbilities, equipOptions, gearChoices, buildCharacter, PB_BUDGET, pbSpent, rolledCount, startCp, walletLeftCp, cartRows, priceCp } from "../creation.js";
 
 const firstLineOf = t => { const s = String(t || "").split("\n")[0]; return s.length > 90 ? s.slice(0, 88) + "\u2026" : s; };
 const LIST_KINDS = ["class", "species", "background"];

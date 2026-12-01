@@ -6,7 +6,6 @@
 const LS = "dnd-dm-v1";
 export const NEW_SRC = "Homebrew";
 
-export const emptyPatch = () => ({});
 export function loadPatch() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
 export function savePatch(p) { try { localStorage.setItem(LS, JSON.stringify(p)); return true; } catch (e) { return false; } }
 export const patchCount = p => Object.values(p || {}).reduce((n, k) => n + (k.add || []).length + Object.keys(k.edit || {}).length + (k.remove || []).length, 0);

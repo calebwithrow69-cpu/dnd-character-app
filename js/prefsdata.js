@@ -16,11 +16,11 @@ const CHOICES = {
   size: ["small", "normal", "large", "xl"], font: ["tome", "plain"], corners: ["sharp", "soft", "round"],
   density: ["compact", "normal", "roomy"], sfx: ["on", "off"], haptics: ["on", "off"], startTab: ["stats", "rules"],
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
-  backupDays: ["0", "7", "14", "30"], sheetStyle: ["classic", "advanced"], restRations: ["0", "1", "2", "3", "4"]
+  backupDays: ["0", "7", "14", "30"], restRations: ["0", "1", "2", "3", "4"]
 };
 const BOOLS = ["wake", "vignette", "cxfx", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "swipetabs", "experimental", "updateSplash", "hints"];
 
-export const SETTINGS_KEYS = [...Object.values(SECTION_KEYS).flat(), "sheetStyle"];
+export const SETTINGS_KEYS = Object.values(SECTION_KEYS).flat();
 
 export function exportSettings(prefs) {
   const out = {};

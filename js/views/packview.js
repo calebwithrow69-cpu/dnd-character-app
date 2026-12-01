@@ -2,7 +2,7 @@
 import { esc } from "../ui.js";
 import { parsePack, packable, packCount } from "../packs.js";
 import { unitWeight, fmtLb } from "../weights.js";
-import { itemById, slotOf } from "../gear.js";
+import { slotOf } from "../gear.js";
 import { findByName, allItems } from "../data.js";
 
 // The contents to show: saved ones, or the list from the rules text (saved on first change). null = not a pack.
