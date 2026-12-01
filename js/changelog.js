@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.169";
+export const VERSION = "0.1.170";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.170",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Hints rewritten to match the app.",
+    groups: [
+      { title: "Hints", items: [
+        "Sheet sections, Quick tools, Active effects, Loadouts, Trackers, Hit points, Turn tracker, Backups, Shop views, Loadout kits, Encumbrance and Spell slots now say what the controls do today.",
+        "New hints: Status card, Changed numbers, Death saves, Loadout tabs.",
+        "The Shop hint no longer lands on the Sheet layout banner. The duplicate Spell glossary hint is gone."
+      ] }
+    ]
+  },
   {
     v: "0.1.169",
     date: "2026-12-01",
