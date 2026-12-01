@@ -73,7 +73,7 @@ for (const [w, h] of [[390, 844], [820, 1100], [1280, 800]]) {
     const c = APP.char, page = document.querySelector(".cl-flow"), txt = page.innerText.toLowerCase(), val = [...page.querySelectorAll("input,textarea")].map(e => e.value.toLowerCase()).join("|");
     const has = s => txt.includes(String(s).toLowerCase()) || val.includes(String(s).toLowerCase());
     const miss = [];
-    [c.class, c.subclass, c.species, c.background, c.size || "Medium", "Heroic Inspiration", "Hit dice", "Death saves", "Successes", "Failures", "Passive Perception", "Passive Investigation", "Passive Insight", "Senses", "Resistances", "Immunities", "Equipment training"].forEach(s => { if (s && !has(s)) miss.push(s); });
+    [c.class, c.subclass, c.species, c.background, c.size || "Medium", "Heroic Inspiration", "Hit dice", "Passive Perception", "Passive Investigation", "Passive Insight", "Senses", "Resistances", "Immunities", "Equipment training"].forEach(s => { if (s && !has(s)) miss.push(s); });
     ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"].forEach(s => { if (!has(s)) miss.push("skill " + s); });
     ["str", "dex", "con", "int", "wis", "cha"].forEach(a => { if (!page.querySelector(`[data-a=rollAbility][data-ab=${a}]`)) miss.push("ability " + a); if (!page.querySelector(`[data-a=rollSave][data-ab=${a}]`)) miss.push("save " + a); });
     ["alignment", "appearance", "backstory", "allies"].forEach(k => { if (!has(c[k])) miss.push(k); });

@@ -16,6 +16,7 @@ import { findFeat, enabledSpells, allWeapons, allItems, enabledFeats, findByName
 import { SLOTS, itemById, slotOf, slotsOf, attacksOf, itemCategory, categoryRank } from "../gear.js";
 import { levelUpPlan } from "../progression.js";
 import { concBanner } from "./character.js";
+import { deathBar } from "./deathbar.js";
 import { classicBody } from "./classic.js";
 import { hubCell, toolIco } from "./tools.js";
 import { condLine } from "../conditions.js";
@@ -119,11 +120,12 @@ export function renderSheet(app) {
             ${xpReady ? `<span class="canlevel">Level up</span>` : ""}
           </button>
           <span class="shwrap"><button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>${fxMark(sfx, "ac")}</span>
-          <button class="hpwrap hpbtn" data-a="openHp" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}${c.hp.temp ? ", " + c.hp.temp + " temporary" : ""}">
+          ${dying ? "" : `          <button class="hpwrap hpbtn" data-a="openHp" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}${c.hp.temp ? ", " + c.hp.temp + " temporary" : ""}">
             <span class="hpstage"><canvas id="hpc" aria-hidden="true"></canvas><span class="hpover" aria-hidden="true"><b class="hpnum">${c.hp.cur}</b><i>/ ${c.hp.max}</i><em>HP</em></span></span>
             <span class="hptext">${c.hp.temp ? `<span class="hptmp">+${c.hp.temp} temp</span>` : `<span></span>`}<span class="hpedit">${ICONS.edit}Change</span></span>
-          </button>
+          </button>`}
         </div>
+        ${dying && !c.dead ? deathBar(app, c) : ""}
         <div class="statmeta">${app.prefs.showxp === false || c.levelMode === "milestone" ? "" : `<p class="xpline">${c.level >= 20 ? "" : `<span class="xpmini" aria-hidden="true"><i style="width:${xpReady ? 100 : xpPct}%"></i></span>`}${c.level >= 20 ? "Max level" : `${(c.xp || 0).toLocaleString()} XP \u00b7 ${xpReady ? "ready for level " + (c.level + 1) : (xpForLevel(c.level + 1) - (c.xp || 0)).toLocaleString() + " to level " + (c.level + 1)}`}</p>`}
         ${condBar}</div>
         ${app.prefs.showquick === false ? "" : `<div class="quick">

@@ -72,16 +72,6 @@ function row(e, d, c, ctx, kid) {
   return html;
 }
 
-// Death saves live here now that the old Combat tab is gone: they appear whenever you are at 0 HP.
-function deathPanel(c) {
-  const pips = (n, kind, cls) => Array.from({ length: 3 }, (_, i) =>
-    `<button class="pip ${cls} ${i < n ? "" : "used"}" data-a="deathSave" data-kind="${kind}" data-i="${i}" aria-label="${kind} ${i + 1}"><i></i></button>`).join("");
-  return `<div class="panel" style="margin:10px 0"><div class="panel-head"><h2>Death saves</h2><span class="sub2">You are at 0 HP</span></div><div class="panel-body">
-    <div class="rowline"><span class="nm">Successes</span><span class="pips">${pips(c.deathSaves.success, "success", "ok")}</span></div>
-    <div class="rowline"><span class="nm">Failures</span><span class="pips">${pips(c.deathSaves.fail, "fail", "fail")}</span></div>
-    <button class="btn pri block" data-a="rollDeathSave" ${c.deathSaves.fail >= 3 || c.deathSaves.success >= 3 ? "disabled" : ""}>Roll death save</button>
-    <p class="small muted" style="margin-top:8px">No actions or reactions at 0 HP.</p></div></div>`;
-}
 // Great Weapon Master: shown only when it applies (feat taken and a Heavy weapon in the bag).
 function gwmRow(app, c) {
   if (!c.feats.includes("Great Weapon Master") || !c.inventory.some(i => /heavy/i.test((i.weapon && i.weapon.props) || ""))) return "";
@@ -189,7 +179,7 @@ export function playTab(app, c, d) {
     return `<section class="pgrp ${k.toLowerCase()}">${head}${k === "Passive" && !passiveOpen ? "" : list.map(e => row(e, d, c, ctx)).join("")}</section>`;
   }).join("");
   const unprepBar = hiddenN || app.playBlocked ? `<button class="gh tg unprep" data-a="playBlocked" aria-expanded="${!!app.playBlocked}"><span>Not prepared</span><span class="ct">${app.playBlocked ? pool.filter(e => e.type === "spell" && /^Not prepared/.test(e.block || "")).length : hiddenN}</span></button>` : "";
-  const dying = c.hp.cur <= 0, t = app.turn;
+  const t = app.turn;
   const tk = (k, label, col) => `<button class="tk" style="--c:var(${col})" data-a="turnPip" data-k="${k}" aria-pressed="${!!t.spent[k]}" aria-label="${label} ${t.spent[k] ? "used" : "available"}"><i></i>${label}</button>`;
   const tracker = t.on
     ? `<div class="tracker" role="group" aria-label="This turn">${tk("Action", "Action", "--amber")}${tk("Bonus", "Bonus Action", "--green")}${tk("Reaction", "Reaction", "--blue")}
@@ -208,7 +198,6 @@ export function playTab(app, c, d) {
         : `<div class="fseg" role="group" aria-label="Filter by action type">${FILTERS.map(([k, l]) => `<button class="fc" data-a="playFilter" data-k="${k}" aria-pressed="${filter === k}">${l} <b>${count(k)}</b></button>`).join("")}</div>`}
       </div>
     </div>
-    ${dying ? deathPanel(c) : ""}
     ${(!phone || pv === "Action") && !favoritesOnSheet(app.prefs) ? hotbar(app, c, d) : ""}
     ${gwmRow(app, c)}
     <div class="pm-main">

@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.164";
+export const VERSION = "0.1.165";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.165",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Death saves are their own animated bar.",
+    groups: [
+      { title: "Death saves", items: [
+        "At 0 HP the HP bar is replaced by a death bar: Fail on the left, the d20 in the middle, Pass on the right.",
+        "Tap the die to roll in the bar. Advantage and Disadvantage roll two dice and keep one.",
+        "Each fail drops a skull. A natural 1 adds two fails; a natural 20 brings you back at 1 HP.",
+        "Three passes stabilize. Feat bonuses and rerolls (Heroic Inspiration, Halfling Lucky) apply to the roll.",
+        "The last fail sounds a gong and opens a death certificate with cause of death and last words."
+      ] }
+    ]
+  },
   {
     v: "0.1.164",
     date: "2026-12-01",

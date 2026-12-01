@@ -55,6 +55,17 @@ function noise(c, o) {
 }
 
 const SOUNDS = {
+  // death saves
+  dsroll: c => { for (let i = 0; i < 8; i++) { tone(c, { f: 260 + (i * 37) % 140, f2: 180, t: i * 0.13, d: 0.05, type: "triangle", v: 0.07 }); noise(c, { t: i * 0.13, d: 0.02, v: 0.03, f: 2600 }); } },
+  dsland: c => { tone(c, { f: 220, f2: 150, d: 0.14, type: "triangle", v: 0.1 }); noise(c, { d: 0.04, v: 0.04, f: 1800 }); },
+  dspass: c => { tone(c, { f: 523, d: 0.2, type: "sine", v: 0.09 }); tone(c, { f: 784, t: 0.12, d: 0.4, type: "triangle", v: 0.08 }); },
+  dsfail: c => { tone(c, { f: 130, f2: 70, d: 0.4, type: "sawtooth", v: 0.1 }); noise(c, { d: 0.18, v: 0.05, f: 400 }); },
+  dsskull: c => { tone(c, { f: 190, f2: 80, d: 0.55, type: "sine", v: 0.14 }); tone(c, { f: 560, f2: 260, d: 0.3, type: "triangle", v: 0.05 }); noise(c, { d: 0.08, v: 0.05, f: 700 }); },
+  dsnat1: c => { tone(c, { f: 90, f2: 50, d: 0.5, type: "sawtooth", v: 0.12 }); tone(c, { f: 80, f2: 45, t: 0.24, d: 0.6, type: "sawtooth", v: 0.12 }); noise(c, { d: 0.25, v: 0.06, f: 300 }); },
+  dsnat20: c => { [[392, 0], [523, 0.09], [659, 0.18], [784, 0.27], [1047, 0.38]].forEach(([f, t], i) => tone(c, { f, t, d: i === 4 ? 0.9 : 0.2, type: "triangle", v: 0.09 })); tone(c, { f: 2093, t: 0.38, d: 0.9, type: "sine", v: 0.03 }); },
+  dsstable: c => { tone(c, { f: 392, d: 0.5, type: "sine", v: 0.08 }); tone(c, { f: 523, t: 0.25, d: 0.8, type: "sine", v: 0.08 }); },
+  dsrise: c => { tone(c, { f: 200, f2: 900, d: 0.9, type: "sine", v: 0.08 }); tone(c, { f: 400, f2: 1800, d: 0.9, type: "triangle", v: 0.03 }); },
+  gong: c => { [[98, 0.13], [147, 0.1], [196, 0.07], [247, 0.05], [311, 0.04], [415, 0.03]].forEach(([f, v], i) => tone(c, { f, f2: f * 0.985, t: i * 0.012, d: 3.6 - i * 0.3, type: "sine", v })); noise(c, { d: 0.35, v: 0.07, f: 500 }); },
   // level up: rising major arpeggio with a bright last note
   levelup: c => { [[392, 0], [494, 0.1], [587, 0.2], [784, 0.32]].forEach(([f, t], i) => tone(c, { f, t, d: i === 3 ? 0.7 : 0.18, type: "triangle", v: 0.09 })); tone(c, { f: 1568, t: 0.32, d: 0.8, type: "sine", v: 0.035 }); noise(c, { t: 0.32, d: 0.25, v: 0.02, f: 6000 }); },
   // soft wooden knock

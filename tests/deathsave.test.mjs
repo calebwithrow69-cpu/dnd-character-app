@@ -1,0 +1,22 @@
+import { resolve, pick, modeOf, fresh, rerollOptions, diceFor, timing } from "../js/deathsave.js";
+let pass = 0, fail = 0;
+const t = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.log("FAIL " + n + " - " + e.message); } };
+const eq = (a, b, m = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+const z = { success: 0, fail: 0 };
+t("10 passes, 9 fails", () => { eq(resolve(z, 10).kind, "pass"); eq(resolve(z, 9).kind, "fail"); });
+t("bonus can turn a 7 into a pass", () => eq(resolve(z, 7, 3).kind, "pass"));
+t("a natural 1 is two failures even with a bonus", () => { const r = resolve(z, 1, 9); eq([r.kind, r.fail], ["nat1", 2]); });
+t("a natural 20 revives and clears the counts", () => { const r = resolve({ success: 2, fail: 2 }, 20); eq([r.kind, r.end, r.success, r.fail], ["nat20", "revived", 0, 0]); });
+t("third failure is death, third success is stable", () => { eq(resolve({ success: 0, fail: 2 }, 4).end, "dead"); eq(resolve({ success: 2, fail: 1 }, 12).end, "stable"); });
+t("a natural 1 on two failures caps at 3", () => { const r = resolve({ success: 0, fail: 2 }, 1); eq([r.fail, r.end], [3, "dead"]); });
+t("counts never leave 0..3", () => eq(resolve({ success: 9, fail: -4 }, 15).success, 3));
+t("advantage keeps the higher die, disadvantage the lower", () => { eq(pick([4, 17], "adv"), 17); eq(pick([4, 17], "dis"), 4); eq(pick([8], null), 8); });
+t("adv and dis cancel; manual wins", () => { eq(modeOf(["a"], ["b"], undefined), null); eq(modeOf(["a"], [], undefined), "adv"); eq(modeOf(["a"], [], "dis"), "dis"); eq(modeOf(["a"], [], "none"), null); });
+t("two dice for adv/dis", () => { eq([diceFor("adv"), diceFor("dis"), diceFor(null)], [2, 2, 1]); });
+t("fresh lists the new slots", () => eq(fresh({ success: 1, fail: 0 }, { success: 1, fail: 2 }), [{ side: "fail", i: 0 }, { side: "fail", i: 1 }]));
+t("rerolls: inspiration always, halfling only on a 1", () => {
+  const r = [{ id: "insp", insp: true, mode: "die" }, { id: "hlf", onNat1: true, mode: "d20" }, { id: "savage", mode: "set", once: true }];
+  eq(rerollOptions(r, 12).map(x => x.id), ["insp"]); eq(rerollOptions(r, 1).map(x => x.id), ["insp", "hlf"]);
+});
+t("calm timing is short", () => { if (timing(true).tumble >= timing(false).tumble) throw new Error("calm not shorter"); });
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

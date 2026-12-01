@@ -1,6 +1,6 @@
 import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allItems, LockedError, unlockWithPassword, verifyPassword, normalizeSubclass, setSubclassAllow, findFeat } from "./data.js";
 import * as store from "./store.js";
-import { feedback, sfx, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
+import { feedback, sfx, buzz, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
 import { trayFormula } from "./views/stats.js";
@@ -54,6 +54,8 @@ import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./
 import { templatePayload, templateCode, readShared } from "./templates.js";
 import { castDefault } from "./views/castflow.js";
 import { flowOf, skillChoices } from "./stdactions.js";
+import { deathBar, dsMods } from "./views/deathbar.js";
+import { resolve as dsResolve, pick as dsPick, modeOf as dsModeOf, diceFor as dsDice, fresh as dsFresh, rerollOptions as dsRerolls, timing as dsTiming } from "./deathsave.js";
 import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
 import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
@@ -435,8 +437,8 @@ function dropConcFx() {
   const c = APP.char;
   if (c && c.spellfx && c.spellfx.some(x => x.conc) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc); syncHp(c); save(); }
 }
-function killCharacter(c, cause = "") {
-  c.dead = { cause, at: new Date().toISOString().slice(0, 10) };
+function killCharacter(c, cause = "", words = "") {
+  c.dead = { cause, at: new Date().toISOString().slice(0, 10), words };
   c.active = []; c.concentration = null; save();
 }
 // A dead character's sheet can be looked at, not used: everything but the banner (Revive) is inert.
@@ -714,6 +716,82 @@ function doToggle(e) {
   queuePop("fx:" + e.id);
   toast(`${e.name} on`); saveAndRender();
   return true;
+}
+
+// ---------------- death saves ----------------
+// The roll runs in the death bar: tumble, land (two dice with advantage), an optional reroll, then the slots fill.
+// Each step repaints only #dbar from APP.ds, so the rest of the page is not redrawn mid-animation.
+function dsPaint() {
+  const el = document.getElementById("dbar"), c = APP.char;
+  if (!el || !c) { render(); return; }
+  el.outerHTML = deathBar(APP, c);
+}
+function dsSet(p) { APP.ds = { ...(APP.ds || {}), ...p }; dsPaint(); }
+const dsWait = ms => new Promise(r => setTimeout(r, ms));
+async function dsRun() {
+  const c = APP.char;
+  if (!c || c.dead || c.hp.cur > 0 || (APP.ds && APP.ds.busy) || c.deathSaves.fail >= 3 || c.deathSaves.success >= 3) return;
+  const d = deriveCharacter(c), m = dsMods(c), s0 = APP.ds || {};
+  const calm = APP.prefs.motion === "reduced" || APP.prefs.rollquick === "on" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const T = dsTiming(calm), alive = () => APP.char === c && !c.dead && c.hp.cur <= 0;
+  const luck = ridersFor(APP, c, d, { kind: "check" }).pre.find(r => r.id === "lucky");
+  let mode = dsModeOf(m.adv, m.dis, s0.mode);
+  if (s0.lucky && luck && mode !== "adv") { mode = "adv"; const r = c.resources.find(x => x.name === "Luck Points"); if (r && r.max - r.used > 0) r.used += 1; }
+  const bonusDice = m.dice.map(x => ({ src: x.src, v: rollFormula(x.dice).total }));
+  const bonus = m.flat + bonusDice.reduce((t, x) => t + x.v, 0);
+  let rolls = Array.from({ length: dsDice(mode) }, () => rollDie(20)), usedHlf = false, timer = null;
+  const tumble = async ms => {
+    sfx("dsroll"); buzz([20, 40, 20]);
+    dsSet({ busy: true, step: "tumble", runMode: mode, rolls, nat: null, res: null, fresh: [], bonus });
+    timer = setInterval(() => document.querySelectorAll("#dbar .dsd b").forEach(b => { b.textContent = 1 + Math.floor(Math.random() * 20); }), 70);
+    await dsWait(ms); clearInterval(timer);
+  };
+  try {
+    await tumble(T.tumble);
+    for (;;) {
+      if (!alive()) return;
+      const nat = dsPick(rolls, mode);
+      sfx(nat === 20 ? "dsnat20" : nat === 1 ? "dsnat1" : "dsland"); if (nat === 20 || nat === 1) buzz([60, 40, 90]);
+      dsSet({ step: "land", rolls, nat, bonus });
+      await dsWait(T.land);
+      const opts = dsRerolls(rerollsFor(c, { hasD20: true }), nat).filter(o => !(o.id === "hlf" && usedHlf));
+      if (!opts.length) break;
+      dsSet({ step: "choose", opts });
+      const pickId = await new Promise(r => { APP._dsChoice = r; });
+      if (pickId === "keep" || !alive()) break;
+      if (pickId === "insp") { c.inspiration = false; save(); } else if (pickId === "hlf") usedHlf = true;
+      rolls = rolls.map((v, i) => (i === rolls.indexOf(nat) ? rollDie(20) : v));
+      await tumble(Math.round(T.tumble * 0.6));
+    }
+    if (!alive()) return;
+    const nat = dsPick(rolls, mode), before = { ...c.deathSaves }, res = dsResolve(before, nat, bonus), fr = dsFresh(before, res);
+    c.deathSaves = { success: res.success, fail: res.fail };
+    if (res.end === "dead") APP._diedAsk = c.id;
+    save();
+    dsSet({ step: "slot", res: res.kind, fresh: fr, nat, bonus });
+    if (res.kind === "pass") sfx("dspass");
+    fr.filter(f => f.side === "fail").forEach((f, i) => setTimeout(() => { sfx("dsskull"); buzz(80); }, i * T.gap * 1.0));
+    if (res.kind === "fail") sfx("dsfail");
+    await dsWait(T.slot + Math.max(0, fr.length - 1) * T.gap);
+    if (!alive()) return;
+    if (res.end === "dead") {
+      sfx("gong"); buzz([200, 80, 300]);
+      dsSet({ step: "end", end: "dead" });
+      const veil = document.createElement("div"); veil.className = "dsveil"; document.body.appendChild(veil);
+      await dsWait(T.end);
+      if (APP.char === c && !c.dead) openModal({ type: "died" });
+      setTimeout(() => veil.remove(), 600);
+    } else if (res.end === "stable") {
+      sfx("dsstable"); dsSet({ step: "end", end: "stable" }); await dsWait(T.end * 0.5);
+    } else if (res.end === "revived") {
+      sfx("dsrise"); dsSet({ step: "rise", end: "revived" }); await dsWait(calm ? 300 : 1200);
+      if (!alive()) return;
+      c.hp.cur = 1; c.deathSaves = { success: 0, fail: 0 }; save(); toast("Back up with 1 HP");
+    }
+  } finally {
+    clearInterval(timer);
+    if (APP.char === c) { APP.ds = { mode: (APP.ds || {}).mode }; render(); } else APP.ds = {};
+  }
 }
 
 // ---------------- HP ----------------
@@ -2139,8 +2217,9 @@ const ACTIONS = {
   markDeadAsk() { openModal({ type: "died" }); },
   confirmDead() {
     const c = APP.char, v = ((document.getElementById("f-cause") || {}).value || "").trim().slice(0, 300);
-    if (c.dead) { c.dead.cause = v; closeModal(); saveAndRender(); return; }
-    killCharacter(c, v); closeModal(); saveAndRender(); toast(`${c.name} has fallen`);
+    const w = ((document.getElementById("f-words") || {}).value || "").trim().slice(0, 200);
+    if (c.dead) { c.dead.cause = v; c.dead.words = w; closeModal(); saveAndRender(); return; }
+    killCharacter(c, v, w); closeModal(); saveAndRender(); toast(`${c.name} has fallen`);
   },
   editCause() { openModal({ type: "died" }); },
   reviveAsk(el) { openModal({ type: "revive", id: el.dataset.id, name: el.dataset.name }); },
@@ -2199,27 +2278,18 @@ const ACTIONS = {
   // HP & rests
   hpApply(el) { applyHp(el.dataset.mode); },
   deathSave(el) {
+    if (APP.ds && APP.ds.busy) return;
     const ds = APP.char.deathSaves, k = el.dataset.kind, i = +el.dataset.i;
     ds[k] = ds[k] === i + 1 ? i : i + 1;
     saveAndRender();
   },
-  rollDeathSave() {
-    const c = APP.char;
-    // the d20 rolls on the roll card; the result is applied (and the pips change) only after it lands
-    rollSpec({
-      title: `${c.name} \u00b7 Death save`, noAdv: true, rerolls: [],
-      d20: { mod: 0, label: "Death save" },
-      notes: "10 or higher succeeds. A 1 is two failures; a 20 brings you back with 1 HP.",
-      onLand: v => {
-        let msg;
-        if (v === 20) { c.hp.cur = 1; c.deathSaves = { success: 0, fail: 0 }; msg = "Natural 20: back up with 1 HP!"; }
-        else if (v === 1) { c.deathSaves.fail = Math.min(3, c.deathSaves.fail + 2); msg = "Natural 1: two failures"; }
-        else if (v >= 10) { c.deathSaves.success = Math.min(3, c.deathSaves.success + 1); msg = c.deathSaves.success >= 3 ? "Third success: stable" : "Success"; }
-        else { c.deathSaves.fail = Math.min(3, c.deathSaves.fail + 1); msg = c.deathSaves.fail >= 3 ? "Third failure: that's death" : "Failure"; }
-        save(); toast(msg);
-      }
-    });
-  },
+  rollDeathSave() { if (APP.modal) closeModal(); dsRun(); },
+  dsRoll() { dsRun(); },
+  dsMode(el) { APP.ds = { ...(APP.ds || {}), mode: el.dataset.v }; dsPaint(); },
+  dsLucky() { APP.ds = { ...(APP.ds || {}), lucky: !(APP.ds || {}).lucky }; dsPaint(); },
+  dsKeep() { const f = APP._dsChoice; APP._dsChoice = null; if (f) f("keep"); },
+  dsReroll(el) { const f = APP._dsChoice; APP._dsChoice = null; if (f) f(el.dataset.id); },
+  dsWake() { const c = APP.char; c.hp.cur = 1; c.deathSaves = { success: 0, fail: 0 }; APP.ds = {}; saveAndRender(); toast("Back up with 1 HP"); },
   openShortRest() { openModal({ type: "shortRest", log: [] }); },
   spendHitDie() {
     const c = APP.char;

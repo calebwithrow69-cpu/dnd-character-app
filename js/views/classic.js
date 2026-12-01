@@ -128,7 +128,6 @@ export function classicBody(app, c, d) {
   const cls = findByName(app.library.classes, c.class);
   const classRows = featureRows(app, c);
   const hd = c.hitDice, si = d.spellInfo;
-  const pips = (n, kind, cls2) => Array.from({ length: 3 }, (_, i) => `<button class="pip ${cls2} ${i < n ? "" : "used"}" data-a="deathSave" data-kind="${kind}" data-i="${i}" aria-label="${kind} ${i + 1}"><i></i></button>`).join("");
   const val = (label, v, attrs = "") => `<${attrs ? "button" : "div"} class="cval" ${attrs}><b>${v}</b><span>${label}</span></${attrs ? "button" : "div"}>`;
 
   const subs = [["play", "Play"], ["sheet", "Sheet"], ["features", "Features"], si ? ["spells", "Spells"] : null, ["gear", "Gear"]].filter(Boolean);
@@ -145,9 +144,6 @@ export function classicBody(app, c, d) {
       <div class="sx"><b>${esc(c.size || "Medium")}</b><span>Size</span></div>
       <div class="sx hd"><span class="hdn"><b>${hd.total - hd.spent}<i> / ${hd.total}</i></b><span>Hit dice d${hd.die}</span></span>
         <span class="btnrow"><button class="btn sm" data-a="openShortRest">Short rest</button><button class="btn sm" data-a="openLongRest">Long rest</button></span></div>
-      <div class="sx ds"><span class="dsl">Death saves</span><span class="dsr"><em>Successes</em><span class="pips">${pips(c.deathSaves.success, "success", "ok")}</span></span>
-        <span class="dsr"><em>Failures</em><span class="pips">${pips(c.deathSaves.fail, "fail", "fail")}</span></span>
-        ${c.hp.cur <= 0 ? `<button class="btn sm pri" data-a="rollDeathSave" ${c.deathSaves.fail >= 3 || c.deathSaves.success >= 3 ? "disabled" : ""}>Roll death save</button>` : ""}</div>
     </div>`,
     abilities: () => (app.prefs.skillView === "ability" ? skillCards : abilityFlat)(app, c, d),
     favorites: () => hotbar(app, c, d),

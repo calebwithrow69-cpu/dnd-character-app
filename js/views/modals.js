@@ -405,19 +405,15 @@ export function renderModal(app) {
 
     case "died": {
       const who = esc(c.name);
-      if (!c.dead) return modalShell(`Mark ${c.name} as dead?`,
-        `<p>${who} goes to the Graveyard.</p>
-         <label class="field"><span class="lab">How did they die? (optional)</span><input class="f" id="f-cause" maxlength="300" autocomplete="off" placeholder="Where, and to what"></label>`,
-        `<button class="btn" data-a="closeModal">Not dead</button><button class="btn pri" data-a="confirmDead">Lay to rest</button>`);
-      return `<div class="modal-back diedback" data-a="closeModalBackdrop"><div class="modal diedmodal" role="dialog" aria-modal="true" aria-label="${who} has fallen">
-        <div class="diedscene">
+      return `<div class="modal-back diedback" data-a="closeModalBackdrop"><div class="modal diedmodal" role="dialog" aria-modal="true" aria-label="Death certificate for ${who}">
+        <div class="cert diedscene">
+          <p class="cert-k">Certificate of death</p>
           <div class="dstone" aria-hidden="true"><span>R.I.P.</span></div>
           <h2 class="dname">${who}</h2>
-          <p class="dfall">has fallen</p>
           <p class="dmeta">Level ${esc(c.level)} ${esc(c.species)} ${esc(c.class)}${c.subclass ? " \u00b7 " + esc(c.subclass) : ""}</p>
-          <label class="field dcause"><span class="lab">How did they die? (optional)</span><input class="f" id="f-cause" maxlength="300" autocomplete="off" value="${esc(c.dead.cause || "")}" placeholder="Where, and to what"></label>
-          <button class="btn pri dbtn" data-a="confirmDead">Rest in peace</button>
-          
+          <label class="field dcause"><span class="lab">Cause of death</span><input class="f" id="f-cause" maxlength="300" autocomplete="off" value="${esc((c.dead || {}).cause || "")}" placeholder="Where, and to what"></label>
+          <label class="field dcause"><span class="lab">Last words</span><input class="f" id="f-words" maxlength="200" autocomplete="off" value="${esc((c.dead || {}).words || "")}" placeholder="Optional"></label>
+          ${c.dead ? "" : `<button class="btn ghost dbtn" data-a="closeModal">Not dead</button>`}<button class="btn pri dbtn" data-a="confirmDead">Sign</button>
         </div></div></div>`;
     }
     case "revive": {
