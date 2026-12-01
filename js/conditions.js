@@ -44,7 +44,6 @@ export function conditionEffects(c) {
 }
 
 // One-line summary under a condition's name.
-export const condTag = n => (COND_INFO[n] || {}).tag || "";
 export const condLine = n => { const i = COND_INFO[n]; return i && i.rolls.length ? i.rolls.join(". ") : (i && i.others[0]) || ""; };
 // Everything about the active conditions, split into what the sheet applies and what the player tracks.
 export function condNotes(c) {

@@ -4,24 +4,20 @@ import { scaleBlock, renderSpellPage, spellBanner, spellChips } from "./spellbro
 import { walletCp, COIN_INFO } from "../equipment.js";
 import { encTier } from "../encumbrance.js";
 import { purseCard } from "./shopkit.js";
-import { readinessStrip, loadoutBanner, wornRows } from "./loadout.js";
 import { renderLoadoutsPage } from "./loadouts.js";
 import { tourCard } from "../tour.js";
 import { here as navHere, top as navTop, label as navLabel, sheetPath, MAIN_SUB } from "../nav.js";
-import { portraitFor } from "../portraits.js";
 import { tabIsNew, markTabSeen } from "../tabsseen.js";
-import { esc, topbar, ICONS, searchBox, formatText, conditionIcon, glossaryEntry, infoRow, fxIcon, hotbarToggle, kRow, kGroup, snipOf } from "../ui.js";
+import { esc, topbar, ICONS, formatText, conditionIcon, glossaryEntry, infoRow, fxIcon, hotbarToggle, kRow, kGroup, snipOf } from "../ui.js";
 import { summary as spellSummary } from "../spellfx.js";
-import {
-  ABILITIES, ABILITY_LABEL, ABILITY_SHORT, deriveCharacter, fmtMod, weaponNumbers, CASTER_TYPE, parseList
-} from "../rules.js";
-import { findFeat, enabledSpells, allWeapons, allItems, enabledFeats, findByName, subclassesFor, subclassesAll } from "../data.js";
-import { SLOTS, itemById, fitsOk, slotOf, slotsOf, wearKind, weaponsOf, attacksOf, attunedCount, itemCategory, categoryRank, speciesLook } from "../gear.js";
-import { optionGroup, optionNames, levelUpPlan } from "../progression.js";
-import { characterBody, concBanner } from "./character.js";
+import { deriveCharacter, fmtMod, weaponNumbers, parseList } from "../rules.js";
+import { findFeat, enabledSpells, allWeapons, allItems, enabledFeats, findByName } from "../data.js";
+import { SLOTS, itemById, slotOf, slotsOf, attacksOf, itemCategory, categoryRank } from "../gear.js";
+import { levelUpPlan } from "../progression.js";
+import { concBanner } from "./character.js";
 import { classicBody } from "./classic.js";
 import { hubCell, toolIco } from "./tools.js";
-import { condLine, condTag } from "../conditions.js";
+import { condLine } from "../conditions.js";
 import { xpForLevel } from "../rules.js";
 import { grantsOf } from "../effects.js";
 import { shieldSvg, armorTier } from "../shield.js";
@@ -326,66 +322,7 @@ export function spellSub(s) {
 }
 
 // ---------------- Gear ----------------
-const FIGURE = `<svg class="figure" viewBox="0 0 120 220" aria-hidden="true">
-  <circle cx="60" cy="26" r="17"/>
-  <path d="M38 52h44l10 62-11 3-7-40v66l8 66H68l-8-58-8 58H38l8-66V77l-7 40-11-3z"/>
-</svg>`;
 
-function slotTile(app, c, s) {
-  const it = itemById(c, c.equipment[s.key]);
-  const sel = app.selItem ? itemById(c, app.selItem) : null;
-  const can = sel && fitsOk(sel, s.key, c);
-  const main = itemById(c, c.equipment.main);
-  const blocked = s.key === "off" && !it && main && /two-handed/i.test(main.weapon?.props || "");
-  const attWarn = it && it.attune && !it.attuned;
-  return `<button class="slot ${it ? "filled" : ""} ${can ? "can-drop" : ""} ${blocked ? "blocked" : ""}" style="grid-area:${s.key}"
-      data-a="slotTap" data-slot="${s.key}" data-drop-slot="${s.key}" ${it ? `draggable="true" data-drag-item="${it.id}"` : ""}
-      aria-label="${s.label}: ${it ? esc(it.name) : "empty"}">
-    <span class="slot-lbl">${s.label}</span>
-    <span class="slot-item">${it ? esc(it.name) : blocked ? "Both hands used" : "Empty"}</span>
-    ${attWarn ? `<span class="slot-warn">Not attuned</span>` : ""}
-  </button>`;
-}
-
-// One simple marker per equipment slot, drawn on the figure when the slot is filled.
-// Later each can become real art per item (studded leather, plate, ...).
-const WORN = {
-  head: '<path class="worn" d="M43 26a17 17 0 0134 0z"/><path class="worn line" d="M41 27h38"/>',
-  neck: '<path class="worn line" d="M51 52q9 13 18 0"/><circle class="worn" cx="60" cy="63" r="3.4"/>',
-  armor: '<path class="worn" d="M46 53h28v58H46z"/><path class="worn line" d="M60 55v54"/>',
-  gloves: '<circle class="worn" cx="31" cy="117" r="6"/><circle class="worn" cx="89" cy="117" r="6"/>',
-  ring1: '<circle class="worn line" cx="29" cy="127" r="3.2"/>',
-  ring2: '<circle class="worn line" cx="91" cy="127" r="3.2"/>',
-  belt: '<path class="worn" d="M46 100h28v7H46z"/><rect class="worn" x="57" y="99" width="6" height="9"/>',
-  boots: '<path class="worn" d="M34 201h19v10H32z"/><path class="worn" d="M67 201h19l2 10H67z"/>',
-  main: '<path class="worn line" d="M98 70v44M92 114h12M98 114v9"/>',
-  ranged: '<path class="worn line" d="M108 72q14 38 0 76M108 72v76"/>'
-};
-function wornMarks(c) {
-  const eq = c.equipment || {};
-  const has = k => !!itemById(c, eq[k]);
-  let behind = "", front = "";
-  if (has("cloak")) behind += '<g data-worn="cloak"><path class="worn soft" d="M36 52h48l14 98H22z"/></g>';
-  Object.keys(WORN).forEach(k => { if (has(k)) front += `<g data-worn="${k}">${WORN[k]}</g>`; });
-  if (has("off")) {
-    const shield = wearKind(itemById(c, eq.off)) === "shield";
-    front += `<g data-worn="off">${shield ? '<path class="worn" d="M6 98h22v19c0 8-6 13-11 16-5-3-11-8-11-16z"/>' : '<path class="worn line" d="M17 86v36M12 118h10"/>'}</g>`;
-  }
-  return { behind, front };
-}
-
-function figureFor(c) {
-  const look = speciesLook(c.species, c.size);
-  const tf = `translate(60,118) scale(${(look.width * look.scale).toFixed(3)},${look.scale.toFixed(3)}) translate(-60,-118)`;
-  const w = wornMarks(c);
-  return `<svg class="figure" viewBox="0 0 120 220" aria-hidden="true" style="grid-area:fig;--fig-tint:hsl(${look.hue} ${look.sat}% 55%)">
-    <g transform="${tf}">
-      ${w.behind}
-      <circle cx="60" cy="26" r="${(17 * look.head).toFixed(1)}"/>
-      <path d="M38 52h44l10 62-11 3-7-40v66l8 66H68l-8-58-8 58H38l8-66V77l-7 40-11-3z"/>
-      ${w.front}
-    </g></svg>`;
-}
 
 // The one way into the shop: a wide amber button, unlike the small buttons around it.
 export function shopBanner(c) {
@@ -398,37 +335,7 @@ export function coinsPanel(c) {
     <div class="btnrow"><button class="btn sm pri" data-a="walOpen">Add or spend</button><button class="btn sm" data-a="walConvert">Combine coins</button></div></div>`;
 }
 
-// Advanced sheet gear: status strip, loadouts, worn gear as rows, then the bag and coins.
-export function loadoutGearTab(app, c, d) {
-  const sel = app.selItem ? itemById(c, app.selItem) : null;
-  return `<div class="ld-page">${shopBanner(c)}${loadoutBanner(c)}${readinessStrip(app, c, d)}
-    ${sel ? `<div class="selbar"><span>Tap a slot to equip <b>${esc(sel.name)}</b></span><button class="btn sm" data-a="clearSel">Cancel</button></div>` : ""}
-    <div class="ld-cols"><div>${wornRows(app, c)}</div><div>${bagGrid(app, c)}${coinsPanel(c)}</div></div></div>`;
-}
 
-export function gearTab(app, c, d, { attacks = true } = {}) {
-  const sel = app.selItem ? itemById(c, app.selItem) : null;
-  const ac = d.acInfo;
-  return `${shopBanner(c)}<div class="gear-grid"><div class="doll-col">
-    <div class="panel"><div class="panel-head"><h2>Equipment</h2>
-      <span class="sub2">${attunedCount(c)}/3 attuned</span></div>
-      ${sel ? `<div class="selbar"><span>Tap a glowing slot to equip <b>${esc(sel.name)}</b></span><button class="btn sm" data-a="clearSel">Cancel</button></div>` : ""}
-      <div class="panel-body">
-        <div class="doll">${figureFor(c)}${SLOTS.map(s => slotTile(app, c, s)).join("")}</div>
-        <p class="sub2" style="margin-top:10px">${matchMedia("(pointer:fine)").matches ? "Drag items between your bag and the slots, or click an item then a slot." : "Tap an item in your bag, then tap a glowing slot. Tap a slot to change it."}</p>
-      </div></div></div><div class="gear-side">
-
-    ${attacks ? attacksPanel(app, c, d) : ""}
-
-    <div class="panel"><div class="panel-head"><h2>Armor class ${d.ac}</h2>${ac.stealthDis ? `<span class="tag">Stealth disadvantage</span>` : ""}</div>
-      <div class="panel-body stack">${acBody(c, d)}
-      </div></div>
-
-    ${bagGrid(app, c)}
-
-    ${coinsPanel(c)}
-    </div></div>`;
-}
 
 
 export function acBody(c, d) {
@@ -467,37 +374,6 @@ export function weightBar(c) {
     <div class="track" aria-label="Carrying ${fmtLb(w.total)} of ${cap} pounds, ${esc(t.label)}"><i style="width:${pct}%"></i>${mk}</div>
     <div class="wl sub2"><span>${c.encumbrance ? esc(t.note) : "Penalties off"}${w.coins ? ` \u00b7 coins ${fmtLb(w.coins)}` : ""}</span><button class="chipbtn sm" data-a="encToggle" aria-pressed="${!!c.encumbrance}">Apply</button></div>
     ${w.unknown ? `<p class="sub2">${w.unknown} item${w.unknown === 1 ? "" : "s"} with no weight listed.</p>` : ""}</div>`;
-}
-const BAG_CATS = [["All", "All"], ["weapon", "Weapons"], ["armor", "Armor"], ["potion", "Potions"], ["gear", "Gear"]];
-function bagGrid(app, c) {
-  const bq = (app.bagQ || "").trim().toLowerCase(), bc = app.bagCat || "All";
-  const inCat = it => { const k = itemCategory(it); return bc === "All" || (bc === "armor" ? (k === "armor" || k === "shield") : bc === "gear" ? !["weapon", "armor", "shield", "potion"].includes(k) : k === bc); };
-  const items = sortedInventory(app, c).filter(it => inCat(it) && (!bq || it.name.toLowerCase().includes(bq)));
-  const where = id => slotsOf(c, id).map(k => SLOTS.find(s => s.key === k).label).join(" + ");
-  return `<div class="panel" data-drop-bag="1"><div class="panel-head"><h2>Bag <span class="sub2">${c.inventory.length}</span></h2>
-      <span class="btnrow">
-        <select class="f sortsel" data-a="bagSort" aria-label="Sort bag">${SORTS.map(([v, l]) => `<option value="${v}" ${(app.bagSort || "type") === v ? "selected" : ""}>Sort: ${l}</option>`).join("")}</select>
-        <button class="btn sm" data-a="openPicker" data-picker="items">Add</button>
-      </span></div>
-    <div class="panel-body">
-      ${c.inventory.length > 5 ? `<div class="st-find"><div class="seg" role="group" aria-label="Bag category">${BAG_CATS.map(([k, l]) => `<button data-a="bagCat" data-k="${k}" aria-pressed="${bc === k}">${l}</button>`).join("")}</div>
-        <label class="st-q"><span class="sr">Search bag</span>${ICONS.search}<input id="bag-q" type="search" placeholder="Search" value="${esc(app.bagQ || "")}" autocomplete="off"></label></div>` : ""}
-      ${items.length ? `<div class="bag-list" role="list"><div class="bl-head" aria-hidden="true"><span></span><span>Item</span><span class="q">Qty</span><span class="w">Weight</span><span></span></div>${items.map(it => {
-    const k = slotOf(c, it.id), cat = itemCategory(it), u = unitWeight(it), q = it.qty == null ? 1 : it.qty;
-    return `<div class="bl-row ${k ? "equipped" : ""} ${app.selItem === it.id ? "selected" : ""} ${it.qty ? "" : "empty"} cat-${cat}" role="listitem"
-        draggable="true" data-drag-item="${it.id}" data-a="itemCell" data-id="${it.id}"
-        data-ctx-item="${it.id}" tabindex="0" aria-label="${esc(it.name)}${k ? ", " + esc(where(it.id)) : ""}${it.attuned ? ", attuned" : ""}">
-        <span class="bag-ic">${ICONS[CAT_GLYPH[cat] || "flask"]}</span>
-        <span class="bl-nm"><b>${esc(it.name)}</b>${k ? `<span class="tag amber">${esc(where(it.id))}</span>` : ""}${it.attuned ? `<span class="tag blue">Attuned</span>` : ""}</span>
-        <span class="q">${q !== 1 ? "×" + q : ""}</span>
-        <span class="w">${u == null ? "–" : fmtLb(u * q)}${u != null && q !== 1 ? `<small>${fmtLb(u)} each</small>` : ""}</span>
-        <button class="bag-menu" data-a="itemMenu" data-id="${it.id}" aria-label="${esc(it.name)} actions">${ICONS.grip}</button>
-      </div>`;
-  }).join("")}</div>
-      ${weightBar(c)}
-      `
-      : `<p class="muted small" style="padding:12px 0">${c.inventory.length ? "Nothing matches." : "Your bag is empty."}</p>`}
-    </div></div>`;
 }
 
 export function renderGearResults(app, kind) {

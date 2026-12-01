@@ -240,16 +240,3 @@ export function isConsumable(it) {
 const CAT_ORDER = ["weapon", "armor", "shield", "ammo", "focus", "food", "potion", "scroll", "ring", "wondrous", "tool", "gear"];
 export const categoryRank = c => { const i = CAT_ORDER.indexOf(c); return i < 0 ? 99 : i; };
 
-// A subtle per-species tint + build for the paper-doll figure.
-// Keyed off size and a hash of the species name, so each race reads a little
-// different (color + width + head size) without anything cartoonish.
-export function speciesLook(species, size) {
-  let h = 0; for (const ch of String(species || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const hue = h % 360;
-  const small = /small/i.test(size || "");
-  const large = /large|huge/i.test(size || "");
-  const scale = large ? 1.12 : small ? 0.82 : 1;
-  const width = 1 + ((h >> 3) % 5 - 2) * 0.04;      // ±8% torso width
-  const head = 1 + ((h >> 6) % 5 - 2) * 0.05;        // ±10% head
-  return { hue, scale, width, head, sat: 20 + (h >> 9) % 18 };
-}

@@ -72,18 +72,6 @@ function statParts(app, c, d) {
 export const statCard = (app, c, d) => statParts(app, c, d).card;
 export const skillsMain = (app, c, d) => statParts(app, c, d).main;
 
-export function statsTab(app, c, d) {
-  const { card, main } = statParts(app, c, d);
-  return `<div class="st-grid">
-    ${card}
-    ${main}
-    <aside class="st-side">
-      <div class="panel"><div class="panel-head"><h2>Proficiencies &amp; languages</h2></div><div class="panel-body stack">
-        ${profsBody(app, c)}
-      </div></div>
-      <button class="btn block pdfbtn" data-a="downloadPdf">Download character sheet (PDF)</button>
-    </aside></div>`;
-}
 
 // ---------------- Rolls ----------------
 export function trayFormula(tray) {

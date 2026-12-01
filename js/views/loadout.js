@@ -2,10 +2,8 @@
 // A loadout is a named copy of c.equipment. Tapping one opens a preview; nothing changes until you confirm.
 import { esc, ICONS, kRow, kGroup } from "../ui.js";
 import { SLOTS, itemById, fitsOk, computeAC, itemCategory } from "../gear.js";
-import { carried, fmtLb } from "../weights.js";
 
 const GROUPS = [["Weapons", "amber", ["main", "off", "ranged"]], ["Armor and clothing", "green", ["head", "cloak", "armor", "gloves", "boots"]], ["Accessories", "blue", ["neck", "belt", "ring1", "ring2"]]];
-const SLOT_ICON = { head: "shield", neck: "star", cloak: "shield", armor: "shield", gloves: "shield", belt: "gear", boots: "shield", ring1: "ring", ring2: "ring", main: "sword", off: "shield", ranged: "bolt" };
 const CAT_GLYPH = { weapon: "sword", armor: "shield", shield: "shield", potion: "flask", food: "ration", scroll: "scroll", ring: "ring", wondrous: "spell", ammo: "bolt", focus: "bolt", tool: "gear", gear: "flask" };
 const glyph = it => ICONS[CAT_GLYPH[itemCategory(it)] || "flask"] || ICONS.star;
 const label = k => (SLOTS.find(s => s.key === k) || {}).label || k;
@@ -48,34 +46,8 @@ export function loadoutPlan(c, l) {
 
 const pips = n => [0, 1, 2].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("");
 
-export function readinessStrip(app, c, d) {
-  const w = carried(c), pct = Math.min(100, Math.round(w.total / w.capacity * 100));
-  const att = (c.inventory || []).filter(i => i.attuned).length;
-  const stealth = d.acInfo && d.acInfo.stealthDis;
-  return `<div class="ld-ready">
-    <div class="ld-m"><div class="h"><span>Carrying</span><b>${fmtLb(w.total)} / ${w.capacity} lb</b></div><div class="wbar ${w.total > w.capacity ? "over" : ""}" style="margin:0"><div class="track"><i style="width:${pct}%"></i></div></div></div>
-    <div class="ld-m"><div class="h"><span>Attuned</span><b>${att} / 3</b></div><div class="ld-pips">${pips(att)}</div></div>
-    ${stealth ? `<p class="ld-flag">Your armor gives Stealth disadvantage.</p>` : ""}
-  </div>`;
-}
 
-// The way into the Loadouts page: a wide button like the Shop banner.
-export function loadoutBanner(c) {
-  const ls = loadoutsOf(c), on = ls.find(l => isActive(c, l));
-  return `<button class="shopban ldban press" data-a="loadoutsMenu"><span class="sb-ic">${ICONS.loadout}</span><span class="sb-t"><b>Loadouts</b><i>${ls.length ? `${ls.length} saved${on ? " \u00b7 " + esc(on.name) + " worn" : ""}` : "Browse or save one"}<span class="sb-go" aria-hidden="true">\u203a</span></i></span></button>`;
-}
 
-export function wornRows(app, c) {
-  return GROUPS.map(([g, tone, keys]) => {
-    const filled = keys.filter(k => (c.equipment || {})[k]).length;
-    return kGroup(g, `${filled}/${keys.length}`, { tone }) + `<div class="k-list">` + keys.map(k => {
-      const it = itemById(c, (c.equipment || {})[k]);
-      const main = itemById(c, (c.equipment || {}).main), blocked = k === "off" && !it && main && /two-handed/i.test(main.weapon?.props || "");
-      if (!it) return kRow({ icon: ICONS[SLOT_ICON[k]] || ICONS.star, tone: "faint", off: true, title: blocked ? "Both hands used" : "Empty", cap: label(k), mainAttrs: `data-a="slotTap" data-slot="${k}"`, status: blocked ? "" : "Equip" });
-      return kRow({ icon: glyph(it), tone, title: it.name, cap: label(k), sub: it.attune ? (it.attuned ? "Attuned" : "Needs attunement") : "", status: "Change", mainAttrs: `data-a="slotTap" data-slot="${k}"` });
-    }).join("") + `</div>`;
-  }).join("");
-}
 
 // ---- the equip confirmation: what changes, nothing applied until Equip ----
 export function renderLoadoutEquip(app, c, m) {
