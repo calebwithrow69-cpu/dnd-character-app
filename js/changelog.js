@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.185";
+export const VERSION = "0.1.186";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.186",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Note levels unlock looks.",
+    groups: [
+      { title: "Notes", items: [
+        "Every letter in a saved note is a point. Points raise your note level, and levels unlock looks for the sheet.",
+        "The level card says what a point is and what the next level opens, with a Customize button.",
+        "Saving a note sends letters to the level bar, then the bar fills. It takes under a second and is skipped with reduced motion."
+      ] },
+      { title: "Settings", items: [
+        "New Customization section: accent colours, fonts, themes, sheet backgrounds and gilded frames.",
+        "28 unlocks across all 22 note levels. Most come early, so the first few notes already open something.",
+        "Everything that shipped before stays free, including the plain font, light and dark, and every earlier accent."
+      ] }
+    ]
+  },
   {
     v: "0.1.185",
     date: "2026-12-01",

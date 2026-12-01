@@ -18,7 +18,8 @@ t("round trip", () => {
 });
 t("resetKeys clears one section only", () => {
   const p = { theme: "dark", accent: "gold", vol: 20, lastBackup: 5 };
-  resetKeys(p, "appearance"); assert.deepEqual(p, { vol: 20, lastBackup: 5 });
+  resetKeys(p, "appearance"); assert.deepEqual(p, { accent: "gold", vol: 20, lastBackup: 5 });
+  resetKeys(p, "custom"); assert.deepEqual(p, { vol: 20, lastBackup: 5 });
   assert.ok(SECTION_KEYS.sheet.includes("width"));
 });
 console.log(n + " passed");

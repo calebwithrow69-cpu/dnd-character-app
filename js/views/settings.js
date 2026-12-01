@@ -7,6 +7,7 @@ import { rewardEarned } from "../tour.js";
 import { storageReport } from "../storagerisk.js";
 import { VERSION, STAGE, TESTERS, CHANGELOG } from "../changelog.js";
 import { hintsLeft, hintsSeenCount } from "../hints.js";
+import * as U from "../unlocks.js";
 
 const HAS_VIBRATE = typeof navigator !== "undefined" && "vibrate" in navigator;
 const HAS_WAKE = typeof navigator !== "undefined" && "wakeLock" in navigator;
@@ -24,6 +25,21 @@ function choice(k, label, hint, options, cur, extra = {}) {
     <div class="setinfo"><div class="setlabel">${esc(label)}</div>${hint ? `<div class="sethint">${esc(hint)}</div>` : ""}</div>
     <div class="seg">${options.map(([v, l]) => `<button data-a="setPrefV" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${esc(l)}</button>`).join("")}</div>
   </div>`;
+}
+
+
+// A choice row where some options are earned: a locked one shows the note level it needs.
+function earned(k, kind, label, hint, cur, level, extra = {}) {
+  const free = U.FREE[kind].filter(([v]) => !(kind === "accent" && v === "silver")).map(([v, l]) => ({ v, l, lv: 0 }));
+  const silver = kind === "accent" && rewardEarned() ? [{ v: "silver", l: "Silver", lv: 0 }] : [];
+  const won = U.UNLOCKS.filter(u => u.kind === kind).map(u => ({ v: u.id, l: u.name, lv: u.lv, sw: u.sw }));
+  const dot = o => o.sw ? `<i class="sw" style="background:${o.sw}"></i>` : "";
+  const btn = o => o.lv > level
+    ? `<button class="locked" data-a="lockedTap" data-lv="${o.lv}" data-n="${esc(o.l)}" aria-label="${esc(o.l)}, unlocks at note level ${o.lv}">${dot(o)}${esc(o.l)}<small>Lv ${o.lv}</small></button>`
+    : `<button data-a="setPrefV" data-k="${k}" data-v="${o.v}" aria-pressed="${cur === o.v}">${dot(o)}${esc(o.l)}</button>`;
+  return `<div class="setrow col" data-s="${esc((label + " " + (hint || "") + " " + (extra.kw || "")).toLowerCase())}">
+    <div class="setinfo"><div class="setlabel">${esc(label)}</div>${hint ? `<div class="sethint">${esc(hint)}</div>` : ""}</div>
+    <div class="seg wrapseg">${free.concat(silver, won).map(btn).join("")}</div></div>`;
 }
 
 function section(id, title, body, open, resettable) {
@@ -46,12 +62,19 @@ export function settingsBody(app) {
   const op = id => (app.setOpen ? app.setOpen.has(id) : id === "appearance");
 
   const appearance =
-    choice("theme", "Theme", "Auto follows your device.", [["auto", "Auto"], ["dark", "Dark Tome"], ["light", "Parchment"]], theme, { kw: "dark light mode" }) +
-    choice("accent", "Accent colour", "Buttons, highlights and tabs.", [["oxblood", "Oxblood"], ["teal", "Teal"], ["violet", "Violet"], ["gold", "Gold"], ["blue", "Blue"], ["green", "Green"]].concat(rewardEarned() ? [["silver", "Silver"]] : []), p.accent || "blue", { kw: "color colour highlight theme" }) +
+    choice("theme", "Mode", "Auto follows your device.", [["auto", "Auto"], ["dark", "Dark Tome"], ["light", "Parchment"]], theme, { kw: "dark light mode" }) +
     choice("size", "Text size", "", [["small", "Small"], ["normal", "Normal"], ["large", "Large"], ["xl", "Extra large"]], size, { kw: "font zoom" }) +
-    choice("font", "Text style", "Plain is easier to read for some people.", [["tome", "Tome serif"], ["plain", "Plain sans"]], p.font || "tome", { kw: "font dyslexia readable" }) +
     choice("corners", "Corners", "", [["sharp", "Sharp"], ["soft", "Soft"], ["round", "Round"]], p.corners || "soft", { kw: "radius shape panels" }) +
     choice("density", "Spacing", "", [["compact", "Compact"], ["normal", "Normal"], ["roomy", "Roomy"]], p.density || "normal", { kw: "density compact padding gap" });
+
+
+  const nlv = U.noteLevel(localStorage), nxt = U.nextUnlock(nlv);
+  const custom = `<div class="cu-lv"><b>Note level ${nlv} of 22</b><span>${nxt ? `Level ${nxt.lv} unlocks ${esc(nxt.items.map(i => i.name).join(", "))}` : "Everything unlocked"}. ${U.ownedCount(nlv)} of ${U.UNLOCKS.length} earned.</span><button class="btn sm" data-a="goNotes">Open notes</button></div>` +
+    earned("accent", "accent", "Accent colour", "Buttons, highlights and tabs.", U.safe("accent", p.accent || "blue", nlv, "blue"), nlv, { kw: "color colour highlight" }) +
+    earned("font", "font", "Font", "Uses fonts already on your device.", U.safe("font", p.font || "tome", nlv, "tome"), nlv, { kw: "text style typeface dyslexia readable" }) +
+    earned("skin", "skin", "Theme", "A full palette. Overrides Auto, Dark Tome and Parchment.", U.safe("skin", p.skin || "none", nlv, "none"), nlv, { kw: "palette colors skin dark light" }) +
+    earned("bg", "bg", "Sheet background", "The page behind the panels.", U.safe("bg", p.bg || "none", nlv, "none"), nlv, { kw: "wallpaper pattern texture" }) +
+    earned("frame", "other", "Frames", "", U.safe("other", p.frame || "none", nlv, "none"), nlv, { kw: "border gold gilded other" });
 
   const feel =
     sw("sfx", "Button sounds", "Taps, page turns, dice.", sfxOn, { kw: "sound audio" }) +
@@ -148,6 +171,7 @@ export function settingsBody(app) {
     <div class="search"><input class="f" type="search" placeholder="Search settings" aria-label="Search settings" data-set-search="1" autocomplete="off"></div>
     <div id="set-empty" class="sethint hide">No settings match that.</div>
     ${section("appearance", "Appearance and accessibility", appearance + access, op("appearance"))}
+    ${section("custom", "Customization", custom, op("custom"), true)}
     ${section("sheet", "Character sheet", sheet, op("sheet"))}
     ${section("play", "Play", play, op("play"))}
     ${section("feel", "Sound and vibration", feel, op("feel"))}

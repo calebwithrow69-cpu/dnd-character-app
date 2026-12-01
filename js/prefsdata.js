@@ -1,7 +1,8 @@
 // Settings data: which preference keys belong to which Settings section, and the
 // export/import of a settings file. Pure, no DOM. ASCII only.
 export const SECTION_KEYS = {
-  appearance: ["theme", "accent", "size", "font", "corners", "density"],
+  appearance: ["theme", "size", "corners", "density"],
+  custom: ["accent", "font", "skin", "bg", "frame"],
   feel: ["sfx", "vol", "haptics"],
   sheet: ["startTab", "width", "showxp", "showquick", "swipetabs"],
   play: ["wake", "vignette", "rollfx", "rollquick", "cxfx", "keys", "turns", "concprompt"],
@@ -12,8 +13,9 @@ export const SECTION_KEYS = {
 };
 
 const CHOICES = {
-  theme: ["auto", "dark", "light"], accent: ["oxblood", "teal", "violet", "gold", "blue", "green", "silver"],
-  size: ["small", "normal", "large", "xl"], font: ["tome", "plain"], corners: ["sharp", "soft", "round"],
+  theme: ["auto", "dark", "light"], accent: ["oxblood", "teal", "violet", "gold", "blue", "green", "silver", "rose", "copper", "jade", "plum", "ice", "rust", "neon", "platinum"],
+  skin: ["none", "midnight", "forest", "ember", "sepia", "obsidian", "dawn"], bg: ["none", "grain", "graph", "dots", "stone", "stars", "vellum", "runes", "aurora"], frame: ["none", "gilt"],
+  size: ["small", "normal", "large", "xl"], font: ["tome", "plain", "serif", "mono", "round", "script", "fantasy"], corners: ["sharp", "soft", "round"],
   density: ["compact", "normal", "roomy"], sfx: ["on", "off"], haptics: ["on", "off"], startTab: ["stats", "rules"],
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
   backupDays: ["0", "7", "14", "30"], restRations: ["0", "1", "2", "3", "4"]

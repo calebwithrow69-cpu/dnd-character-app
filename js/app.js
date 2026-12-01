@@ -74,6 +74,8 @@ import { nbDirty } from "./views/notes.js";
 import { cuState } from "./views/contentupdate.js";
 import { pendingUpdate, shouldShow, seenId, markSeen } from "./contentupdate.js";
 import * as notes from "./notes.js";
+import * as unl from "./unlocks.js";
+import { flyLetters } from "./notefx.js";
 import { downloadNotesPdf } from "./notespdf.js";
 import { applyFormat, toggleTask, renderMd } from "./markdown.js";
 import { nbVisible, renderNotes, nbState, nbCats, nbList, nbStats, nbFoot, nbEdit } from "./views/notes.js";
@@ -150,10 +152,11 @@ function applyPrefs() {
   APP.turn.on = APP.prefs.turns !== false;
   const setAttr = (n, on, v) => { if (on) root.setAttribute(n, v); else root.removeAttribute(n); };
   setAttr("data-contrast", APP.prefs.contrast === "high", "high");
-  setAttr("data-font", APP.prefs.font === "plain", "plain");
+  const nlv = unl.noteLevel(localStorage), uf = unl.safe("font", APP.prefs.font || "tome", nlv, "tome");
+  setAttr("data-font", uf !== "tome", uf);
   setAttr("data-motion", APP.prefs.motion === "reduced", "reduced");
   setAttr("data-tap", !!APP.prefs.bigtap, "big");
-  const accent = APP.prefs.accent || "blue";
+  const accent = unl.safe("accent", APP.prefs.accent || "blue", nlv, "blue");
   setAttr("data-accent", accent !== "oxblood", accent);
   setAttr("data-corners", APP.prefs.corners && APP.prefs.corners !== "soft", APP.prefs.corners);
   setAttr("data-density", APP.prefs.density && APP.prefs.density !== "normal", APP.prefs.density);
@@ -161,7 +164,11 @@ function applyPrefs() {
   setHaptics(APP.prefs.haptics !== "off");
   setVolume(APP.prefs.vol == null ? 70 : APP.prefs.vol);
   syncWake();
-  const t = APP.prefs.theme;
+  const skin = unl.safe("skin", APP.prefs.skin || "none", nlv, "none");
+  setAttr("data-skin", skin !== "none", skin);
+  const bg = unl.safe("bg", APP.prefs.bg || "none", nlv, "none"); setAttr("data-bg", bg !== "none", bg);
+  const fr = unl.safe("other", APP.prefs.frame || "none", nlv, "none"); setAttr("data-frame", fr !== "none", fr);
+  const t = skin !== "none" ? unl.MODE[skin] : APP.prefs.theme;
   if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
   { const mq = matchMedia("(prefers-color-scheme: light)"), mode = () => root.getAttribute("data-theme") || (mq.matches ? "light" : "dark");
     root.setAttribute("data-mode", mode());
@@ -242,6 +249,7 @@ async function init() {
   recheck();
   APP.kvReady = openKv([notes.KEY], localStorage, idbBackend(), { pick: notes.newer, onError: () => toast("Notes not saved") }).then(kv => {
     notesStore = kv; APP.kv = kv.status; if (!inNotes()) APP.nb = null;
+    syncNoteLevel(notes.load(notesStore));
   }).catch(() => { });
   if (storageAcked()) store.requestPersistence().then(p => { APP.persisted = !!p; }).catch(() => { });
   if (navigator.storage?.persisted) navigator.storage.persisted().then(p => { APP.persisted = p; }).catch(() => { });
@@ -889,6 +897,22 @@ function applyHp(mode) {
 }
 
 // ---------------- notes ledger ----------------
+// After a save: the bar steps up from where it was, and letters fly to it from the note.
+function nbSaveFx(body, oldPct, leveled) {
+  const calm = APP.prefs.motion === "reduced" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const vis = el => el && el.getClientRects().length > 0;
+  const fill = [...document.querySelectorAll(".nb-level .nb-bar i")].find(vis), bar = fill && fill.parentElement;
+  const newW = fill ? fill.style.width : "";
+  if (fill) { fill.classList.remove("grow"); fill.style.width = oldPct.toFixed(1) + "%"; void fill.offsetWidth; }
+  const raise = () => { if (!fill) return; fill.classList.add("grow"); fill.style.width = leveled ? "100%" : newW; if (bar) { bar.classList.remove("pulse"); void bar.offsetWidth; bar.classList.add("pulse"); } };
+  const settle = () => { if (fill && leveled) { fill.classList.remove("grow"); fill.style.width = newW; } };
+  const from = document.getElementById("nb-md"), to = bar || document.getElementById("nb-foot");
+  return flyLetters({ from, to, text: body, calm }).then(drew => {
+    raise();
+    return new Promise(r => setTimeout(r, calm ? 0 : 350)).then(() => { settle(); return drew; });
+  });
+}
+
 let notesStore = localStorage; // swapped for the IndexedDB cache once it has opened
 const nbCurrent = () => { const s = APP.nb; return s && s.data ? s.data.notes.find(n => n.id === s.sel) || null : null; };
 function nbSave() { if (APP.nb && APP.nb.data && !notes.save(APP.nb.data, notesStore)) toast("Storage full"); }
@@ -897,7 +921,12 @@ function nbAward() {
   const s = APP.nb; if (!s || !s.data) return [];
   const chars = notes.stats(s.data.notes).chars, won = notes.awardBadges(s.data, chars);
   if (won.length) { nbSave(); s.levelUp = { won: won.map(b => b.id), last: won[won.length - 1].id, chars }; }
+  syncNoteLevel(s.data);
   return won;
+}
+// The highest note level reached is kept on this device; it decides which looks are open.
+function syncNoteLevel(data) {
+  try { if (unl.noteLevelSet(localStorage, notes.levelInfo(data, notes.stats(data.notes).chars).level)) applyPrefs(); } catch (e) { /* level stays */ }
 }
 async function pdfNotes(list, name, label) {
   toast("Making PDF...");
@@ -967,7 +996,7 @@ function importPrompt() {
       let chars = [];
       try { chars = store.parseImport(text); } catch (err) { if (!/"notes"/.test(text)) throw err; }
       chars.forEach(c => store.saveCharacter(store.normalize(c, APP.library)));
-      try { const j = JSON.parse(text); if (j && j.notes) { const d = notes.load(notesStore); notes.mergeImport(d, j.notes); notes.save(d, notesStore); APP.nb = null; } } catch (err) { /* notes are optional */ }
+      try { const j = JSON.parse(text); if (j && j.notes) { const d = notes.load(notesStore); notes.mergeImport(d, j.notes); notes.save(d, notesStore); APP.nb = null; syncNoteLevel(d); } } catch (err) { /* notes are optional */ }
       try { const j = JSON.parse(text); if (j && j.dmc) dmData.mergeAll(j.dmc); else if (j && j.dm) { const d = dmData.load(localStorage, "main"); dmData.mergeImport(d, j.dm); dmData.save(d, localStorage, "main"); } } catch (err) { /* DM data is optional */ }
       const pics = await importPortraits(store.parsePortraits(text));
       toast(`Restored ${chars.length} character${chars.length === 1 ? "" : "s"}${pics ? ` and ${pics} portrait${pics === 1 ? "" : "s"}` : ""}`);
@@ -1597,10 +1626,12 @@ const ACTIONS = {
     if (!n) n = notes.addNote(s.data, d.cat);
     notes.edit(n, { title: d.title, body: d.body, cat: d.cat });
     s.edit = null; s.sel = n.id; nbSave();
+    const lv0 = notes.levelInfo(s.data, before);
     const won = nbAward(), gain = notes.stats(s.data.notes).chars - before;
     toast(gain > 0 ? "Saved. +" + gain.toLocaleString() + " characters" : "Saved");
     render(); window.scrollTo(0, 0);
-    if (won.length) openModal({ type: "levelUp" });
+    const done = gain > 0 ? nbSaveFx(n.body, lv0.pct, won.length > 0) : Promise.resolve();
+    if (won.length) done.then(() => { if (inNotes() && !APP.modal) openModal({ type: "levelUp" }); });
   },
   nbDiscard() {
     const s = nbState(APP); if (!s.edit) return;
@@ -1838,6 +1869,8 @@ const ACTIONS = {
     if (el.dataset.k === "haptics" && v) { try { navigator.vibrate(30); } catch (e) { } }
     if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "experimental", "debug"].includes(el.dataset.k)) render();
   },
+  lockedTap(el) { toast(el.dataset.n + " unlocks at note level " + el.dataset.lv); },
+  customOpen() { closeModal(); APP.setOpen = new Set(["custom"]); ACTIONS.openSettings(); },
   setPrefV(el) {
     // Changing an already-chosen sheet style asks first; the very first pick applies at once.
     APP.prefs[el.dataset.k] = el.dataset.v; savePrefs(); applyPrefs();
@@ -3651,4 +3684,4 @@ Object.assign(ACTIONS, dmModeActions({ APP, render, toast, openModal, closeModal
 Object.assign(ACTIONS, rsActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
 Object.assign(ACTIONS, dmActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
 init();
-window.CR = { ACTIONS, render }; // for the browser tests
+window.CR = { ACTIONS, render, applyPrefs }; // for the browser tests

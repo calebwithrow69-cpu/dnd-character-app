@@ -3,6 +3,7 @@
 import { esc, topbar, searchBox, modalShell, ICONS } from "../ui.js";
 import { renderMd } from "../markdown.js";
 import * as N from "../notes.js";
+import * as U from "../unlocks.js";
 
 export const nbState = app => app.nb || (app.nb = { cat: "all", sel: null, q: "", sort: "updated", desc: true, mode: "write", data: null, adding: false, edit: null });
 const when = ts => new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -39,12 +40,20 @@ export function nbList(app) {
   }).join("");
 }
 
+// What the next level opens, with the way to the settings that use it.
+function unlockLine(level) {
+  const nx = U.nextUnlock(level);
+  return `<div class="nb-unl">${nx ? `<small>Level ${nx.lv} unlocks ${esc(nx.items.map(i => i.name).join(", "))}</small>` : `<small>Everything unlocked</small>`}
+      <button class="btn sm ghost" data-a="customOpen">Customize</button></div>`;
+}
+
 export function nbStats(app) {
   const s = nbState(app), st = N.stats(s.data.notes), ms = N.milestoneText(st.chars), lv = N.levelInfo(s.data, st.chars), use = app.est || N.storageUse(localStorage);
-  return `<div class="nb-card nb-level"><span class="nb-k">Note level</span>
+  return `<div class="nb-card nb-level"><span class="nb-k">Note level</span><span class="nb-how">1 letter = 1 point</span>
       <div class="nb-lv"><span class="bd-seal t${lv.tier}">${lv.level}</span><div><b>${esc(lv.rank)}</b><small>${esc(ms.head)}</small></div></div>
       <div class="nb-bar" role="progressbar" aria-valuenow="${Math.round(lv.pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to level ${lv.level + 1}"><i style="width:${lv.pct.toFixed(1)}%"></i></div>
       <small>${lv.next ? `${num(lv.left)} to level ${lv.level + 1}: ${esc(lv.next.short)}` : "Top level"}</small>
+      ${unlockLine(lv.level)}
       <button class="btn sm block" data-a="nbBadges">All levels <b>${lv.level}/${lv.max}</b></button></div>
     <div class="nb-card"><span class="nb-k">Ledger</span>
       <div class="nb-grid"><div><b>${num(st.notes)}</b><small>Notes</small></div><div><b>${num(st.chars)}</b><small>Characters</small></div><div><b>${num(st.words)}</b><small>Words</small></div></div></div>
@@ -137,6 +146,7 @@ export function renderLevelUp(app) {
   const u = nbState(app).levelUp || { won: [] }, b = N.BADGES.find(x => x.id === u.last) || N.BADGES[0], i = N.BADGES.indexOf(b), next = N.BADGES[i + 1];
   return modalShell("Level up", `<div class="lu"><span class="bd-seal big t${b.tier}">${i + 1}</span><b class="lu-n">${esc(b.short)}</b>
       <p class="lu-a">${esc(b.about)}</p>${b.facts[0] ? `<p class="lu-f">${esc(b.facts[0])}</p>` : ""}
+      ${(() => { const got = u.won.flatMap(id => U.gainedAt(N.BADGES.findIndex(x => x.id === id) + 1)); return got.length ? `<div class="lu-unl"><b>Unlocked</b><span>${esc(got.map(g => g.name).join(", "))}</span><button class="btn sm" data-a="customOpen">Customize</button></div>` : ""; })()}
       <small>${u.won.length > 1 ? `${u.won.length} levels at once \u00b7 ` : ""}${next ? `${num(Math.max(0, next.n - u.chars))} to level ${i + 2}: ${esc(next.short)}` : "Top level"}</small></div>`,
     `<button class="btn pri" data-a="closeModal">Keep writing</button>`);
 }
