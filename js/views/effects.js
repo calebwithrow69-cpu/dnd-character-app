@@ -8,7 +8,7 @@ import { condLine } from "../conditions.js";
 import { condEffectsBlock } from "./tools.js";
 import { FX_TARGETS } from "../effects.js";
 import { spellsWithFx, summary } from "../spellfx.js";
-import { statFx, fxLabel, fxSigned } from "../statfx.js";
+import { statFx, fxLabel, fxSigned, ARROW } from "../statfx.js";
 
 export const FX_TABS = [["all", "All"], ["conditions", "Conditions"], ["spells", "Spells"], ["drains", "Drains"], ["custom", "Custom"]];
 
@@ -92,11 +92,6 @@ export function renderEffectsModal(app, c) {
 // One effect on the sheet bar, opened from its chip. Closing never removes; Remove asks first.
 import { conditionRows, exhaustionRows, numberRow } from "../effectrows.js";
 import { fxIcon } from "../ui.js";
-const ARROW = {
-  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg>',
-  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg>',
-  flat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'
-};
 const DIRWORD = { down: "Penalty", up: "Bonus", flat: "Note" };
 export function effectInfo(c, kind, id) {
   if (kind === "cond") { if (!(c.conditions || []).includes(id)) return null; const r = conditionRows(id);
@@ -135,7 +130,7 @@ export function renderEffectDetail(app, c) {
 export function renderStatFx(app, c) {
   const m = app.modal || {}, key = m.k, o = statFx(c)[key];
   if (!o) return modalShell(fxLabel(key || ""), `<p class="sub2">No temporary effects.</p>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
-  const rows = o.parts.map(p => `<div class="rowline"><span class="nm"><span class="fxa ${p.v > 0 ? "up" : "down"}" aria-hidden="true">${p.v > 0 ? "\u25B2" : "\u25BC"}</span> ${esc(p.src)}</span><b class="${p.v > 0 ? "fxc-up" : "fxc-down"}">${esc(fxSigned(p.v, key))}</b></div>`).join("");
+  const rows = o.parts.map(p => `<div class="rowline"><span class="nm"><span class="fxa ${p.v > 0 ? "up" : "down"}" aria-hidden="true">${p.v > 0 ? ARROW.up : ARROW.down}</span> ${esc(p.src)}</span><b class="${p.v > 0 ? "fxc-up" : "fxc-down"}">${esc(fxSigned(p.v, key))}</b></div>`).join("");
   return modalShell(fxLabel(key), `<div class="bd">${rows}</div><div class="rowline"><span class="nm">Total</span><b class="${o.net > 0 ? "fxc-up" : "fxc-down"}">${esc(fxSigned(o.net, key))}</b></div>`,
     `<button class="btn" data-a="openConditions">Active effects</button><button class="btn pri" data-a="closeModal">Done</button>`);
 }

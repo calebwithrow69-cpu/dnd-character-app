@@ -327,3 +327,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Sites: quick strip (Initiative, Speed, Passive: the marker floats over the cell via `--i` 1-4), AC shield (`.shwrap`), Classic score pill, saves and skill rows (`skillCards`), Stats score tiles (colour only). Popover = modal `statFx` (`renderStatFx`, views/effects.js; footer has Active effects). Rows that roll (score, save, skill) keep their tap for the roll; the arrow is the separate info tap. Old `.scdn/.scup` classes are gone.
 - Not marked yet: spell save DC and spell attack on the Spells tab, hit point maximum, attack and damage rolls (the roll card already lists its sources), advantage/disadvantage from conditions.
 
+
+## 0.1.162 (session 13)
+- Stat markers use the effects menu's arrow: `ARROW` {down, up, flat} (stroked SVG) now lives in statfx.js and effects.js imports it. Colours are the effects menu's (#d9731a lowered, #2f9e5b raised), disc = `color-mix(var(--fx) 16%)`. In the quick strip the marker is a `<button>` inside `.quick`, so it needs the `.status .quick > .fxm` override or it inherits the amber accent edge and the cell padding (new tappable buttons placed inside `.quick` must do the same).

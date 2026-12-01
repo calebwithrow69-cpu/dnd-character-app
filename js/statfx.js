@@ -48,9 +48,15 @@ export const fxSigned = (v, key) => sg(v) + fxUnit(key);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 // The small arrow button next to a number. Empty when nothing temporary acts on the stat.
 // `at` (1-4) is only for the quick strip, where the button floats over the cell.
+// The one arrow drawing, shared with the effects menu (stroked, 24 grid).
+export const ARROW = {
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg>',
+  flat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'
+};
 export function fxMark(fx, key, at) {
   const o = fx && fx[key]; if (!o) return "";
   const d = o.net > 0 ? "up" : "down";
   const label = `${fxLabel(key)} ${d === "up" ? "raised" : "lowered"} by ${Math.abs(o.net)}${fxUnit(key)}: ${o.parts.map(p => p.src).join(", ")}`;
-  return `<button class="fxm ${d}" data-a="statFxOpen" data-k="${esc(key)}" ${at ? `style="--i:${at}"` : ""} aria-label="${esc(label)}" title="${esc(label)}"><span aria-hidden="true">${d === "up" ? "▲" : "▼"}</span></button>`;
+  return `<button class="fxm ${d}" data-a="statFxOpen" data-k="${esc(key)}" ${at ? `style="--i:${at}"` : ""} aria-label="${esc(label)}" title="${esc(label)}">${ARROW[d]}</button>`;
 }

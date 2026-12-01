@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.161";
+export const VERSION = "0.1.162";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.162",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Stat arrows match the effects menu.",
+    groups: [
+      { title: "Sheet", items: [
+        "The arrow beside a changed stat now uses the same arrow, disc and colours as the Active effects menu (orange for lowered, green for raised). The stray underline on the Speed arrow is gone."
+      ] }
+    ]
+  },
   {
     v: "0.1.161",
     date: "2026-12-01",
