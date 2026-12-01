@@ -2,7 +2,7 @@
 // (header, vitals, six ability blocks with their saves and skills, weapons,
 // class features, species traits, feats, training). Everything is tappable.
 import { featuresView } from "./features.js";
-import { layoutOf, PRESETS, blockOf } from "../sheetlayout.js";
+import { layoutOf, plan, fullOf } from "../sheetlayout.js";
 import { PHYS } from "../phys.js";
 import { toolGrid } from "./tools.js";
 import { esc, ICONS, tabBanner } from "../ui.js";
@@ -169,8 +169,12 @@ export function classicBody(app, c, d) {
     details: () => fold(app, "details", "Character details", c.alignment || c.appearance || c.backstory, detailsPanel(c))
   };
   const lay = layoutOf(app.prefs), shown = id => lay.blocks.some(x => x.id === id && x.on);
-  const sheetPage = () => `${tabBanner("slOpen", toolIco("grid"), "Layout editor")}
-    <div class="cl-flow">${lay.blocks.filter(x => x.on).map(x => { const h = blk[x.id](); return h ? `<div class="slb ${(blockOf(x.id) || {}).wide ? "wide" : ""}" data-block="${x.id}">${h}</div>` : ""; }).join("")}</div>`;
+  const sheetPage = () => {
+    const cell = x => { const h = blk[x.id](); return h ? `<div class="slb ${fullOf(x) ? "wide" : ""}" data-block="${x.id}" style="--o:${x.o}">${h}</div>` : ""; };
+    const flow = plan(lay.blocks).map(r => r.full ? cell(r.full)
+      : `<div class="cl-seg" style="--o:${Math.min(...[...r.l, ...r.r].map(b => b.o))}"><div class="cl-col">${r.l.map(cell).join("")}</div><div class="cl-col">${r.r.map(cell).join("")}</div></div>`).join("");
+    return `${tabBanner("slOpen", toolIco("grid"), "Layout editor")}<div class="cl-flow">${flow}</div>`;
+  };
   const pages = {
     sheet: sheetPage,
     features: `${featuresView(app, c)}<div class="cl-cols3 cl-two"><div>

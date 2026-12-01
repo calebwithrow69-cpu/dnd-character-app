@@ -66,6 +66,33 @@ for (const [w, h] of [[390, 844], [820, 1100], [1280, 800]]) {
   check(tag + "default layout shows every block", ["identity", "status", "abilities", "statweb", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"].every(b => full.blocks.includes(b) || b === "spellcasting"), full.blocks.join(","));
   check(tag + "layout editor banner at the top", full.banner);
 
+  // Two columns on a laptop, one on a phone; the status card pins as AC and HP once it scrolls away, with no jump in page height.
+  const cols = await pg.evaluate(() => { const l = [...document.querySelectorAll(".cl-col .slb")].map(e => Math.round(e.getBoundingClientRect().left)); return { n: new Set(l).size, wide: [...document.querySelectorAll(".cl-flow > .slb.wide")].length }; });
+  check(tag + (w >= 900 ? "two columns" : "one column"), w >= 900 ? cols.n === 2 : cols.n === 1, JSON.stringify(cols));
+  const h0 = await pg.evaluate(() => document.documentElement.scrollHeight);
+  await pg.evaluate(() => window.scrollTo(0, 500)); await pg.waitForTimeout(250);
+  const pin = await pg.evaluate(() => { const w = document.querySelector(".statwrap"), c = document.querySelector(".statcard"), b = document.querySelector(".sheetbar").getBoundingClientRect(); return { pinned: w.classList.contains("pinned"), h: Math.round(c.getBoundingClientRect().height), top: Math.round(c.getBoundingClientRect().top - b.bottom), doc: document.documentElement.scrollHeight, shown: [...c.querySelectorAll("button")].filter(x => x.offsetParent).map(x => x.dataset.a).sort().join() }; });
+  check(tag + "status card pins as AC and HP", pin.pinned && pin.h <= 60 && pin.top >= 0 && pin.top <= 12 && pin.shown === "openAc,openHp", JSON.stringify(pin));
+  check(tag + "pinning does not change page height", Math.abs(pin.doc - h0) <= 2, h0 + " -> " + pin.doc);
+  await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(250);
+  check(tag + "status card unpins at the top", await pg.evaluate(() => !document.querySelector(".statwrap").classList.contains("pinned")));
+
+  // Laptop layout editor: cards for every block, drag moves a card and writes its column, arrows move the focused card.
+  if (w >= 1100) {
+    await syn("slOpen"); await pg.waitForTimeout(400);
+    const ed = await pg.evaluate(() => ({ editor: !!document.querySelector(".modal.layed"), cards: document.querySelectorAll(".le-card").length, hid: document.querySelectorAll(".le-hid").length }));
+    check(tag + "layout editor: one card per block", ed.editor && ed.cards + ed.hid === 17, JSON.stringify(ed));
+    await pg.locator('.le-card[data-le-card="coins"]').dragTo(pg.locator('.le-card[data-le-card="senses"]'), { targetPosition: { x: 60, y: 4 } }); await pg.waitForTimeout(400);
+    const dr = await pg.evaluate(() => { const b = APP.prefs.sheetLayout.blocks; return { before: b.findIndex(x => x.id === "coins") < b.findIndex(x => x.id === "senses"), col: (b.find(x => x.id === "coins") || {}).col === (b.find(x => x.id === "senses") || {}).col }; });
+    check(tag + "layout editor: drag places a card before another, same column", dr.before && dr.col, JSON.stringify(dr));
+    await pg.locator('.le-card[data-le-card="feats"]').focus(); const c0 = await pg.evaluate(() => APP.prefs.sheetLayout.blocks.find(x => x.id === "feats").col);
+    await pg.keyboard.press(c0 === "l" ? "ArrowRight" : "ArrowLeft"); await pg.waitForTimeout(300);
+    check(tag + "layout editor: arrow key changes column and keeps focus", await pg.evaluate(c => APP.prefs.sheetLayout.blocks.find(x => x.id === "feats").col !== c && document.activeElement.dataset.leCard === "feats", c0));
+    await pg.locator('[data-a=leFull][data-id=senses]').click(); await pg.waitForTimeout(250);
+    check(tag + "layout editor: Full toggle spans both columns", await pg.evaluate(() => APP.prefs.sheetLayout.blocks.find(x => x.id === "senses").full === true && !!document.querySelector('.le-page > .le-card[data-le-card="senses"]')));
+    await syn("closeModal"); await syn("slReset"); await pg.waitForTimeout(300);
+  }
+
   // 2. Opening each folded row shows the full form for that block.
   for (const id of ["physical", "details", "allies"]) await syn("slFold", { id });
   await pg.waitForTimeout(300);

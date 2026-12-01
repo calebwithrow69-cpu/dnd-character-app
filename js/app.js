@@ -78,6 +78,7 @@ import { setSpellNames } from "./ui.js";
 import { renderModal, renderRollCard } from "./views/modals.js";
 import { renderShopResults, shopPrice, shopRows, shopCtx, shopRowMap } from "./views/shop.js";
 import { layoutOf, presetBlocks, moveBlock, toggleBlock } from "./sheetlayout.js";
+import { layoutActions, bindLayoutEditor } from "./layoutdrag.js";
 import { ftState, ftResults } from "./views/features.js";
 import { featureEntries, ftDefault } from "./featurelist.js";
 import * as SD from "./shopdata.js";
@@ -1184,10 +1185,19 @@ function syncCondbar() {
     if (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > first.offsetHeight * 1.8) el.classList.add("compact");
   });
 }
+// The dashboard row pins under the sheet bar once it would scroll away: the same card collapses to AC and HP.
+// `.statsent` (zero height, before the card) marks where the card would sit; the margin keeps the page from jumping.
+const PIN_H = 56;
 function syncVitals() {
-  const bar = document.querySelector(".sheetbar"); if (!bar) return;
-  const st = document.querySelector(".status.statcard"), top = bar.getBoundingClientRect().bottom;
-  bar.classList.toggle("vit-off", !st || st.getBoundingClientRect().bottom < top + 8);
+  const bar = document.querySelector(".sheetbar"), wrap = document.querySelector(".statwrap"), sent = document.querySelector(".statsent");
+  if (!bar || !wrap || !sent) return;
+  const top = Math.floor(bar.getBoundingClientRect().bottom);
+  if (wrap.style.getPropertyValue("--sbt") !== top + "px") wrap.style.setProperty("--sbt", top + "px");
+  const nat = sent.getBoundingClientRect().top + (parseFloat(getComputedStyle(wrap).marginTop) || 0);
+  const want = nat < top && !wrap.querySelector("#dbar");
+  if (want === wrap.classList.contains("pinned")) return;
+  if (want) { wrap.style.setProperty("--sdelta", Math.max(0, Math.round(wrap.getBoundingClientRect().height) - PIN_H) + "px"); wrap.classList.add("pinned"); }
+  else { wrap.classList.remove("pinned"); wrap.style.removeProperty("--sdelta"); }
 }
 // Typing an XP amount previews it on the bar (nothing is stored until Add).
 function xpPreviewDom() {
@@ -3464,6 +3474,7 @@ function applyLevelUp() {
 
 // ---- drag and drop (laptop; phones use tap-then-tap)
 function bindDrag() {
+  bindLayoutEditor({ APP, render, savePrefs, toast });
   const mark = id => document.querySelectorAll("[data-drop-slot]").forEach(el => {
     const it = itemById(APP.char, id);
     el.classList.toggle("can-drop", !!it && fitsOk(it, el.dataset.dropSlot, APP.char));
@@ -3511,6 +3522,7 @@ function bindDrag() {
   });
 }
 
+Object.assign(ACTIONS, layoutActions({ APP, render, savePrefs, toast }));
 Object.assign(ACTIONS, dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }));
 Object.assign(ACTIONS, rsActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
 Object.assign(ACTIONS, dmActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));

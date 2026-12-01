@@ -2,7 +2,7 @@
 // Spec 28: automated tap-size, name and contrast check across the main screens (phone 390 and 360, laptop 1280).
 //   CR_PASSWORD=<group password> node tests/a11y.test.mjs            compare with tests/a11y-baseline.json
 //   A11Y_WRITE=1 CR_PASSWORD=... node tests/a11y.test.mjs            record the current counts as the baseline
-// Rules per screen: tap (visible control under 44 px on a side, hard fail under 24), name (control with no accessible name),
+// Rules per screen: tap (visible control under 44 px on a side, 32 px on the laptop where the compact size applies; hard fail under 24), name (control with no accessible name),
 // contrast (text under 4.5:1, 3:1 for large text; text on a gradient or image is skipped and counted). A count above the
 // baseline fails; a lower count asks for a new baseline. ASCII only.
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, statSync } from "node:fs";
@@ -44,7 +44,7 @@ const SCAN = () => {
   const ctl = [...document.querySelectorAll("button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea")].filter(vis);
   for (const el of ctl) {
     const r = el.getBoundingClientRect();
-    if (Math.min(r.width, r.height) < 44 && !(el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") && el.closest("label").getBoundingClientRect().height >= 44)) out.tap.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
+    if (Math.min(r.width, r.height) < (innerWidth >= 1100 ? 32 : 44) && !(el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") && el.closest("label").getBoundingClientRect().height >= 44)) out.tap.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
     const nm = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title") || el.innerText || el.value || el.getAttribute("placeholder") || (el.labels && el.labels[0] && el.labels[0].innerText) || "").trim();
     if (!nm) out.name.push(label(el));
   }
@@ -78,7 +78,7 @@ const SCREENS = [
 ];
 const res = {};
 for (const [vn, w, h] of VIEWS) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(w < 1100 ? { hasTouch: true, isMobile: true } : {}) }); // phones report a coarse pointer, so the compact 32 px size does not apply
   await ctx.addInitScript(s => { Object.defineProperty(navigator, "webdriver", { get: () => false }); try { if (!localStorage.getItem("dnd-roster-v1")) { localStorage.setItem("dnd-roster-v1", JSON.stringify({ gandork: JSON.parse(s) })); localStorage.setItem("dnd-storage-intro-v1", "1"); localStorage.setItem("dnd-hints-v1", "{}"); } } catch (e) {} }, seed);
   const pg = await ctx.newPage(); pg.on("pageerror", e => console.log("page error:", String(e).slice(0, 120)));
   await pg.goto(URL_ + "index.html"); await pg.waitForTimeout(1500);

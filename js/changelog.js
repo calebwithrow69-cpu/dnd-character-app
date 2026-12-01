@@ -2,11 +2,32 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.167";
+export const VERSION = "0.1.168";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.168",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Sheet overhaul: two-column page, pinned AC and HP, laptop layout editor, compact buttons.",
+    groups: [
+      { title: "Sheet", items: [
+        "On a laptop the Sheet page fills two balanced columns. Full blocks span both.",
+        "The status card pins under the header as AC and HP when it scrolls away, on phone and laptop.",
+        "The header no longer repeats HP and AC."
+      ] },
+      { title: "Layout editor", items: [
+        "On a laptop the editor is a page preview with two columns. Drag cards between and within columns, set Full or Half, drop on Hidden to hide.",
+        "Arrow keys move the focused card. Presets stay on top.",
+        "Phones keep the list. Saved layouts load as before."
+      ] },
+      { title: "Buttons", items: [
+        "Mouse input gets compact buttons: 32 px, small 28 px. Touch keeps 44 and 36."
+      ] }
+    ]
+  },
   {
     v: "0.1.167",
     date: "2026-12-01",

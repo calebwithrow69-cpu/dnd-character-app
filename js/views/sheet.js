@@ -64,7 +64,6 @@ function sheetBar(app, c, d, meta) {
     <div class="wrap row sb-wide">
       <button class="btn sm" data-a="navBack">${ICONS.back}<span>${esc(prev)}</span></button>
       <div class="grow"><h1>${esc(c.name)}</h1><div class="sub">${esc(trail ? path.join(" \u203a ") : `Level ${c.level} \u00b7 ${sub}`)}</div></div>
-      <div class="sb-pills sb-mini" aria-label="Hit points and armor class">${pill(c.hp.cur + "/" + c.hp.max, "HP")}${pill(d.ac, "AC")}</div>
       <button class="jumpbtn" data-a="jumpOpen" aria-label="Search">${ICONS.search}<span>Search or jump to</span><kbd>Ctrl K</kbd></button>
       <button class="iconbtn" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button>
       ${home}</div></header>`;
@@ -112,7 +111,7 @@ export function renderSheet(app) {
     ${sheetBar(app, c, d, meta)}
     <main class="wrap page ${wide ? "wide" : ""}">
       ${tab === "rules" ? "" : c.dead ? `<div class="deadbar" role="status"><span><b>${esc(c.name)} has died.</b> ${c.dead.cause ? esc(c.dead.cause) : "Cause unknown."} <button class="linkbtn" data-a="editCause">${c.dead.cause ? "Edit" : "Add cause"}</button></span><button class="btn sm" data-a="reviveAsk" data-id="${esc(c.id)}" data-name="${esc(c.name)}">Revive</button></div>` : ""}
-      ${page || tab === "rules" ? "" : `<div class="statwrap"><section class="status statcard" aria-label="Status">
+      ${page || tab === "rules" ? "" : `<i class="statsent" aria-hidden="true"></i><div class="statwrap"><section class="status statcard" aria-label="Status">
         <div class="vitals">
           <button class="seal" data-a="openLevelMenu" aria-label="Level ${c.level}, ${(c.xp || 0).toLocaleString()} experience points">
             <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" class="ring-bg"/><circle cx="50" cy="50" r="45" class="ring-fg" pathLength="100" stroke-dasharray="${xpPct} 100"/></svg>
