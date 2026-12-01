@@ -29,7 +29,7 @@ function skillCards(app, c, d) {
     const rows = sk.map(s => `<div class="skr ${s.expert ? "ex" : s.proficient ? "pr" : ""}"><button class="skp" data-a="cycleSkill" data-id="${s.id}" aria-label="${esc(s.label)} proficiency: ${s.expert ? "expertise" : s.proficient ? "proficient" : "none"}"><i></i></button>
       <button class="skn" data-a="rollSkill" data-id="${s.id}">${esc(s.label)}</button><button class="skv" data-a="rollSkill" data-id="${s.id}" aria-label="Roll ${esc(s.label)}">${fmtMod(s.bonus)}</button></div>`).join("");
     return `<section class="skc" aria-label="${ABILITY_LABEL[a]}"><header><h3>${ABILITY_LABEL[a]}</h3>
-        <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span>${c.abilities[a]}</span></button></header>
+        <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${d.scores[a] < c.abilities[a] ? "scdn" : d.scores[a] > c.abilities[a] ? "scup" : ""}">${d.scores[a]}</span></button></header>
       <div class="skr sv ${c.saveProf.includes(a) ? "pr" : ""}"><span class="skp static"><i></i></span><button class="skn" data-a="rollSave" data-ab="${a}">Saving throw</button><button class="skv" data-a="rollSave" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]} save">${fmtMod(d.saves[a])}</button></div>
       ${rows ? `<div class="sk-rows">${rows}</div>` : ""}</section>`;
   };

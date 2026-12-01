@@ -2,11 +2,30 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.159";
+export const VERSION = "0.1.160";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.160",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Effects menu stays open, roll card follows long damage lists, drained scores show.",
+    groups: [
+      { title: "Effects", items: [
+        "Applying a spell effect returns to the Active effects menu with a confirmation toast, so several effects can be added in one visit. Close the menu yourself.",
+        "Ability drains show on the score: the score tiles and Classic score boxes read the drained score (red arrow down), not the saved one. Modifiers, saves and rolls already followed the score."
+      ] },
+      { title: "Roll card", items: [
+        "After damage rolls the card scrolls down to the Result step, so a long list of damage sources no longer hides the total.",
+        "Done reads Show result while the Result is off screen; the first tap scrolls to it instead of closing. A tap in the instant after Done appears is ignored."
+      ] },
+      { title: "Sheet", items: [
+        "The panel under the sheet tabs now meets the tab line; a 12px gap left the top and side borders unjoined."
+      ] }
+    ]
+  },
   {
     v: "0.1.159",
     date: "2026-12-01",

@@ -4046,3 +4046,12 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 .hb-btn{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--amber) 70%,transparent)}
 .hb-btn:hover{box-shadow:inset 0 -3px 0 var(--amber)}
 .hb-btn:disabled{box-shadow:none}
+
+/* 0.1.160 effective ability scores: lowered red, raised green */
+.scdn{color:var(--bad,#b3261e)!important}
+.scdn::after{content:" \25BE"}
+.scup{color:var(--good,#2e7d32)!important}
+.scup::after{content:" \25B4"}
+
+/* 0.1.160 the panel meets the tab line: the column gap (12px) sat between them */
+.classic > .subtabs.seg + .tabpanel{margin-top:-12px}

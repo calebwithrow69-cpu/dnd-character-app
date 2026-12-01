@@ -314,3 +314,11 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.159 (session 13)
 - Tap affordance, second pass (end of styles.css): `.st-six` (Stats score tiles), `.st-init`, `.hb-btn` get the bottom accent edge (`.st-six.p` keeps its primary-ability ring and adds the edge), pinned checks `button.rl-pin` get the left edge. Static values stay plain: the wide-header HP/AC pills (`.sb-pill`, spans), `.quick > div`. Dice-tray buttons (`.st-die`) add dice and are not rollable values, so no edge. Play rows already had the edge through `.k-row:has(> button.k-main)`.
+
+## 0.1.160 (session 13, dice roller and effects fixes)
+- `deriveCharacter` returns `scores` (effective ability scores via `abilScore`, so drains and other `abil.<ab>` effects show on the score). Classic score boxes and the Stats tiles/radar read `d.scores`; `.scdn` (lowered, red, down arrow) / `.scup` (raised, green) mark a changed score. Edit character and level-up still edit the saved score.
+- Effects menu: `applySpellOpen` stacks the apply window over the menu (`APP._under`, with scroll), so `applySpellGo` returns to it; custom, drain and preset adds toast and stay in the menu.
+- Roll card (`rollcard.js`): `resSeen`/`showResult` follow the list down after damage (`paint` schedules it when `st.dmgDone`); the footer label is "Show result" while Result is under the footer (a `.rc-wrap` scroll listener repaints it); `holdClose` makes Done/Close/Space scroll to the Result first, and `st.armed` ignores clicks for 450 ms after the label becomes Done.
+- Classic tabs: `.classic` is a 12px column gap; `.subtabs.seg + .tabpanel{margin-top:-12px}` joins the panel to the tab line.
+- Asked for next (not built): Play-tab standard actions (Dash, Dodge, Hide, Influence...) with a walk-through, red/down-arrow indicators with source on Speed and other stats, Conjure Minor Elementals and other "can add damage" spells (audit of damage-adding riders).
+

@@ -1555,8 +1555,8 @@ const ACTIONS = {
     const n = parseInt(v && v.value, 10);
     if (!t || !n) { toast("Enter a number to add"); return; }
     const c = APP.char; c.custom = c.custom || [];
-    c.custom.push({ id: store.newId(), t: t.value, v: n, label: (l && l.value.trim()) || "Custom" });
-    syncHp(c); saveAndRender();
+    const lab = (l && l.value.trim()) || "Custom"; c.custom.push({ id: store.newId(), t: t.value, v: n, label: lab });
+    syncHp(c); saveAndRender(); toast(lab + " added");
   },
   customRemove(el) { const c = APP.char; c.custom = (c.custom || []).filter(x => x.id !== el.dataset.id); syncHp(c); saveAndRender(); },
   classicSub(el) { APP.classicSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
@@ -2405,7 +2405,7 @@ const ACTIONS = {
     c.custom = c.custom || [];
     if (c.custom.some(x => x.label === p.name)) { toast(p.name + " is already active"); return; }
     c.custom.push({ id: store.newId(), t: p.t, v: p.v, label: p.name, kind: "spell" });
-    syncHp(c); saveAndRender();
+    syncHp(c); saveAndRender(); toast(p.name + " applied");
   },
   fxRollDrain(el) {
     const n = document.getElementById("fx-n"); if (n) n.value = rollDie(+el.dataset.d);
@@ -2416,7 +2416,7 @@ const ACTIONS = {
     if (!ab || !n || !parseInt(n.value, 10)) { toast("Enter an amount"); return; }
     const c = APP.char; c.custom = c.custom || [];
     c.custom.push({ id: store.newId(), t: "abil." + ab.value, v: -v, label: (l && l.value.trim()) || ABILITY_LABEL[ab.value] + " Drain", kind: "drain" });
-    syncHp(c); saveAndRender();
+    syncHp(c); saveAndRender(); toast(ABILITY_LABEL[ab.value] + " lowered by " + v);
   },
   toggleCondition(el) {
     const list = APP.char.conditions, n = el.dataset.name, i = list.indexOf(n);
@@ -2524,7 +2524,7 @@ const ACTIONS = {
     if (hasFx(sp)) { openModal({ type: "applySpell", name, lvl: lvl > 0 ? lvl : sp.level || 1 }); return; }
     toast(lvl < 0 ? `Ritual cast: ${name}` : `Cast ${name}${lvl > 0 ? ` with a level ${lvl} slot` : ""}${sp && sp.conc ? " \u2014 concentrating" : ""}`);
   },
-  applySpellOpen(el) { openModal({ type: "applySpell", name: el.dataset.name, lvl: +el.dataset.lvl || 0 }); },
+  applySpellOpen(el) { if (APP.modal && APP.modal.type === "conditions") { APP._under = APP.modal; APP._underScroll = modalRoot.querySelector(".modal-body")?.scrollTop || 0; } openModal({ type: "applySpell", name: el.dataset.name, lvl: +el.dataset.lvl || 0 }); },
   applySpellGo(el) {
     const c = APP.char, m = APP.modal, name = (m && m.name) || el.dataset.name, sp = findByName(APP.library.spells, name);
     const lvl = +el.dataset.lvl || (m && m.lvl) || (sp && sp.level) || 1;

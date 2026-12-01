@@ -471,7 +471,7 @@ t("ability drains lower the score, modifiers and saves, and ending one restores 
   setEffectsSource(() => ({ feats: [], classes: [], subclasses: [], species: [], effectsV: 1 }));
   const c = { level: 5, class: "Fighter", abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 10, cha: 8 }, saveProf: ["str"], custom: [{ id: "a", t: "abil.str", v: -4, label: "Strength Drain" }], conditions: [], hp: { max: 40, cur: 40, base: 30, adjust: 0 } };
   eq(abilScore(c, "str"), 12);
-  const d = deriveCharacter(c); eq([d.mods.str, d.saves.str], [1, 4]);
+  const d = deriveCharacter(c); eq([d.mods.str, d.saves.str], [1, 4]); eq([d.scores.str, d.scores.dex], [12, 12]);
   c.custom = []; const d2 = deriveCharacter(c); eq([d2.mods.str, d2.saves.str], [3, 6]);
   c.custom = [{ id: "b", t: "abil.str", v: -20, label: "x" }]; eq(abilScore(c, "str"), 1);
   eq(validateEffect({ t: "abil.str", v: -1 }), []);

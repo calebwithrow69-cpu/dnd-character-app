@@ -51,7 +51,7 @@ function spellRows(app, q) {
 function drainForm(m) {
   return `<div class="grid3" style="grid-template-columns:1.2fr .8fr 1fr;gap:8px;align-items:end">
     <div class="field"><label for="fx-ab">Ability</label><select class="f" id="fx-ab">${ABILITIES.map(a => `<option value="${a}">${esc(ABILITY_LABEL[a])}</option>`).join("")}</select></div>
-    <div class="field"><label for="fx-n">Lower by</label><input class="f num" id="fx-n" type="number" inputmode="numeric" min="1" max="20" value="1"></div>
+    <div class="field"><label for="fx-n">Lower score by</label><input class="f num" id="fx-n" type="number" inputmode="numeric" min="1" max="20" value="1"></div>
     <div class="field"><label for="fx-l">Label</label><input class="f" id="fx-l" maxlength="24" placeholder="Strength Drain"></div></div>
   <div class="rowline" style="border:0"><button class="btn sm" data-a="fxRollDrain" data-d="4">Roll 1d4</button><button class="btn sm" data-a="fxRollDrain" data-d="6">Roll 1d6</button><button class="btn pri" data-a="fxDrain">Apply drain</button></div>`;
 }

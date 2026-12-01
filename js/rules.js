@@ -156,8 +156,8 @@ export function rollDie(sides) {
 export function deriveCharacter(char) {
   const level = char.level || 1;
   const prof = proficiencyBonus(level);
-  const mods = {};
-  ABILITIES.forEach(a => { mods[a] = abilityMod(abilScore(char, a)); });
+  const mods = {}, scores = {};
+  ABILITIES.forEach(a => { scores[a] = abilScore(char, a); mods[a] = abilityMod(scores[a]); });
 
   const acInfo = computeAC(char);
   const acTotal = acInfo.total;
@@ -197,7 +197,7 @@ export function deriveCharacter(char) {
   const speed = Math.max(0, (Number(char.speed) || 30) + fxSum(speedFx));
   const initiative = mods.dex + Number(char.initBonus || 0) + fxSum(initFx);
   return {
-    level, prof, mods, saves, skills, ac: acTotal, acInfo, spellInfo, castInfo, speed, speedFx, initFx,
+    level, prof, mods, scores, saves, skills, ac: acTotal, acInfo, spellInfo, castInfo, speed, speedFx, initFx,
     initiative,
     passivePerception: 10 + perception + fxSum(fx("pp"))
   };

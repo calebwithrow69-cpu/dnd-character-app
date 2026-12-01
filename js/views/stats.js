@@ -25,11 +25,11 @@ const rollBtn = (attrs, bonus, label) => `<button class="btn pri sm st-roll" ${a
 const starBtn = (c, key, label) => { const on = (c.pins || []).includes(key); return `<button class="st-star ${on ? "on" : ""}" data-a="togglePin" data-k="${esc(key)}" aria-pressed="${on}" aria-label="${on ? "Unpin" : "Pin"} ${esc(label)}">${ICONS.star}</button>`; };
 
 // ---------------- Stats ----------------
-function radar(c) {
+function radar(c, d) {
   const R = 88, cx = 110, cy = 104, pt = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
   const ring = f => `<polygon points="${ABILITIES.map((_, i) => pt(i, R * f).map(v => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1" opacity=".7"/>`;
-  const poly = ABILITIES.map((a, i) => pt(i, R * Math.min(20, c.abilities[a]) / 20).map(v => v.toFixed(1)).join(",")).join(" ");
-  return `<svg class="st-radar" viewBox="0 -8 220 226" role="img" aria-label="Ability scores: ${ABILITIES.map(a => ABILITY_LABEL[a] + " " + c.abilities[a]).join(", ")}">${[0.25, 0.5, 0.75, 1].map(ring).join("")}${ABILITIES.map((_, i) => { const q = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--line-soft)"/>`; }).join("")}<polygon points="${poly}" fill="var(--amber)" fill-opacity=".28" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round"/>${ABILITIES.map((a, i) => { const q = pt(i, R * Math.min(20, c.abilities[a]) / 20); return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="var(--amber)"/>`; }).join("")}${ABILITIES.map((a, i) => { const q = pt(i, R + 15); return `<text x="${q[0].toFixed(1)}" y="${(q[1] + 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--faint)" stroke="none">${AB(a)} <tspan fill="var(--ink)" font-weight="600">${c.abilities[a]}</tspan></text>`; }).join("")}</svg>`;
+  const poly = ABILITIES.map((a, i) => pt(i, R * Math.min(20, d.scores[a]) / 20).map(v => v.toFixed(1)).join(",")).join(" ");
+  return `<svg class="st-radar" viewBox="0 -8 220 226" role="img" aria-label="Ability scores: ${ABILITIES.map(a => ABILITY_LABEL[a] + " " + d.scores[a]).join(", ")}">${[0.25, 0.5, 0.75, 1].map(ring).join("")}${ABILITIES.map((_, i) => { const q = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--line-soft)"/>`; }).join("")}<polygon points="${poly}" fill="var(--amber)" fill-opacity=".28" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round"/>${ABILITIES.map((a, i) => { const q = pt(i, R * Math.min(20, c.abilities[a]) / 20); return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="var(--amber)"/>`; }).join("")}${ABILITIES.map((a, i) => { const q = pt(i, R + 15); return `<text x="${q[0].toFixed(1)}" y="${(q[1] + 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--faint)" stroke="none">${AB(a)} <tspan fill="var(--ink)" font-weight="600">${c.abilities[a]}</tspan></text>`; }).join("")}</svg>`;
 }
 
 function skillRows(app, c, d) {
@@ -40,8 +40,8 @@ function skillRows(app, c, d) {
 function statParts(app, c, d) {
   const cls = findByName(app.library.classes, c.class);
   const prim = a => cls && String(cls.primary || "").includes(ABILITY_LABEL[a]);
-  const tiles = ABILITIES.map(a => `<button class="st-six ${prim(a) ? "p" : ""}" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} ${c.abilities[a]}, modifier ${fmtMod(d.mods[a])}. Roll check">
-      ${c.saveProf.includes(a) ? `<i class="sv" title="Save proficiency"></i>` : ""}<span class="dc">${dieIcon}</span><span class="n">${AB(a)}</span><b>${c.abilities[a]}</b><em>${fmtMod(d.mods[a])}</em></button>`).join("");
+  const tiles = ABILITIES.map(a => `<button class="st-six ${prim(a) ? "p" : ""}" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} ${d.scores[a]}, modifier ${fmtMod(d.mods[a])}. Roll check">
+      ${c.saveProf.includes(a) ? `<i class="sv" title="Save proficiency"></i>` : ""}<span class="dc">${dieIcon}</span><span class="n">${AB(a)}</span><b class="${d.scores[a] < c.abilities[a] ? "scdn" : d.scores[a] > c.abilities[a] ? "scup" : ""}">${d.scores[a]}</b><em>${fmtMod(d.mods[a])}</em></button>`).join("");
   const saves = ABILITIES.map(a => {
     const key = "save:" + a, p = c.saveProf.includes(a);
     return kRow({ glyph: AB(a), tone: p ? "amber" : "faint", title: ABILITY_LABEL[a] + " save", cap: p ? "Proficient" : "", mainAttrs: `data-a="rollSave" data-ab="${a}"`,
@@ -56,7 +56,7 @@ function statParts(app, c, d) {
   }).join("");
   const seg = FILTERS.map(k => `<button data-a="stFilter" data-k="${k}" aria-pressed="${(app.stF || "All") === k}">${k === "All" || k === "Proficient" ? k : AB(k)}</button>`).join("");
   const card = `<aside class="st-card" aria-label="Ability scores">
-      ${radar(c)}<div class="st-sixg">${tiles}</div>
+      ${radar(c, d)}<div class="st-sixg">${tiles}</div>
       <button class="st-init" data-a="rollInit">${dieIcon}<span>Initiative</span><b>${fmtMod(d.initiative)}</b></button>
     </aside>`;
   const main = `<section class="st-main">

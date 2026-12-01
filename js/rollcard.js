@@ -40,6 +40,27 @@ function build() {
   document.body.appendChild(root);
   FX.setCanvas($(".rs-canvas"));
   root.addEventListener("click", onClick);
+  $(".rc-wrap").addEventListener("scroll", () => { const st = pending; if (st && st.dmgDone && !st.busy) paintFoot(st, !!st.spec.dmg, st.nat === "1" && !!st.spec.dmg); }, { passive: true });
+}
+
+// Long damage lists push the Result step below the footer. The card follows the list down, and Done / Close
+// first bring an unseen Result into view; a tap right after the label changes is ignored, so a double tap cannot skip it.
+const resEl = () => $('[data-s="res"]');
+function resSeen() {
+  const r = resEl(), f = $(".rc-foot"); if (!r || r.hidden || !f) return true;
+  return r.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 6;
+}
+function showResult(st) {
+  const w = $(".rc-wrap"), r = resEl(), f = $(".rc-foot"); if (!w || !r || r.hidden || !f) return;
+  const top = r.offsetTop + r.offsetHeight - (w.clientHeight - f.offsetHeight) + 10;
+  w.scrollTo({ top: Math.max(0, top), behavior: st && st.calm ? "auto" : "smooth" });
+}
+const armedNow = st => !!(st.armed && performance.now() < st.armed);
+// true when the tap must not close the card yet
+function holdClose(st) {
+  if (armedNow(st)) return true;
+  if (st.rolled && st.dmgDone && !resSeen()) { showResult(st); return true; }
+  return false;
 }
 
 function onClick(e) {
@@ -48,7 +69,7 @@ function onClick(e) {
   let b;
   if ((b = q(".rs-adv button"))) { setMode(b.dataset.m); return; }
   if (q(".rs-main")) { main(); return; }
-  if (q(".rs-done")) { finish(true); return; }
+  if (q(".rs-done")) { if (st.rolled && holdClose(st)) return; finish(true); return; }
   if (st.waiting && q('[data-s="atk"]')) { release(st); return; }
   if (st.busy) return;
   if ((b = q(".rc-chips button"))) { chip(b.dataset.k, b.dataset.id, b.dataset.v); return; }
@@ -113,6 +134,7 @@ function paint() {
   paintChips(st);
   { const n = $$(".rc-chips .rs-chip:not(.ghost)").length; $('[data-s="add"] .rc-sum').textContent = n && !st.busy ? n + " available" : ""; const box = $(".rc-chips"); box.classList.toggle("pop", n > 0 && !st.addShown); if (n > 0 && !st.busy) st.addShown = true; $('[data-s="add"]').classList.toggle("nudge", n > 0 && !st.busy && !st.addNudged); if (n > 0 && !st.busy) st.addNudged = true; }
   paintFoot(st, hasD, miss);
+  if (st.dmgDone) requestAnimationFrame(() => { if (pending !== st) return; if (!resSeen()) showResult(st); paintFoot(st, hasD, miss); });
   const two = !!sp.d20 && (!st.fired || st.two) && effAdv(st) !== "normal";
   if (!st.fired) { $(".rs-d2").hidden = !two; root.classList.toggle("two", two); }
   $(".rc-dc").hidden = !hasD || !(sp.dmg.save);
@@ -140,7 +162,8 @@ function paintFoot(st, hasD, miss) {
   else if (st.busy) txt = "";
   else if (!st.fired) txt = sp.d20 ? "Roll d20" : hasD ? verb() : "Roll";
   else if (sp.d20 && hasD && !st.dmgDone && !miss) txt = verb();
-  else txt = "Done";
+  else txt = st.dmgDone && !resSeen() ? "Show result" : "Done";
+  if (txt !== st.lastTxt) { if (txt === "Done") st.armed = performance.now() + 450; st.lastTxt = txt; }
   main.hidden = !txt; main.textContent = txt;
   done.hidden = st.busy; done.textContent = st.rolled ? "Close" : "Cancel";
 }
@@ -424,6 +447,7 @@ async function main() {
     st.rolled = true; finish(true); return;
   }
   if (sp.d20 && sp.dmg && !st.dmgDone && st.nat !== "1") { await rollDamage(st); return; }
+  if (holdClose(st)) { paintFoot(st, !!sp.dmg, st.nat === "1" && !!sp.dmg); return; }
   finish(true);
 }
 function out(st) {
