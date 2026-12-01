@@ -94,6 +94,8 @@ import { featAbilityIncrease, ASI_FEAT } from "./featfx.js";
 import { commitLevel } from "./levelcommit.js";
 import { levelPrefill, PLAN_FIELDS, STEP_FIELDS, trim as trimPlan, planEmpty, projectTo, draftFor, settleFeat, stepSet, cleanPlan, setLevel, clearStep } from "./buildplan.js";
 import { plannerEnv } from "./views/planner.js";
+import { buildsOf } from "./views/builds.js";
+import * as BLD from "./builds.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
@@ -1335,6 +1337,7 @@ function onChange(e) {
   if (ds.dmcFile != null && el.files && el.files[0]) { ACTIONS.dmImportFile(el.files[0]); el.value = ""; return; }
   if (ds.dmf != null) { ACTIONS.dmField(el); return; }
   if (ds.dmFile != null && el.files && el.files[0]) { ACTIONS.dmImportFile(el.files[0]); el.value = ""; return; }
+  if (ds.bFile != null && el.files && el.files[0]) { el.files[0].text().then(t => { const ta = document.getElementById("b-imp"); if (ta) ta.value = t.slice(0, 60000); }); el.value = ""; return; }
   if (ds.ldFile != null && el.files && el.files[0]) { el.files[0].text().then(t => { const ta = document.getElementById("ld-imp"); if (ta) ta.value = t.slice(0, 60000); }); el.value = ""; return; }
   if (ds.loadFile != null && el.files && el.files[0]) { el.files[0].text().then(t => loadText(t), () => { APP.load.error = "Could not open that file."; render(); }); el.value = ""; return; }
   if (ds.dmPick != null) { const inp = el.parentElement && el.parentElement.querySelector("input"); if (inp && el.value) { inp.value = el.value; } el.value = ""; return; }
@@ -2418,6 +2421,48 @@ const ACTIONS = {
     }
     render(); window.scrollTo(0, 0);
     if (pf) openModal({ type: "planned" });
+  },
+  plTab(el) { APP.plTab = el.dataset.v === "builds" ? "builds" : "plan"; render(); },
+  buildOpen(el) { openModal({ type: "build", id: el.dataset.id }); },
+  buildSaveOpen() { openModal({ type: "buildSave" }); setTimeout(() => { const f = document.getElementById("f-bname"); if (f) { f.focus(); f.select(); } }, 60); },
+  buildSave() {
+    const c = APP.char, f = document.getElementById("f-bname"), list = buildsOf(APP);
+    if (list.length >= BLD.MAX_BUILDS) { toast(`${BLD.MAX_BUILDS} builds max`); return; }
+    const b = BLD.fromPlan(c, ((f && f.value) || "").trim() || c.class + " build", Date.now());
+    if (!Object.keys(b.levels).length) { toast("Nothing planned"); return; }
+    APP.builds = [...list, b]; if (!BLD.save(APP.builds)) toast("Couldn't save builds"); closeModal(); render(); toast(`Saved "${b.name}"`);
+  },
+  buildRenameOpen(el) { openModal({ type: "buildRename", id: el.dataset.id }); setTimeout(() => { const f = document.getElementById("f-bren"); if (f) { f.focus(); f.select(); } }, 60); },
+  buildRename(el) {
+    const b = buildsOf(APP).find(x => x.id === el.dataset.id), f = document.getElementById("f-bren"); if (!b) return;
+    const n = ((f && f.value) || "").trim().slice(0, 30); if (!n) { toast("Name needed"); return; }
+    b.name = n; b.updated = Date.now(); BLD.save(APP.builds); closeModal(); render(); toast("Renamed");
+  },
+  buildDelAsk(el) {
+    const b = buildsOf(APP).find(x => x.id === el.dataset.id); if (!b) return;
+    APP._ask = { title: `Delete ${b.name}?`, body: "The build is removed. Your plan stays.", yes: "Delete", no: "Keep", run: () => {
+      const before = APP.builds; APP.builds = before.filter(x => x.id !== b.id); BLD.save(APP.builds); render();
+      toast(`Deleted ${b.name}`, { action: "Undo", onAction: () => { APP.builds = before; BLD.save(before); render(); } });
+    } };
+    openModal({ type: "confirmAsk" });
+  },
+  buildExportOpen(el) { openModal({ type: "buildExport", id: el.dataset.id }); },
+  async buildExportCopy() { const t = document.getElementById("b-code"); if (!t) return; try { await navigator.clipboard.writeText(t.value); toast("Code copied"); } catch (e) { t.focus(); t.select(); toast("Select and copy the code"); } },
+  buildExportSave(el) { const b = buildsOf(APP).find(x => x.id === el.dataset.id); if (!b) return; const safe = b.name.replace(/[^\w-]+/g, "-").slice(0, 30) || "build"; shareOrDownload(`build-${safe}-${dateStamp()}.json`, JSON.stringify(BLD.file(b), null, 1)); },
+  buildImportOpen() { openModal({ type: "buildImport" }); },
+  buildImportGo() {
+    const m = APP.modal, ta = document.getElementById("b-imp"); if (!m || !ta) return;
+    m.text = ta.value; const list = buildsOf(APP);
+    let b; try { b = BLD.decode(ta.value); } catch (e) { m.error = e.message; render(); return; }
+    if (list.length >= BLD.MAX_BUILDS) { m.error = `${BLD.MAX_BUILDS} builds max.`; render(); return; }
+    b.id = BLD.newId(); b.created = b.updated = Date.now(); APP.builds = [...list, b]; BLD.save(APP.builds); closeModal(); render(); toast("Imported");
+  },
+  buildApply(el) {
+    const c = APP.char, b = buildsOf(APP).find(x => x.id === el.dataset.id); if (!b) return;
+    const r = BLD.report(b, c, plannerEnv(APP)); if (!r.classOk || !r.n) return;
+    const before = JSON.parse(JSON.stringify(c.plan || { levels: {} }));
+    c.plan = r.plan; closeModal(); saveAndRender();
+    toast(`Applied ${r.n} level${r.n === 1 ? "" : "s"}`, { action: "Undo", onAction: () => { if (planEmpty(before)) delete c.plan; else c.plan = before; saveAndRender(); } });
   },
   plannerOpen() { openPage("planner"); },
   plannerEdit(el) {

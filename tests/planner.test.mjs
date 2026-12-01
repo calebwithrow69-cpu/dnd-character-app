@@ -102,6 +102,31 @@ for (const [w, h] of [[390, 844], [1280, 800]]) {
     await pg.evaluate(() => window.CR.ACTIONS.confirmAsk ? 0 : 0);
     await pg.evaluate(() => { const b = document.querySelector('.modal [data-a="confirmAskYes"], .modal .btn.pri, .modal .btn.danger'); if (b) b.click(); }); await pg.waitForTimeout(400);
   }
+  // ---- builds (phase 5)
+  await syn("closeModal"); await pg.evaluate(() => { if (APP.screen === "levelup") window.CR.ACTIONS.lvlCancel(); }); await syn("sheetTab", { tab: "planner" }); await pg.waitForTimeout(300);
+  await syn("plTab", { v: "builds" }); await pg.waitForTimeout(300);
+  check(tag + "Builds tab is empty at first", await pg.evaluate(() => document.querySelectorAll('[data-a="buildOpen"]').length === 0));
+  await syn("buildSaveOpen"); await pg.waitForTimeout(250);
+  await pg.evaluate(() => { document.getElementById("f-bname").value = "Test build"; }); await syn("buildSave"); await pg.waitForTimeout(300);
+  check(tag + "Save plan as build adds a card", await pg.evaluate(() => document.querySelectorAll('[data-a="buildOpen"]').length === 1 && !!localStorage.getItem("dnd-builds-v1")));
+  const code = await pg.evaluate(() => { const id = APP.builds[0].id; window.CR.ACTIONS.buildExportOpen({ dataset: { id } }); return null; }); await pg.waitForTimeout(250);
+  const exported = await pg.evaluate(() => (document.getElementById("b-code") || {}).value || "");
+  check(tag + "export gives a CRB1 code", /^CRB1\./.test(exported));
+  await syn("closeModal");
+  // clear the plan, import the code, apply it
+  await pg.evaluate(() => { delete APP.char.plan; window.CR.render(); });
+  await syn("buildImportOpen"); await pg.waitForTimeout(250);
+  await pg.evaluate(t => { document.getElementById("b-imp").value = t; }, exported); await syn("buildImportGo"); await pg.waitForTimeout(300);
+  check(tag + "import adds an Imported build", await pg.evaluate(() => APP.builds.length === 2 && APP.builds[1].src === "imported"));
+  await pg.evaluate(() => { window.CR.ACTIONS.buildOpen({ dataset: { id: APP.builds[1].id } }); }); await pg.waitForTimeout(300);
+  check(tag + "build window lists the level and enables Apply", await pg.evaluate(() => /Level 8/.test(document.querySelector(".modal").textContent) && !document.querySelector('[data-a="buildApply"]').disabled));
+  await syn("buildApply", { id: await pg.evaluate(() => APP.builds[1].id) }); await pg.waitForTimeout(300);
+  check(tag + "Apply writes the plan to the character", await pg.evaluate(() => !!APP.char.plan && !!APP.char.plan.levels[8]));
+  await syn("buildImportOpen"); await pg.waitForTimeout(200);
+  await pg.evaluate(() => { document.getElementById("b-imp").value = "nonsense"; }); await syn("buildImportGo"); await pg.waitForTimeout(200);
+  check(tag + "bad import shows an error and adds nothing", await pg.evaluate(() => APP.builds.length === 2 && !!document.querySelector(".lrwarn")));
+  await syn("closeModal");
+  await pg.evaluate(() => { localStorage.removeItem("dnd-builds-v1"); APP.builds = null; });
   await syn("closeModal"); await pg.evaluate(() => { if (APP.screen === "levelup") window.CR.ACTIONS.lvlCancel(); }); await syn("sheetTab", { tab: "planner" }); await pg.waitForTimeout(400);
   await pg.screenshot({ path: "/tmp/planner-" + w + ".png" });
   await ctx.close();

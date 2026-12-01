@@ -1,5 +1,6 @@
 import { renderJump } from "./jump.js";
 import { planRows } from "./levelup.js";
+import { renderBuildView, renderBuildSave, renderBuildRename, renderBuildExport, renderBuildImport } from "./builds.js";
 import { matCost } from "../spellinfo.js";
 import { spellIcon } from "./spellicon.js";
 import { canPay } from "./spellbrowser.js";
@@ -349,6 +350,11 @@ export function renderModal(app) {
       return modalShell(it.name, m.adding ? stashAddBody(app, c, it) : stashBody(app, c, it), m.adding ? `<button class="btn" data-a="stashAdd" data-id="${esc(it.id)}">Back</button>` : `<button class="btn pri" data-a="closeModal">Done</button>`, `stashm st-${k.id}`);
     }
 
+    case "build": { const r = renderBuildView(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "buildSave": { const r = renderBuildSave(app, c); return modalShell(r.title, r.body, r.foot); }
+    case "buildRename": { const r = renderBuildRename(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "buildExport": { const r = renderBuildExport(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "buildImport": { const r = renderBuildImport(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadout": { const r = renderLoadoutView(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutEquip": { const r = renderLoadoutEquip(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutMenu": { const r = renderLoadoutMenu(app, c, m); return modalShell(r.title, r.body, r.foot); }

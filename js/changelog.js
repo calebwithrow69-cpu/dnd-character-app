@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.181";
+export const VERSION = "0.1.182";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.182",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Builds: save, share and apply a plan.",
+    groups: [
+      { title: "Build Planner", items: [
+        "The planner has a Builds tab. Save your plan as a build, export it as a code or file, import one from a friend.",
+        "Apply shows what is new, what replaces your plan, and what is left out because the rules do not allow it. Apply has Undo.",
+        "A build for another class cannot be applied. Levels you have already reached are skipped."
+      ] }
+    ]
+  },
   {
     v: "0.1.181",
     date: "2026-12-01",

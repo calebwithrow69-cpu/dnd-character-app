@@ -4314,3 +4314,6 @@ html:has(.statwrap){scroll-padding-top:150px}
 .plchip.invalid{color:#c0392b;border-color:#c0392b}
 .plchip.opt{border-style:dashed}
 .plc>.btn{align-self:center}
+
+/* Builds tab (0.1.182) */
+.pl-tabs{align-self:flex-start}
