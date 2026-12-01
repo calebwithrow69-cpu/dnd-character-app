@@ -12,7 +12,7 @@ export function renderRoster(app) {
   const list = (tab === "dead" ? dead.slice().sort((a, b) => String(b.dead.at || "").localeCompare(String(a.dead.at || "")))
     : living.slice().sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0)));
   const acts = (r, isDead) => `<span class="reg-act">
-      <button class="btn sm" data-a="regEdit" data-id="${esc(r.id)}">Edit</button>
+      ${isDead ? "" : `<button class="btn sm" data-a="regEdit" data-id="${esc(r.id)}">Edit</button>`}
       <button class="btn sm" data-a="regPdf" data-id="${esc(r.id)}">PDF</button>
       <button class="btn sm" data-a="regBackup" data-id="${esc(r.id)}">Backup</button>
       ${isDead ? `<button class="btn sm" data-a="reviveAsk" data-id="${esc(r.id)}" data-name="${esc(r.name)}">Revive</button>` : ""}

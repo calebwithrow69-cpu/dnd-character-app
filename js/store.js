@@ -2,6 +2,7 @@ import { clean, MAX_LOADOUTS } from "./loadouts.js";
 import { allPortraits } from "./portraits.js";
 import { cleanTimer } from "./duration.js";
 import { parseProfs } from "./rules.js";
+import { settle } from "./lifestate.js";
 import { repairLevels } from "./levelfix.js";
 import { cleanShop } from "./shopdata.js";
 import { physOf, physFilled } from "./phys.js";
@@ -128,6 +129,8 @@ export function normalize(c, library) {
   out.levelLog = Array.isArray(c.levelLog) ? c.levelLog.filter(e => e && Number(e.level) > 0) : [];
   { const fixed = repairLevels(out); out.levelFix = fixed.length ? fixed : (Array.isArray(c.levelFix) ? c.levelFix : []); }
   out.dead =c.dead && typeof c.dead === "object" ? { cause: String(c.dead.cause || "").slice(0, 300), at: String(c.dead.at || "").slice(0, 10), words: String(c.dead.words || "").slice(0, 200) } : null;
+  out.deathLog = (Array.isArray(c.deathLog) ? c.deathLog : []).filter(e => e && typeof e === "object").slice(-20).map(e => ({ at: String(e.at || "").slice(0, 10), cause: String(e.cause || "").slice(0, 300), words: String(e.words || "").slice(0, 200), revived: String(e.revived || "").slice(0, 10) }));
+  settle(out); // three failed saves is death, even in a save that stopped before the certificate
   out.hpRoll = c.hpRoll && c.hpRoll.level ? { level: Number(c.hpRoll.level), v: Number(c.hpRoll.v) } : undefined;
   out.custom = (Array.isArray(c.custom) ? c.custom : []).filter(x => x && x.id && x.t).map(x => ({ id: x.id, t: x.t, v: Number(x.v) || 0, label: String(x.label || "Custom").slice(0, 40), kind: x.kind ? String(x.kind).slice(0, 12) : undefined }));
   out.spellfx = (Array.isArray(c.spellfx) ? c.spellfx : []).filter(x => x && x.id && x.name && Array.isArray(x.effects)).slice(0, 12).map(x => ({ id: String(x.id), name: String(x.name).slice(0, 60), level: Number(x.level) || 0, conc: !!x.conc, ...cleanTimer(x), effects: x.effects.filter(e => e && typeof e === "object" && typeof e.t === "string").slice(0, 12) }));
@@ -137,9 +140,9 @@ export function normalize(c, library) {
 }
 
 export function listCharacters() {
-  return Object.values(readRoster()).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  return Object.values(readRoster()).map(settle).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 }
-export function getCharacter(id) { return readRoster()[id] || null; }
+export function getCharacter(id) { const c = readRoster()[id]; return c ? settle(c) : null; }
 export function saveCharacter(char) {
   const roster = readRoster();
   roster[char.id] = char;

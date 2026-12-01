@@ -4266,3 +4266,16 @@ html:has(.statwrap){scroll-padding-top:150px}
   .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{font-size:.62rem;font-weight:700}
   .sheetview[data-sheet] nav.tabs .hubhd{font-size:.6rem}
 }
+
+/* 0.1.177 Graveyard on Home: Living / Dead sub-tabs, dead cards */
+.hsec-h{flex-wrap:wrap;gap:8px}
+.hlife{flex:1;min-width:200px;max-width:320px;margin-left:auto}
+.hlife button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.hlife button em{font-style:normal;font:700 .72rem var(--mono);opacity:.85}
+.hcard.dead{filter:grayscale(1);background:color-mix(in srgb,var(--panel) 80%,#000);border-style:dashed}
+.hcard.dead .hc-ic{background:linear-gradient(160deg,#4a4a4f,#2b2b30)}
+.hcard.dead .hc-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hcard.dead .hc-b b{opacity:.9}
+.hcard .hc-cause{font-size:.74rem;line-height:1.25;color:var(--muted);font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hlife button em{color:inherit;opacity:1}
+.hlife button[aria-pressed="true"] em{color:inherit}

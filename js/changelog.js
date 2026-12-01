@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.176";
+export const VERSION = "0.1.177";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.177",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Death is a real state. Graveyard on Home.",
+    groups: [
+      { title: "Graveyard", items: [
+        "Home shows Living and Dead counts as tabs once someone has died. Dead characters show a skull, RIP before the name and the cause of death in place of the health bar.",
+        "A third failed death save marks the character dead and saves it at once. Before, a character could stay in the living list at 0 HP until a certificate was signed.",
+        "Revive keeps the death in the character's history. Dead characters can be opened, exported, backed up and deleted, but not edited until revived.",
+        "Damage while at 0 HP now ends Stable: the earlier successes are cleared."
+      ] }
+    ]
+  },
   {
     v: "0.1.176",
     date: "2026-12-01",

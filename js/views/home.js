@@ -45,6 +45,9 @@ export function recentChars(app) {
   const rec = (app.prefs && app.prefs.recent) || {};
   return listCharacters().filter(c => !c.dead).map((c, i) => ({ c, i, t: Number(rec[c.id]) || 0 })).sort((x, y) => y.t - x.t || x.i - y.i).map(x => x.c);
 }
+// Dead characters, newest death first (the Graveyard tab on Home).
+export function deadChars() { return listCharacters().filter(c => c.dead).sort((a, b) => String(b.dead.at || "").localeCompare(String(a.dead.at || ""))); }
+export const lifeTab = app => (app.homeTab === "dead" && deadChars().length ? "dead" : "living");
 export const GRID_SEARCH_MIN = 7;
 const matches = (q, ...parts) => !q || parts.join(" ").toLowerCase().includes(String(q).toLowerCase());
 
@@ -55,6 +58,11 @@ export function homeGrid(app) {
     const cards = list.map(c => `<button class="hcard camp press" data-a="homeCampOpen" data-id="${esc(c.id)}" aria-label="${esc(c.name)}">
       <span class="hc-ic">${ic("dm", 26)}</span><span class="hc-b"><b>${esc(c.name)}</b><small>${c.n} ${c.n === 1 ? "character" : "characters"}${c.round ? ` \u00b7 Round ${c.round}` : ""}</small></span></button>`).join("");
     return cards + (q ? "" : `<button class="hcard new press" data-a="homeCampNew">${PLUS}<span>New campaign</span></button>`);
+  }
+  if (lifeTab(app) === "dead") {
+    return deadChars().map(c => ({ c, g: glance(app, c.id) })).filter(x => matches(q, x.c.name, x.c.class, x.c.species)).map(({ c }) => `<button class="hcard dead press" data-a="openChar" data-id="${esc(c.id)}" aria-label="RIP ${esc(c.name || "Unnamed")}, ${esc((c.dead && c.dead.cause) || "cause unknown")}">
+      <span class="hc-ic">${ICONS.skull}</span><span class="hc-b"><b>RIP ${esc(c.name || "Unnamed")}</b><small>${esc([`Lv ${c.level || 1}`, c.class].filter(Boolean).join(" "))}</small>
+      <span class="hc-cause">${esc((c.dead && c.dead.cause) || "Cause unknown")}</span></span></button>`).join("");
   }
   const cards = recentChars(app).map(r => { const g = glance(app, r.id), c = g.c; return { r, g, c }; }).filter(x => matches(q, x.c.name, x.c.class, x.c.species)).map(({ r, g, c }) => {
     const pct = g.max ? Math.max(0, Math.min(100, Math.round(100 * g.hp / g.max))) : 0, e = emblemFor("class", c.class);
@@ -83,7 +91,8 @@ export function renderHome(app) {
   } else {
     hero = `<button class="hero press" id="home-book" data-a="newCharHome"><span class="k">START</span><h2>${listCharacters().length ? "Make a new character" : "Make your first character"}</h2><span class="hgo">NEW CHARACTER ${ARROW}</span></button>`;
   }
-  const count = mode === "dm" ? dm.readIndex().list.length : n;
+  const nDead = deadChars().length, tab = lifeTab(app);
+  const count = mode === "dm" ? dm.readIndex().list.length : tab === "dead" ? nDead : n;
   const bk = app.prefs && app.prefs.lastBackup, days = bk ? Math.floor((Date.now() - bk) / 864e5) : null;
   return `<main class="home" aria-label="Home">
     <header class="hh">${LOGO}<h1 class="hh-t">THE SHEET</h1><span class="hh-r"><button class="ibtn2" data-a="helpOpen" aria-label="Help">${ICONS.cap}</button></span></header>
@@ -95,7 +104,7 @@ export function renderHome(app) {
       <div class="seg hmode" role="group" aria-label="Mode"><button data-a="homeMode" data-v="player" aria-pressed="${mode === "player"}">Player</button><button data-a="homeMode" data-v="dm" aria-pressed="${mode === "dm"}">DM</button></div>
       ${hero}
       <section class="hsec" aria-label="${mode === "dm" ? "Campaigns" : "Characters"}">
-        <div class="hsec-h"><h2>${mode === "dm" ? "Campaigns" : "Characters"}<em>${count}</em></h2>${mode === "player" && listCharacters().length > 0 ? `<button class="btn sm ghost" data-a="goRoster">Manage</button>` : ""}</div>
+        <div class="hsec-h"><h2>${mode === "dm" ? "Campaigns" : "Characters"}${mode === "player" && nDead ? "" : `<em>${count}</em>`}</h2>${mode === "player" && nDead ? `<div class="seg hlife" role="group" aria-label="Characters"><button data-a="homeLife" data-v="living" aria-pressed="${tab === "living"}">Living <em>${n}</em></button><button data-a="homeLife" data-v="dead" aria-pressed="${tab === "dead"}">Dead <em>${nDead}</em></button></div>` : ""}${mode === "player" && listCharacters().length > 0 ? `<button class="btn sm ghost" data-a="goRoster">Manage</button>` : ""}</div>
         ${count >= GRID_SEARCH_MIN ? `<input class="f hsearch" id="home-q" data-query="homeq" type="search" placeholder="${mode === "dm" ? "Search campaigns" : "Search characters"}" value="${esc(app.homeQ || "")}" autocomplete="off">` : ""}
         <div class="hgrid" id="home-grid">${homeGrid(app)}</div>
       </section>

@@ -3,6 +3,7 @@ import * as store from "./store.js";
 import { rollPhys, applyRoll } from "./phys.js";
 import { parseSpecies } from "./species.js";
 import { generateName } from "./namegen.js";
+import { die, sign, undoDeath, revive as reviveChar, hitWhileDown } from "./lifestate.js";
 import { feedback, sfx, buzz, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
@@ -466,16 +467,18 @@ function dropConcFx() {
   const c = APP.char;
   if (c && c.spellfx && c.spellfx.some(x => x.conc) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc); syncHp(c); save(); }
 }
-function killCharacter(c, cause = "", words = "") {
-  c.dead = { cause, at: new Date().toISOString().slice(0, 10), words };
-  c.active = []; c.concentration = null; save();
+function killCharacter(c, cause = "", words = "") { die(c, { cause, words }); save(); }
+// A third failed death save is death at once: the character is marked dead and saved, then the certificate (cause, last words) opens.
+function checkDeath(c) {
+  if (c && !c.dead && c.deathSaves && c.deathSaves.fail >= 3) { die(c); APP._diedFresh = c.id; return true; }
+  return false;
 }
 // A dead character's sheet can be looked at, not used: everything but the banner (Revive) is inert.
 function lockDead() {
   if (["settings", "notes"].includes(APP.sheetTab)) { mount.querySelectorAll(".sheetview [data-a=openEdit]").forEach(el => el.setAttribute("inert", "")); return; }
   mount.querySelectorAll(".sheetview main.page > :not(.deadbar), .sheetview [data-a=openEdit], .sheetview nav").forEach(el => el.setAttribute("inert", ""));
 }
-const DEAD_OK = new Set(["hintDone", "hintsOff", "hintsShowAgain", "helpOpen", "tourAsk", "tourConfirm", "tourStart", "tourNext", "tourBack", "tourSkip", "tourLater", "tourNoop", "reviveAsk", "reviveGo", "closeModal", "closeModalBackdrop", "confirmDead", "backToRoster", "navBack", "toCharacter", "goRoster", "editCause", "goNotes"]);
+const DEAD_OK = new Set(["hintDone", "hintsOff", "hintsShowAgain", "helpOpen", "tourAsk", "tourConfirm", "tourStart", "tourNext", "tourBack", "tourSkip", "tourLater", "tourNoop", "reviveAsk", "reviveGo", "closeModal", "closeModalBackdrop", "confirmDead", "backToRoster", "navBack", "toCharacter", "goRoster", "editCause", "notDead", "goNotes"]);
 const inNotes = () => APP.screen === "notes" || (APP.screen === "sheet" && APP.sheetTab === "notes");
 // Sheet pages (Notes, Shop, Settings) open inside the sheet frame like Rules does.
 function openPage(tab) { closeModal(); APP.selItem = null; APP.hubOpen = false; APP.sheetTab = tab; render(); window.scrollTo(0, 0); }
@@ -499,12 +502,10 @@ function renderNow() {
   else if (APP.screen === "create") { prepareChoiceContext(APP); mount.innerHTML = renderCreate(APP); if (APP.createDraft) saveDraft(APP.createDraft); }
   else if (APP.screen === "sheet" && APP.char) {
     const ch = APP.char;
-    // a third failed death save is death, at once and for good: nothing to undo by editing the pips
-    // a third failed death save asks before the character is marked dead; "Not dead" takes the last failure back
-    if (ch.deathSaves.fail < 3) APP._diedAsk = null;
-    else if (!ch.dead && !rollStageOpen() && !rollCardOpen() && APP._diedAsk !== ch.id && !(APP.modal && APP.modal.type === "died")) {
-      APP._diedAsk = ch.id;
-      setTimeout(() => { if (APP.char === ch && !ch.dead && ch.deathSaves.fail >= 3 && !APP.modal) openModal({ type: "died" }); }, 900);
+    // death is already recorded (checkDeath); the certificate opens once for a fresh death
+    if (ch.dead && APP._diedFresh === ch.id && !rollStageOpen() && !rollCardOpen() && !APP.modal) {
+      APP._diedFresh = null;
+      setTimeout(() => { if (APP.char === ch && ch.dead && !APP.modal) openModal({ type: "died", fresh: true }); }, 700);
     }
     if (syncHp(ch)) save(); mount.innerHTML = renderSheet(APP);
     if (ch.dead) lockDead();
@@ -601,7 +602,6 @@ function closeModal() {
   if (!APP.modal) return;
   if (APP.modal.type === "castFlow") APP._castFor = null;
   if (APP._regDel && APP.modal.type === "confirmDelete") { APP._regDel = false; APP.char = null; }
-  if (APP.modal.type === "died" && APP.char && !APP.char.dead && APP.char.deathSaves.fail >= 3) { APP.char.deathSaves.fail = 2; save(); }
   if (APP._under) {
     APP.modal = APP._under; APP._under = null; render();
     const b = modalRoot.querySelector(".modal-body"); if (b) b.scrollTop = APP._underScroll || 0;
@@ -795,7 +795,6 @@ async function dsRun() {
     if (!alive()) return;
     const nat = dsPick(rolls, mode), before = { ...c.deathSaves }, res = dsResolve(before, nat, bonus), fr = dsFresh(before, res);
     c.deathSaves = { success: res.success, fail: res.fail };
-    if (res.end === "dead") APP._diedAsk = c.id;
     save();
     dsSet({ step: "slot", res: res.kind, fresh: fr, nat, bonus });
     if (res.kind === "pass") sfx("dspass");
@@ -808,7 +807,7 @@ async function dsRun() {
       dsSet({ step: "end", end: "dead" });
       const veil = document.createElement("div"); veil.className = "dsveil"; document.body.appendChild(veil);
       await dsWait(T.end);
-      if (APP.char === c && !c.dead) openModal({ type: "died" });
+      checkDeath(c); save();
       setTimeout(() => veil.remove(), 600);
     } else if (res.end === "stable") {
       sfx("dsstable"); dsSet({ step: "end", end: "stable" }); await dsWait(T.end * 0.5);
@@ -819,6 +818,7 @@ async function dsRun() {
     }
   } finally {
     clearInterval(timer);
+    if (checkDeath(c)) save();
     if (APP.char === c) { APP.ds = { mode: (APP.ds || {}).mode }; render(); } else APP.ds = {};
   }
 }
@@ -851,8 +851,8 @@ function applyHp(mode) {
   if (mode === "damage") {
     APP._hpEvent = { dealt: amt, tempSoaked: Math.min(hp.temp, hp.cur > 0 ? amt : 0) };
     if (hp.cur <= 0) {
-      if (amt >= hp.max) { c.deathSaves.fail = 3; toast("Massive damage: dead"); }
-      else { c.deathSaves.fail = Math.min(3, c.deathSaves.fail + 1); toast(c.deathSaves.fail >= 3 ? "Third failure — that's death" : "Damage while down: one death save failure"); }
+      const dead = hitWhileDown(c, amt);
+      toast(amt >= hp.max ? "Massive damage: dead" : dead ? "Third failure: dead" : "Damage while down: one death save failure");
     } else {
       const fromTemp = Math.min(hp.temp, amt);
       hp.temp -= fromTemp;
@@ -878,6 +878,7 @@ function applyHp(mode) {
   }
   if (inCombat() && APP.turn.stats) { if (mode === "damage") APP.turn.stats.taken += Math.max(0, hp0 - (hp.cur + hp.temp)) || 0; else if (mode === "heal") APP.turn.stats.healed += Math.max(0, hp.cur - cur0); }
   if (input) input.value = "";
+  checkDeath(c);
   if (APP.modal && APP.modal.type === "hp") { save(); closeModal(); } else saveAndRender();
 }
 
@@ -2265,16 +2266,18 @@ const ACTIONS = {
   confirmDead() {
     const c = APP.char, v = ((document.getElementById("f-cause") || {}).value || "").trim().slice(0, 300);
     const w = ((document.getElementById("f-words") || {}).value || "").trim().slice(0, 200);
-    if (c.dead) { c.dead.cause = v; c.dead.words = w; closeModal(); saveAndRender(); return; }
+    if (c.dead) { sign(c, v, w); closeModal(); saveAndRender(); return; }
     killCharacter(c, v, w); closeModal(); saveAndRender(); toast(`${c.name} has fallen`);
   },
+  homeLife(el) { APP.homeTab = el.dataset.v === "dead" ? "dead" : "living"; APP.homeQ = ""; render(); },
+  notDead() { const c = APP.char; if (!c || !c.dead) { closeModal(); return; } undoDeath(c); APP._diedFresh = null; closeModal(); saveAndRender(); toast(`${c.name} is not dead`); },
   editCause() { openModal({ type: "died" }); },
   reviveAsk(el) { openModal({ type: "revive", id: el.dataset.id, name: el.dataset.name }); },
   reviveGo() {
     const id = APP.modal && APP.modal.id, open = APP.char && APP.char.id === id;
     const c = open ? APP.char : (store.getCharacter(id) ? store.normalize(store.getCharacter(id), APP.library) : null);
     if (!c) { closeModal(); return; }
-    c.dead = null; c.hp.cur = Math.max(1, Math.min(c.hp.max, 1)); c.deathSaves = { success: 0, fail: 0 };
+    reviveChar(c);
     if (open) { closeModal(); saveAndRender(); } else { store.saveCharacter(c); closeModal(); render(); }
     toast(`${c.name} is back`);
   },
@@ -2328,6 +2331,7 @@ const ACTIONS = {
     if (APP.ds && APP.ds.busy) return;
     const ds = APP.char.deathSaves, k = el.dataset.kind, i = +el.dataset.i;
     ds[k] = ds[k] === i + 1 ? i : i + 1;
+    checkDeath(APP.char);
     saveAndRender();
   },
   rollDeathSave() { if (APP.modal) closeModal(); dsRun(); },
