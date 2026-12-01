@@ -1,6 +1,6 @@
 import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allItems, LockedError, unlockWithPassword, verifyPassword, normalizeSubclass, setSubclassAllow, findFeat } from "./data.js";
 import * as store from "./store.js";
-import { rollPhys, applyRoll } from "./phys.js";
+import { rollPhys, applyRoll, ROLL_KEYS } from "./phys.js";
 import { parseSpecies } from "./species.js";
 import { generateName } from "./namegen.js";
 import { die, sign, undoDeath, revive as reviveChar, hitWhileDown } from "./lifestate.js";
@@ -297,10 +297,10 @@ function syncHint() {
 function physRollGo(o, mode) {
   if (!o) return;
   const sp = (APP.library.species || []).concat((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.species) || []).find(x => x.name === (o.species || ""));
-  const src = mode === "draft" ? o : (o.phys || {}), cur = { age: src.age, height: src.height, weight: src.weight };
+  const src = mode === "draft" ? o : (o.phys || {}), cur = Object.fromEntries(ROLL_KEYS.map(k => [k, src[k]]));
   const key = (mode === "draft" ? "d" : o.id) + "|" + (o.species || ""); APP._physSeed = APP._physSeed || {};
-  const last = APP._physLast && APP._physLast[key], same = last && ["age", "height", "weight"].every(k => (cur[k] || "") === last[k]);
-  const filled = ["age", "height", "weight"].every(k => (cur[k] || "").trim());
+  const last = APP._physLast && APP._physLast[key], same = last && ROLL_KEYS.every(k => (cur[k] || "") === last[k]);
+  const filled = ROLL_KEYS.every(k => (cur[k] || "").trim());
   const seed = filled ? (APP._physSeed[key] = (APP._physSeed[key] || 0) + 1) : (APP._physSeed[key] || 0);
   const base = mode === "draft" ? { name: o.name, species: o.species, class: o.class, size: sp ? speciesSize(sp.traits) : "", abilities: { str: (o.base || {}).str, con: (o.base || {}).con } }
     : { name: o.name, id: o.id, species: o.species, class: o.class, size: o.size, abilities: { str: abilScore(o, "str"), con: abilScore(o, "con") } };
@@ -308,10 +308,10 @@ function physRollGo(o, mode) {
   const run = replace => {
     const next = applyRoll(cur, rolled, replace);
     if (mode === "draft") Object.assign(o, next); else { o.phys = { ...(o.phys || {}), ...next }; save(); }
-    APP._physLast = { ...(APP._physLast || {}), [key]: { age: next.age, height: next.height, weight: next.weight } };
+    APP._physLast = { ...(APP._physLast || {}), [key]: Object.fromEntries(ROLL_KEYS.map(k => [k, next[k] || ""])) };
     closeModalIfConfirm(); render();
   };
-  if (filled && !same) { APP._ask = { title: "Replace age, height, weight?", body: "Typed values are replaced.", yes: "Replace", no: "Keep mine", run: () => run(true) }; openModal({ type: "confirmAsk" }); return; }
+  if (filled && !same) { APP._ask = { title: "Replace physical traits?", body: "Typed values are replaced.", yes: "Replace", no: "Keep mine", run: () => run(true) }; openModal({ type: "confirmAsk" }); return; }
   run(filled);
 }
 function closeModalIfConfirm() { if (APP.modal && APP.modal.type === "confirmAsk") closeModal(); }
@@ -771,7 +771,7 @@ async function dsRun() {
   const T = dsTiming(calm), alive = () => APP.char === c && !c.dead && c.hp.cur <= 0;
   const luck = ridersFor(APP, c, d, { kind: "check" }).pre.find(r => r.id === "lucky");
   let mode = dsModeOf(m.adv, m.dis, s0.mode);
-  if (s0.lucky && luck && mode !== "adv") { mode = "adv"; const r = c.resources.find(x => x.name === "Luck Points"); if (r && r.max - r.used > 0) r.used += 1; }
+  if (s0.lucky && luck && mode !== "adv") { mode = mode === "dis" ? "none" : "adv"; const r = c.resources.find(x => x.name === "Luck Points"); if (r && r.max - r.used > 0) r.used += 1; }
   const bonusDice = m.dice.map(x => ({ src: x.src, v: rollFormula(x.dice).total }));
   const bonus = m.flat + bonusDice.reduce((t, x) => t + x.v, 0);
   let rolls = Array.from({ length: dsDice(mode) }, () => rollDie(20)), usedHlf = false, timer = null;

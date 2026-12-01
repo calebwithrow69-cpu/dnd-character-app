@@ -72,7 +72,7 @@ function onClick(e) {
   if (q(".rs-done")) { if (st.rolled && holdClose(st)) return; finish(true); return; }
   if (st.waiting && q('[data-s="atk"]')) { release(st); return; }
   if (st.busy) return;
-  if ((b = q(".rc-chips button"))) { chip(b.dataset.k, b.dataset.id, b.dataset.v); return; }
+  if ((b = q(".rc-chips button, .rc-lucky button"))) { chip(b.dataset.k, b.dataset.id, b.dataset.v); return; }
   if ((b = q(".rc-mode"))) { cycleMode(+b.dataset.g); return; }
   if ((b = q(".rc-dd.pick"))) { pickDie(b.dataset); return; }
   if ((b = q(".rc-more"))) { st.open = st.open || {}; st.open[b.dataset.g] = !st.open[b.dataset.g]; drawRow(st, +b.dataset.g, false); return; }

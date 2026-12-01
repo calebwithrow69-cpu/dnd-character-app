@@ -46,12 +46,37 @@ export function rollPhys(c, sp, seed = 0) {
   const age = Math.round(ar.adult + span * 0.5 * Math.pow(r(), 1.4));
   const bmi = Math.max(17, Math.min(35, 21.5 + (str - 10) * 0.35 + (con - 10) * 0.15 + (r() - 0.5) * 5));
   const lb = Math.max(10, Math.round(inches * inches * bmi / 703 / 5) * 5);
-  return { age: String(age), height: Math.floor(inches / 12) + " ft " + (inches % 12) + " in", weight: lb + " lb", from: { height: hr.from, age: ar.from } };
+  return { age: String(age), height: Math.floor(inches / 12) + " ft " + (inches % 12) + " in", weight: lb + " lb", ...rollColors(c, seed), from: { height: hr.from, age: ar.from } };
 }
-// Fill only what is empty; `all` replaces the three rolled fields. Returns a new object.
+// Fill only what is empty; `all` replaces the rolled fields. Returns a new object.
+export const ROLL_KEYS = ["age", "height", "weight", "eyes", "hair", "skin"];
 export function applyRoll(cur, rolled, all) {
   const o = { ...(cur || {}) };
-  for (const k of ["age", "height", "weight"]) if (all || !String(o[k] || "").trim()) o[k] = rolled[k];
+  for (const k of ROLL_KEYS) if (rolled[k] != null && (all || !String(o[k] || "").trim())) o[k] = rolled[k];
   return o;
 }
-export const physTyped = p => ["age", "height", "weight"].some(k => p && String(p[k] || "").trim());
+export const physTyped = p => ROLL_KEYS.some(k => p && String(p[k] || "").trim());
+
+// Eye, hair and skin colour. Flavour palettes by kind of species (the rules text has no colour tables); an unlisted species reads as human.
+const L = s => s.split("|");
+const HUMAN = { eyes: L("Brown|Dark brown|Hazel|Green|Blue|Gray|Amber"), hair: L("Black|Dark brown|Brown|Auburn|Red|Blond|Dirty blond|Gray|White"), skin: L("Pale|Fair|Olive|Tan|Brown|Dark brown|Ebony") };
+const PALETTES = [
+  [/^(Dwarf|Duergar|Half-Troll)$/, { eyes: L("Brown|Gray|Green|Hazel|Black|Amber"), hair: L("Black|Brown|Gray|Red|Auburn|White|Dark gray"), skin: L("Fair|Tan|Ruddy|Bronze|Brown|Pale|Ashen") }],
+  [/^(Elf|Eladrin|Altmer|Bosmer|Tiradhel|Shadar-Kai|Dryad)$/, { eyes: L("Green|Silver|Gold|Violet|Blue|Amber|Brown|Gray"), hair: L("Black|Silver|White|Gold|Auburn|Chestnut|Copper|Dark green"), skin: L("Pale|Fair|Bronze|Tan|Copper|Ashen|Moonlit white") }],
+  [/^(Dunmer|Deepborn)$/, { eyes: L("Red|Amber|Crimson|Gold|Silver"), hair: L("Black|White|Silver|Dark gray|Blue-black"), skin: L("Ashen gray|Dusky gray|Slate|Blue-gray|Charcoal") }],
+  [/^(Dragonborn|Kobold|Lizardfolk|Yuan-Ti|Argonian|Locathah)$/, { eyes: L("Gold|Amber|Red|Green|Yellow|Blue|Black"), hair: L("None"), skin: L("Black scales|Blue scales|Brass scales|Bronze scales|Copper scales|Gold scales|Green scales|Red scales|Silver scales|White scales|Brown scales|Olive scales") }],
+  [/^(Tiefling)$/, { eyes: L("Solid black|Gold|Red|Silver|Violet|Solid white"), hair: L("Black|Dark red|Blue-black|Purple|Maroon|Dark blue|Ash white"), skin: L("Red|Crimson|Purple|Blue|Ash gray|Pale|Tan|Dusky rose") }],
+  [/^(Orc|Orsimer|Goliath|Bugbear|Hobgoblin|Goblin|Minotaur|Imga|Bullywug)$/, { eyes: L("Red|Yellow|Brown|Amber|Black|Orange"), hair: L("Black|Dark brown|Gray|Rust|Brown|None"), skin: L("Gray|Green|Olive green|Slate|Gray-green|Brown|Ruddy|Ashen") }],
+  [/^(Tabaxi|Khajiit|Leonin|Ratfolk|Shifter|Simian|Kenku|Satyr|Firbolg)$/, { eyes: L("Amber|Gold|Green|Yellow|Brown|Blue|Gray"), hair: L("Black|Tawny|Gray|White|Russet|Spotted|Striped|Brown"), skin: L("Tawny fur|Black fur|Gray fur|Russet fur|Spotted fur|Striped fur|Sleek dark feathers|Brown fur|White fur") }],
+  [/^(Genasi \(Fire\))$/, { eyes: L("Orange|Red|Gold|Amber"), hair: L("Flame red|Orange|Black embers|Gold"), skin: L("Ruddy|Ember red|Charcoal|Copper|Bronze") }],
+  [/^(Genasi \(Water\))$/, { eyes: L("Blue|Teal|Sea green|Silver"), hair: L("Sea green|Blue|Foam white|Black"), skin: L("Blue|Sea green|Pale blue|Teal|Pearl") }],
+  [/^(Genasi \(Earth\))$/, { eyes: L("Brown|Green|Gray|Gold"), hair: L("Black|Moss green|Gray|Brown"), skin: L("Brown|Stone gray|Clay|Bronze|Dark brown") }],
+  [/^(Genasi \(Air\))$/, { eyes: L("Pale blue|Silver|Gray|White"), hair: L("White|Silver|Pale blue|Gray"), skin: L("Pale blue|Pearl|Fair|Gray|Cloud white") }],
+  [/^(Aasimar|Githzerai|Githyanki|Kalashtar|Azurite|Ardling|Dhampir)$/, { eyes: L("Gold|Silver|Blue|Violet|Amber|Green|Gray|Pale blue"), hair: L("Gold|Silver|White|Black|Auburn|Copper|Dark brown"), skin: L("Pale|Fair|Bronze|Tan|Golden|Sallow|Olive") }]
+];
+export function palette(species) { const n = String(species || ""); const m = PALETTES.find(([re]) => re.test(n)); return m ? m[1] : HUMAN; }
+export function rollColors(c, seed = 0) {
+  const r = prng([c.name || "", c.id || "", c.species || "", c.class || "", seed, "colors"].join("|")), p = palette(c.species);
+  const pick = a => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
+  return { eyes: pick(p.eyes), hair: pick(p.hair), skin: pick(p.skin) };
+}

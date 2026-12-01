@@ -53,9 +53,7 @@ export function featuresView(app, c) {
     c.level >= 11 && !((cls && cls.features) || []).some(x => x.lv > 10) ? `<p class="sub2" style="padding:8px 0">Rules data ends at level 10.</p>` : ""
   ].join("");
   return `${tabBanner("plannerOpen", ICONS.plan, "Build Planner")}
-    <div class="panel"><div class="panel-head"><h2>Level ${c.level} ${esc(c.class)}</h2>
-      <button class="btn sm pri" data-a="openLevelMenu" ${c.level >= 20 ? "disabled" : ""}>Level up</button></div>
-      ${warn ? `<div class="panel-body flush">${warn}</div>` : ""}</div>
+    ${warn ? `<div class="panel"><div class="panel-body flush">${warn}</div></div>` : ""}
     <div class="shelf ft-tabs" role="group" aria-label="Feature shelves">${FT_TABS.map(([k, l]) =>
       `<button data-a="ftTab" data-v="${k}" aria-pressed="${st.tab === k}"><span>${l}</span><em>${counts[k]}</em></button>`).join("")}</div>
     <div class="shop-find">${searchBox("ft", st.q, "Search features")}

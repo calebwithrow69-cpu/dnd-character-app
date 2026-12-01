@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.183";
+export const VERSION = "0.1.184";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.184",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Lucky fix, roll bar, random looks.",
+    groups: [
+      { title: "Fixes", items: [
+        "Lucky on the roll card works again. The chip turns on, you roll two dice, and one Luck Point is spent.",
+        "Lucky with disadvantage on a death save now cancels to a normal roll.",
+        "The roll card buttons sit in a small rounded bar instead of a black band across the card."
+      ] },
+      { title: "Changes", items: [
+        "Random physical traits also roll eye, hair and skin colour for the species.",
+        "Features no longer has the Level and Level up header."
+      ] }
+    ]
+  },
   {
     v: "0.1.183",
     date: "2026-12-01",

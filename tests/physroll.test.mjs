@@ -29,5 +29,19 @@ assert(avg(18) > avg(8));
 const roll = { age: "30", height: "5 ft 0 in", weight: "100 lb" };
 assert.deepEqual(applyRoll({ age: "41", height: "", weight: "" }, roll), { age: "41", height: "5 ft 0 in", weight: "100 lb" });
 assert.equal(applyRoll({ age: "41" }, roll, true).age, "30");
-assert(physTyped({ age: "1" }) && !physTyped({ eyes: "x", age: " " }));
+assert(physTyped({ age: "1" }) && !physTyped({ eyes: " ", age: " " }));
+// colours: every species gets eyes, hair and skin from its palette; deterministic; old three numbers unchanged by the colour roll
+import { rollColors, palette } from "../js/phys.js";
+for (const s of lib.species) for (let i = 0; i < 20; i++) {
+  const r = rollPhys({ ...base, name: "c" + i, species: s.name }, { ...parseSpecies(s), desc: s.desc }, i);
+  for (const k of ["eyes", "hair", "skin"]) assert(r[k] && r[k].length <= 40, s.name + " " + k + " " + r[k]);
+  assert(palette(s.name).eyes.includes(r.eyes) && palette(s.name).skin.includes(r.skin), s.name + " palette");
+}
+assert.deepEqual(rollColors(base, 0), rollColors(base, 0));
+assert(new Set(Array.from({ length: 30 }, (_, i) => rollColors({ ...base, name: "z" + i, species: "Human" }, 0).skin)).size > 3);
+assert(rollColors({ ...base, species: "Dragonborn" }, 0).hair === "None" && /scales/.test(rollColors({ ...base, species: "Dragonborn" }, 0).skin));
+assert.equal(applyRoll({ eyes: "Teal" }, { eyes: "Brown", hair: "Black", skin: "Tan" }).eyes, "Teal");
+assert.equal(applyRoll({}, { eyes: "Brown", hair: "Black", skin: "Tan" }).hair, "Black");
+assert.equal(applyRoll({ eyes: "Teal" }, { eyes: "Brown" }, true).eyes, "Brown");
+assert(physTyped({ eyes: "x" }));
 console.log("physroll ok");

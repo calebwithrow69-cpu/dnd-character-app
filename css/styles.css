@@ -1316,7 +1316,7 @@ button.rc-dd.pick{cursor:pointer;border-color:#FFD768;animation:rc-pick 1s ease-
 .rc-total b{font:700 2.4rem/1 var(--mono);color:#fff}
 .rc-save{width:100%}.rc-save:empty{display:none}
 .rs-tmp[hidden]{display:none}
-.rc-foot{display:flex;gap:10px;justify-content:center;align-items:center;position:sticky;bottom:0;padding-top:8px;background:linear-gradient(rgba(8,5,3,0),rgba(8,5,3,.92) 35%)}
+.rc-foot{display:flex;gap:10px;justify-content:center;align-items:center;position:sticky;bottom:0;align-self:center;width:fit-content;max-width:100%;margin-top:4px;padding:8px 12px;border-radius:14px;background:rgba(27,17,9,.94);border:1px solid rgba(201,168,106,.35);box-shadow:0 6px 24px rgba(0,0,0,.55)}
 .rc-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* each damage type moves a little while it sits in the list, and flashes when it lands */
 .t-fire .rc-ic svg{animation:rc-flame .45s ease-in-out infinite alternate;transform-origin:50% 90%}
