@@ -308,3 +308,9 @@ export function hotbarToggle(c, kind, ref, name, withLabel) {
 
 // The one Recommended badge: same icon and look on feats, subclasses, species and backgrounds.
 export const recBadge = (text = "Recommended", full = "") => `<span class="recbadge"${full ? ` aria-label="${esc(full)}"` : ""}>${ICONS.rec}<b>${esc(text)}</b></span>`;
+
+// Tab banner: the one "extra system lives here" strip at the top of Gear, Spells and Sheet.
+// Same markup as the Shop banner; only the action, icon and title change.
+export function tabBanner(action, icon, title) {
+  return `<button class="shopban amb press" data-a="${action}"><span class="sb-ic">${icon}</span><span class="sb-t"><b>${title}</b><i>Tap to open<span class="sb-go" aria-hidden="true">\u203a</span></i></span></button>`; // copy-ok: owner's wording
+}

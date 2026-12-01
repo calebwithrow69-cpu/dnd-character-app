@@ -25,7 +25,7 @@ export const PRESETS = [
   { id: "numbers", label: "Numbers", about: "Scores, saves, skills, proficiencies", on: ["status", "abilities", "senses", "profs"] },
   { id: "caster", label: "Caster", about: "Spells up front", on: ["status", "favorites", "spellcasting", "abilities", "trackers", "senses"] },
   { id: "combat", label: "Combat", about: "Attacks and counters first", on: ["status", "favorites", "weapons", "trackers", "abilities", "senses", "spellcasting"] },
-  { id: "full", label: "Everything", about: "Every block, repeats included", on: ["identity", "status", "favorites", "abilities", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"] }
+  { id: "full", label: "Everything", about: "Every block except the repeated skills list", on: ["identity", "status", "favorites", "abilities", "statweb", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"] }
 ];
 const IDS = BLOCKS.map(b => b.id);
 export const blockOf = id => BLOCKS.find(b => b.id === id);
@@ -39,7 +39,7 @@ export function presetBlocks(id) {
 // Clean layout: known blocks once each, anything missing appended off, at least one block on.
 export function layoutOf(prefs) {
   const raw = prefs && prefs.sheetLayout && typeof prefs.sheetLayout === "object" ? prefs.sheetLayout : {};
-  const preset = PRESETS.some(p => p.id === raw.preset) ? raw.preset : "printed";
+  const preset = PRESETS.some(p => p.id === raw.preset) ? raw.preset : "full";
   let blocks = Array.isArray(raw.blocks) ? raw.blocks.filter(b => b && IDS.includes(b.id)).filter((b, i, a) => a.findIndex(x => x.id === b.id) === i).map(b => ({ id: b.id, on: b.on !== false })) : null;
   if (!blocks || !blocks.length) return { preset, blocks: presetBlocks(preset), custom: false };
   IDS.forEach(i => { if (!blocks.some(b => b.id === i)) blocks.push({ id: i, on: false }); });

@@ -2688,6 +2688,7 @@ const ACTIONS = {
   shopSort(el) { APP.shopSort = el.value; render(); },
   shopFilt(el) { APP.shopFilt = { ...(APP.shopFilt || {}), [el.dataset.k]: !(APP.shopFilt || {})[el.dataset.k] }; render(); },
   slOpen() { openModal({ type: "sheetLayout" }); },
+  skSort(el) { APP.prefs.skillSort = el.dataset.v; savePrefs(); render(); },
   skView(el) { APP.prefs.skillView = el.dataset.v; savePrefs(); render(); },
   slFold(el) { APP.slOpen = { ...(APP.slOpen || {}), [el.dataset.id]: true }; render(); const f = document.querySelector(`[data-block="${el.dataset.id}"] input, [data-block="${el.dataset.id}"] textarea`); if (f) f.focus(); },
   slPreset(el) { APP.prefs.sheetLayout = { preset: el.dataset.v, blocks: presetBlocks(el.dataset.v) }; savePrefs(); render(); },

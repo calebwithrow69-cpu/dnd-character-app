@@ -9,7 +9,7 @@ import { tourCard } from "../tour.js";
 import { statFx, fxClass, fxMark } from "../statfx.js";
 import { here as navHere, top as navTop, label as navLabel, sheetPath, MAIN_SUB } from "../nav.js";
 import { tabIsNew, markTabSeen } from "../tabsseen.js";
-import { esc, topbar, ICONS, formatText, conditionIcon, glossaryEntry, infoRow, fxIcon, hotbarToggle, kRow, kGroup, snipOf } from "../ui.js";
+import { esc, topbar, tabBanner, ICONS, formatText, conditionIcon, glossaryEntry, infoRow, fxIcon, hotbarToggle, kRow, kGroup, snipOf } from "../ui.js";
 import { summary as spellSummary } from "../spellfx.js";
 import { deriveCharacter, fmtMod, weaponNumbers, parseList } from "../rules.js";
 import { findFeat, enabledSpells, allWeapons, allItems, enabledFeats, findByName } from "../data.js";
@@ -349,7 +349,7 @@ export function spellSub(s) {
 
 // The one way into the shop: a wide amber button, unlike the small buttons around it.
 export function shopBanner(c) {
-  return `<button class="shopban amb press" data-a="openShop"><span class="sb-ic">${toolIco("shop")}</span><span class="sb-t"><b>Shop</b><i>Tap to open<span class="sb-go" aria-hidden="true">\u203a</span></i></span></button>`; // copy-ok: owner's wording
+  return tabBanner("openShop", toolIco("shop"), "Shop");
 }
 
 export function coinsPanel(c) {

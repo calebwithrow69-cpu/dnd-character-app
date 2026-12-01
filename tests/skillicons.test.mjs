@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { skillIcon, sortSkills, SKILL_SORTS } from "../js/skillicons.js";
+import { SKILLS } from "../js/rules.js";
+const t = (n, f) => { try { f(); console.log("ok  ", n); } catch (e) { console.log("FAIL", n, e.message); process.exitCode = 1; } };
+t("every skill has its own icon", () => { const seen = new Set(SKILLS.map(s => skillIcon(s.id))); assert.equal(seen.size, SKILLS.length); });
+t("unknown id still draws", () => assert.ok(skillIcon("zzz").includes("<svg")));
+const L = [{ label: "Stealth", ability: "dex", proficient: true }, { label: "Arcana", ability: "int" }, { label: "Athletics", ability: "str", expert: true }, { label: "Acrobatics", ability: "dex" }];
+t("A-Z", () => assert.deepEqual(sortSkills(L, "name").map(x => x.label), ["Acrobatics", "Arcana", "Athletics", "Stealth"]));
+t("by ability", () => assert.deepEqual(sortSkills(L, "ability").map(x => x.label), ["Acrobatics", "Stealth", "Arcana", "Athletics"]));
+t("trained first", () => assert.deepEqual(sortSkills(L, "trained").map(x => x.label), ["Athletics", "Stealth", "Acrobatics", "Arcana"]));
+t("input is not mutated", () => { const c = [...L]; sortSkills(L, "ability"); assert.deepEqual(L, c); });
+t("three sorts offered", () => assert.equal(SKILL_SORTS.length, 3));

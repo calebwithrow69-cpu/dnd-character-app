@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.165";
+export const VERSION = "0.1.166";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.166",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "One banner on Gear, Spells and Sheet. Skills get icons. Sheet shows everything.",
+    groups: [
+      { title: "Tabs", items: [
+        "Gear, Spells and Sheet open with the same banner: Shop, Spell glossary and Layout editor.",
+        "The Sheet tab now shows every block by default, stat web included. Saved layouts stay as they are."
+      ] },
+      { title: "Skills", items: [
+        "Every skill has an icon and a 44 px row.",
+        "Sort skills A-Z, by ability or trained first."
+      ] }
+    ]
+  },
   {
     v: "0.1.165",
     date: "2026-12-01",

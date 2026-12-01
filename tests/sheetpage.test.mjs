@@ -37,7 +37,8 @@ const check = (name, ok, info = "") => { if (!ok) fails++; console.log((ok ? "ok
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
 const FILLED = { alignment: "Neutral Good", appearance: "Moss-green cloak", backstory: "Raised by a lighthouse keeper", allies: "The Verdant Circle", phys: { age: "27", height: "5 ft 9 in", weight: "160 lb", eyes: "Green", hair: "Black", skin: "Tan" } };
-const BUDGET = { 390: { total: 2900, empty: 56 }, 820: { total: 2500, empty: 56 }, 1280: { total: 2000, empty: 56 } };
+// 0.1.166: phone budget 2900 -> 3100 on purpose (44px skill rows in one column, layout banner).
+const BUDGET = { 390: { total: 3100, empty: 56 }, 820: { total: 2500, empty: 56 }, 1280: { total: 2000, empty: 56 } };
 
 for (const [w, h] of [[390, 844], [820, 1100], [1280, 800]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
@@ -52,12 +53,18 @@ for (const [w, h] of [[390, 844], [820, 1100], [1280, 800]]) {
 
   // 1. Empty write-in fields: one folded row each, no inputs in the page, none taller than the budget.
   await pg.evaluate(() => { const c = APP.char; c.alignment = ""; c.appearance = ""; c.backstory = ""; c.allies = ""; c.phys = {}; APP.slOpen = {}; APP.prefs.skillView = "list"; });
-  await syn("skView", { v: "list" }); await pg.waitForTimeout(300);
+  await syn("skView", { v: "list" }); await syn("slPreset", { v: "printed" }); await pg.waitForTimeout(300);
   const empty = await pg.evaluate(() => ({ folds: [...document.querySelectorAll(".slfold")].map(e => Math.round(e.getBoundingClientRect().height)), inputs: document.querySelectorAll('.cl-flow [data-field], .cl-flow [data-phys]').length, overX: document.documentElement.scrollWidth > innerWidth, total: document.documentElement.scrollHeight }));
   check(tag + "three empty blocks fold to one row each", empty.folds.length === 3, JSON.stringify(empty.folds));
   check(tag + "a folded row is at most " + BUDGET[w].empty + " px", empty.folds.every(x => x <= BUDGET[w].empty));
   check(tag + "no sideways scroll", !empty.overX);
   check(tag + "page height at most " + BUDGET[w].total + " px", empty.total <= BUDGET[w].total, empty.total + " px");
+  // The default layout shows every block: it may be long, but it must not scroll sideways and must carry the stat web and the layout banner.
+  await pg.evaluate(() => { delete APP.prefs.sheetLayout; }); await syn("slReset"); await pg.waitForTimeout(300);
+  const full = await pg.evaluate(() => ({ x: document.documentElement.scrollWidth > innerWidth + 1, blocks: [...document.querySelectorAll(".cl-flow [data-block]")].map(e => e.dataset.block), banner: !!document.querySelector(".shopban[data-a=slOpen]") }));
+  check(tag + "default layout: no sideways scroll", !full.x);
+  check(tag + "default layout shows every block", ["identity", "status", "abilities", "statweb", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"].every(b => full.blocks.includes(b) || b === "spellcasting"), full.blocks.join(","));
+  check(tag + "layout editor banner at the top", full.banner);
 
   // 2. Opening each folded row shows the full form for that block.
   for (const id of ["physical", "details", "allies"]) await syn("slFold", { id });

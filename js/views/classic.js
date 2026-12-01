@@ -5,7 +5,9 @@ import { featuresView } from "./features.js";
 import { layoutOf, PRESETS, blockOf } from "../sheetlayout.js";
 import { PHYS } from "../phys.js";
 import { toolGrid } from "./tools.js";
-import { esc, ICONS } from "../ui.js";
+import { esc, ICONS, tabBanner } from "../ui.js";
+import { toolIco } from "./tools.js";
+import { skillIcon, SKILL_SORTS, sortSkills } from "../skillicons.js";
 import { ABILITIES, ABILITY_LABEL, fmtMod, deriveCharacter } from "../rules.js";
 import { findByName, enabledSpells } from "../data.js";
 import { grantsOf } from "../effects.js";
@@ -32,10 +34,10 @@ function abilityFlat(app, c, d) {
   const tile = a => `<section class="abt" aria-label="${ABILITY_LABEL[a]}"><h3 title="${ABILITY_LABEL[a]}">${a.toUpperCase()}</h3>${fxMark(sfx, "abil." + a)}
       <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>
       <div class="abr"><button class="abs ${c.saveProf.includes(a) ? "pr" : ""}" data-a="rollSave" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} save ${fmtMod(d.saves[a])}"><i></i><span>Save</span><b class="${fxClass(sfx, "save." + a)}">${fmtMod(d.saves[a])}</b></button>${fxMark(sfx, "save." + a)}</div></section>`;
-  const sk = d.skills.filter(x => !only || x.proficient || x.expert);
+  const how = (app.prefs.skillSort || "name"), sk = sortSkills(d.skills.filter(x => !only || x.proficient || x.expert), how);
   const rows = sk.map(x => `<div class="skr ${x.expert ? "ex" : x.proficient ? "pr" : ""}"><button class="skp" data-a="cycleSkill" data-id="${x.id}" aria-label="${esc(x.label)} proficiency: ${x.expert ? "expertise" : x.proficient ? "proficient" : "none"}"><i></i></button>
-      <button class="skn" data-a="rollSkill" data-id="${x.id}"><b>${esc(x.label)}</b><em>${esc(x.ability.toUpperCase())}</em></button><button class="skv" data-a="rollSkill" data-id="${x.id}" aria-label="Roll ${esc(x.label)}"><span class="${fxClass(sfx, "skill." + x.id)}">${fmtMod(x.bonus)}</span></button>${fxMark(sfx, "skill." + x.id)}</div>`).join("");
-  return `<div class="panel"><div class="panel-head"><h2>Abilities and skills</h2><span class="phbtns"><button class="chipbtn" data-a="stFilter" data-k="${only ? "All" : "Proficient"}" aria-pressed="${only}">Proficient only</button><button class="chipbtn" data-a="skView" data-v="ability" aria-pressed="false">By ability</button></span></div>
+      <button class="skn" data-a="rollSkill" data-id="${x.id}">${skillIcon(x.id)}<span class="skt"><b>${esc(x.label)}</b><em>${esc(x.ability.toUpperCase())}</em></span></button><button class="skv" data-a="rollSkill" data-id="${x.id}" aria-label="Roll ${esc(x.label)}"><span class="${fxClass(sfx, "skill." + x.id)}">${fmtMod(x.bonus)}</span></button>${fxMark(sfx, "skill." + x.id)}</div>`).join("");
+  return `<div class="panel"><div class="panel-head"><h2>Abilities and skills</h2><span class="phbtns">${SKILL_SORTS.map(([v, l]) => `<button class="chipbtn" data-a="skSort" data-v="${v}" aria-pressed="${how === v}">${l}</button>`).join("")}<button class="chipbtn" data-a="stFilter" data-k="${only ? "All" : "Proficient"}" aria-pressed="${only}">Proficient only</button></span></div>
     <div class="panel-body"><div class="abtg">${ABILITIES.map(tile).join("")}</div><div class="skl">${rows}</div></div></div>`;
 }
 
@@ -167,7 +169,7 @@ export function classicBody(app, c, d) {
     details: () => fold(app, "details", "Character details", c.alignment || c.appearance || c.backstory, detailsPanel(c))
   };
   const lay = layoutOf(app.prefs), shown = id => lay.blocks.some(x => x.id === id && x.on);
-  const sheetPage = () => `<div class="sl-bar"><span class="sub2">${esc(lay.custom ? "Custom layout" : (PRESETS.find(x => x.id === lay.preset) || {}).label)}</span><button class="btn sm" data-a="slOpen">Edit layout</button></div>
+  const sheetPage = () => `${tabBanner("slOpen", toolIco("grid"), "Layout editor")}
     <div class="cl-flow">${lay.blocks.filter(x => x.on).map(x => { const h = blk[x.id](); return h ? `<div class="slb ${(blockOf(x.id) || {}).wide ? "wide" : ""}" data-block="${x.id}">${h}</div>` : ""; }).join("")}</div>`;
   const pages = {
     sheet: sheetPage,

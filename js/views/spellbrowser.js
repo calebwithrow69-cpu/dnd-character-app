@@ -1,5 +1,5 @@
 // Spell browser (Add spells), Wanted shelf, filter + sort menu, prepare menu and spell loadouts.
-import { esc, ICONS, searchBox, modalShell } from "../ui.js";
+import { esc, ICONS, tabBanner, searchBox, modalShell } from "../ui.js";
 import { enabledSpells, findByName } from "../data.js";
 import { parseList, slotRows } from "../rules.js";
 import { listsFor, listPlan } from "../spelllists.js";
@@ -217,8 +217,7 @@ export function renderScribeConfirm(app, m) {
 
 // ---------- Spell glossary page ----------
 export function spellBanner(app, c) {
-  const n = c.spellcasting.spells.length, w = (c.spellWish || []).length;
-  return `<button class="shopban press" data-a="openGlossary"><span class="sb-ic">${ICONS.spell}</span><span class="sb-t"><b>Spell glossary</b><i>${n} learned${w ? ` \u00b7 ${w} bookmarked` : ""}</i></span><span class="sb-go" aria-hidden="true">${ICONS.chev || "\u203a"}</span></button>`;
+  return tabBanner("openGlossary", ICONS.spell, "Spell glossary");
 }
 export function renderSpellPage(app, detailFor) {
   if (app.spgView) return renderSpellDetail(app, app.spgView, detailFor);
