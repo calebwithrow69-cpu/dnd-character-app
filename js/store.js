@@ -1,4 +1,5 @@
 import { clean, MAX_LOADOUTS } from "./loadouts.js";
+import { cleanPlan, planEmpty } from "./buildplan.js";
 import { allPortraits } from "./portraits.js";
 import { cleanTimer } from "./duration.js";
 import { parseProfs } from "./rules.js";
@@ -122,6 +123,7 @@ export function normalize(c, library) {
   out.recentCasts = (Array.isArray(c.recentCasts) ? c.recentCasts : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 6);
   out.spellWish = (Array.isArray(c.spellWish) ? c.spellWish : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 200);
   out.spellLoadouts = (Array.isArray(c.spellLoadouts) ? c.spellLoadouts : []).filter(l => l && typeof l.id === "string" && typeof l.name === "string" && Array.isArray(l.prep)).map(l => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 30), prep: l.prep.filter(n => typeof n === "string").slice(0, 120) })).slice(0, 8);
+  { const pl = cleanPlan(c.plan); if (planEmpty(pl)) delete out.plan; else out.plan = pl; }
   out.loadouts = (Array.isArray(c.loadouts) ? c.loadouts : []).filter(l => l && l.id && l.name && (l.eq == null || typeof l.eq === "object")).map(l => ({ ...clean(l), id: String(l.id).slice(0, 40), eq: l.eq && typeof l.eq === "object" ? l.eq : {} })).slice(0, MAX_LOADOUTS);
   // Rolls tab: pinned checks ("init", "abil:str", "save:con", "skill:stealth") and saved dice formulas
   out.pins = (Array.isArray(c.pins) ? c.pins : ["init"]).filter((k, i, a) => typeof k === "string" && /^(init|(abil|save):[a-z]{3}|skill:[a-z-]+)$/.test(k) && a.indexOf(k) === i).slice(0, 12);
