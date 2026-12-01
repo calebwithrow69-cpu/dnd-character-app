@@ -239,3 +239,16 @@ export function isConsumable(it) {
 const CAT_ORDER = ["weapon", "armor", "shield", "ammo", "focus", "food", "potion", "scroll", "ring", "wondrous", "tool", "gear"];
 export const categoryRank = c => { const i = CAT_ORDER.indexOf(c); return i < 0 ? 99 : i; };
 
+
+// Casting in armor (PHB 2024 p.235): spells need training with every armor piece and shield worn. Names of untrained pieces worn now.
+// Only checked when the character has the training boxes (c.profs); older free-text characters are left alone.
+export function untrainedArmor(char) {
+  const have = char && char.profs && Array.isArray(char.profs.armor) ? char.profs.armor : null;
+  if (!have) return [];
+  const eq = char.equipment || {}, out = [];
+  const a = itemById(char, eq.armor), st = a && armorStats(a);
+  if (st && !have.includes(String(st.cat).toLowerCase())) out.push(a.name);
+  const o = itemById(char, eq.off);
+  if (o && wearKind(o) === "shield" && !have.includes("shield")) out.push(o.name);
+  return out;
+}

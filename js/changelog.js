@@ -2,11 +2,32 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.166";
+export const VERSION = "0.1.167";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.167",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Rules audit: carrying capacity, Powerful Build, Standard Array, casting checks.",
+    groups: [
+      { title: "Carrying", items: [
+        "Capacity follows size: Tiny x7.5, Small and Medium x15, Large x30, Huge x60, Gargantuan x120 times Strength.",
+        "Powerful Build counts you as one size larger. Drag, lift and push shows double capacity.",
+        "Sling bullets and firearm bullets use their book weights."
+      ] },
+      { title: "Creation", items: [
+        "Standard Array follows the Standard Array by Class table."
+      ] },
+      { title: "Casting", items: [
+        "Cast window notes the class focus, costly and consumed materials.",
+        "Warns when you wear armor or a shield you are not trained in.",
+        "Warns on a second slot spell in one turn during combat."
+      ] }
+    ]
+  },
   {
     v: "0.1.166",
     date: "2026-12-01",

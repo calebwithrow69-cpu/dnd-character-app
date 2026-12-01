@@ -396,6 +396,7 @@ export function weightBar(c) {
   return `<div class="wbar tier${t.i}"><div class="wl"><span>Carrying <b>${fmtLb(w.total)}</b> of ${cap} lb</span><span class="enc-tag">${esc(t.label)}</span></div>
     <div class="track" aria-label="Carrying ${fmtLb(w.total)} of ${cap} pounds, ${esc(t.label)}"><i style="width:${pct}%"></i>${mk}</div>
     <div class="wl sub2"><span>${c.encumbrance ? esc(t.note) : "Penalties off"}${w.coins ? ` \u00b7 coins ${fmtLb(w.coins)}` : ""}</span><button class="chipbtn sm" data-a="encToggle" aria-pressed="${!!c.encumbrance}">Apply</button></div>
+    <div class="wl sub2"><span>Drag, lift, push <b>${w.drag} lb</b></span>${w.cap.powerful ? `<span>Powerful Build: counts as ${esc(w.cap.counts)}</span>` : ""}</div>
     ${w.unknown ? `<p class="sub2">${w.unknown} item${w.unknown === 1 ? "" : "s"} with no weight listed.</p>` : ""}</div>`;
 }
 

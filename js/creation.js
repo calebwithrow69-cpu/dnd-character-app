@@ -562,7 +562,9 @@ export function rolledCount(d) { return d.rolls ? ABILITIES.filter(a => d.rolls[
 
 export function applyStandardArray(d, app) {
   const cls = findByName(app.library.classes, d.class);
-  d.base = standardArray(primaryAbility(cls?.primary));
+  // The book's Standard Array by Class table wins; the generic spread is only the fallback for homebrew classes.
+  const sug = suggestedArray(app, d.class);
+  d.base = sug ? { ...sug } : standardArray(primaryAbility(cls?.primary));
   d.rolls = null; d.pointBuy = false; d.scoresSet = true;
 }
 

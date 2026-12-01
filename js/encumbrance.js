@@ -1,6 +1,7 @@
 // Encumbrance (variant rule): weight carried against Strength x 5 / x 10 / x 15. Pure. ASCII only.
 // The bar and tier always show; the penalties only apply when the character has `encumbrance` switched on.
 import { carried } from "./weights.js";
+import { capacityOf } from "./capacity.js";
 
 const ABS = ["str", "dex", "con", "int", "wis", "cha"];
 export const TIERS = [
@@ -12,9 +13,9 @@ export const TIERS = [
 
 // The tier at a given total weight (lb), for "what if" previews.
 export function encTierFor(c, total) {
-  const s = Math.max(1, (c.abilities && c.abilities.str) || 10);
-  const i = total > s * 15 ? 3 : total > s * 10 ? 2 : total > s * 5 ? 1 : 0;
-  return { ...TIERS[i], i, total, marks: [s * 5, s * 10, s * 15] };
+  const cap = capacityOf(c).carry; // the variant's 5x / 10x / 15x Strength marks are a third, two thirds and all of capacity
+  const i = total > cap ? 3 : total > cap * 2 / 3 ? 2 : total > cap / 3 ? 1 : 0;
+  return { ...TIERS[i], i, total, marks: [cap / 3, cap * 2 / 3, cap] };
 }
 export const encTier = c => encTierFor(c, carried(c).total);
 

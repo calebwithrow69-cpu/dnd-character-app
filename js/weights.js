@@ -1,3 +1,4 @@
+import { capacityOf } from "./capacity.js";
 // Carrying weight in pounds for common gear, taken from the SRD 5.2 equipment tables (CC-BY-4.0, credit in Settings).
 // Items that are not listed show no weight and are left out of the total. A character's own item can carry `weight`.
 const W = {
@@ -36,7 +37,7 @@ const lookup = n => { const raw = String(n || "").toLowerCase().trim(), full = r
 // First match wins. Shown with a leading "~" so nobody mistakes them for book values; a weight set by hand always wins.
 const GUESS = [
   // ammunition and scrolls
-  [/^(arrows?|walloping arrow|arrow of .*)$/, .05], [/^(bolts?)$/, .075], [/^(sling bullets|firearm bullets)$/, .1], [/^needles$/, .02], [/^ammunition\b/, .05],
+  [/^(arrows?|walloping arrow|arrow of .*)$/, .05], [/^(bolts?)$/, .075], [/^sling bullets$/, .075], [/^firearm bullets$/, .2], [/^needles$/, .02], [/^ammunition\b/, .05],
   [/^(spell )?scroll\b/, 0], [/^(paper|parchment|map|ink|ink pen|dice|dice set|playing cards|dragonchess|three-dragon ante|perfume|string|vial|signal whistle|signal wistle|magnifying glass|basic poison|antitoxin)$/, 0],
   // mundane gear the table lacks
   [/^(acid|acid vial|alchemist's fire|holy water|radiant grenade)$/, 1], [/^dragonchess set$/, .5], [/^barrel$/, 70], [/^chest$/, 25], [/^battle axe$/, 4], [/^block and tackle$/, 5], [/^(bucket|basket)$/, 2],
@@ -87,12 +88,13 @@ export const isEstimate = it => weightInfo(it).est;
 export const qtyOf = it => { const q = it && it.qty == null ? 1 : Number(it && it.qty); return Number.isFinite(q) && q > 0 ? q : 0; };
 export const fmtLb = n => (Math.round(n * 100) / 100).toString().replace(/\.0+$/, "") + " lb";
 
-// { total, unknown, coins, capacity } for a character. Coins weigh 1 lb per 50. Capacity is Strength x 15.
+// { total, unknown, coins, capacity, drag } for a character. Coins weigh 1 lb per 50. Capacity: see capacity.js.
 export function carried(c) {
   let total = 0, unknown = 0;
   (c.inventory || []).forEach(it => { const u = unitWeight(it); if (u == null) { unknown++; return; } total += u * qtyOf(it); });
   const coins = Object.values(c.coins || {}).reduce((a, n) => a + (+n || 0), 0) / 50;
-  return { total: total + coins, unknown, coins, capacity: (c.abilities?.str || 10) * 15 };
+  const cap = capacityOf(c);
+  return { total: total + coins, unknown, coins, capacity: cap.carry, drag: cap.drag, cap };
 }
 
 // Where the weight goes: [{ key, label, lb }] biggest first (coins included), the heaviest single stacks, and the

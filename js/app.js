@@ -86,7 +86,8 @@ import { pay, fmtPrice, walletCp, applyDeltas, netCp } from "./equipment.js";
 import { renderLevelUp, renderLevelResults, newLevelDraft, plan as levelPlan, fullPlan, stepValid, asiResult, featDef } from "./views/levelup.js";
 import { syncCustom, loadCustom, saveCustom, blankCustom, customValid } from "./custombg.js";
 import { featAbilityIncrease, applyFeat, ASI_FEAT } from "./featfx.js";
-import { setEffectsSource, syncHp } from "./effects.js";
+import { setEffectsSource, syncHp, abilScore } from "./effects.js";
+import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
 import { hasFx, makeEntry } from "./spellfx.js";
 import { stepValidFor } from "./progression.js";
@@ -340,6 +341,7 @@ function setRules() {
   APP.campaign = effectiveCampaign(r.campaign, APP.library, activeSet(APP.rulesets, r.campaign, APP.library)); APP._rulesIndex = null;
   setSubclassAllow(APP.campaign._subAllow);
   syncCustom(APP.library);
+  setCapacityHooks({ score: c => abilScore(c, "str"), species: c => APP.library && (((APP.library.species || []).concat((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.species) || [])).find(x => x.name === c.species) || null) });
   setEffectsSource(() => APP.library ? { feats: [...APP.library.feats, ...((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.feats) || [])],
     classes: APP.library.classes, subclasses: APP.library.subclasses, species: APP.library.species, effectsV: APP.library.effectsV || 0 } : null);
   syncAllChars();
@@ -2603,7 +2605,7 @@ const ACTIONS = {
     let spent = false;
     const spend = () => {
       if (spent) return; spent = true;
-      if (lvl > 0) c.spellcasting.slotsUsed[lvl - 1] = (c.spellcasting.slotsUsed[lvl - 1] || 0) + 1;
+      if (lvl > 0) { c.spellcasting.slotsUsed[lvl - 1] = (c.spellcasting.slotsUsed[lvl - 1] || 0) + 1; if (inCombat()) APP.turn.once.slotSpell = name; }
       if (sp && sp.conc) { c.concentration = name; c.spellfx = (c.spellfx || []).filter(x => !x.conc); syncHp(c); }
       if (entry) markSpent(entry);
       recordCast(c, name); save(); render();

@@ -4197,3 +4197,4 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 .skr.pr .skic,.skr.ex .skic{color:var(--amber)}
 .k-nm h4>[role=button]{display:inline-block;padding-block:4px}
 @media (max-width:699px){.skl{grid-template-columns:minmax(0,1fr)}}
+.cfwarn.cfok{color:var(--muted);font-weight:500}

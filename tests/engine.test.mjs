@@ -241,6 +241,12 @@ if (existsSync(new URL("../data/library.json", import.meta.url))) {
     const on = { ...hold([], "greatsword", null, { class: "Barbarian" }), active: [{ id: "feature:Reckless Attack", name: "Reckless Attack" }] };
     eq(numA(on).adv, ["Reckless Attack"]); eq(numA(hold([], "greatsword", null, { class: "Barbarian" })).adv, []);
   }));
+  t("Unarmed Strike (PHB 2024): attack Str + Proficiency, damage 1 + Str Bludgeoning, grapple/shove DC 8 + Str + Proficiency", () => withReal(() => {
+    const f = mk({ class: "Fighter", level: 5, abilities: { str: 16, dex: 14, con: 14, int: 10, wis: 10, cha: 10 } });
+    const w = unarmedWeapons(f)[0].weapon, n = weaponNumbers(w, f);
+    eq([w.dice, String(w.dtype || "bludgeoning").toLowerCase(), n.toHit, n.dmgMod], ["1", "bludgeoning", 6, 3]);
+    eq(deriveCharacter(f).prof, 3);
+  }));
   t("Monk: Martial Arts die and Dexterity for Unarmed Strikes and Monk weapons, only with no armor and no shield", () => withReal(() => {
     const monk = (lv, extra = {}) => mk({ class: "Monk", level: lv, abilities: { str: 8, dex: 19, con: 14, int: 12, wis: 14, cha: 10 }, ...extra });
     const un = c => { const w = unarmedWeapons(c)[0].weapon; return [w.dice, weaponNumbers(w, c).toHit, weaponNumbers(w, c).dmgMod]; };

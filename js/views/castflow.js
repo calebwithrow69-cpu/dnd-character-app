@@ -6,6 +6,8 @@ import { findByName } from "../data.js";
 import { analyzeSpell, castDice } from "../spells.js";
 import { slotRows, deriveCharacter, fmtMod } from "../rules.js";
 import { spellIcon } from "./spellicon.js";
+import { componentNote } from "../spellinfo.js";
+import { untrainedArmor } from "../gear.js";
 
 const ORD = ["Cantrip", "1st level", "2nd level", "3rd level", "4th level", "5th level", "6th level", "7th level", "8th level", "9th level"];
 
@@ -54,13 +56,15 @@ export function renderCastFlow(app, c, m) {
   const steps = castSteps(sp, info, si, c, lvl);
   const tiles = steps.length ? `<div class="cfsteps" role="list">${steps.map((s, i) => `<div class="cfst ${s.t}" role="listitem"><small>${i + 1}</small><span>${esc(s.k)}</span><b>${esc(s.v)}</b>${s.s ? `<em>${esc(s.s)}</em>` : ""}</div>`).join("")}</div>`
     : `<p class="cfnone">No dice to roll</p>`;
+  const compNote = componentNote(sp, c.class);
+  const hampered = untrainedArmor(c), slotUsed = lvl > 0 && app.turn && app.turn.once && app.turn.once.slotSpell && app.turn.once.slotSpell !== sp.name ? app.turn.once.slotSpell : "";
   const warn = sp.conc && c.concentration && c.concentration !== sp.name ? `<p class="cfwarn">Ends your concentration on ${esc(c.concentration)}</p>` : "";
   const left = lvl > 0 ? ((slots.find(s => s.level === lvl) || {}).left || 0) : 1;
   const facts = [["Time", sp.time], ["Range", sp.range], ["Duration", (sp.conc ? "Concentration, " : "") + sp.dur], ["Components", sp.comp]].filter(x => x[1]);
   const body = `<div class="cfhead">${spellIcon(sp, "big")}<div><h3>${esc(sp.name)}</h3><p class="sub2">${esc(ORD[sp.level] || "")} · ${esc(sp.school || "")}${sp.ritual ? " · Ritual" : ""}</p></div></div>
     <dl class="cffacts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     <div class="cftext">${formatText(sp.text)}</div>
-    ${picker}${warn}
+    ${picker}${warn}${hampered.length ? `<p class="cfwarn">Untrained in ${esc(hampered.join(", "))}: no spellcasting</p>` : ""}${slotUsed ? `<p class="cfwarn">Already used a slot on ${esc(slotUsed)} this turn</p>` : ""}${compNote ? `<p class="cfwarn ${compNote.kind === "free" ? "cfok" : ""}">${esc(compNote.text)}</p>` : ""}
     <h4 class="cfh">What happens</h4>${tiles}`;
   const foot = `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="castWith" data-lvl="${lvl}" ${left <= 0 ? "disabled" : ""}>${castLabel(info)}</button>`;
   return { title: "Cast " + sp.name, body, foot };
