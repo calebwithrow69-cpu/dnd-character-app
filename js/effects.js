@@ -218,6 +218,7 @@ export function fxStat(c, target, base, ctx = {}) {
   return { total, parts };
 }
 
+// A damage effect may carry dtype ("fire") when its extra damage is not the weapon's own type.
 // Things that change a ROLL: flat bonuses, bonus dice, advantage, disadvantage, rerolls.
 // target: "atk" | "dmg" | "init" | "save.dex" | "skill.stealth" ... ; ctx says what kind of attack/weapon this roll is.
 export function rollMods(c, target, ctx = {}) {
@@ -225,13 +226,13 @@ export function rollMods(c, target, ctx = {}) {
   collectEffects(c).filter(e => e.t === target && applies(e, c, ctx)).forEach(e => {
     const op = e.op || "add";
     // rider: the player decides on the roll (once-per-turn extras, "if thrown", "if within 5 feet")
-    if (e.rider && op === "add") { const d = evalDice(e.v, c); out.riders.push({ src: e.src, dice: d || null, flat: d ? 0 : evalExpr(e.v, c, ctx), once: !!e.once, note: e.note || "", res: e.res || null }); return; }
+    if (e.rider && op === "add") { const d = evalDice(e.v, c); out.riders.push({ src: e.src, dice: d || null, flat: d ? 0 : evalExpr(e.v, c, ctx), once: !!e.once, note: e.note || "", res: e.res || null, dtype: e.dtype || "" }); return; }
     if (op === "adv") out.adv.push(e.src);
     else if (op === "dis") out.dis.push(e.src);
     else if (op === "reroll") out.reroll.push({ src: e.src, ...(typeof e.v === "object" ? e.v : {}) });
     else if (op === "add") {
       const d = evalDice(e.v, c);
-      if (d) { out.dice.push({ src: e.src, dice: d, once: !!e.once }); out.parts.push([e.src, d]); }
+      if (d) { out.dice.push({ src: e.src, dice: d, once: !!e.once, dtype: e.dtype || "" }); out.parts.push([e.src, d]); }
       else { const v = evalExpr(e.v, c, ctx); out.flat += v; out.parts.push([e.src, v]); }
     }
   });

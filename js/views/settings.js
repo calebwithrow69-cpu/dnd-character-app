@@ -75,7 +75,8 @@ export function settingsBody(app) {
     sw("turns", "Turn tracker", "Action, Bonus Action, Reaction pips.", p.turns !== false, { kw: "combat round action reaction" }) +
     sw("concprompt", "Concentration prompts", "Asks for the Constitution save when you are hit.", !!p.concprompt, { kw: "concentration save" }) +
     sw("vignette", "Red edge glow at low HP", "Screen edges pulse red when nearly down.", p.vignette !== false, { kw: "vignette danger" }) +
-    choice("rollfx", "Roll animation", "Full-screen dice roll.", [["full", "Full"], ["crits", "Crits only"], ["off", "Off"]], p.rollfx || "full", { kw: "dice animation effects natural 20 natural 1 reduce motion" }) +
+    choice("rollfx", "Roll animation", "Dice and damage effects.", [["full", "Full"], ["crits", "Crits only"], ["off", "Off"]], p.rollfx || "full", { kw: "dice animation effects natural 20 natural 1 reduce motion damage particles" }) +
+    choice("rollquick", "Quick roll", "Attack and damage in one tap.", [["off", "Off"], ["on", "On"]], p.rollquick || "off", { kw: "fast skip wait one tap attack damage" }) +
     sw("cxfx", "Character creation effects", "Particles behind the creation screens.", p.cxfx !== false, { kw: "creation effects particles animation reduce motion" }) +
     sw("keys", "Keyboard shortcuts", "Laptop Play tab: / J K Enter N 1 2 3, with a shortcut bar.", p.keys !== false, { kw: "keyboard keys hotkeys shortcuts buttons controls" });
 

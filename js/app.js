@@ -8,7 +8,9 @@ import { newStats, recordRoll, summaryTiles } from "./combatstats.js";
 import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds, leftLabel } from "./duration.js";
 import { turnBlock, isSustained } from "./combat.js";
 import { attacksPerAction } from "./attackctx.js";
-import { playRollStage, startRoll, rollStageOpen } from "./rollstage.js";
+import { playRollStage, rollStageOpen } from "./rollstage.js";
+import { startRoll, rollCardOpen } from "./rollcard.js";
+import { inferType, typesIn } from "./damagetypes.js";
 import { swipeDir, swipeOk, hasHScroll } from "./swipe.js";
 import { playShow, healingFormula, SOURCES, wieldedId, playEntries } from "./play.js";
 import { captureLevel, diffLevel, deLevel } from "./levelfix.js";
@@ -478,7 +480,7 @@ function renderNow() {
     // a third failed death save is death, at once and for good: nothing to undo by editing the pips
     // a third failed death save asks before the character is marked dead; "Not dead" takes the last failure back
     if (ch.deathSaves.fail < 3) APP._diedAsk = null;
-    else if (!ch.dead && !rollStageOpen() && APP._diedAsk !== ch.id && !(APP.modal && APP.modal.type === "died")) {
+    else if (!ch.dead && !rollStageOpen() && !rollCardOpen() && APP._diedAsk !== ch.id && !(APP.modal && APP.modal.type === "died")) {
       APP._diedAsk = ch.id;
       setTimeout(() => { if (APP.char === ch && !ch.dead && ch.deathSaves.fail >= 3 && !APP.modal) openModal({ type: "died" }); }, 900);
     }
@@ -612,6 +614,7 @@ function rollSpec(spec, hooks = {}) {
   spec.rerolls = spec.rerolls || rerollsFor(c, { weapon: !!spec.weapon, piercing: /pierc/i.test((spec.dmg && spec.dmg.type) || ""), hasD20: !!spec.d20, hasDmg: !!spec.dmg });
   startRoll(spec, {
     mode: APP.prefs.rollfx || "full",
+    quick: APP.prefs.rollquick === "on",
     commit: (parts, alt) => commitRoll(spec.title, parts, alt),
     spend: name => {
       if (name.startsWith("slot:")) { const u = c.spellcasting.slotsUsed, k = +name.slice(5) - 1; u[k] = (u[k] || 0) + 1; save(); return; }
@@ -1094,7 +1097,7 @@ function refreshWizardChrome() {
 // Play Mode keyboard shortcuts (laptop). Settings > Keyboard shortcuts turns them off.
 function playKeys(e) {
   if (APP.char && APP.char.dead) return;
-  if (APP.screen !== "sheet" || APP.prefs.keys === false || APP.modal || rollStageOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (APP.screen !== "sheet" || APP.prefs.keys === false || APP.modal || rollStageOpen() || rollCardOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (APP.sheetTab !== "stats" || APP.classicSub !== "play") return;
   const t = e.target, typing = t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
   if (typing) { if (e.key === "Escape" && t.id === "pm-q") { t.blur(); } return; }
@@ -3068,18 +3071,17 @@ const ACTIONS = {
     const pb = APP.gwm && c.feats.includes("Great Weapon Master") && /heavy/i.test(w.props || "") ? d.prof : 0;
     const mastery = w.mastery && (c.masteries || []).includes(it.name) ? `mastery: ${w.mastery}` : (w.via ? `using ${w.via}` : "");
     const rid = ridersFor(APP, c, d, { kind: "weapon", melee: !!(n.ctx && n.ctx.wield && n.ctx.wield.melee) });
-    const asRider = (r, i, k) => ({ id: `fx${k}${i}`, label: r.src, dice: r.dice || undefined, flat: r.flat || undefined, note: r.note || "", once: r.once, res: r.res || undefined });
+    const asRider = (r, i, k) => { const ts = typesIn(r.note); return { id: `fx${k}${i}`, label: r.src, dice: r.dice || undefined, flat: r.flat || undefined, note: r.note || "", once: r.once, res: r.res || undefined, type: ts.length > 1 ? "" : (r.dtype || inferType(r.src, r.note, w.dtype)), types: ts.length > 1 ? ts : undefined }; };
     n.riders.atk.forEach((r, i) => rid.attack.push(asRider(r, i, "a")));
     n.riders.dmg.forEach((r, i) => rid.damage.push(asRider(r, i, "d")));
     const adv = n.adv.length && !n.dis.length ? "adv" : n.dis.length && !n.adv.length ? "dis" : null;
-    const dice = n.dice + n.extraDice.map(x => "+" + x.dice).join("");
     const fxNotes = [...n.parts.atk.filter(p => p[1]).map(p => `${p[0]} ${p[1] > 0 ? "+" : ""}${p[1]} to hit`), ...n.parts.dmg.filter(p => p[1]).map(p => `${p[0]} ${typeof p[1] === "number" && p[1] > 0 ? "+" : ""}${p[1]} damage`),
       ...n.reroll.map(r => r.as ? `${r.src}: ${r.atMost >= 2 ? "1s and 2s" : "1s"} count as ${r.as}` : `${r.src}: reroll ${r.atMost >= 2 ? "1s and 2s" : "1s"}`), ...(adv ? [`${(adv === "adv" ? n.adv : n.dis).join(", ")}: ${adv === "adv" ? "advantage" : "disadvantage"}`] : [])];
     rollSpec({
       title: `${it.name} attack${w.ammo ? ` \u00b7 ${w.ammo.cur - 1} ${w.ammo.name} left` : ""}`,
       weapon: true,
       d20: { mod: n.toHit - exh, label: "To hit", adv, parts: n.parts.atk.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })) },
-      dmg: { dice, mod: n.dmgMod + pb, type: w.dtype || "", label: "Damage", reroll: n.reroll, parts: [...n.parts.dmg.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })), ...n.extraDice.map(x => ({ label: x.src, dice: x.dice }))] },
+      dmg: { dice: n.dice, mod: n.dmgMod + pb, type: w.dtype || "", label: "Damage", reroll: n.reroll, extras: n.extraDice.map((x, i) => ({ id: "xd" + i, src: x.src, dice: x.dice, type: x.dtype || inferType(x.src, "", w.dtype) })), parts: [...n.parts.dmg.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })), ...n.extraDice.map(x => ({ label: x.src, dice: x.dice }))] },
       riders: rid,
       notes: [pb ? `includes +${pb} Heavy Weapon Mastery on a hit` : "", mastery, ...fxNotes].filter(Boolean).join(" \u00b7 ")
     }, { onRoll: () => { if (w.ammo && w.ammo.cur > 0) w.ammo.cur -= 1; attackSpent(c, n.ctx.wield.dual); save(); } });
@@ -3346,7 +3348,7 @@ function spellRoll(sp, slotLevel, how, onRoll) {
   const fx = info.damage || info.heal;
   if (fx) {
     const dice = castDice(fx.dice, info, opts);
-    spec.dmg = { dice, mod: (fx.flat || 0) + (fx.addMod ? si.mod : 0), type: info.damage ? info.damage.type || "" : "", label: info.heal ? "Healing" : "Damage" };
+    spec.dmg = { dice, mod: (fx.flat || 0) + (fx.addMod ? si.mod : 0), type: info.heal ? "healing" : info.damage ? info.damage.type || "" : "", label: info.heal ? "Healing" : "Damage" };
     if (info.tempFrac && info.damage) spec.dmg.tempFrac = info.tempFrac;
     if (info.save && info.damage) spec.dmg.save = { ab: info.save, dc: si.dc, half: !!info.half };
     if (slotLevel > sp.level && info.upcast) altBits.push(`upcast at level ${slotLevel}`);

@@ -4,7 +4,7 @@ export const SECTION_KEYS = {
   appearance: ["theme", "accent", "size", "font", "corners", "density"],
   feel: ["sfx", "vol", "haptics"],
   sheet: ["startTab", "width", "showxp", "showquick", "swipetabs"],
-  play: ["wake", "vignette", "rollfx", "cxfx", "keys", "turns", "concprompt"],
+  play: ["wake", "vignette", "rollfx", "rollquick", "cxfx", "keys", "turns", "concprompt"],
   access: ["motion", "contrast", "bigtap"],
   data: ["backupDays"],
   experimental: ["experimental", "restRations"],
@@ -15,7 +15,7 @@ const CHOICES = {
   theme: ["auto", "dark", "light"], accent: ["oxblood", "teal", "violet", "gold", "blue", "green", "silver"],
   size: ["small", "normal", "large", "xl"], font: ["tome", "plain"], corners: ["sharp", "soft", "round"],
   density: ["compact", "normal", "roomy"], sfx: ["on", "off"], haptics: ["on", "off"], startTab: ["stats", "rules"],
-  width: ["standard", "wide"], rollfx: ["full", "crits", "off"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
+  width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
   backupDays: ["0", "7", "14", "30"], sheetStyle: ["classic", "advanced"], restRations: ["0", "1", "2", "3", "4"]
 };
 const BOOLS = ["wake", "vignette", "cxfx", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "swipetabs", "experimental", "updateSplash", "hints"];

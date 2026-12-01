@@ -18,4 +18,5 @@ t("Restrained rows and more", () => { const r = conditionRows("Restrained"); eq(
 t("Charmed has only text, so more", () => { const r = conditionRows("Charmed"); eq([r.rows.length, r.more], [0, true]); });
 t("exhaustion", () => { const r = exhaustionRows(2); eq(r.rows.map(x => x.term), ["-4", "-10 ft"]); });
 t("number rows", () => { eq(numberRow(2, "AC").dir, "up"); eq(numberRow(-1, "Strength score").dir, "down"); eq(numberRow(0, "x").dir, "flat"); });
+t("several damage parts are one hit", () => { const s = newStats(); recordRoll(s, "Longsword attack", [{ label: "To hit", total: 17, bd: "[12] + 5" }, { label: "Slashing damage", total: 9, bd: "[5] + 4" }, { label: "Radiant damage", total: 11, bd: "[3, 8]" }, { label: "Total", total: 20, bd: "" }]); eq([s.dmg, s.hits, s.dmgMax, s.att], [20, 1, 20, 1]); });
 console.log(`combatstats: ${ok} passed, ${bad} failed`); if (bad) process.exit(1);

@@ -77,9 +77,9 @@ export function smiteRiders(c) {
   const free = (c.resources || []).find(r => r.name === "Paladin's Smite");
   Object.entries(SMITES).forEach(([name, sm]) => {
     if (!smiteKnown(c, name)) return;
-    if (name === "Divine Smite" && free && free.max - free.used > 0) out.push({ id: "smite-free", label: "Divine Smite, free", dice: `${sm.base}d${sm.die}`, note: `Paladin's Smite, no slot. ${sm.note}`, res: "Paladin's Smite" });
+    if (name === "Divine Smite" && free && free.max - free.used > 0) out.push({ id: "smite-free", label: "Divine Smite, free", type: sm.type, dice: `${sm.base}d${sm.die}`, note: `Paladin's Smite, no slot. ${sm.note}`, res: "Paladin's Smite" });
     rows.filter(r => r.level >= sm.lv && r.max - (used[r.level - 1] || 0) > 0).slice(0, 5).forEach(r => {
-      out.push({ id: `smite-${name}-${r.level}`, label: `${name} (level ${r.level})`, dice: `${sm.base + (r.level - sm.lv)}d${sm.die}`, note: `${sm.type[0].toUpperCase() + sm.type.slice(1)}. ${sm.note}`, res: `slot:${r.level}` });
+      out.push({ id: `smite-${name}-${r.level}`, label: `${name} (level ${r.level})`, type: sm.type, dice: `${sm.base + (r.level - sm.lv)}d${sm.die}`, note: `${sm.type[0].toUpperCase() + sm.type.slice(1)}. ${sm.note}`, res: `slot:${r.level}` });
     });
   });
   return out;
@@ -100,13 +100,13 @@ export function ridersFor(app, c, d, ctx) {
   }
   if (ctx.kind === "weapon" && ctx.melee) out.damage.push(...smiteRiders(c));
   if (ctx.kind === "weapon" && c.class === "Druid" && hasFeature(app, c, "Elemental Fury") && c.furyChoice !== "Potent Spellcasting") {
-    out.damage.push({ id: "primal", label: "Primal Strike", dice: "1d8", note: "Cold, Fire, Lightning or Thunder. Once per turn, on a hit.", once: true });
+    out.damage.push({ id: "primal", label: "Primal Strike", dice: "1d8", types: ["cold", "fire", "lightning", "thunder"], note: "Cold, Fire, Lightning or Thunder. Once per turn, on a hit.", once: true });
   }
   if (ctx.kind === "spell" && ctx.cantrip && !ctx.heal && c.class === "Druid" && hasFeature(app, c, "Elemental Fury") && c.furyChoice === "Potent Spellcasting") {
     out.damage.push({ id: "potent", label: "Potent Spellcasting", flat: wis, note: "Add your Wisdom modifier to Druid cantrip damage." });
   }
   if (ctx.kind === "spell" && ctx.heal && starryOn(c)) {
-    out.damage.push({ id: "chalice", label: "Chalice", dice: c.level >= 10 ? "2d8" : "1d8", flat: wis, note: "Starry Form: you or a creature within 30 feet also regains this much." });
+    out.damage.push({ id: "chalice", label: "Chalice", type: "healing", dice: c.level >= 10 ? "2d8" : "1d8", flat: wis, note: "Starry Form: you or a creature within 30 feet also regains this much." });
   }
   return out;
 }

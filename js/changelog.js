@@ -2,11 +2,31 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.153";
+export const VERSION = "0.1.154";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.154",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "New roll card: steps top to bottom, damage listed by type.",
+    groups: [
+      { title: "Roll card", items: [
+        "Rolls run top to bottom: Attack, Add to this roll, Damage, Result. Finished steps fold into one line; upcoming steps stay visible and dim.",
+        "Damage is one row per type (fire, radiant, slashing and so on) with its own icon, colour and burst of particles when it lands. Fire throws flames, lightning throws sparks, cold throws ice, radiant throws light.",
+        "Before you roll, the Damage step already lists every type and its dice, including a Divine Smite or Primal Strike you have picked.",
+        "Divine Smite, Primal Strike and other damage riders are picked after the attack lands and roll together with the damage, so a critical hit doubles their dice. Pick one after the damage and it joins the row of its type.",
+        "Primal Strike asks which type before it is added.",
+        "Every die is drawn with its face. A critical hit shows its extra dice marked. Pools over 8 dice fold into one line per die size with a subtotal; Show dice opens them.",
+        "Each row has a resistance button: x1, half, x2 or 0. The total follows.",
+        "The saving throw, its DC and what a pass does show before you roll the damage.",
+        "Savage Attacker now rerolls only the weapon's own dice.",
+        "Quick roll (Settings > Play) rolls the attack and the damage in one tap. Reduced motion does the same.",
+      ] },
+    ],
+  },
   {
     v: "0.1.153",
     date: "2026-11-30",
