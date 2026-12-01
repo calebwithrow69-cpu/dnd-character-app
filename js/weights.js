@@ -23,26 +23,67 @@ const W = {
   "artisan's tools": 5, "herbalism kit": 3, "navigator's tools": 2, "poisoner's kit": 2, "disguise kit": 3, "forgery kit": 5, "gaming set": 0, "alchemist's supplies": 8, "brewer's supplies": 9, "calligrapher's supplies": 5,
   "carpenter's tools": 6, "cartographer's tools": 6, "cobbler's tools": 5, "cook's utensils": 8, "glassblower's tools": 5, "jeweler's tools": 2, "leatherworker's tools": 5, "mason's tools": 8, "painter's supplies": 5,
   "potter's tools": 3, "smith's tools": 8, "tinker's tools": 10, "weaver's tools": 5, "woodcarver's tools": 5, "vehicles (land or water)": 0,
+  // extradimensional containers weigh what their text says, whatever is inside
+  "bag of holding": 5, "portable hole": 0, "handy haversack": 5, "heward's handy haversack": 5, "efficient quiver": 2,
   // packs
   "burglar's pack": 46.5, "diplomat's pack": 39, "dungeoneer's pack": 61.5, "entertainer's pack": 38, "explorer's pack": 55, "priest's pack": 29, "scholar's pack": 22
 };
 const clean = n => String(n || "").toLowerCase().replace(/^\s*(adamantine|mithral|silvered)\s+/, "").replace(/^\s*[+-]\d+\s+/, "").replace(/\s+[+-]\d+\s*$/, "").replace(/\s*\([^)]*\)\s*$/, "").trim();
-const lookup = n => { const full = String(n || "").toLowerCase().trim(); if (full in W) return W[full]; const k = clean(n); return k in W ? W[k] : (k.endsWith("s") && k.slice(0, -1) in W ? W[k.slice(0, -1)] : null); };
+const lookup = n => { const raw = String(n || "").toLowerCase().trim(), full = raw in W ? raw : raw.replace(/^([^,]+),\s*(.+)$/, "$2 $1"); if (full in W) return W[full]; const k = clean(n); return k in W ? W[k] : (k.endsWith("s") && k.slice(0, -1) in W ? W[k.slice(0, -1)] : null); };
+
+
+// Estimates for items the SRD tables do not weigh (book gear, magic items): rules of thumb by what the thing is.
+// First match wins. Shown with a leading "~" so nobody mistakes them for book values; a weight set by hand always wins.
+const GUESS = [
+  // ammunition and scrolls
+  [/^(arrows?|walloping arrow|arrow of .*)$/, .05], [/^(bolts?)$/, .075], [/^(sling bullets|firearm bullets)$/, .1], [/^needles$/, .02], [/^ammunition\b/, .05],
+  [/^(spell )?scroll\b/, 0], [/^(paper|parchment|map|ink|ink pen|dice|dice set|playing cards|dragonchess|three-dragon ante|perfume|string|vial|signal whistle|signal wistle|magnifying glass|basic poison|antitoxin)$/, 0],
+  // mundane gear the table lacks
+  [/^(acid|acid vial|alchemist's fire|holy water|radiant grenade)$/, 1], [/^dragonchess set$/, .5], [/^barrel$/, 70], [/^chest$/, 25], [/^battle axe$/, 4], [/^block and tackle$/, 5], [/^(bucket|basket)$/, 2],
+  [/^buckler$/, 3], [/^climber's kit$/, 12], [/^costume$/, 4], [/^(fine clothes)$/, 6], [/^(traveler's clothes|robe)$/, 4], [/^glass bottle$/, 2], [/^grappling hook$/, 4], [/^hunting trap$/, 25],
+  [/^iron spikes?$/, .5], [/^lock$/, 1], [/^(map or scroll case|crossbow bolt case)$/, 1], [/^mirror$/, .5], [/^net$/, 3], [/^pole$/, 7], [/^portable ram$/, 35], [/^pouch$/, 1], [/^spyglass$/, 1],
+  [/^(violin|bandore)$/, 1.5], [/^bagpipes$/, 6], [/^blanket$/, 3], [/^pack saddle$/, 15], [/^riding saddle$/, 25], [/^military saddle$/, 30], [/^exotic saddle$/, 40],
+  // armor and shields with no base
+  [/shield\b/, 6], [/^(dwarven plate|armor of invulnerability|plate armor of etherealness)$/, 65], [/^dragon scale mail$/, 45], [/^elven chain$/, 20], [/^glamoured studded leather$/, 13], [/^(mithral|adamantine) armor$|^armor\b|^demon armor$/, 25],
+  // weapons with no base
+  [/^hammer of thunderbolts$/, 10], [/^dwarven thrower$/, 5], [/^trident of\b/, 4], [/\baxe\b/, 7], [/^javelin of lightning$/, 2], [/^dagger of venom$/, 1], [/^mace of\b/, 4], [/^oathbow$/, 2], [/\bsword\b|\bblade\b|^defender$|\bslayer\b|\bscimitar\b|^holy avenger$|^nine lives stealer$|^flame tongue$|^frost brand$|\bweapon\b/, 3],
+  // rings, charms and other things worn that weigh next to nothing
+  [/^ring of\b/, 0], [/^inspiring rose$/, 0], [/^(amulet|periapt|medallion|brooch|scarab|necklace|pearl|gem|ioun stone|bead|feather|tear|scale|rose|talisman|stone of good luck|stormbreath|gambler|candle|instant fortress|universal solvent|sovereign glue|sphere of annihilation|well of many worlds|marvelous pigments|eyes of|elemental gem|deck|mysterious deck|dust of|cube|cubic gate)\b/, 0],
+  // potions, oils and doses
+  [/^(potion|draught|oil|philter|elixir)\b|\boil$|injection$|ointment$|tincture$|phosphate$|powder$|^liquid\b/, .5],
+  // worn kit
+  [/^(boots|winged boots|wings of flying)\b/, 2], [/^slippers\b/, 1], [/^(gloves|bracers|belt|cloak|cape|mantle|hat|headband|goggles|circlet)\b/, 1], [/^gauntlets\b/, 2], [/^crown\b/, 2], [/^helm\b/, 4], [/^scale of\b/, 0],
+  // wondrous items that are real objects
+  [/^apparatus of the crab$/, 500], [/^mirror of life trapping$/, 50], [/^(crystal ball)\b/, 7], [/^(manual|tome)\b/, 5], [/^(bowl|censer|stone of controlling)\b/, 5], [/^brazier\b/, 10], [/^dragon orb$/, 3], [/^folding boat$/, 4],
+  [/^(broom of flying)$/, 3], [/^carpet of flying$/, 10], [/^horseshoes\b/, 8], [/^(horn|brass horn|silver horn|bronze horn|iron horn)\b|\bhorn of\b/, 2], [/^(rope of\b)/, 3], [/^(pipes|decanter|lantern|iron bands|iron flask|efreeti bottle|eversmoking bottle|figurine|bag of (beans|devouring|tricks)|wind fan|cloak of the manta ray)\b/, 1],
+  [/^robe\b/, 4], [/^dimensional shackles$/, 6], [/^(immovable rod)$|\brod$/, 2], [/^chime of opening$/, 1]
+];
+const guess = n => { const k = String(n || "").toLowerCase().trim(); for (const [re, lb] of GUESS) if (re.test(k)) return lb; return null; };
+const ARMOR_GUESS = { light: 10, medium: 25, heavy: 55 };
 
 // Magic items weigh what their kind weighs (SRD 5.2 Wand 1, Rod 2, Staff 4, Potion 1/2 lb).
 const KIND = [[/^wand\b/, 1], [/^rod\b/, 2], [/^staff\b/, 4], [/^potions?\b/, .5]];
 // Weight of ONE of the item, in lb, or null if unknown. A saved weight wins when it is above 0 or was set on purpose
 // (`wset`); a bare 0 from an import never hides the table weight.
 const own = it => typeof it.weight === "number" && Number.isFinite(it.weight) && it.weight >= 0 && (it.weight > 0 || it.wset === true);
-export function unitWeight(it) {
-  if (own(it)) return it.weight;
-  if (Array.isArray(it.contents)) return it.contents.reduce((t, x) => t + (lookup(x.name) ?? 0) * (x.qty || 0), 0);
+// -> { lb, est } : est is true when the number is a rule-of-thumb estimate rather than a table or saved weight.
+export function weightInfo(it) {
+  if (own(it)) return { lb: it.weight, est: false };
+  if (Array.isArray(it.contents)) return { lb: it.contents.reduce((t, x) => t + (lookup(x.name) ?? 0) * (x.qty || 0), 0), est: false };
   const w = lookup(it.name);
-  if (w != null) return w;
+  if (w != null) return { lb: w, est: false };
   const kind = KIND.find(([re]) => re.test(String(it.name || "").toLowerCase()));
-  if (kind && !it.weapon) return kind[1];
-  return it.weapon && it.weapon.base ? lookup(it.weapon.base) : null;
+  if (kind && !it.weapon) return { lb: kind[1], est: false };
+  const base = it.weapon && it.weapon.base ? lookup(it.weapon.base) : null;
+  if (base != null) return { lb: base, est: false };
+  const g = guess(it.name);
+  if (g != null) return { lb: g, est: true };
+  const at = it.armor && String(it.armor.type || "").toLowerCase();
+  if (at && ARMOR_GUESS[at] != null) return { lb: ARMOR_GUESS[at], est: true };
+  return { lb: null, est: false };
 }
+export const unitWeight = it => weightInfo(it).lb;
+export const isEstimate = it => weightInfo(it).est;
 export const qtyOf = it => { const q = it && it.qty == null ? 1 : Number(it && it.qty); return Number.isFinite(q) && q > 0 ? q : 0; };
 export const fmtLb = n => (Math.round(n * 100) / 100).toString().replace(/\.0+$/, "") + " lb";
 

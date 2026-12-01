@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.152";
+export const VERSION = "0.1.153";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.153",
+    date: "2026-11-30",
+    stage: "Pre-build",
+    blurb: "Containers, phone item sheet, estimated weights.",
+    groups: [
+      { title: "Gear", items: [
+        "Bag of Holding, Portable Hole, Handy Haversack and Efficient Quiver open into their own window with a look per item. Put items in, take them out, or take everything out.",
+        "Contents do not add to your carried weight. Going over a limit, or putting one extradimensional item in another, asks first and destroys the container; Undo brings it back.",
+        "Search finds items inside containers.",
+        "The phone item window shows the same details as the laptop pane: type, weight, quantity, rules text, notes and contents.",
+        "Every item in the rules now has a weight. Estimates show with a ~ and can be replaced with Set weight.",
+      ] },
+      { title: "Cleanup", items: [
+        "Removed the old Advanced-sheet inventory code that nothing could reach.",
+      ] },
+    ],
+  },
   {
     v: "0.1.152",
     date: "2026-11-30",

@@ -43,6 +43,9 @@ import { renderBadges, renderLevelUp, renderDiscard } from "./notes.js";
 import { renderContentUpdate } from "./contentupdate.js";
 import { applyDeltas, netCp, fmtNet, COIN_INFO } from "../equipment.js";
 import { packBody, packAddBody, isPack } from "./packview.js";
+import { stashBody, stashAddBody } from "./stash.js";
+import { detailInfo } from "./classicgear.js";
+import { kindOf, isContainer } from "../containers.js";
 import { renderLoadoutEquip, renderLoadoutSave } from "./loadout.js";
 import { renderLoadoutView, renderLoadoutMenu, renderLoadoutRename, renderLoadoutExport, renderLoadoutImport } from "./loadouts.js";
 import { renderCxShop } from "./cxshop.js";
@@ -264,7 +267,6 @@ export function renderModal(app) {
       const it = itemById(c, m.id);
       if (!it) return "";
       const kind = wearKind(it), k = slotOf(c, it.id);
-      const ref = findByName(allItems(app.library, app.campaign), it.name) || findByName(allWeapons(app.library, app.campaign), it.name);
       const fitSlot = SLOTS.map(s => s.key).find(s => !c.equipment[s] && fitsOk(it, s, c)) || SLOTS.map(s => s.key).find(s => fitsOk(it, s, c));
       const consumable = isConsumable(it);
       const row = (a, data, label, extra = "") => `<button class="menu-row ${extra}" data-a="${a}" ${Object.entries(data).map(([kk, v]) => `data-${kk}="${esc(v)}"`).join(" ")}>${label}</button>`;
@@ -272,15 +274,15 @@ export function renderModal(app) {
         it.weapon ? row("attackRoll", { id: it.id, close: "1" }, "⚔ Attack") : "",
         k ? row("unequip", { id: it.id }, "✋ Take off") : (kind && fitSlot ? row("equipHere", { id: it.id, slot: fitSlot }, "🛡 Equip") : ""),
         isPack(app, it) ? row("packOpen", { id: it.id }, "\u25a4 Contents") : "",
+        isContainer(it) ? row("stashOpen", { id: it.id }, "\u25a4 Open") : "",
         consumable ? row("useItem", { id: it.id }, "✓ Use one") : "",
         it.attune ? row("ctxAttune", { id: it.id }, it.attuned ? "◇ End attunement" : "◆ Attune") : "",
         row("addHotbar", { kind: it.weapon ? "attack" : "item", id: it.id, close: "1" }, "➕ Add to hotbar"),
-        `<div class="menu-row qtyrow"><span>Quantity</span><span class="stepper"><button data-a="qtyStep" data-id="${it.id}" data-n="-1" aria-label="One fewer">−</button><b>${it.qty}</b><button data-a="qtyStep" data-id="${it.id}" data-n="1" aria-label="One more">+</button></span></div>`,
         boxByName(it.name) && app.prefs.experimental ? row("askOpenBox", { box: boxByName(it.name).id }, "Open") : "",
         row("openItemEdit", { id: it.id }, "✎ Edit details"),
         row("removeItem", { id: it.id }, "🗑 Remove", "danger")
       ].filter(Boolean).join("");
-      return modalShell(it.name, `${ref?.text ? `<p class="sub2" style="margin-bottom:10px">${esc((ref.text.split("\n")[0] || "").slice(0, 120))}</p>` : ""}<div class="menu-list">${items}</div>`,
+      return modalShell(it.name, `<div class="stack im-info">${detailInfo(app, c, it)}</div><div class="menu-list">${items}</div>`,
         `<button class="btn" data-a="closeModal">Close</button>`);
     }
 
@@ -345,6 +347,11 @@ export function renderModal(app) {
     case "pack": {
       const it = itemById(c, m.id); if (!it) return "";
       return modalShell(it.name, m.adding ? packAddBody(app, c, it) : packBody(app, c, it), m.adding ? `<button class="btn" data-a="packAdd" data-id="${esc(it.id)}">Back</button>` : `<button class="btn pri" data-a="closeModal">Done</button>`);
+    }
+
+    case "stash": {
+      const it = itemById(c, m.id), k = it && kindOf(it); if (!k) return "";
+      return modalShell(it.name, m.adding ? stashAddBody(app, c, it) : stashBody(app, c, it), m.adding ? `<button class="btn" data-a="stashAdd" data-id="${esc(it.id)}">Back</button>` : `<button class="btn pri" data-a="closeModal">Done</button>`, `stashm st-${k.id}`);
     }
 
     case "loadout": { const r = renderLoadoutView(app, c, m); return modalShell(r.title, r.body, r.foot); }

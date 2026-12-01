@@ -95,6 +95,7 @@ import { stepValidFor, spellsFor } from "./progression.js";
 import { downloadSheetPdf } from "./pdf.js";
 import { featUiDefault } from "./views/feats.js";
 import { parsePack, packable } from "./packs.js";
+import { put as stashPutRaw, take as stashTake, stashOf, checkPut, kindOf } from "./containers.js";
 import { qtyOf } from "./weights.js";
 import { SLOTS, ARMOR, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem, isConsumable } from "./gear.js";
 import { rollFormula, rollD20, describeGroups, spin } from "./dice.js";
@@ -531,6 +532,25 @@ function packEnsure(c, it) {
   if (Array.isArray(it.contents)) return it.contents;
   const ref = findByName(allItems(APP.library, APP.campaign), it.name), list = ref ? parsePack(ref.text) : null;
   if (!list) return null; it.contents = list; return it.contents;
+}
+// Stash helpers: move a bag stack into a container, return a taken-out item to the bag, and destroy a container (Undo restores).
+function stashLoose(c, back) {
+  const same = back.weapon || back.notes || back.attune || Array.isArray(back.contents) || Array.isArray(back.stash) ? null : c.inventory.find(y => !y.weapon && !y.notes && !y.attune && !Array.isArray(y.contents) && !Array.isArray(y.stash) && y.name.toLowerCase() === back.name.toLowerCase());
+  if (same) same.qty = qtyOf(same) + qtyOf(back); else c.inventory.push(back);
+}
+function stashMove(c, it, x, n, comp) {
+  stashPutRaw(it, x, n, comp, store.newId);
+  const left = qtyOf(x) - n;
+  if (left > 0) x.qty = left; else { c.inventory = c.inventory.filter(y => y.id !== x.id); c.hotbar = (c.hotbar || []).filter(h => h.id !== x.id); if (APP.gearSel === x.id) APP.gearSel = null; }
+}
+function stashDestroy(it, x) {
+  const c = APP.char, snap = JSON.stringify({ inv: c.inventory, eq: c.equipment, hot: c.hotbar || [] }), label = it.name;
+  [it.id, x.id].forEach(id => { unequip(id, true); c.inventory = c.inventory.filter(y => y.id !== id); c.hotbar = (c.hotbar || []).filter(h => h.id !== id); if (APP.gearSel === id) APP.gearSel = null; });
+  closeModal(); save(); render();
+  toast(`${label} destroyed`, { action: "Undo", onAction: () => {
+    const cur = APP.char; if (!cur || cur.id !== c.id) return;
+    const o = JSON.parse(snap); cur.inventory = o.inv; cur.equipment = o.eq; cur.hotbar = o.hot; recheckEquipped(); save(); render(); toast(`${label} restored`);
+  } });
 }
 function packLoose(c, name, qty) {
   const same = c.inventory.find(y => !y.weapon && !y.notes && !y.attune && !Array.isArray(y.contents) && y.name.toLowerCase() === name.toLowerCase());
@@ -2803,6 +2823,32 @@ const ACTIONS = {
     if (same) same.qty += x.qty || 1; else list.push({ id: store.newId(), name: x.name, qty: x.qty || 1 });
     c.inventory = c.inventory.filter(y => y.id !== x.id); c.hotbar = (c.hotbar || []).filter(h => h.id !== x.id);
     if (APP.modal) APP.modal.adding = false; toast(`Put ${x.name} in ${it.name}`); saveAndRender();
+  },
+  // Extradimensional containers (js/containers.js). Contents live in item.stash, outside the bag.
+  stashOpen(el) { openModal({ type: "stash", id: el.dataset.id }); },
+  stashAdd(el) { if (APP.modal && APP.modal.type === "stash") { APP.modal.adding = !APP.modal.adding; render(); } else openModal({ type: "stash", id: el.dataset.id, adding: true }); },
+  stashTake(el) {
+    const c = APP.char, it = itemById(c, el.dataset.id); if (!it) return;
+    const back = stashTake(it, el.dataset.sid, el.dataset.n); if (!back) return;
+    stashLoose(c, back); toast(`Took out ${qtyOf(back) > 1 ? qtyOf(back) + " " : ""}${back.name}`); saveAndRender();
+  },
+  stashTakeAll(el) {
+    const c = APP.char, it = itemById(c, el.dataset.id); if (!it) return;
+    stashOf(it).slice().forEach(s => { const b = stashTake(it, s.id, "all"); if (b) stashLoose(c, b); });
+    toast("Took everything out"); saveAndRender();
+  },
+  stashPut(el) {
+    const c = APP.char, it = itemById(c, el.dataset.id), x = itemById(c, el.dataset.item);
+    if (!it || !x || slotOf(c, x.id)) return;
+    const n = el.dataset.n === "all" ? qtyOf(x) : Math.max(1, Math.min(qtyOf(x), Math.floor(+el.dataset.n) || 1)), r = checkPut(it, x, n);
+    if (!r.ok) { toast(r.why || "Won't fit"); return; }
+    const go = () => { stashMove(c, it, x, n, r.comp); if (APP.modal) APP.modal.adding = false; toast(`Put ${x.name} in ${it.name}`); saveAndRender(); };
+    if (!r.risk) { go(); return; }
+    const k = kindOf(it).label, xl = x.name;
+    APP._ask = r.risk === "nest"
+      ? { title: "Destroy both?", body: `${xl} inside ${k} destroys both and everything in them.`, yes: "Destroy both", no: "Cancel", run: () => stashDestroy(it, x) }
+      : { title: `Destroy the ${k}?`, body: `${xl} is over its limit. ${k} and everything in it is lost.`, yes: "Destroy it", no: "Cancel", run: () => stashDestroy(it, x) };
+    openModal({ type: "confirmAsk" });
   },
   loadoutsMenu() { APP.ldTab = APP.ldTab || "mine"; openPage("loadouts"); },
   ldTab(el) { APP.ldTab = el.dataset.v; render(); },

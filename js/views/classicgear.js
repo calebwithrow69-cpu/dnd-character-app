@@ -5,8 +5,9 @@ import { esc, ICONS, formatText } from "../ui.js";
 import { findByName, allItems, allWeapons } from "../data.js";
 import { loadoutsOf } from "./loadout.js";
 import { packBody, isPack, contentsOf } from "./packview.js";
+import { isContainer, stashOf, usage } from "../containers.js";
 import { SLOTS, itemById, fitsOk, slotOf, slotsOf, wearKind, attunedCount, itemCategory, isConsumable } from "../gear.js";
-import { unitWeight, fmtLb, qtyOf, carried, weightBreakdown } from "../weights.js";
+import { unitWeight, fmtLb, qtyOf, carried, weightBreakdown, isEstimate } from "../weights.js";
 import { fmtMod, weaponNumbers } from "../rules.js";
 import { shopBanner, coinsPanel, weightBar, sortedInventory, SORTS, CAT_GLYPH, acBody } from "./sheet.js";
 
@@ -36,7 +37,7 @@ function breakdown(c) {
     ${b.unknown.length ? `<button class="chipbtn" data-a="bagFilter" data-k="noweight">${b.unknown.length} without weight</button>` : ""}</details>`;
 }
 // What a search finds inside a pack: the contents lines whose name matches.
-const inside = (app, it, q) => q ? (contentsOf(app, it) || []).filter(x => x.name.toLowerCase().includes(q)) : [];
+const inside = (app, it, q) => q ? [...(contentsOf(app, it) || []), ...stashOf(it).map(s => ({ name: s.item.name }))].filter(x => x.name.toLowerCase().includes(q)) : [];
 function visibleItems(app, c) {
   const q = (app.bagQ || "").trim().toLowerCase(), f = app.bagFilter || "all";
   return sortedInventory(app, c).filter(it => {
@@ -60,10 +61,10 @@ function listPanel(app, c) {
     if (grouped && cat !== lastCat) { lastCat = cat; const same = items.filter(x => itemCategory(x) === cat), wt = same.reduce((t, x) => t + (unitWeight(x) ?? 0) * (x.qty == null ? 1 : x.qty), 0); head = `<div class="cg-grp"><span>${esc(cat)} \u00b7 ${same.length}</span><span>${fmtLb(wt)}</span></div>`; }
     return head + `<button class="bl-row cg-row ${k ? "equipped" : ""} ${app.gearSel === it.id ? "selected" : ""} ${it.qty ? "" : "empty"} cat-${cat}" data-a="gearSel" data-id="${esc(it.id)}">
       <span class="bag-ic">${ICONS[CAT_GLYPH[cat] || "flask"]}</span>
-      <span class="bl-nm"><b>${esc(it.name)}</b>${k ? `<span class="tag amber">Equipped</span>` : ""}${it.attuned ? `<span class="tag blue">Attuned</span>` : ""}${pk ? `<span class="tag fold" role="button" tabindex="0" data-a="pkFold" data-id="${esc(it.id)}" aria-expanded="${!!open}" aria-label="${esc(it.name)} contents">${(contentsOf(app, it) || []).length} items ${open ? "\u25b4" : "\u25be"}</span>` : ""}${hits.length ? `<span class="tag blue">${esc(hits.map(x => x.name).join(", "))} inside</span>` : ""}</span>
+      <span class="bl-nm"><b>${esc(it.name)}</b>${k ? `<span class="tag amber">Equipped</span>` : ""}${it.attuned ? `<span class="tag blue">Attuned</span>` : ""}${isContainer(it) ? `<span class="tag">${stashOf(it).reduce((t, x) => t + qtyOf(x.item), 0)} inside</span>` : ""}${pk ? `<span class="tag fold" role="button" tabindex="0" data-a="pkFold" data-id="${esc(it.id)}" aria-expanded="${!!open}" aria-label="${esc(it.name)} contents">${(contentsOf(app, it) || []).length} items ${open ? "\u25b4" : "\u25be"}</span>` : ""}${hits.length ? `<span class="tag blue">${esc(hits.map(x => x.name).join(", "))} inside</span>` : ""}</span>
       <span class="q">${q !== 1 ? "×" + q : ""}</span>
-      <span class="w">${u == null ? "–" : fmtLb(u * q)}${u != null && q !== 1 ? `<small>${fmtLb(u)} each</small>` : ""}</span>
-    </button>${open ? `<div class="cg-pk">${packBody(app, c, it)}</div>` : ""}`;
+      <span class="w" ${isEstimate(it) ? 'title="Estimate"' : ""}>${u == null ? "–" : (isEstimate(it) ? "~" : "") + fmtLb(u * q)}${u != null && q !== 1 ? `<small>${fmtLb(u)} each</small>` : ""}</span>
+    </button>${open ? `<div class="cg-pk">${packBody(app, c, it)}</div>` : ""}${isContainer(it) && hits.length ? `<button class="cg-pk st-hit" data-a="stashOpen" data-id="${esc(it.id)}">Inside: ${esc(hits.slice(0, 4).map(h => h.name).join(", "))}</button>` : ""}`;
   }).join("");
   return `<div class="panel cg-list"><div class="panel-head"><h2>Items <span class="sub2">${c.inventory.length}</span></h2>
     <span class="btnrow"><select class="f sortsel" data-a="bagSort" aria-label="Sort items">${SORTS.map(([v, l]) => `<option value="${v}" ${(app.bagSort || "type") === v ? "selected" : ""}>Sort: ${l}</option>`).join("")}</select>
@@ -71,6 +72,26 @@ function listPanel(app, c) {
     <div class="panel-body"><input class="f" id="bag-q" type="search" placeholder="Search items" value="${esc(app.bagQ || "")}" autocomplete="off" aria-label="Search items">
       <div class="cg-filters">${[...FILTERS, ...(carried(c).unknown || (app.bagFilter === "noweight") ? [["noweight", "No weight"]] : [])].map(([k, l]) => `<button class="chipbtn" data-a="bagFilter" data-k="${k}" aria-pressed="${(app.bagFilter || "all") === k}">${l}</button>`).join("")}</div>
       ${items.length ? `<div class="bag-list cg-rows"><div class="bl-head" aria-hidden="true"><span></span><span>Item</span><span class="q">Qty</span><span class="w">Weight</span></div>${rows}</div>` : `<p class="muted small" style="padding:12px 0">${c.inventory.length ? "No items match." : "You are not carrying anything yet."}</p>`}</div></div>`;
+}
+
+// Detail pane lines for a container: what is inside and how full each compartment is.
+function stashGlance(it) {
+  const u = usage(it); if (!u) return "";
+  return `<div class="st-glance"><span class="lab">Inside</span>${u.comps.map(cp => `<div><span>${esc(cp.label)}</span><b>${cp.unit === "n" ? Math.round(cp.used) + (cp.cap == null ? "" : " / " + cp.cap) : fmtLb(cp.used) + (cp.cap == null ? "" : " / " + cp.cap + " lb")}</b></div>`).join("")}<small>Contents do not add to your carried weight.</small></div>`;
+}
+
+// The read-only part of an item's detail (type/weight/qty, attack line, rules text, notes, contents). Shared by the
+// laptop detail pane and the phone item window.
+export function detailInfo(app, c, it) {
+  const cat = itemCategory(it), u = unitWeight(it), q = qtyOf(it);
+  const ref = findByName(allItems(app.library, app.campaign), it.name) || findByName(allWeapons(app.library, app.campaign), it.name);
+  const w = it.weapon, n = w ? weaponNumbers(w, c) : null;
+  return `<div class="cvals three"><div class="cval"><span>Type</span><b>${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</b></div><div class="cval"><span>Weight</span><b ${isEstimate(it) ? 'title="Estimate"' : ""}>${u == null ? "–" : (isEstimate(it) ? "~" : "") + fmtLb(u * q)}</b></div><div class="cval"><span>Quantity</span><b class="qstep"><button class="iconbtn" data-a="qtyStep" data-n="-1" data-id="${esc(it.id)}" aria-label="One fewer" ${q <= 0 ? "disabled" : ""}>\u2212</button>${q}<button class="iconbtn" data-a="qtyStep" data-n="1" data-id="${esc(it.id)}" aria-label="One more">+</button></b></div></div>
+      ${w ? `<p class="small"><b>${fmtMod(n.toHit)}</b> to hit · <b>${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""}</b> ${esc(w.dtype || "")}${w.props ? ` · ${esc(w.props)}` : ""}</p>` : ""}
+      ${ref && ref.text ? `<div class="cg-text">${formatText(ref.text)}</div>` : (it.notes ? "" : `<p class="muted small">No description on file.</p>`)}
+      ${it.notes ? `<p class="small"><b>Notes.</b> ${esc(it.notes)}</p>` : ""}
+      ${isPack(app, it) ? packBody(app, c, it) : ""}
+      ${isContainer(it) ? stashGlance(it) : ""}`;
 }
 
 function detailPanel(app, c) {
@@ -86,16 +107,13 @@ function detailPanel(app, c) {
     <div class="panel-body stack">
       <div class="btnrow">
         ${k ? btn("unequip", "Take off") : kind && fitSlot ? `<button class="btn sm pri" data-a="equipHere" data-id="${esc(it.id)}" data-slot="${esc(fitSlot)}">Equip</button>` : ""}
+        ${isContainer(it) ? btn("stashOpen", "Open", "pri") : ""}
         ${it.attune ? btn("ctxAttune", it.attuned ? "End attunement" : "Attune") : ""}
         ${consumable ? btn("useItem", "Use one") : ""}
         ${w ? `<button class="btn sm pri" data-a="attackRoll" data-id="${esc(it.id)}">Attack</button>` : ""}
-        ${u == null ? btn("openItemEdit", "Set weight") : ""}${btn("openItemEdit", "Edit details")}${btn("removeItem", "Remove", "danger")}
+        ${u == null || isEstimate(it) ? btn("openItemEdit", "Set weight") : ""}${btn("openItemEdit", "Edit details")}${btn("removeItem", "Remove", "danger")}
       </div>
-      <div class="cvals three"><div class="cval"><span>Type</span><b>${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</b></div><div class="cval"><span>Weight</span><b>${u == null ? "–" : fmtLb(u * q)}</b></div><div class="cval"><span>Quantity</span><b class="qstep"><button class="iconbtn" data-a="qtyStep" data-n="-1" data-id="${esc(it.id)}" aria-label="One fewer" ${q <= 0 ? "disabled" : ""}>\u2212</button>${q}<button class="iconbtn" data-a="qtyStep" data-n="1" data-id="${esc(it.id)}" aria-label="One more">+</button></b></div></div>
-      ${w ? `<p class="small"><b>${fmtMod(n.toHit)}</b> to hit · <b>${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""}</b> ${esc(w.dtype || "")}${w.props ? ` · ${esc(w.props)}` : ""}</p>` : ""}
-      ${ref && ref.text ? `<div class="cg-text">${formatText(ref.text)}</div>` : (it.notes ? "" : `<p class="muted small">No description on file.</p>`)}
-      ${it.notes ? `<p class="small"><b>Notes.</b> ${esc(it.notes)}</p>` : ""}
-      ${isPack(app, it) ? packBody(app, c, it) : ""}
+      ${detailInfo(app, c, it)}
 </div></aside>`;
 }
 
