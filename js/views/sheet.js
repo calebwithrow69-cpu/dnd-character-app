@@ -281,7 +281,7 @@ export function spellsTab(app, c, d) {
       ${recentStrip(app, c, known)}
       ${filterBar}
       ${known.some(s => s.always) ? `<p class="sub2 sp2-key">\u2726 Always prepared</p>` : ""}
-      ${known.length ? (levels.length ? "" : `<p class="muted small" style="padding:12px 0">Nothing matches.</p>`) + levels.map(lv => kGroup(lv, byLevel[lv].length, { tone: lv === "Cantrip" || lv === "Cantrips" ? "faint" : "amber" }) + `<div class="k-list">` + byLevel[lv].map(s => {
+      <div class="sp-wrap"><div class="sp-grid"><div class="sp-listc">${known.length ? (levels.length ? "" : `<p class="muted small" style="padding:12px 0">Nothing matches.</p>`) + levels.map(lv => kGroup(lv, byLevel[lv].length, { tone: lv === "Cantrip" || lv === "Cantrips" ? "faint" : "amber" }) + `<div class="k-list">` + byLevel[lv].map(s => {
         const lvn = lvOf(s);
         const r = s.ref;
         const sub = r ? [r.time, r.range].filter(Boolean).join(" \u00b7 ") : "";
@@ -290,12 +290,22 @@ export function spellsTab(app, c, d) {
         return kRow({
           icon: r ? spellIcon(r) : "", glyph: (r?.school || s.name)[0], tone: lvn === 0 ? "blue" : "amber", off: unprep,
           title: s.name + (s.always ? " \u2726" : ""), capHtml: `${esc(r?.school || "")}${r ? spellChips(r) : ""}${r?.ritual ? ` <i class="spchip">Ritual</i>` : ""}${s.always ? ` <i class="spchip">Always</i>` : lvn > 0 && s.prepared ? ` <i class="spchip">Prepared</i>` : ""}`, sub, snip: snipOf(r?.text),
-          mainAttrs: `data-a="showDetail" data-kind="spell" data-name="${esc(s.name)}"`,
+          mainAttrs: `data-a="spOpen" data-kind="spell" data-name="${esc(s.name)}"`, cls: app.spSel === s.name ? "sel" : "",
           actions: `${c.class === "Wizard" && lvn > 0 && r?.ritual && !s.prepared && !s.always ? `<button class="btn sm" data-a="castRitual" data-name="${esc(s.name)}">Ritual</button>` : ""}${info && (lvn === 0 || s.prepared || s.always) ? `<button class="btn sm ${lvn === 0 ? "" : "pri"}" data-a="${lvn === 0 ? "castCantrip" : "openCast"}" data-name="${esc(s.name)}">Cast</button>` : ""}
             ${app.spEdit && !s.always ? `<button class="iconbtn sp2-x" data-a="askRemove" data-do="removeSpell" data-what="spell" data-name="${esc(s.name)}" aria-label="Remove ${esc(s.name)}">${ICONS.close}</button>` : ""}`
         });
-      }).join("") + "</div>").join("") : `<p class="muted small" style="padding:12px 0">No spells.</p>`}
+      }).join("") + "</div>").join("") : `<p class="muted small" style="padding:12px 0">No spells.</p>`}</div>${spellPane(app, c, known, info)}</div></div>
     </div></div>`;
+}
+
+// Wide screens: the spell you tapped reads in a docked pane beside the list (Spec 22). Narrow screens open the window.
+function spellPane(app, c, known, info) {
+  const s = app.spSel && known.find(x => x.name === app.spSel);
+  if (!s) return `<aside class="sp-pane"><p class="muted" style="padding:20px 4px">Select a spell.</p></aside>`;
+  const r = s.ref, lvn = r ? r.level : 1, d = detailFor(app, "spell", s.name);
+  const cast = info && (lvn === 0 || s.prepared || s.always) ? `<button class="btn sm ${lvn === 0 ? "" : "pri"}" data-a="${lvn === 0 ? "castCantrip" : "openCast"}" data-name="${esc(s.name)}">Cast</button>` : "";
+  return `<aside class="sp-pane"><h3>${esc(s.name)}</h3><div class="sp-pbody">${d.body}</div>
+    <div class="btnrow">${cast}<button class="btn sm ghost" data-a="showDetail" data-kind="spell" data-name="${esc(s.name)}">Full text</button></div></aside>`;
 }
 
 export function renderSpellResults(app) {

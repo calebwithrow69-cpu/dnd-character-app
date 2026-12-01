@@ -3067,6 +3067,11 @@ const ACTIONS = {
     else if (t === "skill") ACTIONS.rollSkill({ dataset: { id } });
   },
   stFilter(el) { APP.stF = el.dataset.k; render(); },
+  spOpen(el) {
+    const pane = document.querySelector(".sp-pane");
+    if (pane && pane.offsetParent) { APP.spSel = APP.spSel === el.dataset.name ? null : el.dataset.name; keepY(() => render()); return; }
+    ACTIONS.showDetail(el);
+  },
   spLv(el) { APP.spLv = el.dataset.lv === "All" ? null : +el.dataset.lv; render(); },
   spPrep() { APP.spPrep = !APP.spPrep; render(); },
   bagCat(el) { APP.bagCat = el.dataset.k; render(); },

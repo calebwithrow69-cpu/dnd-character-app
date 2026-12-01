@@ -4023,3 +4023,14 @@ button.profchk.on{color:var(--ink)}
 .cg-pk.st-hit{display:block;width:100%;text-align:left;font-size:.8rem;color:var(--muted);background:none;border:0}
 .im-info{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .im-info .cg-text{max-height:34vh;overflow:auto}
+
+/* Spells: docked detail pane on wide screens (Spec 22) */
+.sp-wrap{container-type:inline-size}
+.sp-pane{display:none}
+@container (min-width:700px){
+  .sp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);gap:16px;align-items:start}
+  .sp-pane{display:block;border:1px solid var(--line);border-radius:var(--card-ri,12px);background:var(--raised);padding:14px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+  .sp-pane h3{margin:0 0 8px;font:700 1rem var(--display)}
+  .sp-pane .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+}
+.k-row.sel{background:color-mix(in srgb,var(--amber) 12%,transparent);box-shadow:inset 3px 0 0 var(--amber)}

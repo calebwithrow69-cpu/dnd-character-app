@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.156";
+export const VERSION = "0.1.157";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.157",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Spells: detail pane beside the list on wide screens.",
+    groups: [
+      { title: "Spells", items: [
+        "On wide screens a tapped spell reads in a pane beside the list, with Cast and Full text. Tap it again to close. Phones still open the window."
+      ] }
+    ]
+  },
   {
     v: "0.1.156",
     date: "2026-12-01",

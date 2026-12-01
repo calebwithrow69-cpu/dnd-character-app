@@ -305,3 +305,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.156 (session 13)
 - Roll card: after the d20 lands (not in Quick roll, only when damage or bonuses follow) `st.waiting` holds the attack step open with `.rs-tap` and a Continue main button; a tap on the attack step, the button, Space or Enter calls `release(st)`. Step 2 is titled "Bonuses & reactions" (id stays `add`), header shows "N available", `.nudge` glows once and `.rc-chips.pop` staggers the chips in on first show.
+
+## 0.1.157 (session 13)
+- Spells tab (`spellsTab`, views/sheet.js): the list sits in `.sp-wrap` (container) > `.sp-grid` > `.sp-listc` + `spellPane` (`.sp-pane`, sticky, docked at container width >= 700px, hidden below). Rows use `spOpen` (app.js): with the pane visible it toggles `APP.spSel` (the row gets `.k-row.sel`), otherwise it falls through to `showDetail` (modal). Pane body is `detailFor(app, "spell", name)`; buttons Cast (same rule as the row) and Full text. A container query cannot style its own container, so the grid is the inner `.sp-grid`.
