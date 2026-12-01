@@ -2,6 +2,7 @@ import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allIt
 import * as store from "./store.js";
 import { rollPhys, applyRoll } from "./phys.js";
 import { parseSpecies } from "./species.js";
+import { generateName } from "./namegen.js";
 import { feedback, sfx, buzz, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
@@ -1114,16 +1115,13 @@ function randomGear(d) {
   for (const g of gearChoices(APP, d)) if (!g.fixed && !d.picks[g.id]) d.picks[g.id] = g.options[Math.floor(Math.random() * g.options.length)];
 }
 function clearPicks(d, prefix) { Object.keys(d.picks || {}).forEach(k => { if (k.startsWith(prefix)) delete d.picks[k]; }); }
-const NAME_A = ["Bram", "Cor", "Dag", "El", "Fen", "Gar", "Hal", "Isk", "Jor", "Kael", "Lir", "Mor", "Nym", "Os", "Pell", "Quin", "Ros", "Syl", "Tor", "Ul", "Vex", "Wren", "Yor", "Zan"];
-const NAME_B = ["a", "en", "ith", "or", "ia", "ric", "wyn", "ak", "is", "ell", "ow", "ra", "un", "ex", "iel", "ard"];
-const NAME_C = ["the Bold", "the Quiet", "of the Vale", "Ashborn", "Thornfield", "Blackwater", "Stonehand", "the Lucky", "Swiftfoot", "Greycloak", "", "", ""];
 // A whole random draft: class, species, background, scores, and the details nobody wants to type. Anything the player already
 // typed (and `keep`) stays. `constraints` pins class/species/background.
 function randomFill(d, gen, constraints = {}, keep = {}) {
   const any = l => l[Math.floor(Math.random() * l.length)];
   const typed = { name: keep.name === false ? "" : cleanName(d.name), alignment: d.alignment, appearance: (d.appearance || "").trim(), backstory: (d.backstory || "").trim() };
   gen(d, APP, constraints);
-  d.name = typed.name || randomName();
+  d.name = typed.name || randomName(d);
   d.alignment = typed.alignment || randomAlign();
   d.appearance = typed.appearance || randomLook();
   d.backstory = typed.backstory || randomStory(d);
@@ -1154,9 +1152,19 @@ const anyOf = l => l[Math.floor(Math.random() * l.length)];
 const randomAlign = () => anyOf(ALIGNMENTS);
 const randomLook = () => `${anyOf(["Tall and lean", "Short and sturdy", "Broad-shouldered", "Slight and quick", "Weathered and wiry"])}, with ${anyOf(["close-cropped", "braided", "wild", "silver-streaked", "dark and tied-back"])} hair and ${anyOf(["a scar across one brow", "ink-stained fingers", "a crooked grin", "calloused hands", "mismatched eyes"])}.`;
 const randomStory = d => `A ${String(d.background || "wanderer").toLowerCase()} turned adventurer, ${(d.name || "they").split(" ")[0]} left home ${anyOf(["after a debt came due", "chasing a rumor", "to keep a promise", "when the harvest failed", "with nothing left to lose"])}. ${anyOf(["Blunt and loyal", "Curious to a fault", "Wary of strangers but fiercely protective of friends", "Cheerful, even when it is unwise", "Quiet, watchful and slow to trust"])}.`;
-function randomName() {
-  const r = l => l[Math.floor(Math.random() * l.length)];
-  return `${r(NAME_A)}${r(NAME_B)} ${r(NAME_C)}`.trim();
+// Species-aware name (namegen.js). The seed counter starts random per session and steps on every roll; the same seed always gives the same name.
+function randomName(d) {
+  d = d || APP.createDraft || {};
+  const sp = (APP.library.species || []).find(x => x.name === d.species), vd = sp && variantDef(sp, APP.library, APP.campaign);
+  const variant = vd ? [].concat((d.picks || {})[vd.id] || [])[0] : "";
+  APP._nameSeed = (APP._nameSeed == null ? Math.floor(Math.random() * 2147483647) : APP._nameSeed) + 1;
+  return APP._nameLast = generateName(d.species || "", { seed: APP._nameSeed, variant });
+}
+// Roll a name into the draft; a name the player typed is only replaced after asking.
+function rollNameInto(d) {
+  const typed = cleanName(d.name), mine = typed && typed !== APP._nameLast;
+  const run = () => { d.name = randomName(d); render(); };
+  if (mine) { APP._ask = { title: "Replace name?", body: "The typed name is replaced.", yes: "Replace", no: "Keep mine", run }; openModal({ type: "confirmAsk" }); } else run();
 }
 
 const RND_FIELDS = ["subclass", "style", "order", "language", "expertise", "mastery", "options", "cantrips", "spells"];
@@ -1451,7 +1459,7 @@ const ACTIONS = {
   rndLock(el) { const r = APP.rnd, k = el.dataset.k; r.lock[k] = !r.lock[k]; render(); },
   rndReroll(el) { rndRun(el.dataset.k); render(); },
   rndAgain() { rndRun(); render(); toast("Rolled again. Locked parts stayed"); },
-  rndName() { APP.createDraft.name = randomName(); render(); },
+  rndName() { rollNameInto(APP.createDraft); },
   rndScores(el) {
     const d = APP.createDraft; APP.rnd.scores = el.dataset.v;
     if (el.dataset.v === "roll") rollAndLock(d); else if (el.dataset.v === "standard") applyStandardArray(d, APP); else if (!applySuggestedArray(d, APP)) applyStandardArray(d, APP);
@@ -2105,14 +2113,14 @@ const ACTIONS = {
   cxBuy(el) { if (!cartAdd(APP, APP.createDraft, el.dataset.name)) toast("Not enough gold"); render(); },
   cxUnbuy(el) { cartRemove(APP.createDraft, el.dataset.name); render(); },
   randomGear() { randomGear(APP.createDraft); render(); },
-  randomName() { APP.createDraft.name = randomName(); render(); },
+  randomName() { rollNameInto(APP.createDraft); },
   randomAlign() { APP.createDraft.alignment = randomAlign(); render(); },
   randomLook() { APP.createDraft.appearance = randomLook(); render(); },
   physRoll() { physRollGo(APP.char, "phys"); },
   physRollDraft() { physRollGo(APP.createDraft, "draft"); },
   randomStory() { APP.createDraft.backstory = randomStory(APP.createDraft); render(); },
   randomDetails() {
-    const d = APP.createDraft, run = () => { d.name = randomName(); d.alignment = randomAlign(); d.appearance = randomLook(); d.backstory = randomStory(d); render(); };
+    const d = APP.createDraft, run = () => { d.name = randomName(d); d.alignment = randomAlign(); d.appearance = randomLook(); d.backstory = randomStory(d); render(); };
     if ((d.appearance || "").trim() || (d.backstory || "").trim()) { APP._ask = { title: "Randomize all?", body: "Name, alignment, appearance and backstory are replaced.", yes: "Replace", no: "Keep mine", run }; openModal({ type: "confirmAsk" }); } else run();
   },
   askYes() { const r = APP._ask && APP._ask.run; APP._ask = null; closeModal(); if (r) r(); },

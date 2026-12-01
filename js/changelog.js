@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.175";
+export const VERSION = "0.1.176";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.176",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Names that fit the species.",
+    groups: [
+      { title: "Character creation", items: [
+        "Random name now follows the selected species: 36 naming cultures covering every species, with several name structures each (given and family, clan, patronymic, epithet, house, mononym).",
+        "Lineage and ancestry shape the result: Drow, High and Wood elf, Gray dwarf, Infernal, Abyssal and Chthonic tiefling, Genasi element.",
+        "Rolling again gives a new name. A name you typed is only replaced after asking."
+      ] }
+    ]
+  },
   {
     v: "0.1.175",
     date: "2026-12-01",
