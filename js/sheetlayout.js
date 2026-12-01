@@ -2,8 +2,8 @@
 // Stored per device in prefs.sheetLayout = { preset, blocks: [{id, on}] }. Every read goes through layoutOf, so bad data cannot break the page.
 export const BLOCKS = [
   { id: "identity", label: "Identity", about: "Class, subclass, species, background", wide: true },
-  { id: "status", label: "Status", about: "Inspiration, size, hit dice, death saves", wide: true },
-  { id: "abilities", label: "Abilities and skills", about: "Six cards: score, save and the skills under each", wide: true },
+  { id: "status", label: "Status", about: "Inspiration, size, hit dice, death saves, one strip", wide: true },
+  { id: "abilities", label: "Abilities and skills", about: "Six tiles with check and save, then every skill", wide: true },
   { id: "favorites", label: "Favorites", about: "Your one-tap attacks, spells, items and abilities", wide: true },
   { id: "physical", label: "Physical traits", about: "Age, height, weight, eyes, hair, skin" },
   { id: "allies", label: "Allies and organizations", about: "Free notes on who you travel with" },

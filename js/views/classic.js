@@ -21,7 +21,23 @@ import { trackersPanel } from "./trackers.js";
 import { rationsNeed } from "../rest.js";
 import { playTab } from "./play.js";
 
+// A write-in block with nothing in it is one row; the form opens on tap and stays open.
+const fold = (app, id, title, has, body) => has || (app.slOpen || {})[id] ? body
+  : `<div class="panel slfold"><button class="rowline" data-a="slFold" data-id="${id}"><span class="nm">${title}</span><span class="sub2">Add</span></button></div>`;
 const row = (name, sub, kind, extra = "") => `<button class="rowline rollable" data-a="showDetail" data-kind="${kind}" ${extra}><span class="nm">${esc(name)}</span><span class="sub2">${esc(sub)}</span></button>`;
+
+// Default view: six ability tiles (check + save) and one A-Z list of skills with the ability tag.
+function abilityFlat(app, c, d) {
+  const sfx = statFx(c), only = app.stF === "Proficient";
+  const tile = a => `<section class="abt" aria-label="${ABILITY_LABEL[a]}"><h3 title="${ABILITY_LABEL[a]}">${a.toUpperCase()}</h3>${fxMark(sfx, "abil." + a)}
+      <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>
+      <div class="abr"><button class="abs ${c.saveProf.includes(a) ? "pr" : ""}" data-a="rollSave" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} save ${fmtMod(d.saves[a])}"><i></i><span>Save</span><b class="${fxClass(sfx, "save." + a)}">${fmtMod(d.saves[a])}</b></button>${fxMark(sfx, "save." + a)}</div></section>`;
+  const sk = d.skills.filter(x => !only || x.proficient || x.expert);
+  const rows = sk.map(x => `<div class="skr ${x.expert ? "ex" : x.proficient ? "pr" : ""}"><button class="skp" data-a="cycleSkill" data-id="${x.id}" aria-label="${esc(x.label)} proficiency: ${x.expert ? "expertise" : x.proficient ? "proficient" : "none"}"><i></i></button>
+      <button class="skn" data-a="rollSkill" data-id="${x.id}"><b>${esc(x.label)}</b><em>${esc(x.ability.toUpperCase())}</em></button><button class="skv" data-a="rollSkill" data-id="${x.id}" aria-label="Roll ${esc(x.label)}"><span class="${fxClass(sfx, "skill." + x.id)}">${fmtMod(x.bonus)}</span></button>${fxMark(sfx, "skill." + x.id)}</div>`).join("");
+  return `<div class="panel"><div class="panel-head"><h2>Abilities and skills</h2><span class="phbtns"><button class="chipbtn" data-a="stFilter" data-k="${only ? "All" : "Proficient"}" aria-pressed="${only}">Proficient only</button><button class="chipbtn" data-a="skView" data-v="ability" aria-pressed="false">By ability</button></span></div>
+    <div class="panel-body"><div class="abtg">${ABILITIES.map(tile).join("")}</div><div class="skl">${rows}</div></div></div>`;
+}
 
 function skillCards(app, c, d) {
   const sfx = statFx(c);
@@ -35,7 +51,7 @@ function skillCards(app, c, d) {
       <div class="skr sv ${c.saveProf.includes(a) ? "pr" : ""}"><span class="skp static"><i></i></span><button class="skn" data-a="rollSave" data-ab="${a}">Saving throw</button><button class="skv" data-a="rollSave" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]} save"><span class="${fxClass(sfx, "save." + a)}">${fmtMod(d.saves[a])}</span></button>${fxMark(sfx, "save." + a)}</div>
       ${rows ? `<div class="sk-rows">${rows}</div>` : ""}</section>`;
   };
-  return `<div class="panel"><div class="panel-head"><h2>Abilities and skills</h2><button class="chipbtn" data-a="stFilter" data-k="${only ? "All" : "Proficient"}" aria-pressed="${only}">Proficient only</button></div>
+  return `<div class="panel"><div class="panel-head"><h2>Abilities and skills</h2><span class="phbtns"><button class="chipbtn" data-a="stFilter" data-k="${only ? "All" : "Proficient"}" aria-pressed="${only}">Proficient only</button><button class="chipbtn" data-a="skView" data-v="list" aria-pressed="true">By ability</button></span></div>
     <div class="panel-body"><div class="skg">${ABILITIES.map(card).join("")}</div></div></div>`;
 }
 
@@ -57,9 +73,9 @@ function sensesPanel(c, d) {
   const senses = list("sense"), res = list("resist"), imm = list("immune");
   return `<div class="panel"><div class="panel-head"><h2>Senses and defenses</h2></div><div class="panel-body stack">
     <div class="cvals three"><button class="cval" data-term="Passive Perception"><b>${d.passivePerception}</b><span>Passive Perception</span></button><div class="cval"><b>${10 + sk("investigation")}</b><span>Passive Investigation</span></div><div class="cval"><b>${10 + sk("insight")}</b><span>Passive Insight</span></div></div>
-    <div><div class="defrow"><span>Senses</span><span class="chips">${senses || none}</span></div>
-    <div class="defrow"><span>Resistances</span><span class="chips">${res || none}</span></div>
-    <div class="defrow"><span>Immunities</span><span class="chips">${imm || none}</span></div></div>
+    <div>${senses || res || imm
+      ? [["Senses", senses], ["Resistances", res], ["Immunities", imm]].map(([l, h]) => `<div class="defrow"><span>${l}</span><span class="chips">${h || none}</span></div>`).join("")
+      : `<div class="defrow"><span>Senses, resistances, immunities</span><span class="chips">${none}</span></div>`}</div>
   </div></div>`;
 }
 
@@ -124,19 +140,19 @@ export function classicBody(app, c, d) {
     identity: () => `<div class="panel paperid"><div class="panel-body">
       <div class="idgrid wide4"><div><span>Class</span><b>${esc(c.class)}</b></div><div><span>Subclass</span><b>${esc(c.subclass || "None yet")}</b></div>
         <div><span>Species</span><b>${esc(c.species)}</b></div><div><span>Background</span><b>${esc(c.background)}</b></div></div></div></div>`,
-    status: () => `<div class="paperrow">
-      <button class="pbox" data-a="toggleInsp" aria-pressed="${!!c.inspiration}"><b>${c.inspiration ? "\u2713" : "\u2013"}</b><span>Heroic Inspiration</span></button>
-      <div class="pbox"><b>${esc(c.size || "Medium")}</b><span>Size</span></div>
-      <div class="pbox hd"><b>${hd.total - hd.spent}<i> / ${hd.total}</i></b><span>Hit dice d${hd.die}</span>
-        <div class="btnrow"><button class="btn sm" data-a="openShortRest">Short rest</button><button class="btn sm" data-a="openLongRest">Long rest</button></div></div>
-      <div class="pbox ds"><span class="dsr"><em>Successes</em><span class="pips">${pips(c.deathSaves.success, "success", "ok")}</span></span>
+    status: () => `<div class="stv">
+      <button class="sx" data-a="toggleInsp" aria-pressed="${!!c.inspiration}"><b>${c.inspiration ? "\u2713" : "\u2013"}</b><span>Heroic Inspiration</span></button>
+      <div class="sx"><b>${esc(c.size || "Medium")}</b><span>Size</span></div>
+      <div class="sx hd"><span class="hdn"><b>${hd.total - hd.spent}<i> / ${hd.total}</i></b><span>Hit dice d${hd.die}</span></span>
+        <span class="btnrow"><button class="btn sm" data-a="openShortRest">Short rest</button><button class="btn sm" data-a="openLongRest">Long rest</button></span></div>
+      <div class="sx ds"><span class="dsl">Death saves</span><span class="dsr"><em>Successes</em><span class="pips">${pips(c.deathSaves.success, "success", "ok")}</span></span>
         <span class="dsr"><em>Failures</em><span class="pips">${pips(c.deathSaves.fail, "fail", "fail")}</span></span>
-        ${c.hp.cur <= 0 ? `<button class="btn sm pri" data-a="rollDeathSave" ${c.deathSaves.fail >= 3 || c.deathSaves.success >= 3 ? "disabled" : ""}>Roll death save</button>` : ""}<span>Death saves</span></div>
+        ${c.hp.cur <= 0 ? `<button class="btn sm pri" data-a="rollDeathSave" ${c.deathSaves.fail >= 3 || c.deathSaves.success >= 3 ? "disabled" : ""}>Roll death save</button>` : ""}</div>
     </div>`,
-    abilities: () => skillCards(app, c, d),
+    abilities: () => (app.prefs.skillView === "ability" ? skillCards : abilityFlat)(app, c, d),
     favorites: () => hotbar(app, c, d),
-    physical: () => `<div class="panel"><div class="panel-head"><h2>Physical traits</h2></div><div class="panel-body"><div class="phys-grid">${PHYS.map(([k, l, ph]) => `<label class="phys-f"><span>${l}</span><input class="f" data-phys="${k}" value="${esc((c.phys || {})[k] || "")}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"></label>`).join("")}</div></div></div>`,
-    allies: () => `<div class="panel"><div class="panel-head"><h2>Allies and organizations</h2></div><div class="panel-body"><textarea class="f" data-field="allies" aria-label="Allies and organizations" style="min-height:90px">${esc(c.allies || "")}</textarea></div></div>`,
+    physical: () => fold(app, "physical", "Physical traits", PHYS.some(([k]) => (c.phys || {})[k]), `<div class="panel"><div class="panel-head"><h2>Physical traits</h2></div><div class="panel-body"><div class="phys-grid">${PHYS.map(([k, l, ph]) => `<label class="phys-f"><span>${l}</span><input class="f" data-phys="${k}" value="${esc((c.phys || {})[k] || "")}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"></label>`).join("")}</div></div></div>`),
+    allies: () => fold(app, "allies", "Allies and organizations", c.allies, `<div class="panel"><div class="panel-head"><h2>Allies and organizations</h2></div><div class="panel-body"><textarea class="f" data-field="allies" aria-label="Allies and organizations" style="min-height:90px">${esc(c.allies || "")}</textarea></div></div>`),
     weapons: () => attacksPanel(app, c, d, { head: "Weapons and damage", extra: cantripRows(app, c, d) }),
     spellcasting: () => si ? `<div class="panel"><div class="panel-head"><h2>Spellcasting</h2></div><div class="panel-body">
       <div class="cvals three">${val("Ability", ABILITY_LABEL[si.ability])}${val("Modifier", fmtMod(si.mod))}${val("Spell save DC", si.dc)}${val("Spell attack", fmtMod(si.attackBonus))}</div>${slotPips(si, c)}</div></div>` : "",
@@ -152,7 +168,7 @@ export function classicBody(app, c, d) {
       ? c.feats.map((f, i) => `<button class="rowline rollable" data-a="showDetail" data-kind="feat" data-name="${esc(f)}" data-i="${i}"><span class="nm">${esc(f)}</span><span class="sub2">Feat</span></button>`).join("")
       : `<p class="muted small" style="padding:12px 0">No feats yet.</p>`}</div></div>`,
     profs: () => profsBox,
-    details: () => detailsPanel(c)
+    details: () => fold(app, "details", "Character details", c.alignment || c.appearance || c.backstory, detailsPanel(c))
   };
   const lay = layoutOf(app.prefs), shown = id => lay.blocks.some(x => x.id === id && x.on);
   const sheetPage = () => `<div class="sl-bar"><span class="sub2">${esc(lay.custom ? "Custom layout" : (PRESETS.find(x => x.id === lay.preset) || {}).label)}</span><button class="btn sm" data-a="slOpen">Edit layout</button></div>

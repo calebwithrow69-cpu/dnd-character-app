@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.162";
+export const VERSION = "0.1.163";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.163",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Sheet page rebuilt: shorter, same information.",
+    groups: [
+      { title: "Sheet", items: [
+        "Abilities are six tiles with the check and the save, followed by one A to Z list of every skill with its ability. By ability brings back the six cards.",
+        "Inspiration, size, hit dice and death saves sit in one strip.",
+        "Physical traits, Character details and Allies are one row until you add something; tap Add to open the form. Filled blocks show as before.",
+        "The page is about a third shorter on a phone."
+      ] }
+    ]
+  },
   {
     v: "0.1.162",
     date: "2026-12-01",
