@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.177";
+export const VERSION = "0.1.178";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.178",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Level-up code reorganised. No visible change.",
+    groups: [
+      { title: "Under the hood", items: [
+        "The step that applies a finished level-up now lives in its own module. Results are identical."
+      ] }
+    ]
+  },
   {
     v: "0.1.177",
     date: "2026-12-01",

@@ -10,6 +10,8 @@ import { lineageSpells, LANGUAGES } from "../choices.js";
 import { recommendFeats } from "../featfit.js";
 import { renderFeatControls, renderFeatGrid, renderFeatSheet } from "./feats.js";
 import { featAbilityIncrease, previewFeat, ASI_FEAT } from "../featfx.js";
+import { asiResult } from "../levelcommit.js";
+export { asiResult };
 
 // A Read button for a random pick, so the player can see what it does before keeping it.
 function readBtn(app, stepId, name) {
@@ -43,14 +45,6 @@ export function fullPlan(app) {
 export function plan(app) {
   const out = fullPlan(app);
   if (app.lvl.forClass) out.steps = out.steps.filter(x => x.id !== "review" && x.id !== "expertise");
-  return out;
-}
-
-export function asiResult(c, d) {
-  const out = { ...c.abilities };
-  if (d.asiMode !== "asi") return out;
-  if (d.asiSplit === "2") { if (d.a2) out[d.a2] = Math.min(20, out[d.a2] + 2); }
-  else { if (d.a1a) out[d.a1a] = Math.min(20, out[d.a1a] + 1); if (d.a1b && d.a1b !== d.a1a) out[d.a1b] = Math.min(20, out[d.a1b] + 1); }
   return out;
 }
 
