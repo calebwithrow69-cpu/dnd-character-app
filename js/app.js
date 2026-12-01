@@ -3318,7 +3318,7 @@ function showTerm(key, anchor, pinned) {
 function hideTerm() { const el = pop(); if (el) { el.classList.remove("show"); el.dataset.key = ""; } }
 // Play Mode switches between its phone and laptop layouts at 760px; redraw when a resize crosses it.
 { const mq = matchMedia("(max-width:759px)"); const f = () => { if (APP.char && APP.sheetTab === "stats") render(); }; mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f); }
-window.addEventListener("resize", () => syncCondbar());
+window.addEventListener("resize", () => { syncCondbar(); syncVitals(); });
 window.addEventListener("scroll", () => { moveHint(); syncVitals(); }, { passive: true, capture: true }); window.addEventListener("resize", moveHint);
 function bindTerms() {
   let hoverT = null, leaveT = null;

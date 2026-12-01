@@ -52,9 +52,9 @@ HINTS.push(
 );
 
 HINTS.push(
-  { id: "sheetLayout", where: "sheet", sel: ".sl-bar .btn", title: "Sheet layout",
+  { id: "sheetLayout", where: "sheet", sel: '.shopban[data-a="slOpen"]', title: "Sheet layout",
     body: "Pick a preset, then reorder or hide blocks. It applies to every character on this device." },
-  { id: "abSkills", where: "sheet", sel: ".skg", title: "Abilities and skills",
+  { id: "abSkills", where: "sheet", sel: ".abtg, .skg", title: "Abilities and skills",
     body: "Tap a score, save or skill to roll. Tap the dot to change proficiency." },
   { id: "jump", where: "sheet", sel: ".jumpbtn:not([hidden]), .jumpbtn-i", title: "Search and jump",
     body: "Type to find a tab, tool, skill, feature, spell or item. Enter opens the top result. Edit character is here." },
@@ -106,7 +106,7 @@ HINTS.push(
   { id: "spLevels", where: "spgl", sel: ".sblv", title: "Spell levels", body: "Numerals are spell levels. The ring is cantrips." },
   { id: "spHeart", where: "spgl", sel: ".sprow .heart", title: "Bookmark", body: "Heart a spell to keep it on the Bookmarks shelf for later." },
   { id: "spLists", where: "spgl", sel: '[data-a="spTab"][data-tab="lists"]', title: "Premade lists", body: "Themed spell lists for your class. Preview first, then add what fits your level." },
-  { id: "spGroup", where: "sheet", sel: ".sp2-grp", title: "Group spells", body: "Group your list by level, school or prepared." },
+  { id: "spGroup", where: "sheet", sel: '[data-a="spListFilterOpen"]', title: "Group spells", body: "Group your list by level, school or prepared." },
   { id: "spScribe", where: "sheet", sel: '[data-a="spScribeOpen"]', title: "Scribe spells", body: "Copy a spell into your spellbook from a scroll or another book. Cost and time show before you commit." },
   { id: "spRitual", where: "sheet", sel: '[data-a="castRitual"]', title: "Ritual casting", body: "Cast a ritual spell from your spellbook without preparing it or using a slot." },
   { id: "spBanner", where: "sheet", sel: '.shopban[data-a="openGlossary"]', title: "Spell glossary", body: "Browse every spell. Open one to read it, then learn it or bookmark it." },

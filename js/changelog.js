@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.168";
+export const VERSION = "0.1.169";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.169",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Fixes after the sheet overhaul.",
+    groups: [
+      { title: "Fixes", items: [
+        "Pinned AC and HP row re-measures when the window is resized or rotated.",
+        "Jumps and focus stop below the pinned row instead of under it.",
+        "Hints for Sheet layout, Abilities and Group spells point at controls that exist.",
+        "The drag editor needs a mouse. Touch screens keep the list."
+      ] }
+    ]
+  },
   {
     v: "0.1.168",
     date: "2026-12-01",

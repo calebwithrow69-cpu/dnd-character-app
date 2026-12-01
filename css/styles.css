@@ -4239,3 +4239,6 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 .le-pal h3{margin:0 0 2px;font:700 .72rem var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .le-pal.le-over{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 10%,transparent)}
 .le-hid{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:grab;opacity:.85}
+
+/* The pinned status row covers the top of the page: scrolled-to targets (focus, jumps, tours) stop below it. */
+html:has(.statwrap){scroll-padding-top:150px}

@@ -2,7 +2,7 @@
 import { esc, ICONS } from "../ui.js";
 import { layoutOf, PRESETS, BLOCKS, plan, fullOf, weightOf } from "../sheetlayout.js";
 
-export const laptop = () => typeof matchMedia === "function" && matchMedia("(min-width:1100px)").matches;
+export const laptop = () => typeof matchMedia === "function" && matchMedia("(min-width:1100px) and (pointer:fine)").matches;
 const GRIP = `<svg viewBox="0 0 12 18" width="10" height="16" fill="currentColor"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>`;
 
 const presetRow = (lay, cls) => `<div class="field"><label>Preset</label><div class="sl-presets ${cls}">${PRESETS.map(p =>
