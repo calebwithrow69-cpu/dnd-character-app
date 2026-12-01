@@ -255,11 +255,9 @@ export function spellsTab(app, c, d) {
   const grp = app.spGroup || "level", sq = (app.spQ || "").trim().toLowerCase(), slv = app.spLv == null ? "All" : app.spLv;
   const shownK = known.filter(s => (slv === "All" || lvOf(s) === slv) && (!app.spPrep || lvOf(s) === 0 || s.prepared || s.always) && (!app.spRit || s.ref?.ritual) && (!sq || s.name.toLowerCase().includes(sq)));
   const allLv = [...new Set(known.map(lvOf))].sort((a, b) => a - b);
-  const filterBar = known.length ? `<div class="sp2-find"><div class="seg" role="group" aria-label="Spell level"><button data-a="spLv" data-lv="All" aria-pressed="${slv === "All"}">All</button>${allLv.map(l => `<button data-a="spLv" data-lv="${l}" aria-pressed="${slv === l}">${l === 0 ? "Cantrip" : ORD_SHORT[l] || l}</button>`).join("")}</div>
-      <button class="btn sm ${app.spPrep ? "pri" : ""}" data-a="spPrep" aria-pressed="${!!app.spPrep}">Prepared only</button>
-      <button class="btn sm ${app.spRit ? "pri" : ""}" data-a="spRit" aria-pressed="${!!app.spRit}">Rituals</button>
-      <span class="seg sp2-grp" role="group" aria-label="Group by">${[["level", "Level"], ["school", "School"], ["prepared", "Prepared"]].map(([k, l]) => `<button data-a="spGroup" data-v="${k}" aria-pressed="${grp === k}">${l}</button>`).join("")}</span>
-      <label class="st-q"><span class="sr">Search spells</span>${ICONS.search}<input id="sp-q" type="search" placeholder="Search" value="${esc(app.spQ || "")}" autocomplete="off"></label></div>` : "";
+  const nAct = (slv !== "All" ? 1 : 0) + (app.spPrep ? 1 : 0) + (app.spRit ? 1 : 0) + (grp !== "level" ? 1 : 0);
+  const filterBar = known.length ? `<div class="shop-find sp2-find"><label class="st-q"><span class="sr">Search spells</span>${ICONS.search}<input id="sp-q" type="search" placeholder="Search" value="${esc(app.spQ || "")}" autocomplete="off"></label>
+      <button class="btn shop-sortbtn" data-a="spListFilterOpen" aria-label="Sort and filter${nAct ? `, ${nAct} on` : ""}">${ICONS.sort}${nAct ? `<em>${nAct}</em>` : ""}</button></div>` : "";
   const keyOf = s => grp === "school" ? (s.ref?.school || "Other") : grp === "prepared" ? (lvOf(s) === 0 ? "Cantrips" : s.always || s.prepared ? "Prepared" : "Not prepared") : levelLabel(lvOf(s));
   const byLevel = {};
   shownK.forEach(s => { const k = keyOf(s); (byLevel[k] = byLevel[k] || []).push(s); });
@@ -296,6 +294,17 @@ export function spellsTab(app, c, d) {
         });
       }).join("") + "</div>").join("") : `<p class="muted small" style="padding:12px 0">No spells.</p>`}</div>${spellPane(app, c, known, info)}</div></div>
     </div></div>`;
+}
+
+export function spFilterModal(app) {
+  const c = app.char, L = app.library;
+  const lv = new Set(c.spellcasting.spells.map(x => { const r = findByName(enabledSpells(L, app.campaign), x.name) || findByName(L.spells, x.name); return r ? r.level : 1; }));
+  const allLv = [...lv].sort((x, y) => x - y), slv = app.spLv == null ? "All" : app.spLv, grp = app.spGroup || "level";
+  const body = `<div class="stack">
+    <div class="field"><label>Level</label><div class="seg" role="group" aria-label="Spell level"><button data-a="spLv" data-lv="All" aria-pressed="${slv === "All"}">All</button>${allLv.map(l => `<button data-a="spLv" data-lv="${l}" aria-pressed="${slv === l}">${l === 0 ? "Cantrip" : ORD_SHORT[l] || l}</button>`).join("")}</div></div>
+    <div class="field"><label>Group by</label><div class="seg" role="group" aria-label="Group by">${[["level", "Level"], ["school", "School"], ["prepared", "Prepared"]].map(([k, l]) => `<button data-a="spGroup" data-v="${k}" aria-pressed="${grp === k}">${l}</button>`).join("")}</div></div>
+    <div class="field"><label>Show only</label><div class="shop-filters"><button class="chipbtn" data-a="spPrep" aria-pressed="${!!app.spPrep}">Prepared</button><button class="chipbtn" data-a="spRit" aria-pressed="${!!app.spRit}">Rituals</button></div></div></div>`;
+  return { title: "Sort and filter", body, foot: `<button class="btn" data-a="spListReset">Reset</button><button class="btn pri" data-a="closeModal">Done</button>` };
 }
 
 // Wide screens: the spell you tapped reads in a docked pane beside the list (Spec 22). Narrow screens open the window.

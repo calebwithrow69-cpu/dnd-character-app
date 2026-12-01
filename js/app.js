@@ -3073,6 +3073,8 @@ const ACTIONS = {
     ACTIONS.showDetail(el);
   },
   spLv(el) { APP.spLv = el.dataset.lv === "All" ? null : +el.dataset.lv; render(); },
+  spListFilterOpen() { openModal({ type: "spListFilter" }); },
+  spListReset() { APP.spLv = null; APP.spPrep = false; APP.spRit = false; APP.spGroup = "level"; render(); },
   spPrep() { APP.spPrep = !APP.spPrep; render(); },
   bagCat(el) { APP.bagCat = el.dataset.k; render(); },
   clearHistory() { APP.history = []; render(); },

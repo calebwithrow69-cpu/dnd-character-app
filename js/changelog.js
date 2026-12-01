@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.157";
+export const VERSION = "0.1.158";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.158",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Spells: one Sort and filter button.",
+    groups: [
+      { title: "Spells", items: [
+        "Level, Prepared, Rituals and Group by moved into one Sort and filter button beside the search field, with a count of what is on and a Reset."
+      ] }
+    ]
+  },
   {
     v: "0.1.157",
     date: "2026-12-01",

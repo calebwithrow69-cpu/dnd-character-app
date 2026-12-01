@@ -308,3 +308,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.157 (session 13)
 - Spells tab (`spellsTab`, views/sheet.js): the list sits in `.sp-wrap` (container) > `.sp-grid` > `.sp-listc` + `spellPane` (`.sp-pane`, sticky, docked at container width >= 700px, hidden below). Rows use `spOpen` (app.js): with the pane visible it toggles `APP.spSel` (the row gets `.k-row.sel`), otherwise it falls through to `showDetail` (modal). Pane body is `detailFor(app, "spell", name)`; buttons Cast (same rule as the row) and Full text. A container query cannot style its own container, so the grid is the inner `.sp-grid`.
+
+## 0.1.158 (session 13)
+- Spells tab filters: the level / Prepared only / Rituals / Group by rows are one `.shop-sortbtn` (`spListFilterOpen`, modal `spListFilter` = `spFilterModal` in views/sheet.js, `spListReset`) beside the `#sp-q` search, with a count badge. Do not reuse the names `spFilterOpen` / modal `spFilter`: those are the spell glossary's own (a duplicate key in `ACTIONS` silently overrides the earlier one).

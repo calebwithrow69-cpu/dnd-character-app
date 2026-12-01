@@ -18,7 +18,7 @@ import { findByName, subclassesFor, enabledSpecies, enabledBackgrounds, allItems
 import { unitWeight } from "../weights.js";
 import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, isConsumable } from "../gear.js";
 import { formatText } from "../ui.js";
-import { detailFor, renderSpellResults, renderGearResults, acBody } from "./sheet.js";
+import { detailFor, renderSpellResults, renderGearResults, acBody, spFilterModal } from "./sheet.js";
 import { getCredits } from "../dice.js";
 import { installCard, installBody, installInfo } from "../install.js";
 import { renderSettingsModal, renderChangelogModal } from "./settings.js";
@@ -318,6 +318,7 @@ export function renderModal(app) {
     case "jump": return renderJump(app);
     case "phys": return modalShell("Physical traits", `<div class="phys-grid">${PHYS.map(([k, l, ph]) => `<label class="phys-f"><span>${l}</span><input class="f" data-phys="${k}" value="${esc((c.phys || {})[k] || "")}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"></label>`).join("")}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
     case "sheetLayout": { const r = layoutModal(app); return modalShell(r.title, r.body, r.foot); }
+    case "spListFilter": { const r = spFilterModal(app); return modalShell(r.title, r.body, r.foot); }
     case "ftFilter": { const r = ftFilterModal(app); return modalShell(r.title, r.body, r.foot); }
     case "shopFilter": { const r = shopFilterModal(app, c); return modalShell(r.title, r.body, r.foot); }
     case "shopLists": { const r = shopListsModal(app, c, m); return modalShell(r.title, r.body, r.foot); }
