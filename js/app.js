@@ -93,8 +93,8 @@ import { syncCustom, loadCustom, saveCustom, blankCustom, customValid } from "./
 import { featAbilityIncrease, ASI_FEAT } from "./featfx.js";
 import { commitLevel } from "./levelcommit.js";
 import { levelPrefill, PLAN_FIELDS, STEP_FIELDS, trim as trimPlan, planEmpty, projectTo, draftFor, settleFeat, stepSet, cleanPlan, setLevel, clearStep } from "./buildplan.js";
-import { plannerEnv } from "./views/planner.js";
-import { buildsOf } from "./views/builds.js";
+import { plannerEnv, planSource } from "./views/planner.js";
+import { buildsOf, findBuild } from "./views/builds.js";
 import * as BLD from "./builds.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
@@ -487,7 +487,7 @@ function lockDead() {
 const DEAD_OK = new Set(["hintDone", "hintsOff", "hintsShowAgain", "helpOpen", "tourAsk", "tourConfirm", "tourStart", "tourNext", "tourBack", "tourSkip", "tourLater", "tourNoop", "reviveAsk", "reviveGo", "closeModal", "closeModalBackdrop", "confirmDead", "backToRoster", "navBack", "toCharacter", "goRoster", "editCause", "notDead", "goNotes"]);
 const inNotes = () => APP.screen === "notes" || (APP.screen === "sheet" && APP.sheetTab === "notes");
 // Sheet pages (Notes, Shop, Settings) open inside the sheet frame like Rules does.
-function openPage(tab) { closeModal(); APP.selItem = null; APP.hubOpen = false; APP.sheetTab = tab; render(); window.scrollTo(0, 0); }
+function openPage(tab) { closeModal(); APP.selItem = null; APP.hubOpen = false; if (tab !== "planner") APP.plSrc = null; APP.sheetTab = tab; render(); window.scrollTo(0, 0); }
 function renderNow() {
   if (window.__boot) window.__boot(100);
   const mb = modalRoot.querySelector(".modal-body"), rs = document.querySelector(".results");
@@ -2225,7 +2225,7 @@ const ACTIONS = {
   },
   toCharacter() { if (!APP.char) return; APP.hubOpen = false; closeModal(); APP.selItem = null; APP.sheetTab = "stats"; render(); window.scrollTo(0, 0); },
   backToRoster() { save(); store.setActiveId(null); APP.char = null; APP.roll = null; APP.screen = "home"; render(); window.scrollTo(0, 0); },
-  sheetTab(el) { APP.sheetTab = el.dataset.tab; APP.selItem = null; APP.hubOpen = false; render(); window.scrollTo(0, 0); },
+  sheetTab(el) { if (el.dataset.tab !== "planner") APP.plSrc = null; APP.sheetTab = el.dataset.tab; APP.selItem = null; APP.hubOpen = false; render(); window.scrollTo(0, 0); },
   glCat(el) { const g = glState(APP); Object.assign(g, { cat: el.dataset.cat, picked: true, sel: null, f: {}, sort: "", desc: false, limit: 150 }); glRefresh({ tabs: 1, filters: 1, list: 1, pane: 1 }); },
   glFilter(el) { const g = glState(APP); g.f[el.dataset.id] = el.value; g.limit = 150; glRefresh({ filters: 1, list: 1 }); },
   glClear() { glState(APP).f = {}; glState(APP).limit = 150; glRefresh({ filters: 1, list: 1 }); },
@@ -2448,7 +2448,7 @@ const ACTIONS = {
   },
   buildExportOpen(el) { openModal({ type: "buildExport", id: el.dataset.id }); },
   async buildExportCopy() { const t = document.getElementById("b-code"); if (!t) return; try { await navigator.clipboard.writeText(t.value); toast("Code copied"); } catch (e) { t.focus(); t.select(); toast("Select and copy the code"); } },
-  buildExportSave(el) { const b = buildsOf(APP).find(x => x.id === el.dataset.id); if (!b) return; const safe = b.name.replace(/[^\w-]+/g, "-").slice(0, 30) || "build"; shareOrDownload(`build-${safe}-${dateStamp()}.json`, JSON.stringify(BLD.file(b), null, 1)); },
+  buildExportSave(el) { const b = findBuild(APP, el.dataset.id); if (!b) return; const safe = b.name.replace(/[^\w-]+/g, "-").slice(0, 30) || "build"; shareOrDownload(`build-${safe}-${dateStamp()}.json`, JSON.stringify(BLD.file(b), null, 1)); },
   buildImportOpen() { openModal({ type: "buildImport" }); },
   buildImportGo() {
     const m = APP.modal, ta = document.getElementById("b-imp"); if (!m || !ta) return;
@@ -2466,7 +2466,7 @@ const ACTIONS = {
   },
   plannerOpen() { openPage("planner"); },
   plannerEdit(el) {
-    const lv = +el.dataset.lv, real = APP.char, plan = real.plan || { levels: {} }, env = plannerEnv(APP);
+    const lv = +el.dataset.lv, real = APP.char, plan = planSource(APP, real).plan, env = plannerEnv(APP);
     const pr = projectTo(real, plan, lv - 1, env).char;
     const d = newLevelDraft(pr), e = draftFor(lv, plan.levels[lv]);
     for (const k of [...PLAN_FIELDS]) d[k] = e[k];
@@ -2481,29 +2481,42 @@ const ACTIONS = {
   },
   planSave() {
     const d = APP.lvl, real = APP._planReal, lv = d.planMode.level;
-    let plan = cleanPlan(real.plan);
+    let plan = cleanPlan(planSource(APP, real).plan);
     for (const s of levelPlan(APP).steps) {
       if (!(s.id in STEP_FIELDS)) continue;
       plan = stepSet(s.id, d) ? setLevel(plan, lv, Object.fromEntries(STEP_FIELDS[s.id].map(k => [k, d[k]]))) : clearStep(plan, lv, s.id);
     }
-    if (planEmpty(plan)) delete real.plan; else real.plan = plan;
+    planPut(real, plan);
     planLeave(); save(); render(); window.scrollTo(0, 0); toast("Plan saved");
   },
   plannerClear(el) {
     const lv = +el.dataset.lv;
     APP._ask = { title: `Clear level ${lv} plan?`, body: "Its planned choices are removed.", yes: "Clear level", no: "Keep", run: () => {
-      const c = APP.char, before = JSON.parse(JSON.stringify(c.plan || { levels: {} })), p = cleanPlan(c.plan); delete p.levels[lv];
-      if (planEmpty(p)) delete c.plan; else c.plan = p;
-      saveAndRender(); toast(`Level ${lv} plan cleared`, { action: "Undo", onAction: () => { c.plan = before; saveAndRender(); } });
+      const c = APP.char, before = JSON.parse(JSON.stringify(planSource(APP, c).plan)), p = cleanPlan(before); delete p.levels[lv];
+      planPut(c, p); saveAndRender(); toast(`Level ${lv} plan cleared`, { action: "Undo", onAction: () => { planPut(c, before); saveAndRender(); } });
     } };
     openModal({ type: "confirmAsk" });
   },
   plannerClearAll() {
     APP._ask = { title: "Clear the whole plan?", body: "Every planned level is removed.", yes: "Clear plan", no: "Keep", run: () => {
-      const c = APP.char, before = JSON.parse(JSON.stringify(c.plan || { levels: {} })); delete c.plan;
-      saveAndRender(); toast("Plan cleared", { action: "Undo", onAction: () => { c.plan = before; saveAndRender(); } });
+      const c = APP.char, before = JSON.parse(JSON.stringify(planSource(APP, c).plan)), p = cleanPlan(before);
+      for (const l of Object.keys(p.levels)) if (+l > c.level) delete p.levels[l];
+      planPut(c, p); saveAndRender(); toast("Plan cleared", { action: "Undo", onAction: () => { planPut(c, before); saveAndRender(); } });
     } };
     openModal({ type: "confirmAsk" });
+  },
+  bldTab(el) { APP.bldTab = el.dataset.v === "browse" ? "browse" : "mine"; render(); },
+  buildNew() {
+    const c = APP.char, list = buildsOf(APP); if (list.length >= BLD.MAX_BUILDS) { toast(`${BLD.MAX_BUILDS} builds max`); return; }
+    const b = BLD.clean({ name: c.class + " build", src: "mine", for: { class: c.class, subclass: c.subclass || "" }, levels: {}, created: Date.now(), updated: Date.now() });
+    APP.builds = [...list, b]; BLD.save(APP.builds); APP.plSrc = b.id; render(); window.scrollTo(0, 0);
+  },
+  buildEdit(el) { const b = buildsOf(APP).find(x => x.id === el.dataset.id); if (!b || b.for.class !== APP.char.class) return; APP.plSrc = b.id; closeModal(); render(); window.scrollTo(0, 0); },
+  buildEditDone() { APP.plSrc = null; APP.plTab = "builds"; APP.bldTab = "mine"; render(); window.scrollTo(0, 0); },
+  buildKeep(el) {
+    const p = findBuild(APP, el.dataset.id), list = buildsOf(APP); if (!p) return;
+    if (list.length >= BLD.MAX_BUILDS) { toast(`${BLD.MAX_BUILDS} builds max`); return; }
+    APP.builds = [...list, BLD.clean({ ...p, id: "", src: "mine", created: Date.now(), updated: Date.now() })]; BLD.save(APP.builds); APP.bldTab = "mine"; closeModal(); render(); toast("Saved a copy");
   },
   planView() { closeModal(); APP.lvl.step = 0; render(); window.scrollTo(0, 0); },
   planContinue() {
@@ -3562,6 +3575,14 @@ function animateHp() {
 
 function refreshLevelResults() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
+// Store a plan on its source: the build being edited, or the character.
+function planPut(real, plan) {
+  const p = cleanPlan(plan);
+  if (APP.plSrc) {
+    const i = buildsOf(APP).findIndex(x => x.id === APP.plSrc); if (i < 0) return;
+    const old = APP.builds[i], nb = BLD.clean({ ...old, levels: p.levels, updated: Date.now() }); nb.src = old.src; APP.builds = APP.builds.map((x, j) => j === i ? nb : x); BLD.save(APP.builds);
+  } else if (planEmpty(p)) delete real.plan; else real.plan = p;
+}
 function planLeave() { APP.char = APP._planReal; APP._planReal = null; APP.lvl = null; APP.screen = "sheet"; APP.sheetTab = "planner"; }
 function applyLevelUp() {
   const c = APP.char, d = APP.lvl, p = fullPlan(APP);

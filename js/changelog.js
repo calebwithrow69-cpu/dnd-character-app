@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.182";
+export const VERSION = "0.1.183";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.183",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Build presets and a build editor.",
+    groups: [
+      { title: "Build Planner", items: [
+        "Builds has a Browse list of preset builds from the rules file. Save copy puts one in Mine.",
+        "New build and Edit levels open the planner on a build instead of your character. Save plan writes to the build.",
+        "A build you edit keeps levels you have already reached."
+      ] }
+    ]
+  },
   {
     v: "0.1.182",
     date: "2026-12-01",

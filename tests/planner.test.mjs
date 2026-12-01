@@ -126,6 +126,30 @@ for (const [w, h] of [[390, 844], [1280, 800]]) {
   await pg.evaluate(() => { document.getElementById("b-imp").value = "nonsense"; }); await syn("buildImportGo"); await pg.waitForTimeout(200);
   check(tag + "bad import shows an error and adds nothing", await pg.evaluate(() => APP.builds.length === 2 && !!document.querySelector(".lrwarn")));
   await syn("closeModal");
+  // ---- presets, new build, edit levels (phase 6)
+  await pg.evaluate(() => { localStorage.removeItem("dnd-builds-v1"); APP.builds = null; APP.library.builds = [{ id: "p-druid-alert", name: "Alert Druid", blurb: "Test preset", src: "preset", for: { class: "Druid" }, levels: { 8: { feat: "Alert" } } }, { id: "p-wiz", name: "Wizard Path", for: { class: "Wizard" }, levels: { 8: { feat: "Alert" } } }]; APP.plTab = "builds"; APP.bldTab = "mine"; window.CR.render(); });
+  await syn("bldTab", { v: "browse" }); await pg.waitForTimeout(250);
+  const br = await pg.evaluate(() => [...document.querySelectorAll('[data-a="buildOpen"]')].map(e => e.textContent.replace(/\s+/g, " ").trim()));
+  check(tag + "Browse lists both presets, own class first", br.length === 2 && /Alert Druid/.test(br[0]) && /Preset/.test(br[0]), JSON.stringify(br));
+  await pg.evaluate(() => window.CR.ACTIONS.buildOpen({ dataset: { id: "p-druid-alert" } })); await pg.waitForTimeout(250);
+  check(tag + "preset window offers Save copy, not Rename or Delete", await pg.evaluate(() => !!document.querySelector('[data-a="buildKeep"]') && !document.querySelector('[data-a="buildDelAsk"]') && !document.querySelector('[data-a="buildRenameOpen"]')));
+  await syn("buildKeep", { id: "p-druid-alert" }); await pg.waitForTimeout(250);
+  check(tag + "Save copy adds a Mine build", await pg.evaluate(() => APP.builds.length === 1 && APP.builds[0].src === "mine" && APP.builds[0].id !== "p-druid-alert"));
+  await pg.evaluate(() => window.CR.ACTIONS.buildOpen({ dataset: { id: "p-wiz" } })); await pg.waitForTimeout(250);
+  check(tag + "a preset for another class cannot be applied", await pg.evaluate(() => document.querySelector('[data-a="buildApply"]').disabled));
+  await syn("closeModal");
+  await syn("bldTab", { v: "mine" }); await syn("buildNew"); await pg.waitForTimeout(300);
+  check(tag + "New build opens the editor", await pg.evaluate(() => !!APP.plSrc && !!document.querySelector('[data-a="buildEditDone"]') && document.querySelectorAll(".plc").length === 20 - APP.char.level));
+  await pg.evaluate(n => document.querySelector('.plc-main[data-lv="' + n + '"]').click(), next); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { const d = APP.lvl; d.asiMode = "asi"; d.asiSplit = "2"; d.a2 = "con"; d.feat = "Ability Score Improvement"; });
+  for (let i = 0; i < 12; i++) { const st = await pg.evaluate(() => ({ save: !!document.querySelector('[data-a="planSave"]'), next: !!document.querySelector('[data-a="lvlNext"]:not([disabled])') })); if (st.save || !st.next) break; await syn("lvlNext"); await pg.waitForTimeout(120); }
+  await syn("planSave"); await pg.waitForTimeout(400);
+  const edb = await pg.evaluate(n => { const b = APP.builds.find(x => x.id === APP.plSrc); return { inBuild: !!b && !!b.levels[n] && b.levels[n].a2 === "con", charPlan: JSON.stringify(APP.char.plan || null), tab: APP.sheetTab }; }, next);
+  check(tag + "Save plan in the editor writes the build, not the character", edb.inBuild && edb.tab === "planner", JSON.stringify(edb));
+  await pg.screenshot({ path: "/tmp/planner-edit-" + w + ".png" });
+  await syn("buildEditDone"); await pg.waitForTimeout(250);
+  await syn("bldTab", { v: "browse" }); await pg.waitForTimeout(200); await pg.screenshot({ path: "/tmp/planner-browse-" + w + ".png" });
+  check(tag + "Done returns to the builds list", await pg.evaluate(() => !APP.plSrc && APP.plTab === "builds" && !!localStorage.getItem("dnd-builds-v1")));
   await pg.evaluate(() => { localStorage.removeItem("dnd-builds-v1"); APP.builds = null; });
   await syn("closeModal"); await pg.evaluate(() => { if (APP.screen === "levelup") window.CR.ACTIONS.lvlCancel(); }); await syn("sheetTab", { tab: "planner" }); await pg.waitForTimeout(400);
   await pg.screenshot({ path: "/tmp/planner-" + w + ".png" });

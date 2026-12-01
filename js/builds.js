@@ -13,7 +13,7 @@ export function clean(b) {
   const levels = cleanPlan({ levels: b.levels }).levels, ls = Object.keys(levels).map(Number).sort((x, y) => x - y);
   const f = b.for && typeof b.for === "object" ? b.for : {};
   const out = {
-    id: /^[a-z0-9]{3,16}$/i.test(String(b.id || "")) ? String(b.id) : newId(),
+    id: /^[a-z0-9][a-z0-9-]{2,30}$/i.test(String(b.id || "")) ? String(b.id) : newId(),
     name: txt(b.name, 30) || "Build", src: b.src === "imported" ? "imported" : b.src === "preset" ? "preset" : "mine",
     for: { class: txt(f.class, 40), from: ls[0] || 0, to: ls[ls.length - 1] || 0 }, levels,
     created: Number(b.created) > 0 ? Math.floor(Number(b.created)) : 0, updated: Number(b.updated) > 0 ? Math.floor(Number(b.updated)) : 0
@@ -34,7 +34,7 @@ export function fromPlan(c, name, now) {
 
 // ---- storage
 export function load() {
-  try { const d = JSON.parse(localStorage.getItem(LS_BUILDS) || "null"); if (d && Array.isArray(d.list)) return d.list.map(clean).filter(b => Object.keys(b.levels).length && b.for.class).slice(0, MAX_BUILDS); } catch (e) { /* none */ }
+  try { const d = JSON.parse(localStorage.getItem(LS_BUILDS) || "null"); if (d && Array.isArray(d.list)) return d.list.map(clean).filter(b => b.for.class).slice(0, MAX_BUILDS); } catch (e) { /* none */ }
   return [];
 }
 export function save(list) { try { localStorage.setItem(LS_BUILDS, JSON.stringify({ v: 1, list })); return true; } catch (e) { return false; } }
@@ -76,3 +76,13 @@ export function report(b, c, env) {
   const plan = classOk ? kv.plan : cleanPlan(c.plan);
   return { classOk, subclassNote, taken: taken.sort((x, y) => x - y), rows, dropped, plan, n: rows.filter(r => r.status !== "same").length, empty: planEmpty(plan) };
 }
+
+// Presets live in the locked rules file (library.builds); they are read-only and always marked preset.
+export function presets(library) {
+  const out = [];
+  for (const x of (library && Array.isArray(library.builds) ? library.builds : [])) {
+    const b = clean({ ...x, src: "preset" }); if (Object.keys(b.levels).length && b.for.class && !out.some(y => y.id === b.id)) out.push({ ...b, src: "preset" });
+  }
+  return out.slice(0, 60);
+}
+export const slug = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 26);
