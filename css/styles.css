@@ -4253,3 +4253,16 @@ html:has(.statwrap){scroll-padding-top:150px}
   .sheetview[data-sheet] nav.tabs .hubfan .hubopt:hover{background:#1c3f6e14}
   .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-ic{background:#1c3f6e;color:#fff;border-color:#1c3f6e}
 }
+
+/* 0.1.175 skill rows: icon column and names line up; rail sits level with the header; Quick tools softer */
+.skl .skr .skn{justify-content:flex-start;text-align:left}
+.skl .skr .skn>svg{flex:none;width:22px;height:22px;margin:0}
+.skl .skr .skn .skt{flex:1;min-width:0;align-items:flex-start;text-align:left}
+@media (min-width:1100px){
+  .sheetview[data-sheet] nav.tabs{top:12px;max-height:calc(100svh - 24px);overflow-y:auto;scrollbar-width:none}
+  .sheetview[data-sheet] nav.tabs .hubfan,.sheetview[data-sheet] nav.tabs .hubfan:not(.is-open){background:#e8e3d6;border:1px solid #cfc6af;box-shadow:none}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-ic{background:#35618f;border-color:#35618f}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l,.sheetview[data-sheet] nav.tabs .hubhd{color:#25405f}
+  .sheetview[data-sheet] nav.tabs .hubfan .hubopt .ho-l{font-size:.62rem;font-weight:700}
+  .sheetview[data-sheet] nav.tabs .hubhd{font-size:.6rem}
+}

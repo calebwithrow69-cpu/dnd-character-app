@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.174";
+export const VERSION = "0.1.175";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.175",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Random age, height, weight. Skill rows and sidebar fixes.",
+    groups: [
+      { title: "Character", items: [
+        "Roll button on Physical traits (creation, sheet, first-open window) fills age, height and weight from the species' own size and age text.",
+        "Strength and Constitution nudge height and weight. The same character gives the same first roll.",
+        "Roll fills empty fields only. A reroll replaces values that are still the last roll and asks before replacing typed ones."
+      ] },
+      { title: "Layout", items: [
+        "Skill icons and names line up in every row and column.",
+        "Laptop and iPad sidebar starts level with the header and scrolls inside itself when short.",
+        "Quick tools panel is a soft cream with blue buttons."
+      ] }
+    ]
+  },
   {
     v: "0.1.174",
     date: "2026-12-01",

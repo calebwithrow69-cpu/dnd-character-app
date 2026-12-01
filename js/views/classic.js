@@ -149,7 +149,7 @@ export function classicBody(app, c, d) {
     </div>`,
     abilities: () => (app.prefs.skillView === "ability" ? skillCards : abilityFlat)(app, c, d),
     favorites: () => hotbar(app, c, d),
-    physical: () => fold(app, "physical", "Physical traits", PHYS.some(([k]) => (c.phys || {})[k]), `<div class="panel"><div class="panel-head"><h2>Physical traits</h2></div><div class="panel-body"><div class="phys-grid">${PHYS.map(([k, l, ph]) => `<label class="phys-f"><span>${l}</span><input class="f" data-phys="${k}" value="${esc((c.phys || {})[k] || "")}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"></label>`).join("")}</div></div></div>`),
+    physical: () => fold(app, "physical", "Physical traits", PHYS.some(([k]) => (c.phys || {})[k]), `<div class="panel"><div class="panel-head"><h2>Physical traits</h2><button class="btn sm" data-a="physRoll">Roll</button></div><div class="panel-body"><div class="phys-grid">${PHYS.map(([k, l, ph]) => `<label class="phys-f"><span>${l}</span><input class="f" data-phys="${k}" value="${esc((c.phys || {})[k] || "")}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"></label>`).join("")}</div></div></div>`),
     allies: () => fold(app, "allies", "Allies and organizations", c.allies, `<div class="panel"><div class="panel-head"><h2>Allies and organizations</h2></div><div class="panel-body"><textarea class="f" data-field="allies" aria-label="Allies and organizations" style="min-height:90px">${esc(c.allies || "")}</textarea></div></div>`),
     weapons: () => attacksPanel(app, c, d, { head: "Weapons and damage", extra: cantripRows(app, c, d) }),
     spellcasting: () => si ? `<div class="panel"><div class="panel-head"><h2>Spellcasting</h2></div><div class="panel-body">

@@ -86,7 +86,7 @@ export function renderModal(app) {
 
     case "ac": {
       const d = deriveCharacter(c);
-      return modalShell(`Armor class ${d.ac}`, `${acBody(c, d)}`, `<button class="btn pri" data-a="closeModal">Done</button>`);
+      return modalShell(`Armor class ${d.ac}`, `${acBody(c, d)}`, `<button class="btn" data-a="physRoll">Roll</button><button class="btn pri" data-a="closeModal">Done</button>`);
     }
 
     case "tile": {

@@ -1,5 +1,7 @@
 import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allItems, LockedError, unlockWithPassword, verifyPassword, normalizeSubclass, setSubclassAllow, findFeat } from "./data.js";
 import * as store from "./store.js";
+import { rollPhys, applyRoll } from "./phys.js";
+import { parseSpecies } from "./species.js";
 import { feedback, sfx, buzz, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
@@ -100,7 +102,7 @@ import { qtyOf } from "./weights.js";
 import { SLOTS, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem } from "./gear.js";
 import { rollFormula, describeGroups, spin } from "./dice.js";
 import { analyzeSpell, castDice } from "./spells.js";
-import { deriveCharacter, weaponNumbers, abilityMod, fmtMod, ABILITY_LABEL, slotRows, standardArray, hpAverageGain, rollDie, ABILITIES, xpForLevel } from "./rules.js";
+import { deriveCharacter, weaponNumbers, abilityMod, fmtMod, ABILITY_LABEL, slotRows, standardArray, hpAverageGain, rollDie, ABILITIES, xpForLevel, speciesSize } from "./rules.js";
 
 const LS_PREFS = "dnd-prefs-v1";
 const LS_INSTALL = "dnd-install-dismissed";
@@ -284,6 +286,29 @@ function syncHint() {
   showHint(n);
 }
 // A character made before physical traits existed is asked once when its sheet opens.
+// Age/height/weight roll (phys.js). Fills empty fields; a reroll replaces only values that are still the last roll, otherwise it asks first.
+function physRollGo(o, mode) {
+  if (!o) return;
+  const sp = (APP.library.species || []).concat((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.species) || []).find(x => x.name === (o.species || ""));
+  const src = mode === "draft" ? o : (o.phys || {}), cur = { age: src.age, height: src.height, weight: src.weight };
+  const key = (mode === "draft" ? "d" : o.id) + "|" + (o.species || ""); APP._physSeed = APP._physSeed || {};
+  const last = APP._physLast && APP._physLast[key], same = last && ["age", "height", "weight"].every(k => (cur[k] || "") === last[k]);
+  const filled = ["age", "height", "weight"].every(k => (cur[k] || "").trim());
+  const seed = filled ? (APP._physSeed[key] = (APP._physSeed[key] || 0) + 1) : (APP._physSeed[key] || 0);
+  const base = mode === "draft" ? { name: o.name, species: o.species, class: o.class, size: sp ? speciesSize(sp.traits) : "", abilities: { str: (o.base || {}).str, con: (o.base || {}).con } }
+    : { name: o.name, id: o.id, species: o.species, class: o.class, size: o.size, abilities: { str: abilScore(o, "str"), con: abilScore(o, "con") } };
+  const rolled = rollPhys(base, sp ? { ...parseSpecies(sp), desc: sp.desc } : null, seed);
+  const run = replace => {
+    const next = applyRoll(cur, rolled, replace);
+    if (mode === "draft") Object.assign(o, next); else { o.phys = { ...(o.phys || {}), ...next }; save(); }
+    APP._physLast = { ...(APP._physLast || {}), [key]: { age: next.age, height: next.height, weight: next.weight } };
+    closeModalIfConfirm(); render();
+  };
+  if (filled && !same) { APP._ask = { title: "Replace age, height, weight?", body: "Typed values are replaced.", yes: "Replace", no: "Keep mine", run: () => run(true) }; openModal({ type: "confirmAsk" }); return; }
+  run(filled);
+}
+function closeModalIfConfirm() { if (APP.modal && APP.modal.type === "confirmAsk") closeModal(); }
+
 function maybePhys() {
   const c = APP.char;
   if (navigator.webdriver || APP.screen !== "sheet" || !c || c.dead || c.physAsked || APP.modal || tourActive() || !storageAcked()) return;
@@ -2083,6 +2108,8 @@ const ACTIONS = {
   randomName() { APP.createDraft.name = randomName(); render(); },
   randomAlign() { APP.createDraft.alignment = randomAlign(); render(); },
   randomLook() { APP.createDraft.appearance = randomLook(); render(); },
+  physRoll() { physRollGo(APP.char, "phys"); },
+  physRollDraft() { physRollGo(APP.createDraft, "draft"); },
   randomStory() { APP.createDraft.backstory = randomStory(APP.createDraft); render(); },
   randomDetails() {
     const d = APP.createDraft, run = () => { d.name = randomName(); d.alignment = randomAlign(); d.appearance = randomLook(); d.backstory = randomStory(d); render(); };
