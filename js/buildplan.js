@@ -94,21 +94,23 @@ export function settleFeat(d, ch, env) {
   return d;
 }
 
-// The character after taking the planned choices through `level` (levels without a plan only advance: level and average HP).
+// Take one level on a projected character: planned levels use their steps, unplanned ones only advance (level and average HP).
+function advance(ch, plan, L, env, errors) {
+  const entry = (plan.levels || {})[L];
+  const d = settleFeat(draftFor(L, entry), ch, env);
+  try {
+    const steps = entry ? levelUpPlan(env.library, ch, L, d, {}).steps : [];
+    commitLevel(ch, d, mkEnv(env, steps));
+  } catch (e) { errors.push({ level: L, why: String(e && e.message || e) }); ch.level = L; }
+}
+// The character after taking the planned choices through `level`.
 export function projectTo(c, plan, level, env) {
   const ch = clone(c); const errors = [];
-  for (let L = ch.level + 1; L <= Math.min(level, MAX_LEVEL); L++) {
-    const entry = (plan.levels || {})[L];
-    const d = settleFeat(draftFor(L, entry), ch, env);
-    try {
-      const steps = entry ? levelUpPlan(env.library, ch, L, d, {}).steps : [];
-      commitLevel(ch, d, mkEnv(env, steps));
-    } catch (e) { errors.push({ level: L, why: String(e && e.message || e) }); ch.level = L; }
-  }
+  for (let L = ch.level + 1; L <= Math.min(level, MAX_LEVEL); L++) advance(ch, plan, L, env, errors);
   return { char: ch, errors };
 }
 
-const isSet = (id, d) => {
+export const stepSet = (id, d) => {
   switch (id) {
     case "subclass": return !!d.subclass;
     case "asi": return !!d.feat;
@@ -165,17 +167,31 @@ function problem(step, d, ch, env) {
 // One planned level checked against the character as it would stand after the levels before it.
 // status per step: ok | open (nothing planned) | partial (planned but incomplete) | invalid (rules refuse it).
 export function checkLevel(plan, c, level, env) {
-  const entry = (plan.levels || {})[level];
   const base = projectTo(c, plan, level - 1, env);
-  const ch = base.char;
+  const r = checkAt(plan, base.char, level, env, c.level);
+  r.errors = base.errors;
+  return r;
+}
+// Every level above the character's, checked in one pass (each level is projected once).
+export function checkLevels(plan, c, env) {
+  const out = [], ch = clone(c), errors = [];
+  for (let L = c.level + 1; L <= MAX_LEVEL; L++) {
+    const r = checkAt(plan, ch, L, env, c.level); out.push(r);
+    advance(ch, plan, L, env, errors);
+  }
+  return out;
+}
+function checkAt(plan, ch, level, env, realLevel) {
+  const entry = (plan.levels || {})[level];
   const d = settleFeat(draftFor(level, entry), ch, env);
   const info = levelUpPlan(env.library, ch, level, d, {});
   const out = [];
   for (const s of info.steps) {
     if (!PLANNABLE.includes(s.id)) continue;
+    if (s.id === "subclass" && level !== Math.max(3, realLevel + 1)) continue; // later levels depend on it instead
     const optional = s.id === "spells" && !s.n; // spells are required up to the level's count (none when the table is open)
     let status, why = "";
-    if (!isSet(s.id, d)) status = "open";
+    if (!stepSet(s.id, d)) status = "open";
     else {
       why = problem(s, d, ch, env);
       status = why ? "invalid" : stepValidFor(ch, d, s) ? "ok" : "partial";
@@ -190,7 +206,7 @@ export function checkLevel(plan, c, level, env) {
     level, planned: !!entry, steps: out, depends,
     invalid: out.filter(s => s.status === "invalid").length,
     complete: !!entry && blocking.length > 0 && blocking.every(s => s.status === "ok") && !depends,
-    errors: base.errors
+    errors: []
   };
 }
 export function checkBuild(plan, c, env) {

@@ -1,5 +1,5 @@
 // The Features page (Advanced Features tab and Classic Features sub-tab): shelves, one sort button, bookmarks, detail pane.
-import { esc, kRow, kGroup, searchBox, ICONS } from "../ui.js";
+import { esc, kRow, kGroup, searchBox, ICONS, tabBanner } from "../ui.js";
 import { findByName, subclassesFor } from "../data.js";
 import { needsFirstChoices } from "./sheet.js";
 import { trackHtml } from "./play.js";
@@ -52,7 +52,8 @@ export function featuresView(app, c) {
     (c.masteries || []).length ? `<div class="rowline"><span class="nm">Weapon mastery</span><span class="sub2" style="text-align:right">${esc(c.masteries.join(", "))}</span></div>` : "",
     c.level >= 11 && !((cls && cls.features) || []).some(x => x.lv > 10) ? `<p class="sub2" style="padding:8px 0">Rules data ends at level 10.</p>` : ""
   ].join("");
-  return `<div class="panel"><div class="panel-head"><h2>Level ${c.level} ${esc(c.class)}</h2>
+  return `${tabBanner("plannerOpen", ICONS.plan, "Build Planner")}
+    <div class="panel"><div class="panel-head"><h2>Level ${c.level} ${esc(c.class)}</h2>
       <button class="btn sm pri" data-a="openLevelMenu" ${c.level >= 20 ? "disabled" : ""}>Level up</button></div>
       ${warn ? `<div class="panel-body flush">${warn}</div>` : ""}</div>
     <div class="shelf ft-tabs" role="group" aria-label="Feature shelves">${FT_TABS.map(([k, l]) =>

@@ -238,6 +238,7 @@ export const ICONS = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   minus: svg('<path d="M5 12h14"/>'),
   coin: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>'),
+  plan: svg('<path d="M4 19c4 0 3-7 8-7s4-7 8-7"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'),
   rec: svg('<circle cx="12" cy="9" r="5.5"/><path d="M9.3 14l-1.6 7 4.3-2.5 4.3 2.5-1.6-7M9.6 9l1.7 1.7 3.2-3.2"/>'),
   star: svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/>'),
   bow: svg('<path d="M6 3c8 2 12 7 12 9s-4 7-12 9M6 3v18M6 12h14M16 8l4 4-4 4"/>'),

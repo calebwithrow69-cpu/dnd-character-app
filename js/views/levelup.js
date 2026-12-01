@@ -69,6 +69,7 @@ export function fullPlan(app) {
 export function plan(app) {
   const out = fullPlan(app);
   if (app.lvl.forClass) out.steps = out.steps.filter(x => x.id !== "review" && x.id !== "expertise");
+  if (app.lvl.planMode) out.steps = out.steps.filter(x => x.id !== "hp"); // planning a future level: no hit die
   return out;
 }
 
@@ -348,13 +349,14 @@ export const levelWhy = id => why[id] || "";
 export function renderLevelUp(app) {
   const { body, step, plan: p } = levelBody(app);
   const d = app.lvl, c = app.char;
-  const valid = stepValid(app, step);
+  const pm = !!d.planMode;
+  const valid = pm || stepValid(app, step);
   const last = d.step === p.steps.length - 1;
-  const title = d.fromCreation ? "Level 1 choices" : `Level ${c.level} → ${d.next}`;
+  const title = pm ? `Plan level ${d.next}` : d.fromCreation ? "Level 1 choices" : `Level ${c.level} → ${d.next}`;
   return `
     ${topbar(title, `${c.name} · ${c.class}${d.subclass || c.subclass ? " · " + (d.subclass || c.subclass) : ""}`, { back: "lvlCancel" })}
     <main class="wrap page has-stickybar">
-      <ol class="lvl-steps" aria-label="Steps">${p.steps.map((s, i) => `<li><button data-a="lvlGoto" data-i="${i}" aria-label="${esc(s.label)}" ${i === d.step ? 'aria-current="step"' : ""} class="${i === d.step ? "now" : i < d.step ? "done" : ""}${planState(app, s.id) ? " pl " + planState(app, s.id) : ""}" ${i > d.step && !p.steps.slice(0, i).every(x => stepValid(app, x)) ? "disabled" : ""}>${i < d.step ? "\u2713" : i + 1}</button></li>`).join("")}</ol>
+      <ol class="lvl-steps" aria-label="Steps">${p.steps.map((s, i) => `<li><button data-a="lvlGoto" data-i="${i}" aria-label="${esc(s.label)}" ${i === d.step ? 'aria-current="step"' : ""} class="${i === d.step ? "now" : i < d.step ? "done" : ""}${planState(app, s.id) ? " pl " + planState(app, s.id) : ""}" ${!pm && i > d.step && !p.steps.slice(0, i).every(x => stepValid(app, x)) ? "disabled" : ""}>${i < d.step ? "\u2713" : i + 1}</button></li>`).join("")}</ol>
       ${d.plan ? `<div class="plbar"><b>Plan</b><span>${d.plan.ids.length} of ${d.plan.total} steps planned</span><button class="btn ghost sm" data-a="planIgnore">Ignore plan</button></div>` : ""}
       <div class="panel"><div class="panel-head"><h2>${esc(step.label)}</h2>${planTag(planState(app, step.id))}<span class="sub2">Step ${d.step + 1} of ${p.steps.length}</span></div>
         <div class="panel-body">${body}</div></div>
@@ -363,7 +365,8 @@ export function renderLevelUp(app) {
       ${valid ? "" : `<p class="why">${why[step.id] || ""}</p>`}
       <div class="btnrow">
         ${d.step > 0 ? `<button class="btn" data-a="lvlPrev">Back</button>` : ""}
-        <button class="btn pri" data-a="${last ? "lvlConfirm" : "lvlNext"}" ${valid ? "" : "disabled"}>${last ? (d.fromCreation ? "Save choices" : `Become level ${d.next}`) : "Next"}</button>
+        ${pm && step.id in STEP_FIELDS ? `<button class="btn ghost" data-a="planClearStep">Clear step</button>` : ""}
+        <button class="btn pri" data-a="${last ? (pm ? "planSave" : "lvlConfirm") : "lvlNext"}" ${valid ? "" : "disabled"}>${last ? (pm ? "Save plan" : d.fromCreation ? "Save choices" : `Become level ${d.next}`) : "Next"}</button>
       </div>
     </div></div>`;
 }

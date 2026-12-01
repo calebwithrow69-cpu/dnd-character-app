@@ -92,7 +92,8 @@ import { renderLevelUp, renderLevelResults, newLevelDraft, plan as levelPlan, fu
 import { syncCustom, loadCustom, saveCustom, blankCustom, customValid } from "./custombg.js";
 import { featAbilityIncrease, ASI_FEAT } from "./featfx.js";
 import { commitLevel } from "./levelcommit.js";
-import { levelPrefill, PLAN_FIELDS, trim as trimPlan, planEmpty } from "./buildplan.js";
+import { levelPrefill, PLAN_FIELDS, STEP_FIELDS, trim as trimPlan, planEmpty, projectTo, draftFor, settleFeat, stepSet, cleanPlan, setLevel, clearStep } from "./buildplan.js";
+import { plannerEnv } from "./views/planner.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
@@ -440,6 +441,7 @@ function glRefresh(o) {
 
 let rendering = false;
 function render() {
+  if (APP._planReal && APP.screen !== "levelup") { APP.char = APP._planReal; APP._planReal = null; }
   // Removing a focused input fires its blur/change handlers; a render started from there waits its turn.
   if (rendering) { queueRender(); return; }
   rendering = true;
@@ -550,7 +552,7 @@ function renderNow() {
 
 let persistAsked = false;
 function save() {
-  if (!APP.char || APP.screen === "create") return; // during creation APP.char is only a preview
+  if (!APP.char || APP.screen === "create" || APP._planReal) return; // during creation or planning APP.char is only a preview
   if (!store.saveCharacter(APP.char)) toast("Couldn't save — this device's storage is full or blocked");
   if (!persistAsked) { persistAsked = true; store.requestPersistence().then(p => { if (p) APP.persisted = true; }); }
 }
@@ -2417,6 +2419,47 @@ const ACTIONS = {
     render(); window.scrollTo(0, 0);
     if (pf) openModal({ type: "planned" });
   },
+  plannerOpen() { openPage("planner"); },
+  plannerEdit(el) {
+    const lv = +el.dataset.lv, real = APP.char, plan = real.plan || { levels: {} }, env = plannerEnv(APP);
+    const pr = projectTo(real, plan, lv - 1, env).char;
+    const d = newLevelDraft(pr), e = draftFor(lv, plan.levels[lv]);
+    for (const k of [...PLAN_FIELDS]) d[k] = e[k];
+    settleFeat(d, pr, env);
+    d.planMode = { level: lv };
+    APP._planReal = real; APP.char = pr; APP.lvl = d; APP.screen = "levelup"; render(); window.scrollTo(0, 0);
+  },
+  planClearStep() {
+    const d = APP.lvl, st = levelPlan(APP).steps[d.step], blank = draftFor(d.next, {});
+    for (const k of STEP_FIELDS[st.id] || []) d[k] = blank[k];
+    d.featNeedsAb = false; render();
+  },
+  planSave() {
+    const d = APP.lvl, real = APP._planReal, lv = d.planMode.level;
+    let plan = cleanPlan(real.plan);
+    for (const s of levelPlan(APP).steps) {
+      if (!(s.id in STEP_FIELDS)) continue;
+      plan = stepSet(s.id, d) ? setLevel(plan, lv, Object.fromEntries(STEP_FIELDS[s.id].map(k => [k, d[k]]))) : clearStep(plan, lv, s.id);
+    }
+    if (planEmpty(plan)) delete real.plan; else real.plan = plan;
+    planLeave(); save(); render(); window.scrollTo(0, 0); toast("Plan saved");
+  },
+  plannerClear(el) {
+    const lv = +el.dataset.lv;
+    APP._ask = { title: `Clear level ${lv} plan?`, body: "Its planned choices are removed.", yes: "Clear level", no: "Keep", run: () => {
+      const c = APP.char, before = JSON.parse(JSON.stringify(c.plan || { levels: {} })), p = cleanPlan(c.plan); delete p.levels[lv];
+      if (planEmpty(p)) delete c.plan; else c.plan = p;
+      saveAndRender(); toast(`Level ${lv} plan cleared`, { action: "Undo", onAction: () => { c.plan = before; saveAndRender(); } });
+    } };
+    openModal({ type: "confirmAsk" });
+  },
+  plannerClearAll() {
+    APP._ask = { title: "Clear the whole plan?", body: "Every planned level is removed.", yes: "Clear plan", no: "Keep", run: () => {
+      const c = APP.char, before = JSON.parse(JSON.stringify(c.plan || { levels: {} })); delete c.plan;
+      saveAndRender(); toast("Plan cleared", { action: "Undo", onAction: () => { c.plan = before; saveAndRender(); } });
+    } };
+    openModal({ type: "confirmAsk" });
+  },
   planView() { closeModal(); APP.lvl.step = 0; render(); window.scrollTo(0, 0); },
   planContinue() {
     closeModal();
@@ -2425,11 +2468,11 @@ const ACTIONS = {
   },
   planIgnore() { if (APP.modal && APP.modal.type === "planned") closeModal(); APP.lvl = newLevelDraft(APP.char); render(); window.scrollTo(0, 0); },
   startFirstChoices() { APP.lvl = newLevelDraft(APP.char, { fromCreation: true }); APP.screen = "levelup"; render(); window.scrollTo(0, 0); },
-  lvlCancel() { APP.lvl = null; APP.screen = "sheet"; render(); window.scrollTo(0, 0); },
+  lvlCancel() { if (APP._planReal) { planLeave(); render(); window.scrollTo(0, 0); return; } APP.lvl = null; APP.screen = "sheet"; render(); window.scrollTo(0, 0); },
   lvlPrev() { APP.lvl.step = Math.max(0, APP.lvl.step - 1); APP.lvl.query = ""; render(); window.scrollTo(0, 0); },
   lvlNext() {
     const p = levelPlan(APP), st = p.steps[APP.lvl.step];
-    if (!stepValid(APP, st)) return;
+    if (!APP.lvl.planMode && !stepValid(APP, st)) return;
     APP.lvl.step += 1; APP.lvl.query = ""; render(); window.scrollTo(0, 0);
   },
   lvlGoto(el) { APP.lvl.step = +el.dataset.i; APP.lvl.query = ""; render(); window.scrollTo(0, 0); },
@@ -3474,6 +3517,7 @@ function animateHp() {
 
 function refreshLevelResults() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
+function planLeave() { APP.char = APP._planReal; APP._planReal = null; APP.lvl = null; APP.screen = "sheet"; APP.sheetTab = "planner"; }
 function applyLevelUp() {
   const c = APP.char, d = APP.lvl, p = fullPlan(APP);
   commitLevel(c, d, { library: APP.library, campaign: APP.campaign, steps: p.steps, now: new Date().toISOString().slice(0, 10), featDef: name => featDef(APP, name) });

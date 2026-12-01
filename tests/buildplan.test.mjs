@@ -123,4 +123,21 @@ t("store normalize keeps a clean plan and drops an empty one", async () => {
   eq(c.plan, { levels: { 5: { feat: "Alert" } } });
   eq("plan" in normalize({ ...mk("Fighter"), name: "T", id: "t", plan: { levels: {} } }), false);
 });
+t("checkLevels (one pass) matches checkLevel per level", () => {
+  for (const cls of ["Fighter", "Wizard", "Cleric"]) {
+    const c = mk(cls); let plan = { levels: {} };
+    plan = bp.setLevel(plan, 4, { feat: "Alert" }); plan = bp.setLevel(plan, 6, { feat: "Alert" });
+    const all = bp.checkLevels(plan, c, env);
+    eq(all.length, 20 - c.level);
+    for (const r of all) {
+      const one = bp.checkLevel(plan, c, r.level, env);
+      eq(JSON.stringify({ ...r, errors: 0 }), JSON.stringify({ ...one, errors: 0 }));
+    }
+  }
+});
+t("subclass step shows only at the first open subclass level", () => {
+  const c = mk("Fighter"); const all = bp.checkLevels({ levels: {} }, c, env);
+  const withSub = all.filter(r => r.steps.some(s => s.id === "subclass")).map(r => r.level);
+  eq(withSub, [Math.max(3, c.level + 1)]);
+});
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

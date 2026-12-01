@@ -6,7 +6,7 @@
 
 export const TRACKED = ["home", "roster", "rules", "notes", "sheet", "graveyard"];
 export const MAIN_SUB = ["", "sheet", "play"];
-const PAGE_LABEL = { stats: "Character", notes: "Notes", rules: "Glossary", shop: "Shop", loadouts: "Loadouts", spellgl: "Spell glossary", settings: "Settings" };
+const PAGE_LABEL = { stats: "Character", notes: "Notes", rules: "Glossary", shop: "Shop", loadouts: "Loadouts", planner: "Build Planner", spellgl: "Spell glossary", settings: "Settings" };
 const SCREEN_LABEL = { home: "Main menu", roster: "Characters", rules: "Glossary", notes: "Notes", graveyard: "Graveyard" };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -57,6 +57,7 @@ export function sheetPath(name, l) {
   if (!l || l.screen !== "sheet") return [name];
   if (l.tab === "shop") return [name, "Gear", "Shop"];
   if (l.tab === "loadouts") return [name, "Gear", "Loadouts"];
+  if (l.tab === "planner") return [name, "Features", "Build Planner"];
   if (l.tab === "spellgl") return [name, "Spells", "Spell glossary"];
   if (l.tab !== "stats") return [name, PAGE_LABEL[l.tab] || ""].filter(Boolean);
   const s = subLabel(l.sub);

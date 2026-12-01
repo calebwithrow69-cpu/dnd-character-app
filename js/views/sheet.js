@@ -5,6 +5,7 @@ import { walletCp, COIN_INFO } from "../equipment.js";
 import { encTier } from "../encumbrance.js";
 import { purseCard } from "./shopkit.js";
 import { renderLoadoutsPage } from "./loadouts.js";
+import { renderPlannerPage } from "./planner.js";
 import { tourCard } from "../tour.js";
 import { statFx, fxClass, fxMark } from "../statfx.js";
 import { here as navHere, top as navTop, label as navLabel, sheetPath, MAIN_SUB } from "../nav.js";
@@ -34,7 +35,7 @@ export { renderRulesResults };
 const levelLabel = l => (Number(l) === 0 ? "Cantrip" : `Level ${l}`);
 
 // Pages the sheet can show. Shop is a page but has no tab: it opens from the Gear tab.
-const PAGES = ["stats", "notes", "rules", "shop", "loadouts", "spellgl", "settings"];
+const PAGES = ["stats", "notes", "rules", "shop", "loadouts", "planner", "spellgl", "settings"];
 export function sheetTabs(app) {
   return [
     ["stats", "Character", ICONS.stats],
@@ -100,11 +101,12 @@ export function renderSheet(app) {
   if (tab === "stats") body = classicBody(app, c, d);
   else if (tab === "shop") body = app.shopCat === "loot" && app.prefs && app.prefs.experimental ? renderLootPage(app) : renderShopPage(app);
   else if (tab === "loadouts") body = renderLoadoutsPage(app);
+  else if (tab === "planner") body = renderPlannerPage(app);
   else if (tab === "spellgl") body = renderSpellPage(app, detailFor);
   else if (tab === "settings") body = `<div class="setpage">${settingsBody(app)}</div>`;
   else if (tab === "notes") body = notesBody(app);
   else body = rulesTab(app);
-  const page = tab === "shop" || tab === "loadouts" || tab === "spellgl" || tab === "settings" || tab === "notes";
+  const page = tab === "shop" || tab === "loadouts" || tab === "planner" || tab === "spellgl" || tab === "settings" || tab === "notes";
   const wide = tab === "rules" || tab === "shop" || tab === "loadouts" || tab === "spellgl" || tab === "notes";
 
   return `<div class="sheetview" data-sheet="classic">

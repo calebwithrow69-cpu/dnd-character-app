@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.180";
+export const VERSION = "0.1.181";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.181",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Build Planner page.",
+    groups: [
+      { title: "Build Planner", items: [
+        "Features has a Build Planner banner. The page lists every level above yours with a chip per choice: green planned, amber open, red not allowed.",
+        "Tap a level to plan it on the level-up screens. Your character is not changed. Save plan stores the choices.",
+        "Clear step, Clear level and Clear plan, each with Undo.",
+        "Levels that need a subclass show Needs subclass until one is planned."
+      ] }
+    ]
+  },
   {
     v: "0.1.180",
     date: "2026-12-01",
