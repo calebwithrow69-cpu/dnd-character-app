@@ -1,4 +1,5 @@
 import { renderJump } from "./jump.js";
+import { planRows } from "./levelup.js";
 import { matCost } from "../spellinfo.js";
 import { spellIcon } from "./spellicon.js";
 import { canPay } from "./spellbrowser.js";
@@ -403,6 +404,14 @@ export function renderModal(app) {
         `<button class="btn" data-a="closeModal">Cancel</button><button class="btn danger" data-a="confirmDelevel">Remove level</button>`);
     }
 
+    case "planned": {
+      const d = app.lvl, pl = d && d.plan; if (!pl) return "";
+      const rows = planRows(app);
+      const body = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+        ${pl.dropped.length ? `<p class="lab" style="margin-top:8px">Dropped</p><dl class="kv">${pl.dropped.map(x => `<dt>${esc(x.label)}</dt><dd>${esc(x.why)}</dd>`).join("")}</dl>` : ""}`;
+      return modalShell(pl.complete ? `Level ${d.next} plan complete` : `Level ${d.next} planned`, body,
+        `<button class="btn ghost" data-a="planIgnore">Ignore plan</button><button class="btn" data-a="planView">View</button><button class="btn pri" data-a="planContinue">Continue</button>`);
+    }
     case "died": {
       const who = esc(c.name);
       return `<div class="modal-back diedback" data-a="closeModalBackdrop"><div class="modal diedmodal" role="dialog" aria-modal="true" aria-label="Death certificate for ${who}">

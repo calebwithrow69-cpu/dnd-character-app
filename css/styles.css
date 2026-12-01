@@ -4279,3 +4279,14 @@ html:has(.statwrap){scroll-padding-top:150px}
 .hcard .hc-cause{font-size:.74rem;line-height:1.25;color:var(--muted);font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hlife button em{color:inherit;opacity:1}
 .hlife button[aria-pressed="true"] em{color:inherit}
+
+/* Build Planner: planned choices in the level-up screen (0.1.180) */
+.plbar{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:8px 12px;border:1px solid #2f9e5b;border-left-width:5px;border-radius:var(--radius-sm);background:color-mix(in srgb,#2f9e5b 12%,var(--panel))}
+.plbar b{font-family:Cinzel,serif;letter-spacing:.06em;text-transform:uppercase;font-size:.78rem}
+.plbar span{flex:1;font-size:.88rem}
+.plbadge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}
+.plbadge.planned{background:#2f9e5b;color:#fff}
+.plbadge.changed{background:color-mix(in srgb,#d9731a 22%,var(--panel));color:var(--ink);border:1px solid #d9731a}
+.lvl-steps button.pl{border-color:#2f9e5b;box-shadow:inset 0 -3px 0 #2f9e5b}
+.lvl-steps button.pl.changed{border-color:#d9731a;box-shadow:inset 0 -3px 0 #d9731a}
+.panel-head:has(.plbadge){border-bottom:2px solid #2f9e5b}

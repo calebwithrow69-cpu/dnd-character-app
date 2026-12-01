@@ -92,6 +92,7 @@ import { renderLevelUp, renderLevelResults, newLevelDraft, plan as levelPlan, fu
 import { syncCustom, loadCustom, saveCustom, blankCustom, customValid } from "./custombg.js";
 import { featAbilityIncrease, ASI_FEAT } from "./featfx.js";
 import { commitLevel } from "./levelcommit.js";
+import { levelPrefill, PLAN_FIELDS, trim as trimPlan, planEmpty } from "./buildplan.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
@@ -2405,7 +2406,24 @@ const ACTIONS = {
     ensureLuck(c); closeModal(); saveAndRender(); toast(`Level ${from} removed`);
   },
   startLevelUp() { closeModal(); if ((APP.char.level || 1) >= 20) { toast("Already level 20"); return; } ACTIONS.openLevelUp(); },
-  openLevelUp() { APP.lvl = newLevelDraft(APP.char); APP.screen = "levelup"; APP.roll = null; render(); window.scrollTo(0, 0); },
+  openLevelUp() {
+    const d = newLevelDraft(APP.char); APP.lvl = d; APP.screen = "levelup"; APP.roll = null;
+    let pf = null;
+    try { pf = APP.char.plan ? levelPrefill(APP.char.plan, APP.char, d.next, { library: APP.library, campaign: APP.campaign, now: "" }) : null; } catch (e) { pf = null; }
+    if (pf) {
+      for (const k of [...PLAN_FIELDS, "featNeedsAb"]) d[k] = pf.draft[k];
+      d.plan = { entry: pf.entry, ids: pf.ids, dropped: pf.dropped, total: pf.total, complete: pf.complete, firstOpen: pf.firstOpen };
+    }
+    render(); window.scrollTo(0, 0);
+    if (pf) openModal({ type: "planned" });
+  },
+  planView() { closeModal(); APP.lvl.step = 0; render(); window.scrollTo(0, 0); },
+  planContinue() {
+    closeModal();
+    const p = levelPlan(APP), d = APP.lvl, i = d.plan.complete || !d.plan.firstOpen ? p.steps.length - 1 : p.steps.findIndex(s => s.id === d.plan.firstOpen);
+    d.step = Math.max(0, i); render(); window.scrollTo(0, 0);
+  },
+  planIgnore() { if (APP.modal && APP.modal.type === "planned") closeModal(); APP.lvl = newLevelDraft(APP.char); render(); window.scrollTo(0, 0); },
   startFirstChoices() { APP.lvl = newLevelDraft(APP.char, { fromCreation: true }); APP.screen = "levelup"; render(); window.scrollTo(0, 0); },
   lvlCancel() { APP.lvl = null; APP.screen = "sheet"; render(); window.scrollTo(0, 0); },
   lvlPrev() { APP.lvl.step = Math.max(0, APP.lvl.step - 1); APP.lvl.query = ""; render(); window.scrollTo(0, 0); },
@@ -3460,6 +3478,7 @@ function applyLevelUp() {
   const c = APP.char, d = APP.lvl, p = fullPlan(APP);
   commitLevel(c, d, { library: APP.library, campaign: APP.campaign, steps: p.steps, now: new Date().toISOString().slice(0, 10), featDef: name => featDef(APP, name) });
   c.prepBase = preparedNames(c);
+  if (c.plan) { c.plan = trimPlan(c, c.plan); if (planEmpty(c.plan)) delete c.plan; }
   save();
   APP.lvl = null; APP.screen = "sheet"; APP.sheetTab = "stats";
   if (APP.shopAfterChoices) { APP.shopAfterChoices = false; APP.charSub = "gear"; APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.sheetTab = "shop"; }

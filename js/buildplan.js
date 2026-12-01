@@ -4,7 +4,7 @@
 import { levelUpPlan, stepValidFor, featEligible, expertiseOptions, masteryOk, optionPrereq, spellsFor } from "./progression.js";
 import { enabledFeats, findFeat, subclassesFor, allWeapons } from "./data.js";
 import { commitLevel } from "./levelcommit.js";
-import { ASI_FEAT } from "./featfx.js";
+import { ASI_FEAT, featAbilityIncrease } from "./featfx.js";
 import { ABILITIES } from "./rules.js";
 
 export const MAX_LEVEL = 20;
@@ -84,12 +84,22 @@ const clone = c => JSON.parse(JSON.stringify(c));
 const featOf = (env, name) => findFeat(enabledFeats(env.library, env.campaign || {}), name) || findFeat(env.library.feats || [], name);
 const mkEnv = (env, steps) => ({ library: env.library, campaign: env.campaign || {}, steps, now: env.now || "", featDef: n => featOf(env, n) });
 
+// A feat that raises an ability: settle which one, the way the level-up screen does.
+export function settleFeat(d, ch, env) {
+  if (!d.feat || d.feat === ASI_FEAT) return d;
+  const f = featOf(env, d.feat), inc = f && featAbilityIncrease(f, ch);
+  if (!inc) return d;
+  const open = inc.options.filter(a => ch.abilities[a] < inc.cap);
+  if (!d.featAb || !open.includes(d.featAb)) { d.featAb = ""; if (open.length === 1) d.featAb = open[0]; else if (open.length > 1) d.featNeedsAb = true; }
+  return d;
+}
+
 // The character after taking the planned choices through `level` (levels without a plan only advance: level and average HP).
 export function projectTo(c, plan, level, env) {
   const ch = clone(c); const errors = [];
   for (let L = ch.level + 1; L <= Math.min(level, MAX_LEVEL); L++) {
     const entry = (plan.levels || {})[L];
-    const d = draftFor(L, entry);
+    const d = settleFeat(draftFor(L, entry), ch, env);
     try {
       const steps = entry ? levelUpPlan(env.library, ch, L, d, {}).steps : [];
       commitLevel(ch, d, mkEnv(env, steps));
@@ -158,17 +168,18 @@ export function checkLevel(plan, c, level, env) {
   const entry = (plan.levels || {})[level];
   const base = projectTo(c, plan, level - 1, env);
   const ch = base.char;
-  const d = draftFor(level, entry);
+  const d = settleFeat(draftFor(level, entry), ch, env);
   const info = levelUpPlan(env.library, ch, level, d, {});
   const out = [];
   for (const s of info.steps) {
     if (!PLANNABLE.includes(s.id)) continue;
-    const optional = s.id === "spells"; // later levels may take fewer
+    const optional = s.id === "spells" && !s.n; // spells are required up to the level's count (none when the table is open)
     let status, why = "";
     if (!isSet(s.id, d)) status = "open";
     else {
       why = problem(s, d, ch, env);
       status = why ? "invalid" : stepValidFor(ch, d, s) ? "ok" : "partial";
+      if (s.id === "spells" && s.n && !why) { const n = d.spells.length; if (n > s.n) { status = "invalid"; why = "Too many spells"; } else if (n < s.n) status = "partial"; }
     }
     out.push({ id: s.id, label: s.label, status, why, optional });
   }
@@ -195,4 +206,18 @@ export function keepValid(plan, c, env) {
     for (const s of r.steps) if (s.status === "invalid") { p = clearStep(p, l, s.id); dropped.push({ level: l, step: s.id, why: s.why }); }
   }
   return { plan: p, dropped };
+}
+
+// What a real level-up starts from when the character has a plan for this level.
+// draft = the plan's valid choices (invalid ones dropped and listed); landing = first step still to do.
+export function levelPrefill(plan, c, level, env) {
+  const entry = (plan.levels || {})[level];
+  if (!entry) return null;
+  const r = checkLevel(plan, c, level, env);
+  const e = { ...entry }, dropped = [];
+  for (const s of r.steps) if (s.status === "invalid") { for (const f of STEP_FIELDS[s.id] || []) delete e[f]; dropped.push({ step: s.id, label: s.label, why: s.why }); }
+  const d = settleFeat(draftFor(level, e), c, env);
+  const ids = r.steps.filter(s => s.status === "ok" || s.status === "partial").map(s => s.id);
+  const open = r.steps.find(s => !s.optional && s.status !== "ok");
+  return { draft: d, entry: e, ids, dropped, total: r.steps.length, firstOpen: open ? open.id : null, complete: r.complete && !dropped.length };
 }

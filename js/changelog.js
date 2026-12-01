@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.179";
+export const VERSION = "0.1.180";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.180",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "Level-up follows a plan when one exists.",
+    groups: [
+      { title: "Build Planner", items: [
+        "A level with planned choices opens a Planned window. View starts from the first step, Continue skips to what is still open, Ignore plan starts fresh.",
+        "Planned steps are marked green and Planned. A step you changed reads Changed.",
+        "Planned choices the rules no longer allow are dropped and listed.",
+        "Spells count as planned only when the level's full number is chosen."
+      ] }
+    ]
+  },
   {
     v: "0.1.179",
     date: "2026-12-01",

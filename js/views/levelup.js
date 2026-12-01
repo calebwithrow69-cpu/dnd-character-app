@@ -10,6 +10,7 @@ import { lineageSpells, LANGUAGES } from "../choices.js";
 import { recommendFeats } from "../featfit.js";
 import { renderFeatControls, renderFeatGrid, renderFeatSheet } from "./feats.js";
 import { featAbilityIncrease, previewFeat, ASI_FEAT } from "../featfx.js";
+import { STEP_FIELDS, cleanLevel } from "../buildplan.js";
 import { asiResult } from "../levelcommit.js";
 export { asiResult };
 
@@ -22,6 +23,29 @@ function readBtn(app, stepId, name) {
   if ((stepId === "options" || stepId === "style") && has("feats")) return b("showDetail", `data-kind="feat" data-name="${esc(name)}"`);
   return "";
 }
+
+// ---- planned choices (Build Planner): d.plan = {entry, ids, dropped, total, complete, firstOpen} when this level had a plan
+export function planState(app, stepId) {
+  const d = app.lvl, pl = d && d.plan;
+  if (!pl || !pl.ids.includes(stepId)) return null;
+  const keys = (STEP_FIELDS[stepId] || []).filter(k => k in pl.entry);
+  return keys.every(k => JSON.stringify(d[k]) === JSON.stringify(pl.entry[k])) ? "planned" : "changed";
+}
+export const planTag = st => st ? `<span class="plbadge ${st}">${st === "planned" ? "Planned" : "Changed"}</span>` : "";
+export function planRows(app) {
+  const d = app.lvl, p = plan(app), lab = x => SKILLS.find(s => s.id === x)?.label || x;
+  const val = {
+    subclass: () => d.subclass, style: () => d.style, order: () => d.order, language: () => d.language,
+    asi: () => d.feat === ASI_FEAT ? (d.asiSplit === "2" ? `+2 ${ABILITY_LABEL[d.a2] || ""}` : `+1 ${ABILITY_LABEL[d.a1a] || ""}, +1 ${ABILITY_LABEL[d.a1b] || ""}`) : d.feat,
+    subgap: () => d.gapMode === "dm" ? "Ask the DM" : d.feat,
+    expertise: () => d.expertise.map(lab).join(", "), mastery: () => d.mastery.join(", "), options: () => d.options.join(", "),
+    cantrips: () => d.cantrips.join(", "), spells: () => d.spells.join(", ")
+  };
+  return p.steps.filter(s => d.plan.ids.includes(s.id) && val[s.id]).map(s => [s.label, val[s.id]() || "Partly planned"]);
+}
+
+const LINE_STEP = { Subclass: "subclass", Feat: "asi", Abilities: "asi", "Fighting style": "style", Language: "language", Expertise: "expertise", "Weapon mastery": "mastery", Cantrips: "cantrips", Spells: "spells" };
+const lineStep = (k, p) => LINE_STEP[k] || (p.steps.find(s => (s.id === "order" || s.id === "options") && s.label === k) || {}).id || "";
 
 export function newLevelDraft(char, { fromCreation = false } = {}) {
   const next = fromCreation ? char.level : char.level + 1;
@@ -302,7 +326,7 @@ export function levelBody(app) {
     const oldSlots = slotRows(c.class, c.level).map(r => r.max).join("/"), newSlots = slotRows(c.class, d.next).map(r => r.max).join("/");
     if (!d.fromCreation && oldSlots !== newSlots) lines.push(["Spell slots", `${oldSlots || "none"} → ${newSlots}`]);
     const feats = p.features;
-    body = `<dl class="kv">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") || "<dt>Changes</dt><dd>None to choose this level.</dd>"}</dl>
+    body = `<dl class="kv">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${planTag(planState(app, lineStep(k, p)))}</dd>`).join("") || "<dt>Changes</dt><dd>None to choose this level.</dd>"}</dl>
       ${feats.length ? `<p class="lab" style="margin-top:6px">New features</p><div>${feats.map(f => `<button class="rowline rollable" data-a="showDetail" data-kind="${f.kind}" data-name="${esc(f.name)}" data-from="${esc(f.from)}"><span class="nm">${esc(f.name)}</span><span class="sub2">${f.from === c.class ? "" : esc(f.from)}</span></button>`).join("")}</div>`
         : p.open ? `<p class="sub2">Rules data ends at level 10.</p>` : ""}`;
   }
@@ -330,8 +354,9 @@ export function renderLevelUp(app) {
   return `
     ${topbar(title, `${c.name} · ${c.class}${d.subclass || c.subclass ? " · " + (d.subclass || c.subclass) : ""}`, { back: "lvlCancel" })}
     <main class="wrap page has-stickybar">
-      <ol class="lvl-steps" aria-label="Steps">${p.steps.map((s, i) => `<li><button data-a="lvlGoto" data-i="${i}" aria-label="${esc(s.label)}" ${i === d.step ? 'aria-current="step"' : ""} class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i > d.step && !p.steps.slice(0, i).every(x => stepValid(app, x)) ? "disabled" : ""}>${i < d.step ? "\u2713" : i + 1}</button></li>`).join("")}</ol>
-      <div class="panel"><div class="panel-head"><h2>${esc(step.label)}</h2><span class="sub2">Step ${d.step + 1} of ${p.steps.length}</span></div>
+      <ol class="lvl-steps" aria-label="Steps">${p.steps.map((s, i) => `<li><button data-a="lvlGoto" data-i="${i}" aria-label="${esc(s.label)}" ${i === d.step ? 'aria-current="step"' : ""} class="${i === d.step ? "now" : i < d.step ? "done" : ""}${planState(app, s.id) ? " pl " + planState(app, s.id) : ""}" ${i > d.step && !p.steps.slice(0, i).every(x => stepValid(app, x)) ? "disabled" : ""}>${i < d.step ? "\u2713" : i + 1}</button></li>`).join("")}</ol>
+      ${d.plan ? `<div class="plbar"><b>Plan</b><span>${d.plan.ids.length} of ${d.plan.total} steps planned</span><button class="btn ghost sm" data-a="planIgnore">Ignore plan</button></div>` : ""}
+      <div class="panel"><div class="panel-head"><h2>${esc(step.label)}</h2>${planTag(planState(app, step.id))}<span class="sub2">Step ${d.step + 1} of ${p.steps.length}</span></div>
         <div class="panel-body">${body}</div></div>
     </main>
     <div class="stickybar"><div class="wrap">

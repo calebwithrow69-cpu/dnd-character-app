@@ -50,6 +50,22 @@ t("feat prerequisites follow the projected abilities", () => {
   const p = { levels: { 4: { feat: f.name } } };
   eq(bp.checkLevel(p, c, 4, env).steps.find(s => s.id === "asi").status, "invalid", "low Str");
 });
+t("spells are required up to the level's count and capped at it", () => {
+  const c = mk("Wizard"); c.level = 2;
+  const info = levelUpPlan(lib, c, 3, bp.draftFor(3, {}), {}); const st = info.steps.find(s => s.id === "spells");
+  if (!st || !st.n) return;
+  const pool = spellsFor(lib, env.campaign, c, { cantrips: false, maxLevel: st.maxLevel }).map(x => x.name);
+  const get = names => bp.checkLevel({ levels: { 3: { spells: names } } }, c, 3, env).steps.find(s => s.id === "spells");
+  eq(get([]).status, "open"); if (st.n > 1) eq(get(pool.slice(0, st.n - 1)).status, "partial"); eq(get(pool.slice(0, st.n)).status, "ok"); eq(get(pool.slice(0, st.n + 1)).status, "invalid");
+});
+t("levelPrefill keeps valid choices, drops invalid, finds the first open step", () => {
+  const c = mk("Fighter"); c.level = 3; c.subclass = "Champion";
+  const pf = bp.levelPrefill({ levels: { 4: { feat: "No Such Feat" } } }, c, 4, env);
+  eq(pf.dropped.length, 1); eq(pf.draft.feat, ""); eq(pf.firstOpen, "asi"); eq(pf.complete, false);
+  const ok = bp.levelPrefill({ levels: { 4: { feat: "Ability Score Improvement", asiMode: "asi", asiSplit: "2", a2: "str" } } }, c, 4, env);
+  eq(ok.draft.a2, "str"); eq(ok.ids.includes("asi"), true);
+  eq(bp.levelPrefill({ levels: {} }, c, 4, env), null);
+});
 t("an unplanned level checks as not planned and complete is false", () => {
   const r = bp.checkLevel({ levels: {} }, mk("Fighter"), 4, env);
   eq(r.planned, false); eq(r.complete, false);
@@ -72,7 +88,7 @@ const first = (s, ch, d) => {
     case "mastery": return { mastery: allWeapons(L, C).filter(w => masteryOk(ch.class, w) && !(ch.masteries || []).includes(w.name)).slice(0, s.n).map(w => w.name) };
     case "options": return { options: s.group.options.filter(o => { const p = optionPrereq(o); return p.level <= d.next && !p.needs.length; }).slice(0, s.n).map(o => o.name) };
     case "cantrips": return { cantrips: spellsFor(L, C, ch, { cantrips: true, maxLevel: 0 }).slice(0, s.n == null ? 2 : s.n).map(x => x.name) };
-    case "spells": return { spells: [] };
+    case "spells": return { spells: s.n ? spellsFor(L, C, ch, { cantrips: false, maxLevel: s.maxLevel || 1 }).slice(0, s.n).map(x => x.name) : [] };
   }
   return {};
 };
@@ -85,18 +101,21 @@ t("every class: a full 2-20 plan validates with no invalid step", () => {
       const base = bp.projectTo(c, plan, L - 1, env).char;
       const info = levelUpPlan(lib, base, L, bp.draftFor(L, plan.levels[L]), {});
       let ent = {};
-      for (const s of info.steps) { if (!(s.id in bp.STEP_FIELDS)) continue; Object.assign(ent, first(s, base, bp.draftFor(L, ent))); }
+      for (let pass = 0; pass < 2; pass++) { // a chosen subclass can add a step (subgap)
+        const inf = levelUpPlan(lib, base, L, bp.draftFor(L, ent), {});
+        for (const s of inf.steps) { if (!(s.id in bp.STEP_FIELDS) || (s.id in ent) ) continue; Object.assign(ent, first(s, base, bp.draftFor(L, ent))); }
+      }
       plan = bp.setLevel(plan, L, ent);
       const r = bp.checkLevel(plan, c, L, env);
       if (r.errors.length) throw new Error(cls.name + " " + L + " error " + r.errors[0].why);
       if (r.invalid) throw new Error(cls.name + " " + L + " invalid " + JSON.stringify(r.steps.filter(s => s.status === "invalid")));
-      levels++; if (r.complete) done++;
+      if (r.steps.length) levels++; if (r.complete) done++; else if (r.steps.length && process.env.DBG0) console.log(0); else if (process.env.DBG) console.log("   not complete", cls.name, L, JSON.stringify(r.steps.filter(x => x.status !== "ok")), r.depends);
     }
     const b = bp.checkBuild(plan, c, env);
     if (b.invalid) throw new Error(cls.name + " build invalid");
   }
-  if (levels < 200) throw new Error("only " + levels);
-  if (done < levels * 0.5) throw new Error("only " + done + " of " + levels + " levels read as complete");
+  if (levels < 100) throw new Error("only " + levels);
+  if (done < levels) throw new Error("only " + done + " of " + levels + " levels read as complete");
 });
 t("store normalize keeps a clean plan and drops an empty one", async () => {
   const { normalize } = await import("../js/store.js");
