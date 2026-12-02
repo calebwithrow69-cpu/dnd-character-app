@@ -730,6 +730,15 @@ function useEntry(e) {
       return;
     }
   }
+  if (e.type === "feature" && /^Second Wind$/i.test(e.name) && APP.char) {
+    if (e.act && e.act.a === "useRes") ACTIONS.useRes({ dataset: { i: e.act.i } });
+    const c = APP.char, r = rollFormula("1d10"), amt = r.total + (c.level || 1), before = c.hp.cur;
+    if (c.hp.cur <= 0) c.deathSaves = { success: 0, fail: 0 };
+    c.hp.cur = Math.min(c.hp.max, c.hp.cur + amt);
+    if (inCombat() && APP.turn.stats) APP.turn.stats.healed += Math.max(0, c.hp.cur - before);
+    showRoll("Second Wind", [{ label: "Healing", total: amt, bd: `1d10 [${r.rolls.join(", ")}] + ${c.level}` }]);
+    toast(`Second Wind: +${c.hp.cur - before} HP`); saveAndRender(); return;
+  }
   if (e.act && ACTIONS[e.act.a]) {
     if (e.act.a === "useRes") { ACTIONS.useRes({ dataset: { i: e.act.i } }); toast(`Used ${e.name}`); render(); }
     else if (e.act.a === "rollBoon") ACTIONS.rollBoon({ dataset: { ...e.act } });
@@ -1275,7 +1284,8 @@ function syncVitals() {
   const top = Math.floor(bar.getBoundingClientRect().bottom);
   if (wrap.style.getPropertyValue("--sbt") !== top + "px") wrap.style.setProperty("--sbt", top + "px");
   const nat = sent.getBoundingClientRect().top + (parseFloat(getComputedStyle(wrap).marginTop) || 0);
-  const want = nat < top && !wrap.querySelector("#dbar");
+  // Collapses after 80px of scrolling past the header, and expands again as soon as the card is back under it.
+  const want = nat < top - (wrap.classList.contains("pinned") ? 0 : 80) && !wrap.querySelector("#dbar");
   if (want === wrap.classList.contains("pinned")) return;
   if (want) { wrap.style.setProperty("--sdelta", Math.max(0, Math.round(wrap.getBoundingClientRect().height) - PIN_H) + "px"); wrap.classList.add("pinned"); }
   else { wrap.classList.remove("pinned"); wrap.style.removeProperty("--sdelta"); }

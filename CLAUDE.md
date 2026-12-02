@@ -451,3 +451,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.188 (session 13)
 - Manage > Test characters (`views/roster.js`) lists seed characters from `data/seed-gandork.json` and `data/seed-rylan.json` (`APP.seedRylan`, `importRylan` adds and opens it; both files are in SHELL_FILES). Rylan is a friend's paper sheet, temporary: remove `seed-rylan.json`, the fetch in app.js, `importRylan`, the roster button and the SHELL_FILES entry after the next update. Its `notes` field lists what to fill in. Test: tests/seeds.test.mjs.
+
+## 0.1.189 (session 13)
+- Second Wind (`useEntry`, app.js) rolls 1d10 + level and heals (the generic feature path only spent the use). Pin threshold in `syncVitals`: pins 80px past the header, unpins at the header (hysteresis). Rail at >=1100px is `top: safe-area + 32px`.

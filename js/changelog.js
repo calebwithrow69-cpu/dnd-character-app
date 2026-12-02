@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.188";
+export const VERSION = "0.1.189";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.189",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "Second Wind heals.",
+    groups: [
+      { title: "Fixes", items: [
+        "Second Wind rolls 1d10 plus Fighter level and adds the HP.",
+        "The side rail sits lower on iPad.",
+        "The pinned HP bar waits until you have scrolled past the header."
+      ] }
+    ]
+  },
   {
     v: "0.1.188",
     date: "2026-12-02",
