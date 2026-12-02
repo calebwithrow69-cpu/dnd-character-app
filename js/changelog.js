@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.186";
+export const VERSION = "0.1.187";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.187",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "Notes are a rich text editor.",
+    groups: [
+      { title: "Notes", items: [
+        "Notes open as a page with a formatting bar: styles, bold, italic, underline, colours, highlight, alignment, lists, checklists, quotes, links.",
+        "Older notes convert when opened. Checklists tick in the read view.",
+        "The level card reads Your notes equal, then the book length.",
+        "Points count readable text only, not formatting."
+      ] }
+    ]
+  },
   {
     v: "0.1.186",
     date: "2026-12-01",

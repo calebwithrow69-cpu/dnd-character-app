@@ -70,14 +70,15 @@ import { renderSheet, renderGearResults, detailFor } from "./views/sheet.js";
 import { glState, glEntries, glTabs, glFilters, glPane, renderRulesResults, marksOf, effCat } from "./views/glossary.js";
 import { saveMarks, toggleMark } from "./glossary.js";
 import { openKv, idbBackend, estimate } from "./kv.js";
-import { nbDirty } from "./views/notes.js";
+import { nbDirty, readHtml, editHtml } from "./views/notes.js";
+import * as rich from "./richedit.js";
+import * as RD from "./richdoc.js";
 import { cuState } from "./views/contentupdate.js";
 import { pendingUpdate, shouldShow, seenId, markSeen } from "./contentupdate.js";
 import * as notes from "./notes.js";
 import * as unl from "./unlocks.js";
 import { flyLetters } from "./notefx.js";
 import { downloadNotesPdf } from "./notespdf.js";
-import { applyFormat, toggleTask, renderMd } from "./markdown.js";
 import { nbVisible, renderNotes, nbState, nbCats, nbList, nbStats, nbFoot, nbEdit } from "./views/notes.js";
 import { subList as scList } from "./views/subclass.js";
 import { setSpellNames } from "./ui.js";
@@ -947,6 +948,16 @@ function nbRefresh(parts) {
   const root = document.getElementById("nb"); if (root) root.dataset.sel = s.edit || n ? "1" : "0";
 }
 
+function nbPalRefresh() {
+  const s = nbState(APP), tb = document.querySelector(".nb-rtb"); if (!tb) return;
+  const old = document.querySelector(".nb-pal"); if (old) old.remove();
+  tb.querySelectorAll("[data-a=nbPalette]").forEach(b => b.setAttribute("aria-expanded", b.dataset.k === s.pal ? "true" : "false"));
+  if (s.pal) { const t = document.createElement("div"); t.innerHTML = nbEdit(APP).match(/<div class="nb-pal"[\s\S]*?<\/div>/)[0]; tb.after(t.firstChild); }
+}
+rich.init();
+rich.hooks.edited = doc => { const e = APP.nb && APP.nb.edit; if (!e || !doc) return; e.draft.html = doc.innerHTML; e.touched = true; const f = document.getElementById("nb-foot"); if (f) f.textContent = nbFoot(APP); };
+rich.hooks.checked = root => { const n = nbCurrent(); if (!n) return; const html = RD.sanitize(root.innerHTML); notes.edit(n, { html, body: RD.toMarkdown(html), n: RD.plainLen(html) }); nbSave(); };
+
 // ---------------- backups ----------------
 async function shareOrDownload(filename, text) {
   const mime = /\.md$/.test(filename) ? "text/markdown" : "application/json";
@@ -1343,9 +1354,9 @@ function onInput(e) {
   if (el.id === "jump-q") { APP.jumpQ = el.value; APP.jumpSel = 0; const r = document.getElementById("results-jump"); if (r) r.innerHTML = jumpResults(APP); return; }
   if (ds.query === "rules") { APP.rulesQuery = el.value; glState(APP).limit = 150; glRefresh({ tabs: 1, filters: 1, list: 1 }); return; }
   if (ds.query === "notes") { nbState(APP).q = el.value; nbRefresh({ list: 1 }); return; }
-  if ((ds.nb === "title" || ds.nb === "body") && inNotes()) {
+  if (ds.nb === "title" && inNotes()) {
     const e = APP.nb && APP.nb.edit; if (!e) return;
-    e.draft[ds.nb] = el.value; nbRefresh({ foot: 1 }); return;
+    e.draft.title = el.value; nbRefresh({ foot: 1 }); return;
   }
   // Text on the sheet saves on every keystroke, so closing the app mid-sentence loses nothing.
   if (ds.field && APP.char && ["notes", "profsText", "languages", "classFeatureNotes", "alignment", "appearance", "backstory", "allies"].includes(ds.field)) { APP.char[ds.field] = el.value; save(); return; }
@@ -1355,6 +1366,7 @@ function onInput(e) {
 
 function onChange(e) {
   const el = e.target, ds = el.dataset, c = APP.char;
+  if (ds.nbstyle != null && inNotes()) { rich.run(el.value); return; }
   if (ds.nb === "cat" && inNotes()) { const e = APP.nb && APP.nb.edit; if (e) e.draft.cat = el.value; return; }
   if (ds.nb === "sort" && inNotes()) { nbState(APP).sort = el.value; nbRefresh({ list: 1 }); return; }
   if (ds.spFile != null && el.files && el.files[0]) {
@@ -1609,28 +1621,29 @@ const ACTIONS = {
   nbNew() {
     const s = nbState(APP); if (!nbLeaveEdit()) return;
     const cat = s.cat === "all" ? notes.GENERAL : s.cat;
-    s.sel = null; s.mode = "write"; s.edit = { id: null, draft: { title: "", body: "", cat }, base: { title: "", body: "", cat } };
+    s.sel = null; s.mode = "write"; s.pal = null; s.edit = { id: null, draft: { title: "", html: "", cat }, base: { title: "", html: "", cat } };
     render(); window.scrollTo(0, 0);
     const t = document.querySelector('[data-nb="title"]'); if (t) t.focus();
   },
   nbEditStart() {
     const s = nbState(APP), n = nbCurrent(); if (!n) return;
-    s.mode = "write"; s.edit = { id: n.id, draft: { title: n.title, body: n.body, cat: n.cat }, base: { title: n.title, body: n.body, cat: n.cat } };
-    nbRefresh({ edit: 1, foot: 0 }); const t = document.getElementById("nb-body"); if (t) t.focus();
+    const html = editHtml(n); s.pal = null; s.edit = { id: n.id, draft: { title: n.title, html, cat: n.cat }, base: { title: n.title, html, cat: n.cat } };
+    nbRefresh({ edit: 1, foot: 0 }); const t = document.getElementById("nb-doc"); if (t) t.focus();
   },
   nbSaveNote() {
     const s = nbState(APP), e = s.edit; if (!e) return;
-    const d = e.draft; if (!d.title.trim() && !d.body.trim()) { toast("Note is empty"); return; }
+    const d = e.draft, doc = document.getElementById("nb-doc"); if (doc) d.html = RD.sanitize(doc.innerHTML);
+    if (!d.title.trim() && !RD.plainText(d.html)) { toast("Note is empty"); return; }
     const before = notes.stats(s.data.notes).chars;
     let n = e.id && s.data.notes.find(x => x.id === e.id);
     if (!n) n = notes.addNote(s.data, d.cat);
-    notes.edit(n, { title: d.title, body: d.body, cat: d.cat });
+    notes.edit(n, { title: d.title, html: d.html, body: RD.toMarkdown(d.html), n: RD.plainLen(d.html), cat: d.cat });
     s.edit = null; s.sel = n.id; nbSave();
     const lv0 = notes.levelInfo(s.data, before);
     const won = nbAward(), gain = notes.stats(s.data.notes).chars - before;
     toast(gain > 0 ? "Saved. +" + gain.toLocaleString() + " characters" : "Saved");
     render(); window.scrollTo(0, 0);
-    const done = gain > 0 ? nbSaveFx(n.body, lv0.pct, won.length > 0) : Promise.resolve();
+    const done = gain > 0 ? nbSaveFx(RD.plainText(n.html), lv0.pct, won.length > 0) : Promise.resolve();
     if (won.length) done.then(() => { if (inNotes() && !APP.modal) openModal({ type: "levelUp" }); });
   },
   nbDiscard() {
@@ -1649,19 +1662,11 @@ const ACTIONS = {
     const s = nbState(APP), n = s.data.notes.find(x => x.id === el.dataset.id); if (!n) return;
     n.pin = !n.pin; nbSave(); nbRefresh({ list: 1, edit: n.id === s.sel && !s.edit ? 1 : 0 });
   },
-  nbMode(el) { nbState(APP).mode = el.dataset.mode; nbRefresh({ edit: 1 }); },
   nbDir() { const s = nbState(APP); s.desc = !s.desc; render(); },
-  nbFmt(el) {
-    const ta = document.getElementById("nb-body"), e = APP.nb && APP.nb.edit; if (!ta || !e) return;
-    const r = applyFormat(ta.value, ta.selectionStart, ta.selectionEnd, el.dataset.f);
-    ta.value = r.text; ta.focus(); ta.setSelectionRange(r.start, r.end);
-    e.draft.body = r.text; nbRefresh({ foot: 1 });
-  },
-  nbCheck(el) {
-    const n = nbCurrent(); if (!n) return;
-    notes.edit(n, { body: toggleTask(n.body, +el.dataset.line) }); nbSave();
-    const md = document.getElementById("nb-md"); if (md) md.innerHTML = renderMd(n.body);
-  },
+  nbCmd(el) { rich.run(el.dataset.c); },
+  nbPalette(el) { const s = nbState(APP); s.pal = s.pal === el.dataset.k ? null : el.dataset.k; nbPalRefresh(); },
+  nbSwatch(el) { const s = nbState(APP); s.pal = null; nbPalRefresh(); rich.run(el.dataset.k, el.dataset.v); },
+  nbLinkOpen() { const s = nbState(APP); s.pal = null; nbPalRefresh(); const u = window.prompt("Link address", "https://"); if (u && !rich.link(u)) toast("Link needs http or https"); },
   nbDelete(el) { const s = nbState(APP); notes.removeNote(s.data, el.dataset.id); s.sel = null; s.edit = null; nbSave(); render(); },
   async nbPdf(el) {
     const n = nbState(APP).data.notes.find(x => x.id === el.dataset.id); if (!n) return;

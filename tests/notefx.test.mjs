@@ -49,7 +49,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   const card = await pg.evaluate(() => { const c = document.querySelector(".nb-level"); return c ? { how: /1 letter = 1 point/.test(c.textContent), unl: /Level \d+ unlocks/.test(c.textContent), btn: !!c.querySelector('[data-a="customOpen"]'), vis: c.getClientRects().length > 0 } : null; });
   console.log(w, JSON.stringify(card));
   ok(card && card.how && card.unl && card.btn, w + " level card explains points and shows next unlock and Customize");
-  await pg.evaluate(() => { const e = APP.nb.edit; e.draft.title = "Session one"; e.draft.body = "The party met in a tavern and argued about the map for far too long. ".repeat(6); });
+  await pg.evaluate(() => { const e = APP.nb.edit; e.draft.title = "Session one"; e.draft.html = "<p>The party met in a tavern and argued about the map for far too long. ".repeat(6) + "</p>"; e.touched = true; document.getElementById("nb-doc").innerHTML = e.draft.html; });
   await syn("nbSaveNote");
   await pg.waitForTimeout(120);
   const flying = await pg.evaluate(() => document.querySelectorAll("#nbfx-root span").length);

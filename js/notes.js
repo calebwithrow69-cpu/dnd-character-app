@@ -10,7 +10,8 @@ export const QUOTA_CHARS = 5000000; // typical localStorage budget; the browser 
 
 const newId = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const len = s => [...String(s || "")].length;
-export const noteLen = n => len(n.title) + len(n.body);
+// Rich notes (n.html) count the readable text saved with them (n.n); older markdown notes count their body.
+export const noteLen = n => len(n.title) + (n.html ? (+n.n || 0) : len(n.body));
 const blank = () => ({ v: 1, notes: [], cats: DEFAULT_CATS.slice(), migrated: [], badges: {} });
 
 export function clean(raw) {
@@ -23,7 +24,7 @@ export function clean(raw) {
     if (!n || typeof n !== "object") continue;
     const id = String(n.id || newId()); if (seen.has(id)) continue; seen.add(id);
     const cat = d.cats.includes(n.cat) ? n.cat : (n.cat && String(n.cat).trim() ? (d.cats.push(String(n.cat).trim().slice(0, 24)), String(n.cat).trim().slice(0, 24)) : GENERAL);
-    d.notes.push({ id, title: String(n.title || "").slice(0, 120), body: String(n.body || ""), cat, pin: !!n.pin, charId: String(n.charId || ""),
+    d.notes.push({ id, title: String(n.title || "").slice(0, 120), body: String(n.body || ""), html: typeof n.html === "string" ? n.html.slice(0, 600000) : "", n: +n.n > 0 ? Math.floor(+n.n) : 0, cat, pin: !!n.pin, charId: String(n.charId || ""),
       created: +n.created || Date.now(), updated: +n.updated || +n.created || Date.now() });
   }
   d.migrated = Array.isArray(raw.migrated) ? raw.migrated.map(String) : [];
@@ -41,12 +42,14 @@ export function newer(a, b) {
 export function save(data, st) { try { const { hadBadges, ...rest } = data; st.setItem(KEY, JSON.stringify(rest)); return true; } catch (e) { return false; } }
 
 export function addNote(data, cat, now = Date.now()) {
-  const n = { id: newId(), title: "", body: "", cat: data.cats.includes(cat) ? cat : GENERAL, pin: false, charId: "", created: now, updated: now };
+  const n = { id: newId(), title: "", body: "", html: "", n: 0, cat: data.cats.includes(cat) ? cat : GENERAL, pin: false, charId: "", created: now, updated: now };
   data.notes.push(n); return n;
 }
 export function edit(note, fields, now = Date.now()) {
   if ("title" in fields) note.title = String(fields.title).slice(0, 120);
   if ("body" in fields) note.body = String(fields.body);
+  if ("html" in fields) note.html = String(fields.html).slice(0, 600000);
+  if ("n" in fields) note.n = Math.max(0, Math.floor(+fields.n || 0));
   if ("cat" in fields) note.cat = fields.cat;
   if ("pin" in fields) note.pin = !!fields.pin;
   note.updated = now; return note;

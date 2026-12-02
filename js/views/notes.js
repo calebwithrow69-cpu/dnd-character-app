@@ -4,6 +4,8 @@ import { esc, topbar, searchBox, modalShell, ICONS } from "../ui.js";
 import { renderMd } from "../markdown.js";
 import * as N from "../notes.js";
 import * as U from "../unlocks.js";
+import * as R from "../richdoc.js";
+import { COLORS, HIGHLIGHTS } from "../richedit.js";
 
 export const nbState = app => app.nb || (app.nb = { cat: "all", sel: null, q: "", sort: "updated", desc: true, mode: "write", data: null, adding: false, edit: null });
 const when = ts => new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -50,7 +52,7 @@ function unlockLine(level) {
 export function nbStats(app) {
   const s = nbState(app), st = N.stats(s.data.notes), ms = N.milestoneText(st.chars), lv = N.levelInfo(s.data, st.chars), use = app.est || N.storageUse(localStorage);
   return `<div class="nb-card nb-level"><span class="nb-k">Note level</span><span class="nb-how">1 letter = 1 point</span>
-      <div class="nb-lv"><span class="bd-seal t${lv.tier}">${lv.level}</span><div><b>${esc(lv.rank)}</b><small>${esc(ms.head)}</small></div></div>
+      <div class="nb-lv"><span class="bd-seal t${lv.tier}">${lv.level}</span><div><small class="nb-eq">Your notes equal</small><b>${esc(ms.head)}</b><small>Level ${lv.level}: ${esc(lv.rank)}</small></div></div>
       <div class="nb-bar" role="progressbar" aria-valuenow="${Math.round(lv.pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to level ${lv.level + 1}"><i style="width:${lv.pct.toFixed(1)}%"></i></div>
       <small>${lv.next ? `${num(lv.left)} to level ${lv.level + 1}: ${esc(lv.next.short)}` : "Top level"}</small>
       ${unlockLine(lv.level)}
@@ -66,27 +68,46 @@ export function nbStats(app) {
 export function nbFoot(app) {
   const s = nbState(app), e = s.edit;
   if (!e) { const n = current(app); if (!n) return ""; const t = (n.title + " " + n.body).trim(); return `${num(N.noteLen(n))} characters \u00b7 ${num(t ? t.split(/\s+/).length : 0)} words`; }
-  const d = e.draft, t = (d.title + " " + d.body).trim(), own = e.id ? N.noteLen(s.data.notes.find(n => n.id === e.id) || { title: "", body: "" }) : 0;
-  const proj = N.stats(s.data.notes).chars - own + N.noteLen(d), lv = N.levelInfo(s.data, proj);
-  return `${num(N.noteLen(d))} characters \u00b7 ${num(t ? t.split(/\s+/).length : 0)} words \u00b7 ${lv.next ? `${num(lv.left)} to level ${lv.level + 1}` : "Top level"}`;
+  const d = e.draft, plain = R.plainText(d.html), words = plain ? plain.split(/\s+/).length : 0, own = e.id ? N.noteLen(s.data.notes.find(n => n.id === e.id) || { title: "", body: "" }) : 0;
+  const mine = [...d.title].length + [...plain].length;
+  const proj = N.stats(s.data.notes).chars - own + mine, lv = N.levelInfo(s.data, proj);
+  return `${num(mine)} characters \u00b7 ${num(words)} words \u00b7 ${lv.next ? `${num(lv.left)} to level ${lv.level + 1}` : "Top level"}`;
 }
 
-const dirty = e => e && (e.draft.title !== e.base.title || e.draft.body !== e.base.body || e.draft.cat !== e.base.cat);
+const dirty = e => e && (e.draft.title !== e.base.title || e.draft.cat !== e.base.cat || (!!e.touched && e.draft.html !== e.base.html));
 export const nbDirty = dirty;
+
+const TB = [
+  [["undo", "\u21b6", "Undo"], ["redo", "\u21b7", "Redo"]],
+  [["style"]],
+  [["bold", "B", "Bold"], ["italic", "I", "Italic"], ["underline", "U", "Underline"], ["strikeThrough", "S", "Strikethrough"]],
+  [["palette:color", "A", "Text colour"], ["palette:highlight", "\u25a0", "Highlight"], ["linkOpen", "\u2197", "Link"]],
+  [["justifyLeft", "\u2261", "Align left"], ["justifyCenter", "\u2263", "Align centre"], ["justifyRight", "\u2262", "Align right"], ["justifyFull", "\u2630", "Justify"]],
+  [["insertUnorderedList", "\u2022", "Bulleted list"], ["insertOrderedList", "1.", "Numbered list"], ["check", "\u2611", "Checklist"], ["outdent", "\u21e4", "Decrease indent"], ["indent", "\u21e5", "Increase indent"]],
+  [["quote", "\u275d", "Quote"], ["code", "<>", "Code block"], ["hr", "\u2014", "Divider"], ["clear", "Tx", "Clear formatting"]]
+];
+function richToolbar(s) {
+  const grp = g => `<span class="nb-g">${g.map(([c, l, a]) => {
+    if (c === "style") return `<select data-c="style" data-nbstyle aria-label="Text style"><option value="p">Normal</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select>`;
+    if (c.startsWith("palette:")) return `<button data-a="nbPalette" data-k="${c.slice(8)}" aria-label="${a}" aria-expanded="${s.pal === c.slice(8)}"><span class="nb-pc nb-pc-${c.slice(8)}">${l}</span></button>`;
+    if (c === "linkOpen") return `<button data-a="nbLinkOpen" aria-label="${a}">${l}</button>`;
+    return `<button data-a="nbCmd" data-c="${c}" aria-label="${a}" aria-pressed="false" class="nb-b-${c}">${l}</button>`;
+  }).join("")}</span>`;
+  const pal = s.pal ? `<div class="nb-pal" role="group" aria-label="${s.pal === "color" ? "Text colours" : "Highlight colours"}">${(s.pal === "color" ? COLORS : HIGHLIGHTS).map(c => `<button data-a="nbSwatch" data-k="${s.pal}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>` : "";
+  return `<div class="nb-rtb" role="toolbar" aria-label="Formatting">${TB.map(grp).join("")}</div>${pal}`;
+}
 
 export function nbEdit(app) {
   const s = nbState(app), e = s.edit, n = current(app);
   if (e) {
-    const tb = [["bold", "B", "Bold"], ["italic", "I", "Italic"], ["h", "H", "Heading"], ["ul", "\u2022", "List"], ["check", "\u2611", "Checklist"], ["quote", "\u275d", "Quote"], ["code", "<>", "Code"], ["link", "\u2197", "Link"]];
     return `<div class="nb-head"><button class="iconbtn" data-a="nbDiscard" aria-label="Discard">${ICONS.close}</button>
       <select class="nb-sel" data-nb="cat" aria-label="Category">${s.data.cats.map(c => `<option${c === e.draft.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
-      <div class="seg nb-mode"><button data-a="nbMode" data-mode="write" aria-pressed="${s.mode === "write"}">Write</button><button data-a="nbMode" data-mode="preview" aria-pressed="${s.mode === "preview"}">Preview</button></div>
       <button class="btn pri nb-save" data-a="nbSaveNote" aria-label="Save note">${ICONS.check}<span>Save</span></button></div>
-    <input class="f nb-title" data-nb="title" value="${esc(e.draft.title)}" maxlength="120" placeholder="Title" aria-label="Title">
-    ${s.mode === "write"
-      ? `<div class="nb-tb" role="toolbar" aria-label="Formatting">${tb.map(([k, l, a]) => `<button data-a="nbFmt" data-f="${k}" aria-label="${a}">${l}</button>`).join("")}</div>
-         <textarea class="f nb-body" id="nb-body" data-nb="body" aria-label="Note text" placeholder="Markdown">${esc(e.draft.body)}</textarea>`
-      : `<div class="nb-md md" id="nb-md">${e.draft.body.trim() ? renderMd(e.draft.body) : `<p class="muted">Empty</p>`}</div>`}
+    ${richToolbar(s)}
+    <div class="nb-canvas"><div class="nb-sheet">
+      <input class="f nb-title" data-nb="title" value="${esc(e.draft.title)}" maxlength="120" placeholder="Title" aria-label="Title">
+      <div class="nb-doc md" id="nb-doc" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note text" data-ph="Start writing" spellcheck="true">${e.draft.html}</div>
+    </div></div>
     <div class="nb-foot" id="nb-foot">${nbFoot(app)}</div>`;
   }
   if (!n) return `<div class="gl-empty">${ICONS.notes}<b>No note open</b></div>`;
@@ -97,9 +118,12 @@ export function nbEdit(app) {
       <button class="iconbtn nb-del" data-a="askRemove" data-do="nbDelete" data-what="note" data-name="${esc(N.titleOf(n))}" data-id="${esc(n.id)}" aria-label="Delete note">${ICONS.trash}</button>
       <button class="btn nb-editbtn" data-a="nbEditStart" aria-label="Edit note">${ICONS.edit}<span>Edit</span></button></div>
     <h2 class="nb-rtitle">${esc(N.titleOf(n))}</h2>
-    <div class="nb-md md" id="nb-md">${n.body.trim() ? renderMd(n.body) : `<p class="muted">Empty</p>`}</div>
+    <div class="nb-canvas"><div class="nb-sheet"><div class="nb-md md" id="nb-md">${readHtml(n)}</div></div></div>
     <div class="nb-foot" id="nb-foot">${nbFoot(app)}</div>`;
 }
+// A saved note as page HTML: rich notes are re-sanitized on every show, older ones are markdown.
+export const readHtml = n => n.html ? R.sanitize(n.html) : n.body.trim() ? renderMd(n.body) : `<p class="muted">Empty</p>`;
+export const editHtml = n => n.html ? R.sanitize(n.html) : R.fromMarkdown(n.body, renderMd);
 
 export function notesBody(app) {
   const s = nbState(app);
