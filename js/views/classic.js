@@ -153,7 +153,7 @@ export function classicBody(app, c, d) {
     allies: () => fold(app, "allies", "Allies and organizations", c.allies, `<div class="panel"><div class="panel-head"><h2>Allies and organizations</h2></div><div class="panel-body"><textarea class="f" data-field="allies" aria-label="Allies and organizations" style="min-height:90px">${esc(c.allies || "")}</textarea></div></div>`),
     weapons: () => attacksPanel(app, c, d, { head: "Weapons and damage", extra: cantripRows(app, c, d) }),
     spellcasting: () => si ? `<div class="panel"><div class="panel-head"><h2>Spellcasting</h2></div><div class="panel-body">
-      <div class="cvals three">${val("Ability", ABILITY_LABEL[si.ability])}${val("Modifier", fmtMod(si.mod))}${val("Spell save DC", si.dc)}${val("Spell attack", fmtMod(si.attackBonus))}</div>${slotPips(si, c)}</div></div>` : "",
+      <div class="cvals three">${val("Ability", ABILITY_LABEL[si.ability])}${val("Modifier", fmtMod(si.mod))}${val("Spell save DC", `<span class="${fxClass(statFx(c), "spell.dc")}">${si.dc}</span>${fxMark(statFx(c), "spell.dc")}`)}${val("Spell attack", `<span class="${fxClass(statFx(c), "spell.atk")}">${fmtMod(si.attackBonus)}</span>${fxMark(statFx(c), "spell.atk")}`)}</div>${slotPips(si, c)}</div></div>` : "",
     senses: () => sensesPanel(c, d),
     trackers: () => trackersPanel(c, rationsNeed(c, (app.prefs || {}).restRations != null ? app.prefs.restRations : 1)),
     statweb: () => statCard(app, c, d),

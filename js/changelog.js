@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.189";
+export const VERSION = "0.1.190";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.190",
+    date: "2026-12-01",
+    stage: "Pre-build",
+    blurb: "More numbers show when an effect changes them.",
+    groups: [
+      { title: "Stat markers", items: [
+        "Spell save DC, spell attack and hit point maximum turn green or orange with an arrow when a spell, condition or custom bonus changes them.",
+        "The arrow opens the sources."
+      ] }
+    ]
+  },
   {
     v: "0.1.189",
     date: "2026-12-02",

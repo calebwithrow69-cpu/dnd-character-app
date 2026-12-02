@@ -122,9 +122,9 @@ export function renderSheet(app) {
           </button>
           <span class="shwrap"><button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>${fxMark(sfx, "ac")}</span>
           ${dying ? "" : `          <button class="hpwrap hpbtn" data-a="openHp" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}${c.hp.temp ? ", " + c.hp.temp + " temporary" : ""}">
-            <span class="hpstage"><canvas id="hpc" aria-hidden="true"></canvas><span class="hpover" aria-hidden="true"><b class="hpnum">${c.hp.cur}</b><i>/ ${c.hp.max}</i><em>HP</em></span></span>
+            <span class="hpstage"><canvas id="hpc" aria-hidden="true"></canvas><span class="hpover" aria-hidden="true"><b class="hpnum">${c.hp.cur}</b><i class="${fxClass(sfx, "hp.max")}">/ ${c.hp.max}</i><em>HP</em></span></span>
             <span class="hptext">${c.hp.temp ? `<span class="hptmp">+${c.hp.temp} temp</span>` : `<span></span>`}<span class="hpedit">${ICONS.edit}Change</span></span>
-          </button>`}
+          </button>${fxMark(sfx, "hp.max")}`}
         </div>
         ${dying && !c.dead ? deathBar(app, c) : ""}
         <div class="statmeta">${app.prefs.showxp === false || c.levelMode === "milestone" ? "" : `<p class="xpline">${c.level >= 20 ? "" : `<span class="xpmini" aria-hidden="true"><i style="width:${xpReady ? 100 : xpPct}%"></i></span>`}${c.level >= 20 ? "Max level" : `${(c.xp || 0).toLocaleString()} XP \u00b7 ${xpReady ? "ready for level " + (c.level + 1) : (xpForLevel(c.level + 1) - (c.xp || 0)).toLocaleString() + " to level " + (c.level + 1)}`}</p>`}
@@ -251,6 +251,7 @@ function recentStrip(app, c, known) {
 // ---------------- Spells ----------------
 const ORD_SHORT = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
 export function spellsTab(app, c, d) {
+  const sfx = statFx(c);
   const info = d.spellInfo;
   const L = app.library;
   const known = c.spellcasting.spells.map(s => ({ ...s, ref: findByName(enabledSpells(L, app.campaign), s.name) || findByName(L.spells, s.name) }));
@@ -273,8 +274,8 @@ export function spellsTab(app, c, d) {
     ${spellBanner(app, c)}
     ${info ? `<div class="panel"><div class="panel-body">
       <div class="quick" style="margin-top:0;grid-template-columns:repeat(3,1fr)">
-        <div><b>${info.dc}</b><span>Save DC</span></div>
-        <button data-a="rollSpellAttack"><b>${fmtMod(info.attackBonus)}</b><span>Spell attack</span></button>
+        <div><b class="${fxClass(sfx, "spell.dc")}">${info.dc}</b><span>Save DC</span>${fxMark(sfx, "spell.dc")}</div>
+        <button data-a="rollSpellAttack"><b class="${fxClass(sfx, "spell.atk")}">${fmtMod(info.attackBonus)}</b><span>Spell attack</span></button>
         <div><b>${prepared}</b><span>Prepared</span></div>
       </div></div></div>` : ""}
 

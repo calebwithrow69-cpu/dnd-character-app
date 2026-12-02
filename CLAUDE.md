@@ -454,3 +454,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 
 ## 0.1.189 (session 13)
 - Second Wind (`useEntry`, app.js) rolls 1d10 + level and heals (the generic feature path only spent the use). Pin threshold in `syncVitals`: pins 80px past the header, unpins at the header (hysteresis). Rail at >=1100px is `top: safe-area + 32px`.
+
+## 0.1.190 (session 13, D3)
+- Stat markers now also cover `spell.dc` (Classic Spellcasting panel, Spells tab; marker beside the number), `spell.atk` (Classic panel marker; Spells tab colour only, the cell is a button) and `hp.max` (number colour in the HP bar, marker after the HP button; hidden while pinned). Not marked: advantage/disadvantage from conditions. Test: tests/statmarks.test.mjs (Playwright, needs CR_LIBRARY).
