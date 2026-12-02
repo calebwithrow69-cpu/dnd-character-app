@@ -3,6 +3,7 @@
 import { esc, topbar, modalShell, ICONS } from "../ui.js";
 import { XP_TABLE } from "../rules.js";
 import * as dm from "../dmmode.js";
+import { statBlock } from "./statblock.js";
 import { renderDmRun } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
@@ -315,18 +316,7 @@ function monModal(app, s, m) {
   const name = mon ? mon.name : book ? book.name : "Creature";
   const foot = `<button class="btn" data-a="dmMonEnc">To encounter</button><button class="btn" data-a="dmMonCombat">To combat</button>${book ? "" : `<button class="btn pri" data-a="dmMonCopy">Copy to book</button>`}`;
   if (!mon) return modalShell(name, book ? `<p class="sub2">CR ${esc(book.cr || "?")} · ${fmt(book.xp)} XP · AC ${book.ac} · HP ${book.hp}</p>${book.note ? `<p>${esc(book.note)}</p>` : ""}` : `<p class="sub2">Not in the bestiary.</p>`, foot);
-  const list = (label, a) => (a && a.length ? `<p class="sbl"><b>${label}</b> ${a.map(esc).join(", ")}</p>` : "");
-  const sect = (title, a) => (a && a.length ? `<h3 class="sbh">${title}</h3>${a.map(e => `<p class="sbe"><b>${esc(e.n)}${e.u ? ` (${esc(e.u)})` : ""}.</b> ${esc(e.d)}</p>`).join("")}` : "");
-  const saves = Object.entries(mon.saves || {}).map(([k, v]) => `${AB_LABEL[k] || k} ${sgn(v)}`), skills = Object.entries(mon.skills || {}).map(([k, v]) => `${k} ${sgn(v)}`);
-  const abil = ["str", "dex", "con", "int", "wis", "cha"].map((a, i) => `<div><span>${AB_LABEL[a]}</span><b>${mon.abil[i]}</b><i>${sgn(dm.abilMod(mon.abil[i]))}</i></div>`).join("");
-  return modalShell(name, `<div class="sbk">
-      <p class="sub2">${esc(mon.size)} ${esc(mon.type)}${mon.align ? ", " + esc(mon.align) : ""}</p>
-      <div class="sbtop"><div><span>AC</span><b>${mon.ac}</b>${mon.acNote ? `<i>${esc(mon.acNote)}</i>` : ""}</div><div><span>HP</span><b>${mon.hp}</b>${mon.hpRoll ? `<i>${esc(mon.hpRoll)}</i>` : ""}</div><div class="wide"><span>Speed</span><b>${esc(mon.speed)}</b></div></div>
-      <div class="sbabil">${abil}</div>
-      ${list("Saves", saves)}${list("Skills", skills)}${list("Resistances", mon.dr)}${list("Vulnerabilities", mon.dv)}${list("Immunities", mon.di)}${list("Condition immunities", mon.ci)}
-      <p class="sbl"><b>Senses</b> ${esc(mon.senses || "None")}</p>${mon.langs ? `<p class="sbl"><b>Languages</b> ${esc(mon.langs)}</p>` : ""}
-      <p class="sbl"><b>CR</b> ${esc(mon.cr)} (${fmt(mon.xp)} XP${mon.xpLair ? `, ${fmt(mon.xpLair)} in lair` : ""}) <b>PB</b> ${sgn(mon.pb)}</p>
-      ${mon.gear ? `<p class="sbl"><b>Gear</b> ${esc(mon.gear)}</p>` : ""}
-      ${sect("Traits", mon.traits)}${sect("Actions", mon.actions)}${sect("Bonus actions", mon.bonus)}${sect("Reactions", mon.reactions)}${sect("Legendary actions", mon.legendary)}
-    </div>`, foot, "monmodal");
+  const cb = s.d.combat, row = m.rowId && cb ? cb.rows.find(x => x.id === m.rowId) : null;
+  const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn pri" data-a="closeModal">Done</button>` : foot;
+  return modalShell(row ? row.name : name, statBlock(app, s, mon, row), foot2, "monmodal");
 }

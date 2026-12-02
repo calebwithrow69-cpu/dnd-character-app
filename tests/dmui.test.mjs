@@ -83,7 +83,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   const after = await pg.evaluate(() => APP.dmm.d.combat.rows.find(r => r.id === APP.dmm.ui.sel).cur);
   ok(before - after === 14, w + " +5 +10 -1 then Damage = 14 (" + before + " -> " + after + ")");
   // duplicate
-  const n0 = await pg.locator(".dmi").count(); await tap('[data-a="dmDup"]'); ok(await pg.locator(".dmi").count() === n0 + 1, w + " Duplicate adds one");
+  await tap('[data-a="dmGrp"][data-v="tools"]'); const n0 = await pg.locator(".dmi").count(); await tap('[data-a="dmDup"]'); ok(await pg.locator(".dmi").count() === n0 + 1, w + " Duplicate adds one");
   // late player
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const c = dm.sanitizeCard({ name: "Dara", cls: "Rogue", level: 3, hp: 20, ac: 15, init: 5 }); APP.dmm.d.party[c.id] = c; dm.save(APP.dmm.d); window.CR.render(); });
   await tap('.dmf-btns [data-a="dmAddToggle"]'); await tap('[data-a="dmLateParty"]'); await pg.waitForTimeout(300);

@@ -6,6 +6,7 @@
 // Nothing here touches characters. ASCII only.
 
 import { newHit, cleanHit } from "./tvfx.js";
+import { cleanFx } from "./monfx.js";
 
 export const KEY = "dnd-dm-mode-v1";
 export const CODE_PREFIX = "CRP1.";
@@ -128,7 +129,7 @@ export function makeRow(o) {
     init: o.init == null || o.init === "" ? null : num(o.init, -20, 60, 0), bonus: num(o.bonus, -10, 30, 0),
     hp, cur: num(o.cur, 0, hp, hp), start: num(o.start == null ? o.cur : o.start, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
     conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 12),
-    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40)
+    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40), fx: cleanFx(o.fx)
   };
 }
 const persOk = p => { const k = String(p || "").toLowerCase(); return ["calm","brute","trickster","undead","dragon","arcane"].includes(k) ? k : ""; };
@@ -168,7 +169,7 @@ export function nextTurn(cb) {
   const rows = cb.rows; if (!rows.length || !rows.some(alive)) return cb;
   if (!cb.started) { cb.started = true; cb.turn = Math.max(0, rows.findIndex(alive)); return cb; }
   const r = rows[cb.turn];
-  if (r) r.conds = r.conds.map(c => (c.r == null ? c : { ...c, r: c.r - 1 })).filter(c => c.r == null || c.r > 0);
+  if (r) { const tick = c => (c.r == null ? c : { ...c, r: c.r - 1 }), live = c => c.r == null || c.r > 0; r.conds = r.conds.map(tick).filter(live); r.fx = (r.fx || []).map(tick).filter(live); }
   for (let i = 0; i < rows.length; i++) {
     cb.turn++; if (cb.turn >= rows.length) { cb.turn = 0; cb.round++; }
     if (alive(rows[cb.turn])) break;

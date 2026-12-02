@@ -66,7 +66,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(new Set(dist).size > 8, w + " d20 varies " + dist.slice(0, 12).join());
   await syn("dmRollAtk", { g: "a", i: "1" }); await pg.waitForTimeout(200);
   await syn("dmRollDmg", { g: "a", i: "1" }); await pg.waitForTimeout(200);
-  const log = await pg.evaluate(() => [...document.querySelectorAll(".dmlog li")].map(l => l.textContent));
+  const log = await pg.evaluate(() => [...document.querySelectorAll(".sbtray p:not(.sbcrit)")].map(l => l.textContent));
   ok(log.length === 2 && /to hit/.test(log[1]) && /damage/.test(log[0]), w + " roll log " + JSON.stringify(log));
   await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[1].id) }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => /Mira/.test(document.querySelector(".dmpane h3").textContent)), w + " players side");

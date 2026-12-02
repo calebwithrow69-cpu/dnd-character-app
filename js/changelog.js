@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.197";
+export const VERSION = "0.1.198";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.198",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: stat block you can roll from, monster effects, resistances.",
+    groups: [
+      { title: "DM mode", items: [
+        "Tap a monster to open its stat block, laid out like the Monster Manual. Ability checks, saves, skills, initiative, attack rolls and damage dice are buttons.",
+        "Conditions change a monster's numbers on their own: Prone halves speed and gives disadvantage on attacks, Paralyzed sets speed to 0 and fails Str and Dex saves, and so on. Changed numbers and an effect chip show in the stat block.",
+        "Custom effects: AC, attacks, damage, saves, speed, advantage, resistance, vulnerability or immunity, with rounds that count down. Presets for Shield of Faith, Haste, Slow, Bane and Bless.",
+        "Damage with a type chosen respects the creature's resistances, vulnerabilities and immunities. Chips are marked R, V and I.",
+        "A creature immune to a condition refuses it.",
+        "Run controls are grouped: Stat block, Effects, Screen, Tools. Damage type is one button."
+      ] }
+    ]
+  },
   {
     v: "0.1.197",
     date: "2026-12-02",
