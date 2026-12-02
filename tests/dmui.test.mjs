@@ -74,7 +74,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(await pg.evaluate(() => APP.dmm.d.combat.started), w + " fight started");
   // layout does not move between sections
   const tops = [];
-  for (const t of ["combat", "party", "tv", "combat"]) { await pg.locator(`nav.tabs [data-v="${t}"]`).first().click(); await pg.waitForTimeout(250); tops.push(await pg.evaluate(() => { const q = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; }; return [q(".dmsum2"), q("main.dmmode > :nth-child(2)")].join("/"); })); }
+  for (const t of ["combat", "party", "combat"]) { await pg.locator(`nav.tabs [data-v="${t}"]`).first().click(); await pg.waitForTimeout(250); tops.push(await pg.evaluate(() => { const q = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; }; return [q(".dmsum2"), q("main.dmmode > :nth-child(2)")].join("/"); })); }
   ok(new Set(tops.map(x => x.split("/")[0])).size === 1, w + " summary line stays put across tabs (" + tops.join(" ") + ")");
   // HP steppers
   await pg.evaluate(() => { const g = APP.dmm.d.combat.rows.find(r => r.name.startsWith("Ogre")); APP.dmm.ui.sel = g.id; window.CR.render(); });

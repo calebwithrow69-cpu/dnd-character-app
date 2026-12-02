@@ -4,7 +4,7 @@ import { esc } from "../ui.js";
 import { portraitFor } from "../portraits.js";
 import { imageFor } from "../dmimages.js";
 import * as dm from "../dmmode.js";
-import { fxFor, groupKey, rage } from "../tvfx.js";
+import { fxFor, groupKey, rage, hpHue } from "../tvfx.js";
 
 // Which screen is being drawn: "tv" (the table screen), "prev" (its preview) or "" (the DM's own board). Only the first two get the
 // fighting-game markup that js/tvstage.js animates. Set for the length of one synchronous render.
@@ -35,7 +35,7 @@ function picLayers(r, party, friend, T) {
   const fx = T.conds ? fxFor(r.conds, T.conc && r.conc) : { auras: [], bodies: [] };
   return `<div class="vsh"><div class="vimg ${fx.bodies.map(b => "b-" + b).join(" ")}">${portrait(r, party, friend)}</div></div>${fx.auras.map(a => `<span class="vaura a-${a}"></span>`).join("")}`;
 }
-const hpAttrs = r => `data-id="${esc(r.id)}" data-cur="${r.cur}" data-temp="${r.temp}" data-max="${r.hp}" data-out="${r.out ? 1 : 0}"`;
+const hpAttrs = r => `data-id="${esc(r.id)}" data-cur="${r.cur}" data-temp="${r.temp}" data-max="${r.hp}" data-out="${r.out ? 1 : 0}" data-kind="${r.kind === "pc" ? "pc" : "mon"}" data-xp="${r.xp || 0}"`;
 
 function card(r, st, party, friend, T, dmx = false) {
   const state = dm.hpState(r), pct = Math.max(0, Math.min(100, Math.round(100 * r.cur / r.hp)));
@@ -49,7 +49,7 @@ function card(r, st, party, friend, T, dmx = false) {
   return `${open}
     <div class="vpic">${K ? picLayers(r, party, friend, T) : portrait(r, party, friend)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
     <div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac) : ""}
-    ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}">${K ? `<s style="width:${pct}%"></s>` : ""}<i style="width:${pct}%"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
+    ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}">${K ? `<s style="width:${pct}%"></s>` : ""}<i style="width:${pct}%;--hh:${hpHue(pct)}"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
     ${bar || state === "down" ? `<div class="vhp">${hp}</div>` : ""}
     ${conds || (dmx && r.hid) ? `<div class="vconds">${conds}${dmx && r.hid ? `<span class="vc hidc">Hidden</span>` : ""}</div>` : ""}${dmx ? "</button>" : "</article>"}`;
 }
@@ -63,7 +63,7 @@ function rowCard(r, st, party, friend, T) {
   const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : !friend && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "";
   return `<article class="vrow ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${hpAttrs(r)} aria-label="${esc(label)}">
     <div class="vpic">${picLayers(r, party, friend, T)}${showAc ? acShield(r.ac, "on-pic") : ""}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
-    <div class="vrb"><div class="vname">${esc(shownName(r))}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%"></i></div>` : ""}
+    <div class="vrb"><div class="vname">${esc(shownName(r))}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>` : ""}
       ${hp || conds ? `<div class="vhp">${hp}${conds ? `<span class="vconds">${conds}</span>` : ""}</div>` : ""}</div></article>`;
 }
 
@@ -78,7 +78,7 @@ export function renderDmView(app, opts = {}) {
     const s = app.dmm, T = s.d.table;
     const raw = dm.stageOf(s.d.combat), hideOut = T.defeated === "hide";
     const st = raw && { ...raw, friends: hideOut ? raw.friends.filter(r => !r.out) : raw.friends, foes: hideOut ? raw.foes.filter(r => !r.out) : raw.foes };
-    const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}" data-fxk="${K}"`;
+    const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}" data-fxk="${K}" data-cid="${esc(s.d.combat ? s.d.combat.id : "")}" data-don="${T.death.on ? 1 : 0}" data-dstyle="${T.death.style}" data-dxp="${T.death.xp ? 1 : 0}" data-dms="${T.death.ms}"`;
     const boss = st && T.show.foes ? st.foes.find(r => r.boss && !r.out) || st.foes.find(r => r.boss) : null;
     const cls = "vstage fx" + (prev ? " prev" : "") + (st ? "" : " empty") + (boss ? " bossmode" : "");
     const msg = T.msg.on && (T.msg.title || T.msg.text) ? `<div class="vmsg" role="status"><div>${T.msg.title ? `<h2>${esc(T.msg.title)}</h2>` : ""}${T.msg.text ? `<p>${esc(T.msg.text).replace(/\n/g, "<br>")}</p>` : ""}</div></div>` : "";
@@ -102,11 +102,11 @@ function bossBoard(app, st, T, b) {
   const label = `${shownName(b)}, ${nums ? `hit points ${b.cur} of ${b.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "boss"}`;
   return `<header class="vtop"><div class="vround">${T.show.round ? `Round <b>${st.round}</b>` : ""}</div><div class="vnow">${T.show.now ? (hereNow ? esc(shownName(hereNow)) : st.started ? "" : "Not started") : ""}</div></header>${strip}
     <div class="vbmain">${T.show.party ? side(st.friends, true, "Party") : `<section class="vside empty"></section>`}
-      <div class="vboss s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}" role="img" aria-label="${esc(label)}">
+      <div class="vboss s-${state} tier-${rg.tier} pers-${b.pers || "calm"}" ${hpAttrs(b)} style="${vars}" role="img" aria-label="${esc(label)}">
         <div class="vbossp"><div class="vrage"><div class="vjit">${picLayers(b, party, false, T)}</div></div>${state === "down" || state === "out" ? `<b class="vtag">${b.out ? "Defeated" : "Down"}</b>` : ""}</div>
       </div>${side(others, false, "Enemies")}</div>
     ${bar ? `<div class="vbossbar s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}"><div class="vbn"><b>${esc(shownName(b))}</b>${conds ? `<span class="vconds">${conds}</span>` : ""}</div>
-      <div class="vbb" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%"></i></div>${nums ? `<div class="vbh"><b>${b.cur}</b>/${b.hp}${b.temp ? ` <em>+${b.temp}</em>` : ""}</div>` : ""}</div>` : ""}`;
+      <div class="vbb" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>${nums ? `<div class="vbh"><b>${b.cur}</b>/${b.hp}${b.temp ? ` <em>+${b.temp}</em>` : ""}</div>` : ""}</div>` : ""}`;
 }
 
 // The part both screens share: header (table screen only) and the three-column board.

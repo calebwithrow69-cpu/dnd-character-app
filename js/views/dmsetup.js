@@ -44,6 +44,7 @@ function picked(app, s) {
   return picks.map(({ p, c }) => `<div class="dmfr"><button class="dmfr-n" data-a="dmMonOpen" data-id="${esc(p.cid)}"><b>${esc(c.name)}</b><span>${c.cr ? "CR " + esc(c.cr) + " · " : ""}AC ${c.ac} · HP ${c.hp}</span></button>
       <button class="btn sm ghost" data-a="dmPickImg" data-id="${esc(p.cid)}" aria-label="Image for ${esc(c.name)}">${imageFor(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp })) ? "Image" : "Add image"}</button>
       <button class="btn sm" data-a="dmPickBoss" data-id="${esc(p.cid)}" aria-pressed="${!!p.boss}">Boss</button>
+      <button class="btn sm" data-a="dmPickHid" data-id="${esc(p.cid)}" aria-pressed="${!!p.hid}">${p.hid ? "Hidden" : "Hide"}</button>
       <span class="dmstep"><button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="-1" aria-label="Fewer ${esc(c.name)}">${ICONS.minus}</button><b>${p.qty}</b><button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="1" aria-label="More ${esc(c.name)}">${ICONS.plus}</button></span></div>`).join("");
 }
 

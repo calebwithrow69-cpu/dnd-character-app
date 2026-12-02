@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.193";
+export const VERSION = "0.1.194";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.194",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: hide, undo, quick edit, bigger TV effects.",
+    groups: [
+      { title: "DM mode", items: [
+        "Hide a creature from the TV before the fight starts, in the initiative sheet, on a row, or per pick. Hidden stays off the TV.",
+        "Tap anyone in the fight to change health, add temp HP or hide them. The TV follows at once. Undo takes back the last change.",
+        "The TV tab is gone. All screen options sit behind one Screen button.",
+        "Health bars run green, yellow, red and stay red when low.",
+        "Damage effects are large: fire embers, slash marks, piercing jab, bludgeoning wind-up and smack, and more.",
+        "Defeat animation with beams, cracks, a burst and an XP popup. Style, length and the XP popup are set in Screen options.",
+        "Boss personalities: Calm, Brute, Trickster, Undead, Dragon, Arcane."
+      ] }
+    ]
+  },
   {
     v: "0.1.193",
     date: "2026-12-02",

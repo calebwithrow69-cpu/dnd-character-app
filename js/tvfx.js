@@ -89,3 +89,24 @@ export function change(prev, now) {
   if (b > a) return { kind: "heal", n: b - a };
   return null;
 }
+
+// HP bar colour: green at full, slowly yellow, then red. Red from 18% down and it stays red (hue 0). pct 0..100 -> CSS hsl.
+export function hpHue(pct) {
+  const v = Number(pct), p = Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+  if (p <= 18) return 0;
+  return Math.round(((p - 18) / 82) * 120);
+}
+export const hpColor = pct => `hsl(${hpHue(pct)} 78% 46%)`;
+// Boss personalities: how the picture idles and how it reacts when angry. Class `pers-<id>` on the boss block.
+export const PERSONALITIES = [
+  { id: "calm", label: "Calm" }, { id: "brute", label: "Brute" }, { id: "trickster", label: "Trickster" },
+  { id: "undead", label: "Undead" }, { id: "dragon", label: "Dragon" }, { id: "arcane", label: "Arcane" }
+];
+export const normPers = p => { const k = String(p || "").toLowerCase(); return PERSONALITIES.some(x => x.id === k) ? k : ""; };
+// Death sequence length (ms) and the default settings the DM can change.
+export const DEATH_DEFAULT = { on: true, style: "burst", xp: true, ms: 3200 };
+export const DEATH_STYLES = [{ id: "burst", label: "Beams and burst" }, { id: "fade", label: "Fade out" }, { id: "shatter", label: "Shatter" }];
+export function cleanDeath(o) {
+  const x = o && typeof o === "object" ? o : {};
+  return { on: x.on !== false, style: DEATH_STYLES.some(s => s.id === x.style) ? x.style : "burst", xp: x.xp !== false, ms: Math.max(1500, Math.min(6000, Math.round(Number(x.ms)) || DEATH_DEFAULT.ms)) };
+}

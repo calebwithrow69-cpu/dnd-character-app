@@ -52,7 +52,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   });
   await pg.waitForTimeout(400);
   const tabs = await pg.evaluate(() => [...document.querySelectorAll(".dmview nav.tabs button")].map(b => b.textContent.trim()));
-  ok(tabs.join() === "Combat,Party,TV", w + " tabs " + tabs.join());
+  ok(tabs.join() === "Combat,Party", w + " tabs " + tabs.join());
   ok(await pg.evaluate(() => !!document.querySelector(".dmf-bar") && document.querySelectorAll(".dmi").length === 2), w + " fight list");
   ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmpane h3").textContent)), w + " enemy pane open");
   await pg.fill("#dm-wamt", "5"); await syn("dmWDamage"); await pg.waitForTimeout(200);
@@ -76,8 +76,8 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await syn("dmTab", { v: "party" }); await pg.waitForTimeout(200); await syn("dmPcOpen"); await pg.waitForTimeout(300);
   await pg.fill("#pc-name", "Theo"); await pg.fill("#pc-hp", "27"); await pg.fill("#pc-ac", "15"); await syn("dmPcSave"); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => Object.values(APP.dmm.d.party).some(c => c.name === "Theo" && c.hp === 27 && c.ac === 15)), w + " manual character saved to party");
-  await syn("dmTab", { v: "tv" }); await pg.waitForTimeout(300);
-  ok(await pg.evaluate(() => !!document.querySelector('[data-a="dmViewWindow"]')), w + " TV tab shows screen controls");
+  await syn("dmScreenOpen", {}); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => !!document.querySelector('[data-a="dmViewWindow"]')), w + " Screen button opens screen controls");
   await syn("dmTab", { v: "bestiary" }); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => APP.dmm.ui.tab === "combat" && APP.dmm.ui.csub === "bestiary"), w + " old bestiary tab id maps to Combat > Bestiary");
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), w + " no sideways scroll");

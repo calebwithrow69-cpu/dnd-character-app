@@ -21,8 +21,10 @@ export const TOURS = {
       { go: "dm:combat", sel: '.dmpcs', title: "Pick the players", body: "Every player is in by default. Tap one to leave them out of this fight." },
       { go: "dm:combat", sel: '.dmfind', title: "Add enemies", body: "Search, set a number, tap Add. The budget bar shows the difficulty." },
       { go: "dm:combat", sel: '[data-a="dmStartFight"]', title: "Start fight", body: "Enemies roll at once, then a sheet asks for each player's number." },
+      { go: "dm:combat", sel: '[data-a="dmUndo"]', title: "Undo", body: "Takes back the last change to the fight. The TV follows." },
+      { go: "dm:combat", sel: '[data-a="dmScreenOpen"]', title: "Screen options", body: "Everything for the TV is behind this button." },
       { go: "dm:screen", sel: '[data-a="dmViewWindow"]', title: "Table screen", body: "Open it in a new window and put that window on the TV. Both windows follow each other." },
-      { go: "dm:screen", sel: '.tblgrid > .stack:last-child', title: "What the TV shows", body: "Hide enemy numbers, show AC, pick a theme and text size. Push a message or blank the screen." }
+      { go: "dm:screen", sel: '.dmscreenm .tblgrid > .stack:last-child', title: "What the TV shows", body: "Hide enemy numbers, show AC, pick a theme and text size. Set the defeat animation. Push a message or blank the screen." }
     ]
   },
   sheet: {

@@ -132,7 +132,7 @@ HINTS.push(
 );
 
 HINTS.push(
-  { id: "dmTabs", where: "dm", sel: ".dmview nav.tabs", title: "DM sections", body: "Combat sets up and runs the fight. Party and TV have their own tabs." },
+  { id: "dmTabs", where: "dm", sel: ".dmview nav.tabs", title: "DM sections", body: "Combat sets up and runs the fight. Party keeps your players." },
   { id: "dmInit", where: "dm", sel: '[data-a="dmRollInit"]', title: "Initiative", body: "Rolls for every creature, then Start begins round one." }
 );
 

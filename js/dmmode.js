@@ -128,11 +128,12 @@ export function makeRow(o) {
     init: o.init == null || o.init === "" ? null : num(o.init, -20, 60, 0), bonus: num(o.bonus, -10, 30, 0),
     hp, cur: num(o.cur, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
     conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 12),
-    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, grp: o.kind === "pc" ? "" : txt(o.grp, 40)
+    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40)
   };
 }
+const persOk = p => { const k = String(p || "").toLowerCase(); return ["calm","brute","trickster","undead","dragon","arcane"].includes(k) ? k : ""; };
 export const rowFromCard = card => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead });
-export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, boss: extra.boss, grp: extra.grp });
+export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
 
 // Initiative order: highest first, then the higher bonus, then the order they were added.
 export function sortRows(cb) {
@@ -148,6 +149,8 @@ export function rollInit(cb, { all = false, rng = Math.random } = {}) {
   return sortRows(cb);
 }
 export const alive = r => !r.out;
+export { hpHue as hpHueOf, cleanDeath } from "./tvfx.js";
+import { cleanDeath } from "./tvfx.js";
 // The latest hit, for the table screen: which creature, how much, what type of damage. The screen plays each `seq` once.
 export function recordHit(cb, r, kind, n, type, now = Date.now()) { if (cb && r) cb.hit = newHit(cb.hit, { id: r.id, kind, n, type, now }); return cb && cb.hit; }
 // Damage goes to temporary hit points first. Returns the concentration DC when a concentrating creature is hurt.
@@ -187,18 +190,19 @@ export const TABLE_OPTS = {
 };
 export const TABLE_DEFAULT = {
   show: { party: true, foes: true, order: true, round: true, now: true, next: false }, partyHp: "numbers", foeHp: "bloodied", ac: "party", defeated: "dim",
-  conds: true, condRounds: true, conc: true, initNums: true, size: "m", text: "m", theme: "dark", accent: "gold", blank: false, msg: { on: false, title: "", text: "" }
+  conds: true, condRounds: true, conc: true, initNums: true, size: "m", text: "m", theme: "dark", accent: "gold", blank: false, msg: { on: false, title: "", text: "" }, death: { on: true, style: "burst", xp: true, ms: 3200 }
 };
 export function cleanTable(o) {
   const t = JSON.parse(JSON.stringify(TABLE_DEFAULT)); if (!o || typeof o !== "object") return t;
   Object.keys(t.show).forEach(k => { if (o.show && typeof o.show[k] === "boolean") t.show[k] = o.show[k]; });
   Object.keys(TABLE_OPTS).forEach(k => { if (TABLE_OPTS[k].includes(o[k])) t[k] = o[k]; });
   ["conds", "condRounds", "conc", "initNums", "blank"].forEach(k => { if (typeof o[k] === "boolean") t[k] = o[k]; });
+  t.death = cleanDeath(o.death);
   if (o.msg && typeof o.msg === "object") t.msg = { on: !!o.msg.on, title: txt(o.msg.title, 80), text: txt(o.msg.text, 600) };
   return t;
 }
 // A pick in the encounter: which creature, how many, and whether it is the boss / which image group it shares (blank = by name).
-export const cleanPick = p => ({ cid: txt(p && p.cid, 60), qty: num(p && p.qty, 1, 99, 1), c: sanitizeCreature(p && p.c), boss: !!(p && p.boss), grp: txt(p && p.grp, 40) });
+export const cleanPick = p => ({ cid: txt(p && p.cid, 60), qty: num(p && p.qty, 1, 99, 1), c: sanitizeCreature(p && p.c), boss: !!(p && p.boss), hid: !!(p && p.hid), pers: persOk(p && p.pers), grp: txt(p && p.grp, 40) });
 // Saved encounters: a named copy of the picks, to prepare ahead and load at the table.
 export const MAX_ENCS = 40;
 export function cleanSaved(o) {
@@ -338,7 +342,7 @@ export function addCreatures(cb, cr, count, extra = {}) {
 // Put the picked creatures into the fight.
 export function addEncounterToCombat(d) {
   if (!d.combat) d.combat = newCombat();
-  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp }); });
+  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp, hid: p.hid, pers: p.pers }); });
   return d;
 }
 
@@ -363,7 +367,7 @@ export function addParty(cb, cards) { const rows = cards.map(rowFromCard); rows.
 export function startFight(d, { off = [], rng = Math.random } = {}) {
   d.combat = newCombat();
   Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const r = rowFromCard(c); r.init = null; d.combat.rows.push(r); });
-  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp }); });
+  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp, hid: p.hid, pers: p.pers }); });
   rollEnemies(d.combat, { rng });
   return d.combat;
 }

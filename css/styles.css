@@ -2724,9 +2724,7 @@ nav.tabs button .newdot{position:absolute;top:7px;left:calc(50% + 10px);width:7p
 .dmchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .dmchip{padding:2px 10px;min-height:28px;font-size:.8rem}
 .dmbar{display:block;height:6px;border-radius:3px;background:var(--line-soft);overflow:hidden}
-.dmbar i{display:block;height:100%;border-radius:3px;background:var(--green)}
-.dmbar i.mid{background:var(--gold)}
-.dmbar i.low{background:var(--red)}
+.dmbar i{display:block;height:100%;border-radius:3px;background:hsl(var(--hh,120) 70% 42%);transition:width .3s,--hh .4s linear}
 .dmbar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 8px}
 .dmbar-top > div:first-child{display:flex;flex-direction:column}
 .dmbar-top .btnrow{flex:0 1 auto}
@@ -2825,8 +2823,7 @@ nav.tabs button .newdot{position:absolute;top:7px;left:calc(50% + 10px);width:7p
 .vname{font:600 1.05em var(--display);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vac{margin-left:.6em;font-size:.75em;color:var(--mute);letter-spacing:.06em}
 .vbar{position:relative;width:100%;height:.8em;border-radius:.4em;background:var(--track);overflow:hidden}
-.vbar i{position:absolute;inset:0 auto 0 0;border-radius:.4em;background:#58a05a;transition:width .3s}
-.vbar.mid i{background:#d6a23c}.vbar.low i{background:#c9463d}
+.vbar i{position:absolute;inset:0 auto 0 0;border-radius:.4em;background:hsl(var(--hh,120) 70% 42%);transition:width .3s,--hh .4s linear}
 .vbar u{position:absolute;inset:0 auto 0 0;background:#6fa8e0aa;mix-blend-mode:screen}
 .vhp{font-size:.95em;color:var(--soft);font-variant-numeric:tabular-nums;min-height:1.2em}
 .vhp b{color:var(--ink);font-size:1.15em}.vhp em{font-style:normal;color:#5d8fc4}
@@ -4484,9 +4481,8 @@ ul.cl>li[data-c="1"]{text-decoration:line-through;color:#80868b}
 .vstage.fx .vac{font-style:normal;color:#ffffffaa}
 .vstage.fx .vbar{height:1em;border-radius:0;transform:skewX(-20deg);background:#1a0606;border:.14em solid #fff;overflow:hidden;box-shadow:.12em .12em 0 #000}
 .vstage.fx .vbar s,.vstage.fx .vbb s{position:absolute;inset:0 auto 0 0;background:var(--chip-trail);transition:width .9s ease-out .45s}
-.vstage.fx .vbar i,.vstage.fx .vbb i{position:absolute;inset:0 auto 0 0;border-radius:0;transition:width .35s ease-out;background:linear-gradient(180deg,#ffffff70 0 28%,#0000 30%),linear-gradient(90deg,#e8c53a,#f4e04d)}
-.vstage.fx .vbar.mid i{background:linear-gradient(180deg,#ffffff60 0 28%,#0000 30%),linear-gradient(90deg,#e08a20,#f0b030)}
-.vstage.fx .vbar.low i{background:linear-gradient(180deg,#ffffff50 0 28%,#0000 30%),linear-gradient(90deg,#c01f1a,#ff3b30);animation:kLow .7s ease-in-out infinite}
+.vstage.fx .vbar i,.vstage.fx .vbb i{position:absolute;inset:0 auto 0 0;border-radius:0;transition:width .35s ease-out;background:linear-gradient(180deg,#ffffff70 0 28%,#0000 30%),linear-gradient(90deg,hsl(var(--hh,120) 80% 36%),hsl(var(--hh,120) 88% 50%));transition:width .35s ease-out,--hh .5s linear}
+.vstage.fx .vbar.low i{animation:kLow .7s ease-in-out infinite}
 @keyframes kLow{50%{filter:brightness(1.5)}}
 .vstage.fx .vside.foe .vbar{transform:skewX(20deg)}
 .vstage.fx .vside.foe .vbar i,.vstage.fx .vside.foe .vbar s{inset:0 0 0 auto}
@@ -4503,6 +4499,7 @@ ul.cl>li[data-c="1"]{text-decoration:line-through;color:#80868b}
 .vcorner{position:absolute;left:0;top:0;width:4em;height:4em;z-index:6}
 .vstage.prev .vcorner{display:none}
 
+@property --hh{syntax:"<number>";inherits:false;initial-value:120}
 /* hit reaction: the picture (.vsh) moves by damage type; --pw (0..1) is how hard the hit was; an overlay (.vfxo) and a floating number play on top */
 .vsh[class*="hit-"]{animation-duration:.55s;animation-timing-function:ease-out}
 .vsh.hit-plain{animation-name:kPlain}.vsh.hit-slash{animation-name:kSlash}.vsh.hit-pierce{animation-name:kPierce}.vsh.hit-slam{animation-name:kSlam}.vsh.hit-burn{animation-name:kBurn}
@@ -4613,7 +4610,7 @@ ul.cl>li[data-c="1"]{text-decoration:line-through;color:#80868b}
 .vbn b{font:900 1.6em var(--display);font-style:italic;text-transform:uppercase;letter-spacing:.08em;text-shadow:.06em .06em 0 #000}
 .vbb{grid-area:b;position:relative;height:1.6em;transform:skewX(-20deg);background:#1a0606;border:.16em solid #fff;overflow:hidden;box-shadow:.15em .15em 0 #000,0 0 calc(var(--rg)*1.6em) color-mix(in srgb,#ff2a1f calc(var(--rg)*100%),transparent)}
 .vbb::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - .08em),#000a calc(10% - .08em) 10%);pointer-events:none}
-.vbb i{background:linear-gradient(180deg,#ffffff70 0 28%,#0000 30%),linear-gradient(90deg,hsl(calc(50 - var(--rg)*50) 90% 48%),hsl(calc(55 - var(--rg)*55) 95% 56%));animation:kBarPulse var(--pul,2s) ease-in-out infinite}
+.vbb i{background:linear-gradient(180deg,#ffffff70 0 28%,#0000 30%),linear-gradient(90deg,hsl(var(--hh,120) 80% 36%),hsl(var(--hh,120) 88% 50%));transition:width .35s ease-out,--hh .5s linear;animation:kBarPulse var(--pul,2s) ease-in-out infinite}
 @keyframes kBarPulse{50%{filter:brightness(calc(1.1 + var(--rg)*.7))}}
 .vbh{grid-area:h;font:900 1.3em var(--display);font-style:italic}.vbh em{font-style:normal;color:#7fb4ee}
 .vbossbar.s-out .vbb i,.vbossbar.s-down .vbb i{animation:none}
@@ -4747,3 +4744,95 @@ html:has(.dmmode){scrollbar-gutter:stable}
 .vstage.fx .vrow .vname{text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;font-size:.95em;order:2}
 .vstage.fx .vrow .vbar{order:1}
 .vstage.fx .vrow .vhp{order:3}
+
+/* 0.1.194: hide eye, quick edit, screen modal */
+.dmi-eye{flex:none;align-self:center;opacity:.75}.dmi-eye[aria-pressed="true"]{opacity:1;color:var(--red,#c9463d)}
+.dmi-eye svg{width:20px;height:20px}
+.dmq .dmamt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dmq .dmamt .f{width:84px}
+.dmq .dmgo2{display:flex;gap:8px;flex-wrap:wrap}
+.dmscreenm .tblgrid{grid-template-columns:minmax(0,1fr)}
+@media (min-width:1000px){.dmscreenm .tblgrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+
+/* 0.1.194: big damage effects, death sequence, boss personalities (TV only, all inside .vstage.fx) */
+.vstage.fx .vpic,.vstage.fx .vbossp{overflow:visible}
+.vpt,.vfx-burn,.vfx-slash,.vfx-jab,.vfx-puncture,.vfx-wind,.vfx-shock,.vfx-bolt,.vfx-ring2{position:absolute;pointer-events:none;z-index:3}
+.vpt{width:var(--s,.6em);height:var(--s,.6em);border-radius:50%;left:var(--x,50%);top:50%;opacity:0}
+.vpt-ember{top:100%;background:radial-gradient(circle,#fff6b0 0,#ffb02e 35%,#ff4a12 70%,transparent 72%);box-shadow:0 0 .6em #ff7a2a;animation:kEmber var(--dur,1.2s) ease-out both}
+@keyframes kEmber{0%{top:105%;left:var(--x);opacity:0;transform:scale(.6)}15%{opacity:1}100%{top:-12%;left:calc(var(--x) + var(--dx,0%));opacity:0;transform:scale(1.2)}}
+.vfx-burn{inset:0;background:linear-gradient(0deg,#ff2d00e6 0,#ff8a1fcc 30%,#ffd24a66 55%,transparent 80%);mix-blend-mode:screen;animation:kBurnOv 1.8s ease-out both;clip-path:polygon(0 100%,0 30%,8% 12%,16% 34%,26% 6%,36% 30%,46% 2%,56% 28%,66% 8%,76% 32%,86% 10%,94% 30%,100% 18%,100% 100%)}
+@keyframes kBurnOv{0%{opacity:0;transform:translateY(25%)}12%{opacity:1;transform:translateY(0)}60%{opacity:.9;transform:translateY(-3%) scaleY(1.06)}100%{opacity:0;transform:translateY(-8%)}}
+.vfx-slash{left:-15%;width:130%;height:.55em;top:var(--y,40%);transform-origin:50% 50%;transform:rotate(var(--rot,-40deg));background:linear-gradient(90deg,transparent,#fff 12%,var(--c,#fff) 50%,#fff 88%,transparent);box-shadow:0 0 .9em #fff,0 0 1.8em var(--c,#fff);animation:kSlashBar 1.1s ease-out both}
+.vfx-slash::after{content:"";position:absolute;inset:.18em 4% .18em 4%;background:#b3121a;opacity:0;animation:kGash 1.1s ease-out both}
+@keyframes kSlashBar{0%{clip-path:inset(0 100% 0 0);opacity:1}16%{clip-path:inset(0 0 0 0);opacity:1}40%{opacity:1;height:.22em}100%{clip-path:inset(0 0 0 0);opacity:0;height:.1em}}
+@keyframes kGash{0%,14%{opacity:0}22%{opacity:1}75%{opacity:.9}100%{opacity:0}}
+.vfx-jab{left:-70%;top:44%;width:95%;height:.9em;transform-origin:100% 50%;rotate:var(--rot,0deg);clip-path:polygon(0 38%,82% 26%,100% 50%,82% 74%,0 62%);background:linear-gradient(90deg,#5a6670,#e8eef2 55%,#fff);filter:drop-shadow(0 0 .3em #fff);animation:kJabMove 1.1s cubic-bezier(.2,.9,.3,1) both}
+@keyframes kJabMove{0%{transform:translateX(0)}16%{transform:translateX(72%)}42%{transform:translateX(66%)}72%{transform:translateX(0);opacity:1}100%{transform:translateX(0);opacity:0}}
+.vfx-puncture{left:calc(50% - 1.1em);top:calc(46% - 1.1em);width:2.2em;height:2.2em;border-radius:50%;background:radial-gradient(circle,#2a0508 0 28%,var(--c,#fff) 30% 38%,transparent 40%);box-shadow:0 0 1em var(--c,#fff);opacity:0;animation:kPunc 1.3s ease-out both}
+@keyframes kPunc{0%,13%{opacity:0;transform:scale(.2)}20%{opacity:1;transform:scale(1.5)}34%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.vfx-wind{left:30%;top:-55%;width:40%;height:62%;border-radius:.5em;background:linear-gradient(90deg,#4b3a28,#a78660 40%,#4b3a28);box-shadow:0 .4em 1em #0008;transform-origin:50% 100%;animation:kClub 1.1s ease-in both}
+@keyframes kClub{0%{transform:translateY(-40%) rotate(-5deg);opacity:0}8%{opacity:1}34%{transform:translateY(-62%) rotate(-38deg)}42%{transform:translateY(-58%) rotate(-40deg)}52%{transform:translateY(95%) rotate(6deg);opacity:1}62%{opacity:0}100%{opacity:0;transform:translateY(95%)}}
+.vfx-shock{left:calc(50% - 4em);top:calc(55% - 4em);width:8em;height:8em;border-radius:50%;border:.5em solid var(--c,#e2a96b);opacity:0;animation:kShock 1.1s ease-out both}
+@keyframes kShock{0%,46%{opacity:0;transform:scale(.1)}50%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(2.2)}}
+.vpt-dust{top:62%;background:radial-gradient(circle,#c9b08a 0,#8a7253 60%,transparent 70%);animation:kPuff var(--dur,.8s) ease-out both}
+@keyframes kPuff{0%{opacity:0;left:var(--x);top:62%;transform:scale(.4)}20%{opacity:.9}100%{opacity:0;left:calc(var(--x) + var(--dx));top:calc(62% + var(--dy));transform:scale(1.8)}}
+.vpt-spark{background:radial-gradient(circle,#fff 0,var(--c,#fff) 50%,transparent 70%);top:var(--y,50%);animation:kSparkB var(--dur,.7s) ease-out both}
+@keyframes kSparkB{0%{opacity:0;left:var(--x);top:var(--y)}15%{opacity:1}100%{opacity:0;left:calc(var(--x) + var(--dx));top:calc(var(--y) + var(--dy))}}
+.vpt-flake{top:-5%;background:radial-gradient(circle,#fff 0 35%,#bfeaff 60%,transparent 70%);animation:kFall var(--dur,1.4s) ease-in both}
+@keyframes kFall{0%{opacity:0;top:-8%;left:var(--x)}15%{opacity:1}100%{opacity:0;top:105%;left:calc(var(--x) + var(--dx))}}
+.vpt-drip{top:-5%;background:var(--c,#6fbf4a);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:kFall var(--dur,1.4s) ease-in both;box-shadow:0 0 .4em var(--c,#6fbf4a)}
+.vfx-bolt{inset:0;background:linear-gradient(#fff,#fff);mix-blend-mode:screen;clip-path:polygon(52% 0,40% 28%,56% 30%,36% 62%,52% 63%,30% 100%,64% 58%,48% 56%,66% 30%,50% 28%,60% 0);filter:drop-shadow(0 0 .5em var(--c,#ffe94d)) drop-shadow(0 0 1.2em var(--c,#ffe94d));animation:kBolt 1s steps(1,end) both}
+@keyframes kBolt{0%{opacity:1}10%{opacity:0}20%{opacity:1}32%{opacity:0}44%{opacity:1}60%{opacity:0}100%{opacity:0}}
+.vfx-ring2{left:calc(50% - 3em);top:calc(50% - 3em);width:6em;height:6em;border-radius:50%;border:.35em solid var(--c,#fff);box-shadow:0 0 1em var(--c,#fff),inset 0 0 1em var(--c,#fff);animation:kRing2 1.1s ease-out both}
+@keyframes kRing2{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(2.6)}}
+/* bludgeoning: the picture winds back, holds, then is smacked */
+.vsh.hit-slam{animation-name:kWindSlam;animation-duration:1.1s;animation-timing-function:ease-in-out}
+@keyframes kWindSlam{0%{transform:none}30%{transform:translateX(calc(var(--pw,1)*.7em)) rotate(calc(var(--pw,1)*3deg)) scale(1.04)}42%{transform:translateX(calc(var(--pw,1)*.7em)) rotate(calc(var(--pw,1)*3deg)) scale(1.04)}50%{transform:scale(calc(1 + var(--pw,1)*.2),calc(1 - var(--pw,1)*.4)) translateY(calc(var(--pw,1)*.9em));filter:brightness(2)}60%{transform:scale(calc(1 - var(--pw,1)*.06),calc(1 + var(--pw,1)*.12))}78%{transform:scale(1.02,.98)}100%{transform:none}}
+.vsh.hit-burn{animation-duration:1.4s}.vsh.hit-slash{animation-duration:.9s}.vsh.hit-pierce{animation-duration:1s}
+.vfloat{font-size:calc(2.2em + var(--pw,1)*1.8em)}
+
+/* death */
+.vdeath{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}
+.vdeath i{position:absolute}
+.dbeam{left:50%;top:50%;width:var(--w,1em);height:170%;margin-left:calc(var(--w,1em)/-2);transform-origin:50% 0;background:linear-gradient(180deg,#fff,#fff6c0 30%,#ffd24a66 70%,transparent);filter:blur(.04em);opacity:0;animation:kBeam var(--ms) ease-out var(--dl,0ms) both}
+@keyframes kBeam{0%{opacity:0;transform:rotate(var(--a)) scaleY(0)}8%{opacity:1;transform:rotate(var(--a)) scaleY(.4)}30%{opacity:1;transform:rotate(var(--a)) scaleY(1)}52%{opacity:1;transform:rotate(var(--a)) scaleY(1.1)}60%{opacity:0;transform:rotate(var(--a)) scaleY(1.3)}100%{opacity:0}}
+.dcrack{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:0;animation:kCrackV var(--ms) linear var(--dl,0ms) both}
+.dcrack path{fill:none;stroke:#fff;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:140;filter:drop-shadow(0 0 .3em #ffe27a);animation:kCrackD var(--ms) ease-out var(--dl,0ms) both}
+@keyframes kCrackV{0%,16%{opacity:0}22%{opacity:1}56%{opacity:1}60%{opacity:0}100%{opacity:0}}
+@keyframes kCrackD{0%,16%{stroke-dashoffset:140}44%{stroke-dashoffset:0}100%{stroke-dashoffset:0}}
+.dflash{inset:-30%;background:radial-gradient(circle,#fff 0,#fff 20%,#ffe27a88 45%,transparent 70%);opacity:0;animation:kFlashD var(--ms) ease-out var(--dl,0ms) both}
+.dflash.soft{background:radial-gradient(circle,#ffffffaa,transparent 60%)}
+@keyframes kFlashD{0%,56%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1)}78%{opacity:.5;transform:scale(1.5)}100%{opacity:0;transform:scale(2)}}
+.dring{left:calc(50% - 5em);top:calc(50% - 5em);width:10em;height:10em;border-radius:50%;border:.6em solid #ffd24a;box-shadow:0 0 1.5em #ff9a2a;opacity:0;animation:kRingD var(--ms) ease-out var(--dl,0ms) both}
+@keyframes kRingD{0%,58%{opacity:0;transform:scale(.1)}62%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(3.4)}}
+.dp{left:50%;top:50%;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd24a 45%,#ff5a14 75%,transparent 80%);box-shadow:0 0 .6em #ff9a2a;opacity:0;animation:kBurstP var(--ms) ease-out var(--dl,0ms) both}
+@keyframes kBurstP{0%,59%{opacity:0;left:50%;top:50%;transform:scale(.3)}63%{opacity:1}100%{opacity:0;left:calc(50% + var(--dx));top:calc(50% + var(--dy));transform:scale(1.4)}}
+.dshard{left:var(--x);top:var(--y);width:var(--s);height:var(--s);background:linear-gradient(135deg,#fff,#9aa6b0);clip-path:polygon(0 0,100% 30%,40% 100%);opacity:0;animation:kShardD var(--ms) ease-in var(--dl,0ms) both}
+@keyframes kShardD{0%,50%{opacity:0;transform:none}54%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+.vsh.die-burst{animation:kDieBurst var(--ms,3200ms) linear both}
+@keyframes kDieBurst{0%{transform:none;filter:none}10%{transform:translateX(-.2em);filter:brightness(1.4)}18%{transform:translateX(.25em)}26%{transform:translateX(-.3em) rotate(-1deg);filter:brightness(1.8)}34%{transform:translateX(.3em) rotate(1deg)}42%{transform:translateX(-.4em) scale(1.02);filter:brightness(2.4)}50%{transform:translateX(.4em) scale(1.04);filter:brightness(3.4) saturate(0)}58%{transform:scale(1.08);filter:brightness(6) saturate(0);opacity:1}60%{transform:scale(1.3);filter:brightness(8);opacity:0}100%{transform:scale(1.3);opacity:0}}
+.vsh.die-fade{animation:kDieFade var(--ms,3200ms) ease-in both}
+@keyframes kDieFade{0%{opacity:1;filter:none}40%{filter:grayscale(1) brightness(1.4)}80%{opacity:0;transform:translateY(-6%)}100%{opacity:0}}
+.vsh.die-shatter{animation:kDieShatter var(--ms,3200ms) linear both}
+@keyframes kDieShatter{0%{transform:none}30%{filter:grayscale(1) contrast(1.4)}50%{transform:scale(1.03);filter:grayscale(1) brightness(1.8)}52%{opacity:1}54%{opacity:0}100%{opacity:0}}
+.vxp{position:absolute;left:50%;top:46%;z-index:8;text-align:center;transform:translate(-50%,-50%);pointer-events:none;opacity:0;animation:kXp var(--ms) cubic-bezier(.2,1.4,.4,1) both;white-space:nowrap}
+.vxp b{display:block;font:900 calc(2.4em + 1vw) var(--display);font-style:italic;color:#ffd24a;-webkit-text-stroke:.05em #000;paint-order:stroke fill;text-shadow:.07em .07em 0 #000,0 0 .6em #ff9a2a}
+.vxp span{display:block;margin-top:.2em;font:800 calc(1em + .4vw) var(--display);color:#fff;text-shadow:.08em .08em 0 #000}
+@keyframes kXp{0%,62%{opacity:0;transform:translate(-50%,-30%) scale(.4)}70%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}76%{transform:translate(-50%,-54%) scale(1)}92%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+
+/* boss personalities: how the picture idles. Amplitude follows --rg (anger) */
+.vboss.pers-brute .vrage{animation-name:kBrute}
+@keyframes kBrute{0%,100%{transform:translateY(0) scale(1,1) rotate(0)}30%{transform:translateY(calc(var(--rg)*-.3em)) scale(calc(1 + var(--rg)*.04),calc(1 - var(--rg)*.05)) rotate(calc(var(--tilt)*-.2deg))}50%{transform:translateY(.15em) scale(1.02,.96)}75%{transform:translateY(0) scale(1,1) rotate(calc(var(--tilt)*.2deg))}}
+.vboss.pers-trickster .vrage{animation:kTrick calc(var(--per,3s)*.6) steps(1,end) infinite}
+@keyframes kTrick{0%{transform:translate(0,0) skewX(0)}20%{transform:translate(4%,-2%) skewX(-6deg)}40%{transform:translate(-5%,0) skewX(5deg);opacity:.8}45%{opacity:1}60%{transform:translate(2%,2%) skewX(-3deg)}80%{transform:translate(-3%,-3%) skewX(4deg)}100%{transform:translate(0,0)}}
+.vboss.pers-undead .vrage{animation:kUndead calc(var(--per,3s)*1.6) ease-in-out infinite;filter:drop-shadow(0 0 .7em #7cff9a88) saturate(.8)}
+@keyframes kUndead{0%,100%{transform:translateY(0) rotate(-1deg);opacity:.92}50%{transform:translateY(-4%) rotate(1.5deg);opacity:1}}
+.vboss.pers-dragon .vrage{animation:kDragon calc(var(--per,3s)*1.1) ease-in-out infinite;filter:drop-shadow(0 0 calc(.4em + var(--rg)*1em) #ff7a2aaa)}
+@keyframes kDragon{0%,100%{transform:scale(1) rotate(0)}45%{transform:scale(calc(1.05 + var(--rg)*.05)) rotate(calc(var(--tilt)*-.15deg)) translateY(-1%)}60%{transform:scale(calc(1.07 + var(--rg)*.05)) rotate(calc(var(--tilt)*.15deg))}}
+.vboss.pers-arcane .vrage{animation:kArcane calc(var(--per,3s)*1.4) ease-in-out infinite}
+@keyframes kArcane{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
+.vboss.pers-arcane::after{content:"";position:absolute;left:50%;top:50%;width:min(70%,34em);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:.25em dashed #b79bff;box-shadow:0 0 1.2em #8c6bff88,inset 0 0 1.2em #8c6bff55;animation:kRune 9s linear infinite;pointer-events:none;opacity:.7}
+@keyframes kRune{to{transform:rotate(360deg)}}
+.vboss.s-out .vrage{animation:none;filter:none}
+.vstage.fx > .vxp{position:absolute;top:44%}
+/* nothing from the app (toasts) draws over the table screen */
+body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}

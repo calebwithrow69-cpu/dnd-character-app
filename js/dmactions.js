@@ -12,6 +12,9 @@ import { dateStamp, esc } from "./ui.js";
 
 export function dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }) {
   const S = () => APP.dmm;
+  // Undo: a snapshot of the fight before each change (rows, round, turn). Kept in memory only, never saved.
+  const UNDO = [];
+  const snap = () => { const cb = S() && S().d.combat; if (!cb) return; UNDO.push(JSON.stringify({ round: cb.round, turn: cb.turn, started: cb.started, rows: cb.rows })); if (UNDO.length > 40) UNDO.shift(); if (S().ui) S().ui.undoN = UNDO.length; };
   const persist = () => { if (!dm.save(S().d)) toast("Storage full. Export a backup"); };
   const redraw = () => { persist(); render(); };
   const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 3500); return false; };
@@ -138,7 +141,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       S().d.party[card.id] = card; closeModal(); S().ui.msg = name + " added"; const cb = S().d.combat; if (cb) { dm.addParty(cb, [card]); dm.sortRows(cb); persist(); render(); openInit(); } else redraw();
     },
     dmCsub(el) { const u = S().ui; u.csub = el.dataset.v; u.msg = ""; u.confirm = ""; setConfirm(""); render(); },
-    dmSel(el) { S().ui.sel = el.dataset.id; render(); refocus(); },
+    dmSel(el) { S().ui.sel = el.dataset.id; if (typeof window !== "undefined" && window.innerWidth < 900) { openModal({ type: "dmQuick", id: el.dataset.id }); return; } render(); refocus(); },
     dmAdv(el) { S().ui.adv = el.dataset.v === "adv" || el.dataset.v === "dis" ? el.dataset.v : ""; render(); },
     dmActText(el) { const box = document.querySelector('.dmactx[data-k="' + el.dataset.k + '"]'); if (box) { box.hidden = !box.hidden; el.setAttribute("aria-pressed", String(!box.hidden)); } },
     dmWDamage() {
@@ -192,7 +195,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       dm.addParty(cb, [c]); dm.sortRows(cb); persist(); render(); openInit(); toast(c.name + " joined");
     },
     dmDup() { const s = S(), cb = s.d.combat, r = sel(); if (!cb || !r) return; const made = dm.duplicateRow(cb, r); if (made) { s.ui.sel = made.id; redraw(); toast(made.name + " added"); } },
-    dmAmt(el) { const input = document.getElementById("dm-wamt"); if (!input) return; const k = parseInt(el.dataset.n, 10) || 0; input.value = k === 0 ? "" : String(Math.max(0, (parseInt(input.value, 10) || 0) + k)); input.focus({ preventScroll: true }); },
+    dmAmt(el) { const input = document.getElementById("dm-wamt") || document.getElementById("dm-amt"); if (!input) return; const k = parseInt(el.dataset.n, 10) || 0; input.value = k === 0 ? "" : String(Math.max(0, (parseInt(input.value, 10) || 0) + k)); input.focus({ preventScroll: true }); },
     dmInitDone() {
       const s = S(), cb = s.d.combat; closeModal(); if (!cb) return; dm.sortRows(cb);
       if (!cb.started) dm.nextTurn(cb); redraw();
@@ -220,7 +223,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     dmDamage() {
       const r = row(), a = n("dm-amt", 0); if (!r || a < 1) return;
-      const c = dm.damage(r, a); dm.recordHit(S().d.combat, r, "dmg", a, ""); refreshRow();
+      const u = S().ui, c = dm.damage(r, a); dm.recordHit(S().d.combat, r, "dmg", a, u.dtype); u.dtype = ""; refreshRow();
       toast(c ? `${r.name} takes ${a}. Concentration DC ${c.dc}` : `${r.name} takes ${a}`);
     },
     dmHeal() { const r = row(), a = n("dm-amt", 0); if (!r || a < 1) return; dm.heal(r, a); dm.recordHit(S().d.combat, r, "heal", a, ""); refreshRow(); },
@@ -347,5 +350,23 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       shareOrDownload(`dm-card-${safe}-${dateStamp()}.json`, JSON.stringify(dm.cardFile(m.card), null, 1));
     }
   };
+  // Quick edit, hide, personality, undo, screen options.
+  Object.assign(actions, {
+    dmUndo() {
+      const cb = S().d.combat, last = UNDO.pop(); if (!cb || !last) { toast("Nothing to undo"); return; }
+      const o = JSON.parse(last); cb.round = o.round; cb.turn = o.turn; cb.started = o.started; cb.rows = o.rows.map(dm.makeRow);
+      S().ui.undoN = UNDO.length; dm.save(S().d); render(); toast("Undone");
+    },
+    dmHideRow(el) { const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (el.dataset.id || (APP.modal && APP.modal.id))); if (!r) return; r.hid = !r.hid; redraw(); toast(r.hid ? r.name + " hidden from table" : r.name + " shown"); },
+    dmPickHid(el) { const p = S().d.enc.picks.find(x => x.cid === el.dataset.id); if (p) { p.hid = !p.hid; redraw(); } },
+    dmPers(el) { const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (el.dataset.id || (APP.modal && APP.modal.id) || S().ui.sel)); if (!r || r.kind === "pc") return; r.pers = r.pers === el.dataset.v ? "" : el.dataset.v; redraw(); },
+    dmQuickOpen(el) { openModal({ type: "dmQuick", id: el.dataset.id }); },
+    dmScreenOpen() { openModal({ type: "dmScreen" }); },
+    dmScreenClose() { closeModal(); },
+    dmDeath(el) { const t = S().d.table, k = el.dataset.k, v = el.dataset.v; t.death = dm.cleanDeath(Object.assign({}, t.death, { [k]: k === "ms" ? Number(v) : k === "style" ? v : v === "1" })); redraw(); }
+  });
+  [ "dmWDamage", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone" ].forEach(k => {
+    const f = actions[k]; if (typeof f === "function") actions[k] = function (el) { snap(); return f.call(this, el); };
+  });
   return actions;
 }
