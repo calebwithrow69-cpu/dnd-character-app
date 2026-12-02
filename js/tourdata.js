@@ -17,14 +17,12 @@ export const TOURS = {
     name: "DM tour",
     steps: [
       { go: "dm:party", sel: '[data-a="dmCampOpen"]', title: "Campaigns", body: "Each campaign keeps its own party, creatures, encounters and fight. Switch, rename or add one here." },
-      { go: "dm:party", sel: 'nav.tabs [data-v="party"]', title: "Party", body: "Players send a code from Edit character. Each card is a snapshot with its age. Start combat from here with everyone added." },
-      { go: "dm:combat", sel: '.dmvsw', title: "Workspace, Board, List", body: "Workspace runs the fight: pick Enemies or Players, select a creature, apply damage, roll its attacks. Board and List are the other views." },
-      { go: "dm:combat", sel: '[data-a="dmNext"], [data-a="dmNewCombat"]', title: "Run the turns", body: "Roll initiative, then Next turn. Conditions with rounds tick down at the end of their creature's turn." },
-      { go: "dm:screen", sel: '[data-a="dmViewWindow"]', title: "Table screen", body: "Open it in a new window and put that window on the TV. Both windows follow each other, so either one can press Next turn." },
-      { go: "dm:screen", sel: '.tblgrid > .stack:last-child', title: "What the TV shows", body: "Hide enemy numbers, show AC, pick a theme and text size. Push a message or blank the screen between scenes." },
-      { go: "dm:bestiary", sel: '.dmsubs [data-v="bestiary"]', title: "Bestiary", body: "SRD monsters and your own creatures, with full stat blocks. Add any of them to an encounter." },
-      { go: "dm:encounters", sel: '.dmsubs [data-v="encounters"]', title: "Encounters", body: "Build a fight and see its XP against the party's budget: low, moderate or high. Add to combat when ready." },
-      { go: "dm:rewards", sel: '.dmsubs [data-v="xp"]', title: "XP results", body: "Defeated XP plus anything you add, split across the party. It shows who levels up." }
+      { go: "dm:party", sel: 'nav.tabs [data-v="party"]', title: "Party", body: "Players send a code from Edit character. Add an image per player; the TV uses it." },
+      { go: "dm:combat", sel: '.dmpcs', title: "Pick the players", body: "Every player is in by default. Tap one to leave them out of this fight." },
+      { go: "dm:combat", sel: '.dmfind', title: "Add enemies", body: "Search, set a number, tap Add. The budget bar shows the difficulty." },
+      { go: "dm:combat", sel: '[data-a="dmStartFight"]', title: "Start fight", body: "Enemies roll at once, then a sheet asks for each player's number." },
+      { go: "dm:screen", sel: '[data-a="dmViewWindow"]', title: "Table screen", body: "Open it in a new window and put that window on the TV. Both windows follow each other." },
+      { go: "dm:screen", sel: '.tblgrid > .stack:last-child', title: "What the TV shows", body: "Hide enemy numbers, show AC, pick a theme and text size. Push a message or blank the screen." }
     ]
   },
   sheet: {

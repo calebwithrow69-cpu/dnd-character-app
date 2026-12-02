@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.192";
+export const VERSION = "0.1.193";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.193",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: rebuilt Combat.",
+    groups: [
+      { title: "DM mode", items: [
+        "One setup page: players, creature search with a number stepper, Start fight.",
+        "Roll initiative rolls the enemies, then a sheet takes each player's number. Numbers reach the TV as you type.",
+        "Fixed fight screen: initiative list, HP steppers (+1, +5, +10, +20, -1), Duplicate, add players or creatures mid-fight.",
+        "Player images in Party. TV shows armor class as a shield under the name.",
+        "Boss screen: red stage, party and enemies as compact rows."
+      ] }
+    ]
+  },
   {
     v: "0.1.192",
     date: "2026-12-02",

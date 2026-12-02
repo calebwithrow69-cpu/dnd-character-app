@@ -565,7 +565,7 @@ export function renderModal(app) {
         `<button class="btn pri" data-a="closeModal">Done</button>`);
     }
 
-    case "dmRow": case "dmCreature": case "dmSend": case "dmMon": case "dmCamps": case "dmCampName": case "dmPc":
+    case "dmRow": case "dmCreature": case "dmSend": case "dmMon": case "dmCamps": case "dmCampName": case "dmPc": case "dmInit":
       return renderDmModal(app);
 
     case "settings":

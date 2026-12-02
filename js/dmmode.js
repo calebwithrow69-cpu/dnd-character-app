@@ -186,7 +186,7 @@ export const TABLE_OPTS = {
   size: ["s", "m", "l"], text: ["s", "m", "l", "xl"], theme: ["dark", "parchment"], accent: ["gold", "teal", "crimson", "violet"]
 };
 export const TABLE_DEFAULT = {
-  show: { party: true, foes: true, order: true, round: true, now: true, next: false }, partyHp: "numbers", foeHp: "bloodied", ac: "off", defeated: "dim",
+  show: { party: true, foes: true, order: true, round: true, now: true, next: false }, partyHp: "numbers", foeHp: "bloodied", ac: "party", defeated: "dim",
   conds: true, condRounds: true, conc: true, initNums: true, size: "m", text: "m", theme: "dark", accent: "gold", blank: false, msg: { on: false, title: "", text: "" }
 };
 export function cleanTable(o) {
@@ -314,9 +314,9 @@ export function encounterXp(d) {
   return d.enc.picks.reduce((s, p) => { const c = pickCreature(d, p); return s + (c ? c.xp * p.qty : 0); }, 0);
 }
 // Add one of a creature to the encounter (or one more of the same).
-export function addPick(d, cr) {
+export function addPick(d, cr, n = 1) {
   const p = d.enc.picks.find(x => x.cid === cr.id);
-  if (p) p.qty = Math.min(99, p.qty + 1); else d.enc.picks.push({ cid: cr.id, qty: 1, c: cr });
+  if (p) p.qty = Math.min(99, p.qty + n); else d.enc.picks.push({ cid: cr.id, qty: Math.min(99, n), c: cr });
   return d;
 }
 // Levels that set the budget: the imported party minus anyone left out; with no party at all, n characters of level lv.
@@ -340,6 +340,41 @@ export function addEncounterToCombat(d) {
   if (!d.combat) d.combat = newCombat();
   d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp }); });
   return d;
+}
+
+
+// ---------------------------------------------------------------- setup, initiative, late arrivals
+// Heroes still waiting for an initiative number (the sheet that opens after Roll initiative lists them).
+export const pcsPending = cb => (cb ? cb.rows.filter(r => r.kind === "pc" && r.init == null && !r.out) : []);
+// Roll for every enemy and ally creature; heroes keep what they have (the DM types their numbers).
+export function rollEnemies(cb, { rng = Math.random } = {}) {
+  cb.rows.forEach(r => { if (r.kind !== "pc") r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
+  return sortRows(cb);
+}
+// Roll only for creatures that joined with no number (a late arrival); heroes wait for the DM.
+export function rollNew(cb, { rng = Math.random } = {}) {
+  cb.rows.forEach(r => { if (r.kind !== "pc" && r.init == null) r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
+  return sortRows(cb);
+}
+// Party cards that are not in the fight yet (and not dead).
+export const missingParty = (d, cb) => Object.values(d.party).filter(c => !c.dead && !(cb && cb.rows.some(r => r.card === c.id))).sort((a, b) => a.name.localeCompare(b.name));
+export function addParty(cb, cards) { const rows = cards.map(rowFromCard); rows.forEach(r => { r.init = null; cb.rows.push(r); }); return rows; }
+// A new fight: the chosen party members plus the picked creatures. Enemies roll at once; sorted; not started.
+export function startFight(d, { off = [], rng = Math.random } = {}) {
+  d.combat = newCombat();
+  Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const r = rowFromCard(c); r.init = null; d.combat.rows.push(r); });
+  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp }); });
+  rollEnemies(d.combat, { rng });
+  return d.combat;
+}
+// One more of the same creature as a row already in the fight (numbering continues).
+export function duplicateRow(cb, r, { rng = Math.random } = {}) {
+  if (!r || r.kind === "pc") return null;
+  const base = r.name.replace(/\s+\d+$/, "");
+  const before = new Set(cb.rows.map(x => x.id));
+  addCreatures(cb, { name: base, hp: r.hp, ac: r.ac, init: r.bonus, xp: r.xp, mid: r.mid }, 1, { boss: false, grp: r.grp });
+  const made = cb.rows.find(x => !before.has(x.id)); if (made) { made.ally = r.ally; made.note = r.note; }
+  rollNew(cb, { rng }); return made;
 }
 
 // ---------------------------------------------------------------- rewards

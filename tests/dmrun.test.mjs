@@ -53,7 +53,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await pg.waitForTimeout(400);
   const tabs = await pg.evaluate(() => [...document.querySelectorAll(".dmview nav.tabs button")].map(b => b.textContent.trim()));
   ok(tabs.join() === "Combat,Party,TV", w + " tabs " + tabs.join());
-  ok(await pg.evaluate(() => !!document.querySelector(".dmsubs") && document.querySelectorAll(".dmsubs button").length === 4), w + " combat subtabs");
+  ok(await pg.evaluate(() => !!document.querySelector(".dmf-bar") && document.querySelectorAll(".dmi").length === 2), w + " fight list");
   ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmpane h3").textContent)), w + " enemy pane open");
   await pg.fill("#dm-wamt", "5"); await syn("dmWDamage"); await pg.waitForTimeout(200);
   const hp1 = await pg.evaluate(() => APP.dmm.d.combat.rows[0]);
@@ -68,7 +68,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await syn("dmRollDmg", { g: "a", i: "1" }); await pg.waitForTimeout(200);
   const log = await pg.evaluate(() => [...document.querySelectorAll(".dmlog li")].map(l => l.textContent));
   ok(log.length === 2 && /to hit/.test(log[1]) && /damage/.test(log[0]), w + " roll log " + JSON.stringify(log));
-  await syn("dmSide", { v: "players" }); await pg.waitForTimeout(200);
+  await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[1].id) }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => /Mira/.test(document.querySelector(".dmpane h3").textContent)), w + " players side");
   await pg.fill("#dm-wamt", "12"); await syn("dmWDamage"); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => APP.dmm.d.combat.rows[1].cur) === 18, w + " player takes 12");

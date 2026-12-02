@@ -16,8 +16,12 @@ const base = name => String(name).replace(/\s+\d+$/, "");
 // The name the table sees: the alias when the DM set one.
 export const shownName = r => r.alias || r.name;
 
-function portrait(r, party, friend) {
+// The armor class symbol: a small shield with the number inside. It sits under the name, so a long name never hides it.
+export const acShield = (n, cls = "") => `<span class="vacs${cls ? " " + cls : ""}" role="img" aria-label="Armor class ${n}"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1.5l9.5 3.4v8.1c0 6.2-4 10.6-9.5 13.5C6.5 23.600 2.500 19.200 2.500 13V4.900z"/></svg><b>${n}</b></span>`;
+export function portrait(r, party, friend) {
   const sp = r.card && party[r.card], key = r.kind === "pc" ? "" : groupKey(r);
+  const mine = sp && !r.alias ? imageFor("pc:" + r.card) : "";
+  if (mine) return `<img src="${esc(mine)}" alt="">`;
   // A creature's own picture (shared by its group) shows unless the DM gave it a table name without choosing a group.
   const own = key && (!r.alias || r.grp) ? imageFor(key) : "";
   if (own) return `<img class="vcut" src="${esc(own)}" alt="">`;
@@ -44,10 +48,23 @@ function card(r, st, party, friend, T, dmx = false) {
   const open = dmx ? `<button type="button" class="vcard dmx ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}${r.hid ? " hid" : ""}" data-a="dmRowOpen" data-id="${esc(r.id)}" aria-label="${esc(label)}">` : `<article class="vcard ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${K ? hpAttrs(r) + " " : ""}aria-label="${esc(label)}">`;
   return `${open}
     <div class="vpic">${K ? picLayers(r, party, friend, T) : portrait(r, party, friend)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
-    <div class="vname">${esc(shownName(r))}${showAc ? `<span class="vac">AC ${r.ac}</span>` : ""}</div>
+    <div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac) : ""}
     ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}">${K ? `<s style="width:${pct}%"></s>` : ""}<i style="width:${pct}%"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
     ${bar || state === "down" ? `<div class="vhp">${hp}</div>` : ""}
     ${conds || (dmx && r.hid) ? `<div class="vconds">${conds}${dmx && r.hid ? `<span class="vc hidc">Hidden</span>` : ""}</div>` : ""}${dmx ? "</button>" : "</article>"}`;
+}
+
+// Compact row for boss mode: portrait (with its armor class on the corner), then the name over the hit point bar.
+function rowCard(r, st, party, friend, T) {
+  const state = dm.hpState(r), pct = Math.max(0, Math.min(100, Math.round(100 * r.cur / r.hp))), tone = pct > 50 ? "ok" : pct > 25 ? "mid" : "low";
+  const mode = friend ? T.partyHp : T.foeHp, nums = mode === "numbers", bar = mode !== "none", showAc = T.ac === "all" || (T.ac === "party" && friend);
+  const conds = T.conds ? r.conds.map(c => `<span class="vc">${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}</span>`).join("") + (T.conc && r.conc ? `<span class="vc">Concentrating</span>` : "") : "";
+  const label = `${shownName(r)}, ${nums ? `hit points ${r.cur} of ${r.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "in the fight"}`;
+  const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : !friend && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "";
+  return `<article class="vrow ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${hpAttrs(r)} aria-label="${esc(label)}">
+    <div class="vpic">${picLayers(r, party, friend, T)}${showAc ? acShield(r.ac, "on-pic") : ""}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
+    <div class="vrb"><div class="vname">${esc(shownName(r))}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%"></i></div>` : ""}
+      ${hp || conds ? `<div class="vhp">${hp}${conds ? `<span class="vconds">${conds}</span>` : ""}</div>` : ""}</div></article>`;
 }
 
 // One to three creatures sit side by side, bigger groups wrap into rows.
@@ -81,7 +98,7 @@ function bossBoard(app, st, T, b) {
   const conds = T.conds ? b.conds.map(c => `<span class="vc">${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}</span>`).join("") + (T.conc && b.conc ? `<span class="vc">Concentrating</span>` : "") : "";
   const vars = `--rg:${rg.lvl};--tilt:${rg.tilt};--jit:${rg.jit};--sc:${rg.sc};--per:${rg.period}s;--pul:${rg.pulse}s`;
   const strip = T.show.order ? `<ol class="vstrip" aria-label="Initiative order">${st.order.map(r => `<li class="vo ${dm.isFriend(r) ? "friend" : "foe"}${r.id === st.turnId ? " now" : ""}">${esc(shownName(r))}</li>`).join("")}</ol>` : "";
-  const side = (list, friend, title) => list.length ? `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:1;--rows:${list.length}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2><div class="vgrid">${list.map(r => card(r, st, party, friend, T, false)).join("")}</div></section>` : `<section class="vside empty"></section>`;
+  const side = (list, friend, title) => list.length ? `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:1;--rows:${list.length}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2><div class="vgrid">${list.map(r => rowCard(r, st, party, friend, T)).join("")}</div></section>` : `<section class="vside empty"></section>`;
   const label = `${shownName(b)}, ${nums ? `hit points ${b.cur} of ${b.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "boss"}`;
   return `<header class="vtop"><div class="vround">${T.show.round ? `Round <b>${st.round}</b>` : ""}</div><div class="vnow">${T.show.now ? (hereNow ? esc(shownName(hereNow)) : st.started ? "" : "Not started") : ""}</div></header>${strip}
     <div class="vbmain">${T.show.party ? side(st.friends, true, "Party") : `<section class="vside empty"></section>`}
@@ -101,7 +118,7 @@ function inner(app, st, T, dmx) {
     : `<li class="vo"><span class="vn">Nobody left</span></li>`;
   const side = (list, friend, title) => `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:${cols(list.length)};--rows:${rowsOf(list.length)}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2>
       <div class="vgrid">${list.map(r => card(r, st, party, friend, T, dmx)).join("") || `<p class="vnone">None</p>`}</div></section>`;
-  const parts = [T.show.party && "1fr", T.show.order && "minmax(14em,22%)", T.show.foes && "1fr"].filter(Boolean);
+  const parts = [T.show.party && "1fr", T.show.order && "minmax(16em,26%)", T.show.foes && "1fr"].filter(Boolean);
   const mid = T.show.order ? `<section class="vmid" aria-label="Initiative order"><h2>Initiative</h2><ol>${rowsHtml}</ol>${T.show.next && next ? `<div class="vnext">Next <b>${esc(shownName(next))}</b></div>` : ""}</section>` : "";
   return (dmx ? "" : `<header class="vtop"><div class="vround">${T.show.round ? `Round <b>${st.round}</b>` : ""}</div><div class="vnow">${T.show.now ? (hereNow ? esc(shownName(hereNow)) : st.started ? "" : "Not started") : ""}</div></header>`) + `
     <div class="vboard" style="--tc:${parts.join(" ") || "1fr"}">

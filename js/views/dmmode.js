@@ -1,21 +1,22 @@
 // DM mode. Same shell as the character sheet (tab rail on a laptop, bottom bar on a phone, a status strip under the header).
 // Five tabs: Party, Combat (board, list, screen), Bestiary, Encounters, Rewards. ASCII only.
 import { esc, topbar, modalShell, ICONS } from "../ui.js";
-import { tourCard } from "../tour.js";
 import { XP_TABLE } from "../rules.js";
 import * as dm from "../dmmode.js";
-import { renderDmView, renderDmBoard } from "./dmview.js";
 import { renderDmRun } from "./dmrun.js";
+import { renderDmView } from "./dmview.js";
+import { renderDmSetup } from "./dmsetup.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey } from "../tvfx.js";
+import { portrait } from "./dmview.js";
 
-export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", mcr: "all", mtype: "", src: "all", limit: 40, cview: "work", add: false });
+export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", mcr: "all", mtype: "", src: "all", limit: 40, cview: "work", add: false, qty: {}, pcOff: [] });
 const PEOPLE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2 .6 3.3 2.4 3.6 6"/></svg>`;
 const TV = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`;
 export const DM_TABS = [["combat", "Combat", ICONS.sword], ["party", "Party", PEOPLE], ["tv", "TV", TV]];
 // Combat sub-tabs. Run is the live workspace; the others were top-level tabs before.
-export const COMBAT_SUBS = [["run", "Run"], ["encounters", "Encounters"], ["bestiary", "Bestiary"], ["xp", "XP results"]];
-const OLD_TAB = { bestiary: "bestiary", encounters: "encounters", rewards: "xp" };
+export const COMBAT_SUBS = [["run", "Fight"], ["bestiary", "Bestiary"], ["xp", "XP results"]];
+const OLD_TAB = { bestiary: "bestiary", encounters: "run", rewards: "xp" };
 const AB_LABEL = { str: "Str", dex: "Dex", con: "Con", int: "Int", wis: "Wis", cha: "Cha" };
 const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
 const fmt = n => Number(n).toLocaleString("en-US");
@@ -41,7 +42,7 @@ export function monsterIndex(app) {
   return monCache.byId;
 }
 // A monster or a creature-book entry, in one shape for the list.
-function bestiary(app) {
+export function bestiary(app) {
   const s = app.dmm, out = [];
   if (s.ui.src !== "srd") s.d.creatures.forEach(c => out.push({ id: c.id, name: c.name, type: "", cr: c.cr, xp: c.xp, hp: c.hp, ac: c.ac, mine: true }));
   if (s.ui.src !== "mine") ((app.library && app.library.monsters) || []).forEach(m => out.push({ id: "m:" + m.id, name: m.name, type: m.type, size: m.size, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, mine: false }));
@@ -55,19 +56,14 @@ export function renderDmMode(app) {
   if (OLD_TAB[ui.tab]) { ui.csub = OLD_TAB[ui.tab]; ui.tab = "combat"; }
   if (!DM_TABS.some(t => t[0] === ui.tab)) ui.tab = "combat";
   if (!COMBAT_SUBS.some(t => t[0] === ui.csub)) ui.csub = "run";
+  if (ui.csub === "xp" && !d.combat) ui.csub = "run";
   const body = { party: partyTab, combat: combatTab, tv: screenView }[ui.tab](app, s);
   const cards = Object.values(d.party), avg = cards.length ? Math.round(cards.reduce((a, c) => a + c.level, 0) / cards.length * 10) / 10 : null;
   const xp = dm.encounterXp(d);
   return `<div class="sheetview dmview">
     ${topbar(dm.readIndex().list.find(x => x.id === dm.activeId()).name, "Dungeon Master", { back: "goHome", backLabel: "Main menu", actions: [{ a: "dmCampOpen", label: "Campaigns", icon: "book" }] })}
     <main class="wrap page wide dmmode">
-      <section class="status" aria-label="Table"><div class="quick">
-        <div><b>${cards.length || "--"}</b><span>Characters</span></div>
-        <div><b>${avg == null ? "--" : avg}</b><span>Average level</span></div>
-        <div><b>${d.combat ? d.combat.round : "--"}</b><span>Round</span></div>
-        <div><b>${xp ? fmt(xp) : "--"}</b><span>Encounter XP</span></div>
-      </div></section>
-      ${tourCard("dm")}
+      <p class="dmsum2" aria-label="Table">${cards.length ? `<span><b>${cards.length}</b> ${cards.length === 1 ? "player" : "players"}</span><span>Level <b>${avg}</b></span>` : `<span>No players yet</span>`}${d.combat ? `<span>Round <b>${d.combat.round}</b></span>` : ""}${xp ? `<span><b>${fmt(xp)}</b> XP</span>` : ""}</p>
       ${ui.msg ? `<p class="small dmmsg" role="status">${esc(ui.msg)}</p>` : ""}
       ${body}
     </main>
@@ -107,55 +103,17 @@ function card(c) {
       ${c.conds.length || c.exh || c.conc ? `<div class="dmchips">${c.conds.map(x => `<span class="chip dmchip">${esc(x)}</span>`).join("")}${c.exh ? `<span class="chip dmchip">Exhaustion ${c.exh}</span>` : ""}${c.conc ? `<span class="chip dmchip">Concentrating: ${esc(c.conc)}</span>` : ""}</div>` : ""}
       ${c.langs ? `<p class="sub2">Languages: ${esc(c.langs)}</p>` : ""}
       ${c.xp ? `<p class="sub2">${fmt(c.xp)} XP</p>` : ""}
-      <div class="btnrow"><button class="btn sm danger" data-a="dmCardRemove" data-id="${esc(c.id)}">${sure("card:" + c.id, "Remove", "Tap again to remove")}</button></div>
+      <div class="btnrow"><span class="dmpc-pic dmcard-pic">${portrait({ kind: "pc", name: c.name, card: c.id, conds: [] }, { [c.id]: c }, true)}</span><button class="btn sm" data-a="dmPcImg" data-id="${esc(c.id)}">${imageFor("pc:" + c.id) ? "Change image" : "Add image"}</button>${imageFor("pc:" + c.id) ? `<button class="btn sm ghost" data-a="dmPcImgDel" data-id="${esc(c.id)}">Remove image</button>` : ""}<button class="btn sm danger" data-a="dmCardRemove" data-id="${esc(c.id)}">${sure("card:" + c.id, "Remove", "Tap again to remove")}</button></div>
     </div></article>`;
 }
 
 // ------------------------------------------------------------------ 2. combat
 function combatTab(app, s) {
-  const ui = s.ui, subs = `<div class="seg subtabs dmsubs" role="group" aria-label="Combat sections">${COMBAT_SUBS.map(([v, l]) => `<button data-a="dmCsub" data-v="${v}" aria-pressed="${ui.csub === v}">${l}</button>`).join("")}</div>`;
-  if (ui.csub === "encounters") return subs + encountersTab(app, s);
-  if (ui.csub === "bestiary") return subs + bestiaryTab(app, s);
-  if (ui.csub === "xp") return subs + rewardsTab(app, s);
-  const cb = s.d.combat, view = ui.cview === "list" || ui.cview === "board" ? ui.cview : "work";
-  const sw = `<div class="seg dmvsw" role="group" aria-label="Combat view">${[["work", "Workspace"], ["board", "Board"], ["list", "List"]].map(([v, l]) => `<button data-a="dmCview" data-v="${v}" aria-pressed="${view === v}">${l}</button>`).join("")}</div>`;
-  const cur = cb && cb.rows[cb.turn];
-  const wide = view === "list" ? "" : " wide", head = cb ? `<div class="dmbar-top${wide}"><div><b>Round ${cb.round}</b><span class="sub2">${cb.started && cur ? esc(cur.name) + "'s turn" : cb.rows.length ? "Not started" : "No creatures"}</span></div>
-      <div class="btnrow"><button class="btn" data-a="dmRollInit">Roll initiative</button><button class="btn pri" data-a="dmNext">${cb.started ? "Next turn" : "Start"}</button></div></div>` : "";
-  const tools = `<div class="dmtools${wide}">${sw}${cb ? `<button class="btn sm" data-a="dmAddToggle" aria-pressed="${!!ui.add}">${ui.add ? "Close" : "Add creatures"}</button>` : ""}</div>`;
-  if (!cb) return `${subs}<div class="empty"><h3>No fight running</h3><p>Start empty or with the party.</p></div>
-    <div class="btnrow"><button class="btn pri" data-a="dmNewCombat">New combat</button>${Object.keys(s.d.party).length ? `<button class="btn" data-a="dmPartyToCombat">With party</button>` : ""}</div>`;
-  return `${subs}${head}${tools}
-    ${ui.add ? addForm(s) : ""}
-    ${view === "list" ? `<div class="dmrows">${cb.rows.map((r, i) => rowHtml(r, cb.started && i === cb.turn)).join("")}</div>` : view === "board" ? renderDmBoard(app) : renderDmRun(app, s)}
-    <div class="btnrow" style="margin-top:12px"><button class="btn danger" data-a="dmEndCombat">${sure("end", "End combat", "Tap again to end")}</button></div>`;
-}
-function rowHtml(r, turn) {
-  const pct = Math.round(100 * r.cur / r.hp);
-  return `<div class="dmrow${turn ? " on" : ""}${r.out ? " out" : ""}${r.kind === "pc" ? " pc" : ""}"${turn ? ` aria-current="true"` : ""}>
-    <input class="f num dminit" type="number" inputmode="numeric" data-dmf="init" data-id="${esc(r.id)}" value="${r.init == null ? "" : r.init}" placeholder="--" aria-label="Initiative, ${esc(r.name)}">
-    <button class="dmmain" data-a="dmRowOpen" data-id="${esc(r.id)}">
-      <span class="dmname">${esc(r.name)}${r.hid ? `<i class="tag">Hidden</i>` : ""}${r.conc ? `<i class="tag">Conc</i>` : ""}${r.out ? `<i class="tag">${r.kind === "pc" ? "Down" : "Out"}</i>` : r.cur === 0 ? `<i class="tag">Down</i>` : ""}</span>
-      <span class="dmsub">AC ${r.ac}${r.conds.map(c => ` · ${esc(c.n)}${c.r != null ? " " + c.r : ""}`).join("")}${r.note ? " · " + esc(r.note) : ""}</span>
-      <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i class="${pct > 50 ? "ok" : pct > 25 ? "mid" : "low"}" style="width:${pct}%"></i></span>
-    </button>
-    <span class="dmhp"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp}` : ""}</span></span></div>`;
-}
-function addForm(s) {
-  const book = s.d.creatures;
-  return `<div class="panel"><div class="panel-head"><h2>Add creatures</h2><button class="btn sm" data-a="dmTab" data-v="bestiary">Bestiary</button></div><div class="panel-body stack">
-      ${book.length ? `<div class="grid3"><label class="field"><span class="lab">From book</span><select class="f" id="dm-bk">${book.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label>
-        <label class="field"><span class="lab">Count</span><input class="f num" id="dm-bkn" type="number" inputmode="numeric" value="1" min="1" max="20"></label>
-        <button class="btn" data-a="dmAddBook" style="align-self:end">Add</button></div>` : ""}
-      <div class="grid3"><label class="field"><span class="lab">Name</span><input class="f" id="dm-qn" maxlength="60" autocomplete="off"></label>
-        <label class="field"><span class="lab">HP</span><input class="f num" id="dm-qh" type="number" inputmode="numeric" min="1"></label>
-        <label class="field"><span class="lab">AC</span><input class="f num" id="dm-qa" type="number" inputmode="numeric" min="0"></label></div>
-      <div class="grid3"><label class="field"><span class="lab">Init bonus</span><input class="f num" id="dm-qi" type="number" inputmode="numeric" value="0"></label>
-        <label class="field"><span class="lab">XP</span><input class="f num" id="dm-qx" type="number" inputmode="numeric" min="0" value="0"></label>
-        <label class="field"><span class="lab">Count</span><input class="f num" id="dm-qc" type="number" inputmode="numeric" value="1" min="1" max="20"></label></div>
-      <button class="btn" data-a="dmAddQuick">Add creature</button>
-      ${Object.values(s.d.party).some(c => !s.d.combat.rows.some(r => r.card === c.id)) ? `<button class="btn" data-a="dmAddParty">Add party</button>` : ""}
-    </div></div>`;
+  const ui = s.ui, cb = s.d.combat;
+  if (ui.csub === "bestiary") return `<div class="dmph"><h2>Bestiary</h2><button class="btn sm" data-a="dmCsub" data-v="run">Back</button></div>${bestiaryTab(app, s)}`;
+  if (ui.csub === "xp") return `<div class="dmph"><h2>XP results</h2><div class="btnrow"><button class="btn sm" data-a="dmCsub" data-v="run">Back to fight</button><button class="btn sm danger" data-a="dmCloseFight">${sure("closefight", "Close fight", "Tap again")}</button></div></div>${rewardsTab(app, s)}`;
+  if (!cb) return `<div class="dmph"><h2>New fight</h2></div>${renderDmSetup(app, s)}`;
+  return renderDmRun(app, s);
 }
 
 // ------------------------------------------------------------------ 3. bestiary
@@ -176,36 +134,6 @@ function bestiaryTab(app, s) {
       : `<p class="sub2" style="padding:12px 16px">${!lib && ui.src !== "mine" ? "The bestiary comes with the rules." : "No matches."}</p>`}
     </div></div>
     ${found.length > shown.length ? `<button class="btn block" data-a="dmMore">Show more (${found.length - shown.length})</button>` : ""}`;
-}
-
-// ------------------------------------------------------------------ 4. encounters
-function encountersTab(app, s) {
-  const d = s.d, e = d.enc, levels = dm.encounterLevels(d), xp = dm.encounterXp(d), r = dm.rate(levels, xp);
-  const bud = dm.DIFFS.map(([k, l]) => [k, l, dm.partyBudget(levels, k)]);
-  const top = bud[2][2] || 1;
-  const party = Object.values(d.party).sort((a, b) => a.name.localeCompare(b.name));
-  const picks = e.picks.map(p => ({ p, c: dm.pickCreature(d, p) })).filter(x => x.c);
-  return `<div class="panel"><div class="panel-head"><h2>Encounter budget</h2><span class="chip dmrate ${r.tier}">${xp ? esc(r.label) : "Empty"}</span></div><div class="panel-body stack">
-      ${party.length ? `<div class="dmchips">${party.map(c => `<button class="chip chipbtn" data-a="dmEncSkip" data-id="${esc(c.id)}" aria-pressed="${!e.skip.includes(c.id)}">${esc(c.name)} ${c.level}</button>`).join("")}</div>`
-        : `<div class="grid2"><label class="field"><span class="lab">Characters</span><input class="f num" type="number" inputmode="numeric" min="1" max="12" data-dmf="encn" value="${e.n}"></label>
-        <label class="field"><span class="lab">Level</span><input class="f num" type="number" inputmode="numeric" min="1" max="20" data-dmf="enclv" value="${e.lv}"></label></div>`}
-      <div class="seg" role="group" aria-label="Difficulty">${dm.DIFFS.map(([k, l]) => `<button data-a="dmEncDiff" data-v="${k}" aria-pressed="${e.diff === k}">${l}</button>`).join("")}</div>
-      <div class="dmbudget" role="img" aria-label="${xp} XP of ${bud[2][2]} high budget"><i class="fill ${r.tier}" style="width:${Math.min(100, Math.round(100 * xp / top))}%"></i>${bud.slice(0, 2).map(b => `<u style="left:${Math.round(100 * b[2] / top)}%"></u>`).join("")}</div>
-      <div class="dmbtable">${bud.map(([k, l, v]) => `<div class="${e.diff === k ? "on" : ""}"><span>${l}</span><b>${fmt(v)}</b></div>`).join("")}<div><span>Spent</span><b>${fmt(xp)}</b></div></div>
-    </div></div>
-    <div class="panel"><div class="panel-head"><h2>Creatures</h2><div class="btnrow" style="flex:0 0 auto"><button class="btn sm" data-a="dmTab" data-v="bestiary">Bestiary</button><button class="btn sm" data-a="dmCreatureNew">New</button></div></div><div class="panel-body flush">
-      ${picks.length ? picks.map(({ p, c }) => `<div class="rowline"><button class="nm dmcname" data-a="dmMonOpen" data-id="${esc(p.cid)}"><span>${esc(c.name)}</span><span class="sub2">${c.cr ? "CR " + esc(c.cr) + " · " : ""}${fmt(c.xp)} XP each</span></button>
-        <button class="btn sm ghost" data-a="dmPickImg" data-id="${esc(p.cid)}" aria-label="Image for ${esc(c.name)}">${imageFor(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp })) ? "Image" : "Add image"}</button><button class="btn sm" data-a="dmPickBoss" data-id="${esc(p.cid)}" aria-pressed="${!!p.boss}">Boss</button>
-        <button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="-1" aria-label="Fewer ${esc(c.name)}">${ICONS.minus}</button><b class="dmqty">${p.qty}</b><button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="1" aria-label="More ${esc(c.name)}">${ICONS.plus}</button></div>`).join("")
-      : `<p class="sub2" style="padding:12px 16px">None picked.</p>`}
-    </div></div>
-    ${picks.length ? `<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-a="dmEncToCombat">Add to combat</button><button class="btn ghost" data-a="dmEncClear">Clear</button></div>` : ""}
-    <div class="panel"><div class="panel-head"><h2>Saved encounters</h2></div><div class="panel-body stack">
-      <div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save current</button></div>
-      ${(d.encs || []).length ? d.encs.map(x => `<div class="rowline"><span class="nm dmcname"><span>${esc(x.name)}</span><span class="sub2">${x.picks.reduce((n, p) => n + p.qty, 0)} creatures${x.picks.some(p => p.boss) ? " · boss" : ""}</span></span>
-        <button class="btn sm pri" data-a="dmEncLoad" data-id="${esc(x.id)}">Load</button><button class="btn sm ghost" data-a="dmEncDel" data-id="${esc(x.id)}">${sure("enc:" + x.id, "Delete", "Sure?")}</button></div>`).join("") : `<p class="sub2">None saved.</p>`}
-    </div></div>
-    <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-a="dmOpen">Homebrew editor</button></div>`;
 }
 
 // ------------------------------------------------------------------ 5. rewards
@@ -291,7 +219,18 @@ export function renderDmModal(app) {
   if (m.type === "dmCreature") return creatureModal(s, m);
   if (m.type === "dmMon") return monModal(app, s, m);
   if (m.type === "dmPc") return pcModal();
+  if (m.type === "dmInit") return initModal(s);
   return "";
+}
+// Initiative sheet: every hero with a number box; each number goes to the fight (and the table screen) as it is typed.
+function initModal(s) {
+  const cb = s.d.combat; if (!cb) return "";
+  const pcs = cb.rows.filter(r => r.kind === "pc" && !r.out), foes = cb.rows.filter(r => r.kind !== "pc" && r.init != null);
+  const left = pcs.filter(r => r.init == null).length;
+  return modalShell("Initiative", `<div class="stack">
+      <div class="dminits">${pcs.map(r => `<label class="dminit-row"><span><b>${esc(r.name)}</b><small>Bonus ${sgn(r.bonus)}</small></span><input class="f num" type="number" inputmode="numeric" data-dminit data-id="${esc(r.id)}" value="${r.init == null ? "" : r.init}" placeholder="--" aria-label="Initiative, ${esc(r.name)}"></label>`).join("") || `<p class="sub2">No players in this fight.</p>`}</div>
+      ${foes.length ? `<div><p class="lab">Rolled for enemies</p><div class="dmchips">${foes.slice().sort((a, b) => b.init - a.init).map(r => `<span class="chip dmchip">${esc(r.name)} ${r.init}</span>`).join("")}</div></div>` : ""}
+    </div>`, `<button class="btn pri" data-a="dmInitDone">${cb.started ? "Done" : left ? "Start anyway" : "Start fight"}</button>`);
 }
 function campsModal(m) {
   const ix = dm.readIndex(), rows = ix.list.slice().sort((a, b) => b.at - a.at).map(c => { const g = dm.campaignGlance(c);

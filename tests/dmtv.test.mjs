@@ -55,12 +55,13 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   });
   // saved encounters (DM screen)
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const s = APP.dmm; const c = dm.sanitizeCreature({ id: "gx", name: "Gnoll", hp: 22, ac: 15 }); s.d.creatures.push(c); s.d.enc.picks = [{ cid: "gx", qty: 3, c, boss: false, grp: "" }, { cid: "gx2", qty: 1, c: dm.sanitizeCreature({ id: "gx2", name: "Gnoll Lord", hp: 80, ac: 16 }), boss: true, grp: "Gnoll" }]; s.ui.tab = "combat"; s.ui.csub = "encounters"; window.CR.render(); });
+  await pg.evaluate(() => { window.__cb = APP.dmm.d.combat; APP.dmm.d.combat = null; APP.dmm.ui.csub = "run"; window.CR.render(); document.querySelector(".dmmore").open = true; });
   await pg.fill("#dm-encname", "Gnoll raid"); await syn("dmEncSave"); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => APP.dmm.d.encs.length === 1 && APP.dmm.d.encs[0].picks.length === 2), w + " encounter saved");
   await pg.evaluate(() => { APP.dmm.d.enc.picks = []; window.CR.render(); });
   await syn("dmEncLoad", { id: await pg.evaluate(() => APP.dmm.d.encs[0].id) }); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => APP.dmm.d.enc.picks.length === 2 && APP.dmm.d.enc.picks[1].boss === true && APP.dmm.d.enc.picks[1].grp === "Gnoll"), w + " encounter loaded with boss and group");
-  await pg.evaluate(() => { APP.dmm.d.enc.picks = []; APP.dmm.ui.csub = "run"; window.CR.render(); });
+  await pg.evaluate(() => { APP.dmm.d.enc.picks = []; APP.dmm.d.combat = window.__cb; APP.dmm.ui.csub = "run"; window.CR.render(); });
   // DM pane: types, boss, image controls
   await pg.evaluate(() => { const s = APP.dmm; s.ui.sel = s.d.combat.rows.find(r => r.boss).id; s.ui.side = "enemies"; window.CR.render(); });
   ok(await pg.evaluate(() => document.querySelectorAll(".dmdt .chipbtn").length === 13), w + " 13 damage types");
@@ -73,7 +74,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   await pg.screenshot({ path: "/tmp/tv-boss-" + w + ".png" });
   // image group: all goblins share one image
   await pg.evaluate(async (png) => { const im = await import("/js/dmimages.js"); const tv = await import("/js/tvfx.js"); const r = APP.dmm.d.combat.rows.find(x => /Goblin|Hobgob/i.test(x.name) && x.kind === "mon"); await im.importImages({ [tv.groupKey(r)]: png }); window.CR.render(); }, PNG);
-  const nImg = await pg.evaluate(() => [...document.querySelectorAll(".vside.foe .vcard img.vcut")].length);
+  const nImg = await pg.evaluate(() => [...document.querySelectorAll(".vside.foe .vrow img.vcut")].length);
   ok(nImg === 4, w + " 4 goblins share one image", String(nImg));
   // hit: fire damage on the boss
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const cb = APP.dmm.d.combat, b = cb.rows.find(r => r.boss); dm.damage(b, 30); dm.recordHit(cb, b, "dmg", 30, "fire"); window.CR.render(); });
@@ -94,7 +95,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   // a goblin hit and a condition aura
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const cb = APP.dmm.d.combat, g = cb.rows.find(r => /Goblin|Hobgob/i.test(r.name) && r.kind === "mon"); g.conds = [{ n: "Poisoned" }, { n: "Prone" }]; dm.damage(g, 7); dm.recordHit(cb, g, "dmg", 7, "slashing"); window.CR.render(); });
   await pg.waitForTimeout(120);
-  ok(await pg.evaluate(() => !!document.querySelector(".vcard .vsh.hit-slash") && !!document.querySelector(".vcard .vaura.a-bubbles") && !!document.querySelector(".vcard .vimg.b-prone")), w + " goblin slash, poison aura, prone pose");
+  ok(await pg.evaluate(() => !!document.querySelector(".vrow .vsh.hit-slash") && !!document.querySelector(".vrow .vaura.a-bubbles") && !!document.querySelector(".vrow .vimg.b-prone")), w + " goblin slash, poison aura, prone pose");
   // boss defeated
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const cb = APP.dmm.d.combat, b = cb.rows.find(r => r.boss); dm.damage(b, 999); window.CR.render(); });
   await pg.waitForTimeout(200);
