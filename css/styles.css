@@ -4836,3 +4836,37 @@ html:has(.dmmode){scrollbar-gutter:stable}
 .vstage.fx > .vxp{position:absolute;top:44%}
 /* nothing from the app (toasts) draws over the table screen */
 body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
+
+/* 0.1.194b: crowded conditions, numbers beside small portraits, AC beside the name, bloodied */
+.vc.vcmany{display:inline-flex;align-items:center;gap:.3em;padding:.1em .5em}
+.vc.vcmany svg{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2}
+.vc.vcmany b{font-weight:900}
+.vrow{position:relative}
+.vrow .vnrow{display:flex;align-items:center;gap:.5em;min-width:0}
+.vrow .vnrow .vname{flex:1;min-width:0}
+.vrow .vnrow .vacs.inline{flex:none;font-size:.8em;position:static;color:#fff;filter:drop-shadow(0 0 2px #000)}
+.vrow .vnrow .vacs.inline svg{fill:#000a}
+.vfloat.side{left:4.4em;top:50%;transform:translate(0,-50%);font-size:calc(1.5em + var(--pw,1)*1em);text-align:left;animation-name:kFloatSide;z-index:9}
+@keyframes kFloatSide{0%{opacity:0;transform:translate(-.6em,-50%) scale(.5)}12%{opacity:1;transform:translate(0,-50%) scale(1.35)}30%{transform:translate(0,-60%) scale(1)}100%{opacity:0;transform:translate(.4em,-130%) scale(1)}}
+.vblood{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;box-shadow:inset 0 0 0 .16em #d4141f,inset 0 0 1.4em #ff1a1a66,0 0 1.2em #ff1a1a88;animation:kBloodPulse 1.5s ease-in-out infinite}
+.vblood::before{content:"";position:absolute;left:0;right:0;top:0;height:100%;background:radial-gradient(ellipse .35em .8em at 8% 0,#a30d17 55%,transparent 60%),radial-gradient(ellipse .3em .6em at 27% 0,#c2121e 55%,transparent 60%),radial-gradient(ellipse .4em 1em at 49% 0,#a30d17 55%,transparent 60%),radial-gradient(ellipse .3em .7em at 71% 0,#c2121e 55%,transparent 60%),radial-gradient(ellipse .35em .9em at 91% 0,#a30d17 55%,transparent 60%);background-size:100% 3.2em;background-repeat:no-repeat;animation:kDripB 3.2s ease-in infinite}
+.vblood::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#d4141f55,transparent 40%,#d4141f33)}
+@keyframes kDripB{0%{transform:translateY(-70%)}60%{transform:translateY(0)}100%{transform:translateY(0);opacity:.7}}
+@keyframes kBloodPulse{50%{box-shadow:inset 0 0 0 .16em #ff3a44,inset 0 0 2em #ff1a1a99,0 0 1.8em #ff1a1abb}}
+.vcard,.vbossbar{position:relative}
+
+/* 0.1.195: quiet death-save options, nested concentration, bloodied */
+.dbar .dctl{border-top:0;padding-top:0;gap:4px 6px;justify-content:center;opacity:.85}
+.dbar .dctl .dmini{min-height:24px;min-width:24px;padding:0 9px;border-radius:12px;font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:#ffffffcc;background:transparent;border:1px solid #ffffff3d;cursor:pointer}
+.dbar .dctl .dmini[aria-pressed="true"]{background:#e9c46a;color:#1a1208;border-color:#e9c46a}
+.dbar .dctl .dmini.heal{padding:0 6px;display:inline-flex;align-items:center}
+.dbar .dctl .dmini.heal svg{width:14px;height:14px;fill:currentColor}
+.concwrap{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 4px 3px 3px;border-radius:999px;background:#2f6fd61f;border:1px solid #3b82f6}
+.concwrap>.chip.conc{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.concwrap>.chip.conc *{color:#fff}
+.concwrap .chip{margin:0}
+.statcard .condbar .concwrap{background:#3b82f633;border-color:#7fb0ff}
+.statcard .condbar .concwrap>.chip.conc{background:#3b82f6;color:#fff}
+.concwrap .concname{font-size:.78rem;padding:0 8px;color:inherit}
+.fxwho{display:flex;gap:6px;margin:0 0 10px}
+.fxwho button{flex:1}

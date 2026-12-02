@@ -86,9 +86,10 @@ function playOn(host, pic, ch, type, pw, age) {
   const sh = pic && pic.querySelector(".vsh");
   if (sh && ch.kind === "dmg" && age < 1000) { const cls = hitClass(type); sh.style.setProperty("--pw", String(pw)); sh.style.animationDelay = delay; restart(sh, cls); later(() => sh.classList.remove(cls), 1000 - age); }
   if (!pic) return;
-  const num = document.createElement("b"); num.className = "vfloat" + (ch.kind === "heal" ? " heal" : "");
+  const side = host.classList && host.classList.contains("vrow"); // small portrait: the number sits beside it, not on it
+  const num = document.createElement("b"); num.className = "vfloat" + (ch.kind === "heal" ? " heal" : "") + (side ? " side" : "");
   num.style.setProperty("--c", col); num.style.setProperty("--pw", String(pw)); num.style.animationDelay = (hitClass(type) === "hit-slam" && ch.kind === "dmg" ? (420 - age) + "ms" : delay); num.textContent = (ch.kind === "heal" ? "+" : "-") + ch.n;
-  pic.appendChild(num); later(() => num.remove(), left);
+  (side ? host : pic).appendChild(num); later(() => num.remove(), left);
   if (ch.kind === "dmg" && age < 1900) bigFx(pic, normType(type) ? normType(type) : "", col, pw, age);
   if (age < 900) { const o = document.createElement("i"); o.className = "vfxo " + (ch.kind === "heal" ? "vfxo-heal" : hitClass(type).replace("hit-", "vfxo-")); o.style.setProperty("--c", col); o.style.animationDelay = delay; const box = document.createElement("div"); box.className = "vfxbox"; box.appendChild(o); pic.appendChild(box); later(() => box.remove(), 900 - age); }
   if (age < 400) { host.classList.add("vrock"); later(() => host.classList.remove("vrock"), 400 - age); }

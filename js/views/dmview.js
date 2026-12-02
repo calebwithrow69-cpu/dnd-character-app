@@ -1,6 +1,6 @@
 // DM mode table screen: for a TV, a second window or a phone. Friendly side on the left, enemies on the right, initiative
 // order in the middle; what shows is set on the Table tab (state `d.table`). Wide screens show columns, narrow ones stack. ASCII only.
-import { esc } from "../ui.js";
+import { esc, fxIcon } from "../ui.js";
 import { portraitFor } from "../portraits.js";
 import { imageFor } from "../dmimages.js";
 import * as dm from "../dmmode.js";
@@ -35,18 +35,27 @@ function picLayers(r, party, friend, T) {
   const fx = T.conds ? fxFor(r.conds, T.conc && r.conc) : { auras: [], bodies: [] };
   return `<div class="vsh"><div class="vimg ${fx.bodies.map(b => "b-" + b).join(" ")}">${portrait(r, party, friend)}</div></div>${fx.auras.map(a => `<span class="vaura a-${a}"></span>`).join("")}`;
 }
+// Conditions on the screen: up to two as words; more collapse into one icon with a count (the auras on the picture keep stacking).
+const condChips = (r, T) => {
+  if (!T.conds) return "";
+  const items = r.conds.map(c => `${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}`); if (T.conc && r.conc) items.push("Concentrating");
+  if (items.length > 2 || items.join("").length > 16) return `<span class="vc vcmany" role="img" aria-label="${esc(items.join(", "))}">${fxIcon("active")}<b>${items.length}</b></span>`;
+  return items.map(t => `<span class="vc">${t}</span>`).join("");
+};
+// Bloodied: a red outline on the box and blood over the name and bar, so nobody has to ask what is wrong.
+const bloodied = state => (state === "bloodied" || state === "down" ? `<i class="vblood" aria-hidden="true"></i>` : "");
 const hpAttrs = r => `data-id="${esc(r.id)}" data-cur="${r.cur}" data-temp="${r.temp}" data-max="${r.hp}" data-out="${r.out ? 1 : 0}" data-kind="${r.kind === "pc" ? "pc" : "mon"}" data-xp="${r.xp || 0}"`;
 
 function card(r, st, party, friend, T, dmx = false) {
   const state = dm.hpState(r), pct = Math.max(0, Math.min(100, Math.round(100 * r.cur / r.hp)));
   const tone = pct > 50 ? "ok" : pct > 25 ? "mid" : "low", mode = friend ? T.partyHp : T.foeHp, nums = mode === "numbers";
   const bar = mode !== "none", words = !friend && mode === "bloodied";
-  const conds = T.conds ? r.conds.map(c => `<span class="vc">${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}</span>`).join("") + (T.conc && r.conc ? `<span class="vc">Concentrating</span>` : "") : "";
+  const conds = condChips(r, T);
   const showAc = T.ac === "all" || (T.ac === "party" && friend);
   const label = `${shownName(r)}, ${nums ? `hit points ${r.cur} of ${r.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "in the fight"}`;
   const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : words && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "&nbsp;";
   const open = dmx ? `<button type="button" class="vcard dmx ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}${r.hid ? " hid" : ""}" data-a="dmRowOpen" data-id="${esc(r.id)}" aria-label="${esc(label)}">` : `<article class="vcard ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${K ? hpAttrs(r) + " " : ""}aria-label="${esc(label)}">`;
-  return `${open}
+  return `${open}${bloodied(state)}
     <div class="vpic">${K ? picLayers(r, party, friend, T) : portrait(r, party, friend)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
     <div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac) : ""}
     ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}">${K ? `<s style="width:${pct}%"></s>` : ""}<i style="width:${pct}%;--hh:${hpHue(pct)}"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
@@ -58,12 +67,12 @@ function card(r, st, party, friend, T, dmx = false) {
 function rowCard(r, st, party, friend, T) {
   const state = dm.hpState(r), pct = Math.max(0, Math.min(100, Math.round(100 * r.cur / r.hp))), tone = pct > 50 ? "ok" : pct > 25 ? "mid" : "low";
   const mode = friend ? T.partyHp : T.foeHp, nums = mode === "numbers", bar = mode !== "none", showAc = T.ac === "all" || (T.ac === "party" && friend);
-  const conds = T.conds ? r.conds.map(c => `<span class="vc">${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}</span>`).join("") + (T.conc && r.conc ? `<span class="vc">Concentrating</span>` : "") : "";
+  const conds = condChips(r, T);
   const label = `${shownName(r)}, ${nums ? `hit points ${r.cur} of ${r.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "in the fight"}`;
   const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : !friend && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "";
   return `<article class="vrow ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${hpAttrs(r)} aria-label="${esc(label)}">
-    <div class="vpic">${picLayers(r, party, friend, T)}${showAc ? acShield(r.ac, "on-pic") : ""}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
-    <div class="vrb"><div class="vname">${esc(shownName(r))}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>` : ""}
+    <div class="vpic">${picLayers(r, party, friend, T)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
+    <div class="vrb">${bloodied(state)}<div class="vnrow"><div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac, "inline") : ""}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>` : ""}
       ${hp || conds ? `<div class="vhp">${hp}${conds ? `<span class="vconds">${conds}</span>` : ""}</div>` : ""}</div></article>`;
 }
 
@@ -95,7 +104,7 @@ function bossBoard(app, st, T, b) {
   const s = app.dmm, party = s.d.party, rg = rage(b.hp ? b.cur / b.hp : 0), state = dm.hpState(b);
   const pct = Math.max(0, Math.min(100, Math.round(100 * b.cur / b.hp))), nums = T.foeHp === "numbers", bar = T.foeHp !== "none";
   const others = st.foes.filter(r => r.id !== b.id), turnRow = s.d.combat.rows[s.d.combat.turn], hereNow = st.started && turnRow && !turnRow.hid ? turnRow : null;
-  const conds = T.conds ? b.conds.map(c => `<span class="vc">${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}</span>`).join("") + (T.conc && b.conc ? `<span class="vc">Concentrating</span>` : "") : "";
+  const conds = condChips(b, T);
   const vars = `--rg:${rg.lvl};--tilt:${rg.tilt};--jit:${rg.jit};--sc:${rg.sc};--per:${rg.period}s;--pul:${rg.pulse}s`;
   const strip = T.show.order ? `<ol class="vstrip" aria-label="Initiative order">${st.order.map(r => `<li class="vo ${dm.isFriend(r) ? "friend" : "foe"}${r.id === st.turnId ? " now" : ""}">${esc(shownName(r))}</li>`).join("")}</ol>` : "";
   const side = (list, friend, title) => list.length ? `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:1;--rows:${list.length}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2><div class="vgrid">${list.map(r => rowCard(r, st, party, friend, T)).join("")}</div></section>` : `<section class="vside empty"></section>`;
@@ -105,7 +114,7 @@ function bossBoard(app, st, T, b) {
       <div class="vboss s-${state} tier-${rg.tier} pers-${b.pers || "calm"}" ${hpAttrs(b)} style="${vars}" role="img" aria-label="${esc(label)}">
         <div class="vbossp"><div class="vrage"><div class="vjit">${picLayers(b, party, false, T)}</div></div>${state === "down" || state === "out" ? `<b class="vtag">${b.out ? "Defeated" : "Down"}</b>` : ""}</div>
       </div>${side(others, false, "Enemies")}</div>
-    ${bar ? `<div class="vbossbar s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}"><div class="vbn"><b>${esc(shownName(b))}</b>${conds ? `<span class="vconds">${conds}</span>` : ""}</div>
+    ${bar ? `<div class="vbossbar s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}">${bloodied(state)}<div class="vbn"><b>${esc(shownName(b))}</b>${conds ? `<span class="vconds">${conds}</span>` : ""}</div>
       <div class="vbb" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>${nums ? `<div class="vbh"><b>${b.cur}</b>/${b.hp}${b.temp ? ` <em>+${b.temp}</em>` : ""}</div>` : ""}</div>` : ""}`;
 }
 

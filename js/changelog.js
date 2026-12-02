@@ -2,11 +2,30 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.194";
+export const VERSION = "0.1.195";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.195",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "TV cards, concentration, death bar.",
+    groups: [
+      { title: "DM mode", items: [
+        "Bloodied boxes get a red outline with blood over the name and bar, for players and enemies.",
+        "Crowded conditions collapse into one icon with a count; the auras still stack on the picture.",
+        "Damage numbers on player cards appear beside the portrait. The AC shield sits beside the name."
+      ] },
+      { title: "Character sheet", items: [
+        "Applying a Concentration spell asks who concentrates: you or someone else. Several can run at once.",
+        "Concentration shows as one blue chip with its effect inside.",
+        "Damage rolls the Concentration check on its own card; a miss ends it.",
+        "Death save options are small buttons: Adv, Dis, Luck, Heal."
+      ] }
+    ]
+  },
   {
     v: "0.1.194",
     date: "2026-12-02",

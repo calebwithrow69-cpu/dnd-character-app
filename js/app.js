@@ -486,7 +486,7 @@ function renderOnce() {
 // Spell effects that need concentration end with it.
 function dropConcFx() {
   const c = APP.char;
-  if (c && c.spellfx && c.spellfx.some(x => x.conc) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc); syncHp(c); save(); }
+  if (c && c.spellfx && c.spellfx.some(x => x.conc && !x.other) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc || x.other); syncHp(c); save(); }
 }
 function killCharacter(c, cause = "", words = "") { die(c, { cause, words }); save(); }
 // A third failed death save is death at once: the character is marked dead and saved, then the certificate (cause, last words) opens.
@@ -658,7 +658,7 @@ function rollSpec(spec, hooks = {}) {
   startRoll(spec, {
     mode: APP.prefs.rollfx || "full",
     quick: APP.prefs.rollquick === "on",
-    commit: (parts, alt) => commitRoll(spec.title, parts, alt),
+    commit: (parts, alt) => { commitRoll(spec.title, parts, alt); if (hooks.onCommit) { try { hooks.onCommit(parts); } catch (e) { /* ignore */ } } },
     spend: name => {
       if (name.startsWith("slot:")) { const u = c.spellcasting.slotsUsed, k = +name.slice(5) - 1; u[k] = (u[k] || 0) + 1; save(); return; }
       const r = c.resources.find(x => x.name === name); if (r && r.max - r.used > 0) { r.used += 1; save(); }
@@ -668,6 +668,19 @@ function rollSpec(spec, hooks = {}) {
     onceUsed: id => !!(APP.turn.once && APP.turn.once[id]),
     onRoll: hooks.onRoll,
     gainTemp: hooks.gainTemp
+  });
+}
+// Concentration check after damage: a Constitution save at the DC, rolled on its own card; a miss ends the concentration.
+function autoConcCheck(dc) {
+  const c = APP.char; if (!c || !c.concentration || c.hp.cur <= 0 || rollCardOpen() || rollStageOpen()) return;
+  const name = c.concentration, ab = "con", af = autoFailBy(c, ab);
+  d20Test(`Concentration: ${name}`, deriveCharacter(c).saves[ab], ["save." + ab, "save.all"], `DC ${dc}${af.length ? " \u00b7 " + af.join(", ") + ": fails automatically" : ""}`, {
+    onCommit: parts => {
+      const total = parts && parts[0] ? Number(parts[0].total) : 0, cc = APP.char;
+      if (!cc || cc.concentration !== name) return;
+      if (af.length || total < dc) { cc.concentration = null; dropConcFx(); toast(`Lost concentration on ${name}`); } else toast(`Kept concentration on ${name}`);
+      saveAndRender();
+    }
   });
 }
 function d20Test(title, mod, targets = [], extra = "", hooks = {}) {
@@ -895,7 +908,7 @@ function applyHp(mode) {
         else toast("0 HP: death saves");
       } else if (c.concentration && rest > 0) {
         const dc = Math.min(30, Math.max(10, Math.floor(amt / 2)));
-        if (APP.prefs.concprompt) APP.concPrompt = { dc, conc: c.concentration };
+        if (APP.prefs.concprompt) setTimeout(() => autoConcCheck(dc), 350);
         else toast(`Concentration check: Con save DC ${dc}`);
       }
     }
@@ -2855,16 +2868,18 @@ const ACTIONS = {
     if (!hasFx(sp)) { closeModal(); return; }
     const base = n => String(n).replace(/ \(level \d+\)$/, "");
     c.spellfx = (c.spellfx || []).filter(x => base(x.name) !== sp.name);
-    if (sp.conc) { c.spellfx = c.spellfx.filter(x => !x.conc); c.concentration = sp.name; }
-    c.spellfx.push(arm({ ...makeEntry(sp, lvl, store.newId()), rounds: parseRounds(sp.dur) || undefined }, inCombat()));
+    const other = !!(sp.conc && m && m.by === "other");
+    if (sp.conc && !other) { c.spellfx = c.spellfx.filter(x => !x.conc || x.other); c.concentration = sp.name; }
+    c.spellfx.push(arm({ ...makeEntry(sp, lvl, store.newId()), rounds: parseRounds(sp.dur) || undefined, ...(other ? { other: true } : {}) }, inCombat()));
     syncHp(c); closeModal(); saveAndRender(); toast(sp.name + " applied");
   },
   spellfxEnd(el) {
     const c = APP.char, x = (c.spellfx || []).find(y => y.id === el.dataset.id); if (!x) return;
     c.spellfx = c.spellfx.filter(y => y.id !== x.id);
-    if (x.conc && c.concentration === x.name.replace(/ \(level \d+\)$/, "")) c.concentration = null;
+    if (x.conc && !x.other && c.concentration === x.name.replace(/ \(level \d+\)$/, "")) c.concentration = null;
     syncHp(c); saveAndRender();
   },
+  applyBy(el) { if (APP.modal) { APP.modal.by = el.dataset.v; render(); } },
   castCantrip(el) { openCastFlow(el.dataset.name, 0); },
   castPick(el) { APP.modal.lvl = +el.dataset.lvl; render(); },
   addSpell(el) { APP.char.spellcasting.spells.push({ name: el.dataset.name, prepared: true, always: false }); saveAndRender(); },

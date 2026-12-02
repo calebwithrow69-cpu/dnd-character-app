@@ -191,6 +191,7 @@ export function renderModal(app) {
       const lvls = ups.length ? (m.lvl >= sp.level ? [m.lvl] : []).concat(ups.filter(l => l !== m.lvl)) : [];
       return modalShell(`Apply ${sp.name}`,
         `<p class="sub2" style="margin-bottom:10px">${esc(spellSummary(sp.effects))}${sp.conc ? " \u00b7 Concentration" : ""}</p>
+         ${sp.conc ? `<div class="seg fxwho" role="group" aria-label="Concentrating">${[["me", "I concentrate"], ["other", "Someone else"]].map(([v, l]) => `<button data-a="applyBy" data-v="${v}" aria-pressed="${(m.by || "me") === v}">${l}</button>`).join("")}</div>` : ""}
          ${ups.length ? `<div class="optlist" style="margin-top:0">${lvls.map(l => `<button class="optcard" data-a="applySpellGo" data-lvl="${l}"><span class="grow"><b>Level ${l}</b><span>${esc(spellSummary(sp.effects.map(e => typeof e.v === "number" && e.up ? { ...e, v: e.v + e.up * (l - sp.level) } : e)))}</span></span></button>`).join("")}</div>`
          : `<button class="btn pri block" data-a="applySpellGo" data-lvl="${sp.level}">Apply to yourself</button>`}
          <button class="btn ghost block" style="margin-top:10px" data-a="closeModal">Not now</button>`);
