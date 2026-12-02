@@ -126,7 +126,7 @@ export function makeRow(o) {
   return {
     id: txt(o.id, 24) || uid(), kind: o.kind === "pc" ? "pc" : "mon", name: txt(o.name, 60) || "Creature", card: txt(o.card, 24),
     init: o.init == null || o.init === "" ? null : num(o.init, -20, 60, 0), bonus: num(o.bonus, -10, 30, 0),
-    hp, cur: num(o.cur, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
+    hp, cur: num(o.cur, 0, hp, hp), start: num(o.start == null ? o.cur : o.start, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
     conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 12),
     conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40)
   };
@@ -223,7 +223,7 @@ export function loadEncounter(d, id) {
   d.enc.picks = e.picks.map(p => ({ ...p })); return true;
 }
 export const deleteEncounter = (d, id) => { d.encs = d.encs.filter(e => e.id !== id); };
-export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), opts: { pcInit: false }, encs: [], combat: null }; }
+export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), opts: { pcInit: false, xpMode: "normal" }, encs: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -241,11 +241,11 @@ export function clean(o) {
     out.rw.skip = (Array.isArray(o.rw.skip) ? o.rw.skip : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
   }
   out.table = cleanTable(o.table);
-  out.opts = { pcInit: !!(o.opts && o.opts.pcInit) };
+  out.opts = { pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, 80).map(makeRow);
-    out.combat = { id: txt(o.combat.id, 24) || uid(), round: num(o.combat.round, 1, 9999, 1), turn: num(o.combat.turn, 0, Math.max(0, rows.length - 1), 0), started: !!o.combat.started, rows, hit: cleanHit(o.combat.hit) };
+    out.combat = { id: txt(o.combat.id, 24) || uid(), round: num(o.combat.round, 1, 9999, 1), turn: num(o.combat.turn, 0, Math.max(0, rows.length - 1), 0), started: !!o.combat.started, over: !!o.combat.over, rows, hit: cleanHit(o.combat.hit) };
   }
   return out;
 }
@@ -383,6 +383,20 @@ export function duplicateRow(cb, r, { rng = Math.random } = {}) {
 }
 
 // ---------------------------------------------------------------- rewards
+// XP pace. Slow halves and fast doubles every XP number the table sees; the screen never says so.
+export const XP_MODES = [["slow", "Slow", .5], ["normal", "Normal", 1], ["fast", "Fast", 2]];
+export const xpMult = d => { const m = XP_MODES.find(x => x[0] === (d.opts && d.opts.xpMode)); return m ? m[2] : 1; };
+export const adjXp = (d, n) => Math.floor(Math.max(0, n) * xpMult(d));
+// Party cards as stand-in rows for the exploration screen (same ids as the cards, so health changes still animate).
+export const partyRows = d => Object.values(d.party).filter(c => !c.dead).sort((a, b) => a.name.localeCompare(b.name)).map(c => ({ ...rowFromCard(c), id: c.id }));
+// What the table sees when a fight ends: every hero with health at the start and now, and the XP each one gets (already paced).
+export function fightResults(d) {
+  const cb = d.combat; if (!cb) return null;
+  const rec = recipients(d), total = adjXp(d, defeatedXp(cb) + d.rw.xp), each = splitEven(total, rec.n).each;
+  const heroes = cb.rows.filter(r => r.kind === "pc").map(r => ({ r, lost: r.start - r.cur, gets: !r.card || rec.cards.some(c => c.id === r.card) }));
+  return { each, total, count: defeatedCount(cb), heroes, round: cb.round };
+}
+
 // XP of the creatures marked defeated in the running fight (heroes never count).
 export const defeatedXp = cb => (cb ? cb.rows.filter(r => r.kind === "mon" && r.out).reduce((s, r) => s + r.xp, 0) : 0);
 export const defeatedCount = cb => (cb ? cb.rows.filter(r => r.kind === "mon" && r.out).length : 0);

@@ -125,6 +125,13 @@ export function runTvFx(hit, root = document) {
       if (e.death) { stage.querySelectorAll(`[data-id="${CSS.escape(e.id)}"]`).forEach(h => { const pic = h.querySelector(".vpic, .vbossp"); if (pic && !pic.querySelector(".vdeath")) deathFx(e.boss ? stage : h, pic, e.death, age, e.dxp, e.dtotal, stage); }); return; }
       stage.querySelectorAll(`[data-id="${CSS.escape(e.id)}"]`).forEach(h => { const pic = h.querySelector(".vpic, .vbossp"); if (pic) playOn(e.boss ? stage : h, pic, e.ch, e.type, e.pw, age); });
     });
+    // the initiative wheel: when the turn moved, start the ring where the last creature sat and let it turn to the pointer
+    const wh = stage.querySelector(".vwheel"), curId = wh ? wh.dataset.cur : "";
+    if (wh && st.turn && curId && st.turn !== curId && !calm()) {
+      const it = wh.querySelector(`.vw[data-id="${CSS.escape(st.turn)}"]`);
+      if (it) { wh.style.transition = "none"; wh.style.setProperty("--wr", -(+it.dataset.p) * (+wh.dataset.step) + "deg"); void wh.offsetWidth; wh.style.transition = ""; wh.style.setProperty("--wr", "0deg"); }
+    }
+    st.turn = curId;
     st.hp = nextHp; if (hit && hit.seq > st.seq) st.seq = hit.seq;
   });
 }

@@ -138,18 +138,19 @@ function bestiaryTab(app, s) {
 
 // ------------------------------------------------------------------ 5. rewards
 export function rewardPlan(d) {
-  const cb = d.combat, fromFight = dm.defeatedXp(cb), total = fromFight + d.rw.xp, rec = dm.recipients(d);
+  const cb = d.combat, fromFight = dm.defeatedXp(cb), base = fromFight + d.rw.xp, total = dm.adjXp(d, base), rec = dm.recipients(d);
   const xp = dm.splitEven(total, rec.n), gp = dm.splitEven(d.rw.gp, rec.n);
   const people = rec.cards.map(c => {
     const known = c.xp > 0 || c.level === 1, after = c.xp + xp.each;
     return { c, known, up: known ? dm.levelFor(after, XP_TABLE) : c.level, after };
   });
-  return { fromFight, count: dm.defeatedCount(cb), total, xp, gp, n: rec.n, people };
+  return { fromFight, base, mult: dm.xpMult(d), count: dm.defeatedCount(cb), total, xp, gp, n: rec.n, people };
 }
 function rewardsTab(app, s) {
   const d = s.d, p = rewardPlan(d), party = Object.values(d.party).sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="panel"><div class="panel-head"><h2>Reward</h2></div><div class="panel-body stack">
-      <div class="dmbtable"><div><span>Defeated</span><b>${p.count}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>
+      <div class="dmbtable"><div><span>Defeated</span><b>${p.count}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Pace</span><b>${esc(dm.XP_MODES.find(m => m[2] === p.mult)[1])}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>
+      <div class="choice-row"><span class="lab">XP pace</span><div class="seg" role="group" aria-label="XP pace">${dm.XP_MODES.map(([v, l]) => `<button data-a="dmXpMode" data-v="${v}" aria-pressed="${(d.opts.xpMode || "normal") === v}">${l}</button>`).join("")}</div></div>
       <div class="grid2"><label class="field"><span class="lab">Bonus XP</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwxp" value="${d.rw.xp || ""}" placeholder="0"></label>
         <label class="field"><span class="lab">Gold</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwgp" value="${d.rw.gp || ""}" placeholder="0"></label></div>
       ${party.length ? `<p class="lab" style="margin-top:4px">Shared by</p><div class="dmchips">${party.map(c => `<button class="chip chipbtn" data-a="dmRwSkip" data-id="${esc(c.id)}" aria-pressed="${!d.rw.skip.includes(c.id) && !c.dead}" ${c.dead ? "disabled" : ""}>${esc(c.name)}</button>`).join("")}</div>`

@@ -156,7 +156,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const card = dm.sanitizeCard({ name, cls: g("pc-cls"), level: n("pc-lv", 1), ac: n("pc-ac", 10), hp, speed: n("pc-sp", 30), init: n("pc-init", 0), pp: n("pc-pp", 10), dc: dcv === "" ? null : n("pc-dc", 0) });
       S().d.party[card.id] = card; closeModal(); S().ui.msg = name + " added"; const cb = S().d.combat; if (cb) { dm.addParty(cb, [card]); dm.sortRows(cb); persist(); render(); openInit(); } else redraw();
     },
-    dmCsub(el) { const u = S().ui; u.csub = el.dataset.v; u.msg = ""; u.confirm = ""; setConfirm(""); render(); },
+    dmCsub(el) { const u = S().ui; if (el.dataset.v === "run" && S().d.combat) { S().d.combat.over = false; persist(); } u.csub = el.dataset.v; u.msg = ""; u.confirm = ""; setConfirm(""); render(); },
     dmSel(el) { S().ui.sel = el.dataset.id; if (typeof window !== "undefined" && window.innerWidth < 900) { openModal({ type: "dmQuick", id: el.dataset.id }); return; } render(); refocus(); },
     dmAdv(el) { S().ui.adv = el.dataset.v === "adv" || el.dataset.v === "dis" ? el.dataset.v : ""; render(); },
     dmActText(el) { const box = document.querySelector('.dmactx[data-k="' + el.dataset.k + '"]'); if (box) { box.hidden = !box.hidden; el.setAttribute("aria-pressed", String(!box.hidden)); } },
@@ -224,7 +224,8 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     // Roll initiative: enemies roll now, heroes are cleared and the sheet opens for their numbers.
     dmRollInit() { const cb = combat(), pcs = !!(S().d.opts && S().d.opts.pcInit); cb.rows.forEach(r => { if (r.kind === "pc") r.init = null; }); dm.rollEnemies(cb, { pcs }); persist(); render(); if (!pcs) openInit(); },
     dmNext() { const cb = combat(); if (!cb.rows.some(r => r.init != null)) dm.rollInit(cb); dm.nextTurn(cb); redraw(); },
-    dmEndCombat() { const u = S().ui; u.csub = "xp"; u.confirm = ""; render(); },
+    dmXpMode(el) { const o = S().d.opts; if (dm.XP_MODES.some(m => m[0] === el.dataset.v)) o.xpMode = el.dataset.v; persist(); render(); },
+    dmEndCombat() { const u = S().ui; if (S().d.combat) S().d.combat.over = true; persist(); u.csub = "xp"; u.confirm = ""; render(); },
     dmRowOpen(el) { openModal({ type: "dmRow", id: el.dataset.id }); },
     dmAddBook() {
       const c = S().d.creatures.find(x => x.id === val("dm-bk")); if (!c) return;

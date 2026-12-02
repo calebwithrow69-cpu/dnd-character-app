@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.196";
+export const VERSION = "0.1.197";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.197",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: XP pace, fight results on the table screen, initiative wheel.",
+    groups: [
+      { title: "DM mode", items: [
+        "XP pace: Slow halves and Fast doubles all XP. Set it on fight setup or XP results. The table screen never names it.",
+        "End fight puts a results page on the table screen: each hero's health at the start and now, and the XP each gets.",
+        "With no fight running the table screen shows the party exploring.",
+        "The initiative order on the table screen is a wheel that turns to whoever acts next."
+      ] }
+    ]
+  },
   {
     v: "0.1.196",
     date: "2026-12-02",

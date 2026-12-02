@@ -5,6 +5,7 @@ import { portraitFor } from "../portraits.js";
 import { imageFor } from "../dmimages.js";
 import * as dm from "../dmmode.js";
 import { fxFor, groupKey, rage, hpHue } from "../tvfx.js";
+import { XP_TABLE } from "../rules.js";
 
 // Which screen is being drawn: "tv" (the table screen), "prev" (its preview) or "" (the DM's own board). Only the first two get the
 // fighting-game markup that js/tvstage.js animates. Set for the length of one synchronous render.
@@ -97,9 +98,45 @@ export function renderDmView(app, opts = {}) {
     const msg = T.msg.on && (T.msg.title || T.msg.text) ? `<div class="vmsg" role="status"><div>${T.msg.title ? `<h2>${esc(T.msg.title)}</h2>` : ""}${T.msg.text ? `<p>${esc(T.msg.text).replace(/\n/g, "<br>")}</p>` : ""}</div></div>` : "";
     const root = body => `<div class="${cls}" ${attrs}>${body}${msg}${prev ? "" : `<span class="vcorner" aria-hidden="true"></span>`}</div>`;
     if (T.blank) return root(`<div class="vwait"></div>`);
-    if (!st) return root(`<div class="vwait"><h1>No fight running</h1></div>`);
+    if (!st) return root(exploring(app, T));
+    if (s.d.combat.over && T.show.party) return root(breakdown(app, T));
     return root(boss ? bossBoard(app, st, T, boss) : inner(app, st, T, false));
   } finally { K = ""; }
+}
+
+// No fight: the party alone, the way the table sees dungeon turns.
+function exploring(app, T) {
+  const s = app.dmm, rows = dm.partyRows(s.d);
+  if (!rows.length || !T.show.party) return `<div class="vwait"><h1>No fight running</h1></div>`;
+  const st = { turnId: "" };
+  return `<header class="vtop"><div class="vround"><b>Exploring</b></div><div class="vnow"></div></header>
+    <div class="vboard vexp" style="--tc:1fr"><section class="vside friend" style="--cols:${cols(rows.length)};--rows:${rowsOf(rows.length)}" aria-label="Party"><h2>Party<span>${rows.length}</span></h2>
+      <div class="vgrid">${rows.map(r => card(r, st, s.d.party, true, T)).join("")}</div></section></div>`;
+}
+
+// After a fight: each hero with health at the start and now, and the XP each gets. The XP is already at the DM's pace; the screen never says so.
+function breakdown(app, T) {
+  const s = app.dmm, d = s.d, f = dm.fightResults(d), gp = dm.splitEven(d.rw.gp, dm.recipients(d).n).each;
+  const hero = ({ r, lost, gets }) => {
+    const card = r.card && d.party[r.card], pct = Math.max(0, Math.min(100, Math.round(100 * r.cur / r.hp)));
+    const up = gets && card && (card.xp > 0 || card.level === 1) && dm.levelFor(card.xp + f.each, XP_TABLE) > card.level;
+    const hp = lost > 0 ? `<b class="neg">-${lost} HP</b>` : lost < 0 ? `<b class="pos">+${-lost} HP</b>` : `<b>Unhurt</b>`;
+    return `<article class="vres${r.cur <= 0 ? " down" : ""}" aria-label="${esc(r.name)}">
+      <div class="vpic">${portrait(r, d.party, true)}</div><div class="vrbody"><div class="vname">${esc(r.name)}</div>
+      <div class="vbar ${pct > 50 ? "ok" : pct > 25 ? "mid" : "low"}" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>
+      <div class="vrhp"><span>${r.start} to ${r.cur} of ${r.hp}</span>${hp}</div></div>
+      <div class="vrxp">${gets ? `<b>+${f.each}</b><span>XP</span>${gp ? `<em>+${gp} gp</em>` : ""}${up ? `<i class="vlvl">Level up</i>` : ""}` : `<span>-</span>`}</div></article>`;
+  };
+  return `<header class="vtop"><div class="vround"><b>Fight over</b></div><div class="vnow">${f.count} defeated · Round ${f.round}</div></header>
+    <div class="vboard vexp" style="--tc:1fr"><section class="vside friend vresl" aria-label="Results"><div class="vreslist">${f.heroes.map(hero).join("") || `<p class="vnone">No heroes</p>`}</div></section></div>`;
+}
+
+// The initiative wheel: whoever acts now sits at the pointer, the ones before and after curve away above and below. The ring turns on each turn (js/tvstage.js).
+function wheel(st, T) {
+  const n = st.order.length; if (!n) return "";
+  const step = Math.min(24, 360 / n), items = st.order.map((r, i) => ({ r, p: i > n / 2 ? i - n : i })).filter(x => Math.abs(x.p) <= 4);
+  return `<div class="vwheel" data-step="${step}" data-cur="${esc(st.turnId)}" style="--st:${step}deg"><ul class="vring" aria-label="Initiative order">${items.map(({ r, p }) =>
+    `<li class="vw vo ${dm.isFriend(r) ? "friend" : "foe"}${r.id === st.turnId ? " now" : ""}${st.started && p === 1 ? " nx" : ""}" data-id="${esc(r.id)}" data-p="${p}" style="--p:${p}">${T.initNums ? `<span class="vi">${r.init == null ? "--" : r.init}</span>` : ""}<span class="vn">${esc(shownName(r))}</span></li>`).join("")}</ul></div>`;
 }
 
 // Boss mode: the boss in a big portrait that moves more wildly as its hit points fall, the long boss bar under it,
@@ -132,7 +169,7 @@ function inner(app, st, T, dmx) {
   const side = (list, friend, title) => `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:${cols(list.length)};--rows:${rowsOf(list.length)}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2>
       <div class="vgrid">${list.map(r => card(r, st, party, friend, T, dmx)).join("") || `<p class="vnone">None</p>`}</div></section>`;
   const parts = [T.show.party && "1fr", T.show.order && "minmax(16em,26%)", T.show.foes && "1fr"].filter(Boolean);
-  const mid = T.show.order ? `<section class="vmid" aria-label="Initiative order"><h2>Initiative</h2><ol>${rowsHtml}</ol>${T.show.next && next ? `<div class="vnext">Next <b>${esc(shownName(next))}</b></div>` : ""}</section>` : "";
+  const mid = T.show.order ? `<section class="vmid" aria-label="Initiative order"><h2>Initiative</h2>${K ? wheel(st, T) : ""}<ol class="vlist">${rowsHtml}</ol>${T.show.next && next ? `<div class="vnext">Next <b>${esc(shownName(next))}</b></div>` : ""}</section>` : "";
   return (dmx ? "" : `<header class="vtop"><div class="vround">${T.show.round ? `Round <b>${st.round}</b>` : ""}</div><div class="vnow">${T.show.now ? (hereNow ? esc(shownName(hereNow)) : st.started ? "" : "Not started") : ""}</div></header>`) + `
     <div class="vboard" style="--tc:${parts.join(" ") || "1fr"}">
       ${T.show.party ? side(st.friends, true, "Party") : ""}${mid}${T.show.foes ? side(st.foes, false, "Enemies") : ""}
