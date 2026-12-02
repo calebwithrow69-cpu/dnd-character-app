@@ -121,7 +121,7 @@ const APP = {
   info: new Set(), spUi: spUiDefault(), featUi: featUiDefault(),
   screen: "loading", library: null, campaign: null,
   char: null, sheetTab: "stats", charSub: "play", classicSub: "sheet",
-  turn: { on: false, round: 0, spent: {}, once: {} }, gwm: false, concPrompt: null, createDraft: null, seedGandork: null,
+  turn: { on: false, round: 0, spent: {}, once: {} }, gwm: false, concPrompt: null, createDraft: null, seedGandork: null, seedRylan: null,
   roll: null, history: [], diceFormula: "",
   modal: null, pickerQuery: "", pickerLevel: null, pickerAllClasses: false, rulesQuery: "", sheetQuery: "",
   gl: null, marks: null,
@@ -216,6 +216,7 @@ async function init() {
   }
 
   fetch("data/seed-gandork.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.seedGandork = d; if (APP.screen === "roster" || APP.screen === "home") render(); }).catch(() => { });
+  fetch("data/seed-rylan.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.seedRylan = d; if (APP.screen === "roster" || APP.screen === "home") render(); }).catch(() => { });
 
   APP.screen = "home";
   // Resume a draft left in progress (saved on this device, kept for 24 hours). A damaged or outdated draft is rebuilt or dropped, never crashes the start.
@@ -1537,6 +1538,11 @@ const ACTIONS = {
     if (!APP.seedGandork) return;
     store.saveCharacter(store.normalize(APP.seedGandork, APP.library));
     toast("Added Gandork"); render();
+  },
+  importRylan() {
+    if (!APP.seedRylan) return;
+    const c = store.normalize(APP.seedRylan, APP.library); store.saveCharacter(c);
+    toast("Added Rylan"); ACTIONS.openChar({ dataset: { id: c.id } });
   },
   helpOpen() {
     if (APP.roll || tourActive()) return;

@@ -7,7 +7,7 @@
 // - Rules data (data/*.json): network first when online, cache when not.
 //   Those update live without a version bump.
 // - Google Fonts: cached the first time they load, so offline keeps the look.
-const CACHE_VERSION = "v267";
+const CACHE_VERSION = "v268";
 const SHELL = "shell-" + CACHE_VERSION;
 const FONTS = "fonts-v1";
 
@@ -20,7 +20,7 @@ const SHELL_FILES = [
   "js/dmmode.js",
   "js/dmactions.js",
   "js/views/dmmode.js", "js/views/dmview.js", "js/whatsnew.js", "js/spellinfo.js", "js/spelllists.js", "js/areagrid.js", "js/views/spellicon.js", "js/views/spellbrowser.js", "js/views/whatsnew.js", "js/tourdata.js", "js/featfit.js", "js/views/sheet.js", "js/views/modals.js", "js/views/levelup.js", "js/views/settings.js", "js/views/species.js", "js/views/codex.js", "js/views/dm.js", "js/views/loadout.js", "js/views/classicgear.js", "js/effects.js", "js/attackctx.js",
-  "data/library.enc.json", "data/campaign.json", "data/seed-gandork.json", "data/terms.json", "data/srd-names.json",
+  "data/library.enc.json", "data/campaign.json", "data/seed-gandork.json", "data/seed-rylan.json", "data/terms.json", "data/srd-names.json",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"
 ];
 

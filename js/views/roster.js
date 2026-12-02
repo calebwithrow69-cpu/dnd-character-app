@@ -8,6 +8,7 @@ export function renderRoster(app) {
   const all = listCharacters(), living = all.filter(c => !c.dead), dead = all.filter(c => c.dead);
   const tab = app.regTab === "dead" && dead.length ? "dead" : "living";
   const seedAvailable = app.seedGandork && !all.some(c => c.id === app.seedGandork.id);
+  const rylanAvailable = app.seedRylan && !all.some(c => c.id === app.seedRylan.id);
   const recent = (app.prefs && app.prefs.recent) || {};
   const list = (tab === "dead" ? dead.slice().sort((a, b) => String(b.dead.at || "").localeCompare(String(a.dead.at || "")))
     : living.slice().sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0)));
@@ -42,8 +43,10 @@ export function renderRoster(app) {
       <button class="btn" data-a="importPrompt">Restore backup</button>
       ${trashList().length ? `<button class="btn" data-a="openTrash">Recently deleted (${trashList().length})</button>` : ""}
       <button class="btn" data-a="dmOpen">DM editor</button>
-      ${seedAvailable ? `<button class="btn" data-a="importGandork">Add Gandork</button>` : ""}
     </div>
+    ${seedAvailable || rylanAvailable ? `<div class="rs-foot rs-test"><h2 class="rs-h">Test characters</h2>
+      ${seedAvailable ? `<button class="btn" data-a="importGandork">Add Gandork</button>` : ""}
+      ${rylanAvailable ? `<button class="btn" data-a="importRylan">Add Rylan</button>` : ""}</div>` : ""}
   </main>`;
 }
 

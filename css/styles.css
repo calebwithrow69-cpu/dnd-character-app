@@ -4418,3 +4418,5 @@ ul.cl>li:before{content:"";position:absolute;left:0;top:.28em;width:16px;height:
 ul.cl>li[data-c="1"]:before{background:#188038;border-color:#188038;box-shadow:inset 0 0 0 2px #fff}
 ul.cl>li[data-c="1"]{text-decoration:line-through;color:#80868b}
 @media (max-width:700px){.nb-sheet{padding:18px 16px}.nb-canvas{padding:8px}}
+.rs-test{margin-top:14px;border-top:1px solid var(--line,#0002);padding-top:10px}
+.rs-test .rs-h{width:100%;text-align:center;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px}

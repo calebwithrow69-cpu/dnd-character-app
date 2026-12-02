@@ -1,0 +1,244 @@
+{
+ "schema": 1,
+ "id": "rylan-test",
+ "name": "Rylan",
+ "species": "Dragonborn",
+ "class": "Paladin",
+ "subclass": "Oath of Glory",
+ "level": 8,
+ "background": "Acolyte",
+ "abilities": {
+  "str": 18,
+  "dex": 10,
+  "con": 13,
+  "int": 8,
+  "wis": 12,
+  "cha": 16
+ },
+ "saveProf": [
+  "wis",
+  "cha"
+ ],
+ "skillProf": [
+  "athletics",
+  "religion",
+  "persuasion"
+ ],
+ "profsText": "Light, Medium, Heavy armor, Shields.",
+ "languages": "Draconic",
+ "feats": [
+  "Defense",
+  "Slasher"
+ ],
+ "hp": {
+  "cur": 44,
+  "max": 76,
+  "temp": 5
+ },
+ "ac": {
+  "base": 16,
+  "bonus": 1,
+  "shield": true,
+  "dexCap": 0,
+  "armorName": "Mithral chainmail"
+ },
+ "speed": 40,
+ "hitDice": {
+  "total": 8,
+  "spent": 0
+ },
+ "deathSaves": {
+  "success": 0,
+  "fail": 0
+ },
+ "conditions": [],
+ "exhaustion": 0,
+ "concentration": null,
+ "spellcasting": {
+  "ability": "cha",
+  "slotsUsed": [
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "spells": [
+   {
+    "name": "Divine Smite",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Shield of Faith",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Divine Favor",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Guiding Bolt",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Heroism",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Enhance Ability",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Magic Weapon",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Find Steed",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Shining Smite",
+    "prepared": true,
+    "always": false
+   },
+   {
+    "name": "Misty Step",
+    "prepared": true,
+    "always": false
+   }
+  ]
+ },
+ "resources": [],
+ "weapons": [
+  {
+   "name": "Oath Longsword",
+   "dice": "1d8",
+   "dtype": "Slashing",
+   "kind": "Melee",
+   "props": "Versatile (1d10)",
+   "mastery": "Sap",
+   "ability": "str",
+   "magic": 0
+  },
+  {
+   "name": "Javelin",
+   "dice": "1d6",
+   "dtype": "Piercing",
+   "kind": "Melee",
+   "props": "Thrown (30/120)",
+   "mastery": "Slow",
+   "ability": "str",
+   "magic": 0
+  },
+  {
+   "name": "Magic Longbow",
+   "dice": "1d8",
+   "dtype": "Piercing",
+   "kind": "Ranged",
+   "props": "Ammunition, Heavy, Two-Handed",
+   "mastery": "Slow",
+   "ability": "dex",
+   "magic": 0
+  },
+  {
+   "name": "Javelin (cold)",
+   "dice": "1d6",
+   "dtype": "Piercing",
+   "kind": "Melee",
+   "props": "Thrown (30/120) \u00b7 +1d6 cold",
+   "mastery": "Slow",
+   "ability": "str",
+   "magic": 0
+  }
+ ],
+ "inventory": [
+  {
+   "name": "Mithral armor",
+   "qty": 1,
+   "notes": "",
+   "weight": 0
+  },
+  {
+   "name": "Holy Symbol",
+   "qty": 1,
+   "notes": "",
+   "weight": 0
+  },
+  {
+   "name": "Priest's Pack",
+   "qty": 1,
+   "notes": "",
+   "weight": 0
+  },
+  {
+   "name": "Chain Mail",
+   "qty": 1,
+   "notes": "",
+   "weight": 0
+  },
+  {
+   "name": "Golden dagger",
+   "qty": 1,
+   "notes": "Worth 300 gp",
+   "weight": 0
+  },
+  {
+   "name": "Devil's Gold coin",
+   "qty": 1,
+   "notes": "Worth 1; nat 20 or nat 1",
+   "weight": 0
+  },
+  {
+   "name": "Gold ring",
+   "qty": 1,
+   "notes": "Can run a destroyed iron golem",
+   "weight": 0
+  },
+  {
+   "name": "Potion of Healing",
+   "qty": 2,
+   "notes": "",
+   "weight": 0
+  },
+  {
+   "name": "Alchemist station",
+   "qty": 1,
+   "notes": "2 consumables per day, per person",
+   "weight": 0
+  },
+  {
+   "name": "Pistol",
+   "qty": 1,
+   "notes": "Breaks on a nat 1",
+   "weight": 0
+  },
+  {
+   "name": "Oathkeeper's Ember",
+   "qty": 1,
+   "notes": "Uncommon longsword, attunement by a Paladin. +1 to attack and damage. Divine Kindling: 2 charges, regain at dawn; on a hit spend 1 for +2d8 radiant (3d8 vs fiend or undead).",
+   "weight": 0
+  }
+ ],
+ "coins": {
+  "cp": 0,
+  "sp": 0,
+  "ep": 0,
+  "gp": 11300,
+  "pp": 0
+ },
+ "classFeatureNotes": "From the paper sheet. Class: Extra Attack; Channel Divinity -2; Dueling +2 to damage; Oathkeepers; Lay on Hands; Aura of Protection; drink without using an action; Red gem +d6 fire damage. Items: Caliburn sword (1 roll of d100, then shatters); Dragon bone bow; Arrow with orange orb (transports to where it lands); Acid arrows 1d4 acid x7. Species: Brass ancestry (fire resistance, breath); Darkvision 60 ft; Breath weapon, Dex save DC 8+Con+Prof, 2d10; Draconic Flight 10 min. Feats: Fighting Style Defense; Slasher.",
+ "notes": "To fill in: Dragonborn ancestry pick (Brass), Heroic Inspiration, XP, appearance, alignment, languages besides Draconic, weapon and tool training, Channel Divinity uses, Lay on Hands pool, which gold figure is right (11300 gp was typed in the spell list), and check the Oath Longsword numbers (the paper sheet shows +7)."
+}

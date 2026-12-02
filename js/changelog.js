@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.187";
+export const VERSION = "0.1.188";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.188",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "Test characters.",
+    groups: [
+      { title: "Manage", items: [
+        "Manage has a Test characters section with Add Gandork and Add Rylan."
+      ] }
+    ]
+  },
   {
     v: "0.1.187",
     date: "2026-12-02",
