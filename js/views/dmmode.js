@@ -6,6 +6,8 @@ import { XP_TABLE } from "../rules.js";
 import * as dm from "../dmmode.js";
 import { renderDmView, renderDmBoard } from "./dmview.js";
 import { renderDmRun } from "./dmrun.js";
+import { imageFor } from "../dmimages.js";
+import { groupKey } from "../tvfx.js";
 
 export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", mcr: "all", mtype: "", src: "all", limit: 40, cview: "work", add: false });
 const PEOPLE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2 .6 3.3 2.4 3.6 6"/></svg>`;
@@ -193,10 +195,16 @@ function encountersTab(app, s) {
     </div></div>
     <div class="panel"><div class="panel-head"><h2>Creatures</h2><div class="btnrow" style="flex:0 0 auto"><button class="btn sm" data-a="dmTab" data-v="bestiary">Bestiary</button><button class="btn sm" data-a="dmCreatureNew">New</button></div></div><div class="panel-body flush">
       ${picks.length ? picks.map(({ p, c }) => `<div class="rowline"><button class="nm dmcname" data-a="dmMonOpen" data-id="${esc(p.cid)}"><span>${esc(c.name)}</span><span class="sub2">${c.cr ? "CR " + esc(c.cr) + " · " : ""}${fmt(c.xp)} XP each</span></button>
+        <button class="btn sm ghost" data-a="dmPickImg" data-id="${esc(p.cid)}" aria-label="Image for ${esc(c.name)}">${imageFor(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp })) ? "Image" : "Add image"}</button><button class="btn sm" data-a="dmPickBoss" data-id="${esc(p.cid)}" aria-pressed="${!!p.boss}">Boss</button>
         <button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="-1" aria-label="Fewer ${esc(c.name)}">${ICONS.minus}</button><b class="dmqty">${p.qty}</b><button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="1" aria-label="More ${esc(c.name)}">${ICONS.plus}</button></div>`).join("")
       : `<p class="sub2" style="padding:12px 16px">None picked.</p>`}
     </div></div>
     ${picks.length ? `<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-a="dmEncToCombat">Add to combat</button><button class="btn ghost" data-a="dmEncClear">Clear</button></div>` : ""}
+    <div class="panel"><div class="panel-head"><h2>Saved encounters</h2></div><div class="panel-body stack">
+      <div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save current</button></div>
+      ${(d.encs || []).length ? d.encs.map(x => `<div class="rowline"><span class="nm dmcname"><span>${esc(x.name)}</span><span class="sub2">${x.picks.reduce((n, p) => n + p.qty, 0)} creatures${x.picks.some(p => p.boss) ? " · boss" : ""}</span></span>
+        <button class="btn sm pri" data-a="dmEncLoad" data-id="${esc(x.id)}">Load</button><button class="btn sm ghost" data-a="dmEncDel" data-id="${esc(x.id)}">${sure("enc:" + x.id, "Delete", "Sure?")}</button></div>`).join("") : `<p class="sub2">None saved.</p>`}
+    </div></div>
     <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-a="dmOpen">Homebrew editor</button></div>`;
 }
 
@@ -237,6 +245,7 @@ function screenView(app, s) {
       <div class="btnrow"><button class="btn pri" data-a="dmViewOpen">Open here</button><button class="btn" data-a="dmViewWindow">New window</button>
         <button class="btn${T.blank ? " pri" : ""}" data-a="dmTblTog" data-k="blank" aria-pressed="${T.blank}">Blank</button></div>
       <div class="vprevbox" aria-label="Preview">${renderDmView(app, { preview: true })}</div>
+      <p class="dmkeys" aria-label="Screen keys"><span><kbd>Esc</kbd> Exit</span><span><kbd>F</kbd> Full screen</span><span><kbd>Space</kbd> Next turn</span><span><kbd>Double tap</kbd> Top left exits</span></p>
       <div class="panel"><div class="panel-head"><h2>Push message</h2>${T.msg.on ? `<span class="chip dmchip">Showing</span>` : ""}</div><div class="panel-body stack">
         <label class="field"><span class="lab">Title</span><input class="f" id="tb-mt" maxlength="80" value="${esc(T.msg.title)}" autocomplete="off"></label>
         <label class="field"><span class="lab">Text</span><textarea class="f" id="tb-mx" rows="3" maxlength="600">${esc(T.msg.text)}</textarea></label>

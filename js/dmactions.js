@@ -1,6 +1,8 @@
 // DM mode actions. Built with the app's helpers so app.js only merges them in. ASCII only.
 import * as dm from "./dmmode.js";
 import { loadPortraits } from "./portraits.js";
+import { loadImages, saveImage, removeImage } from "./dmimages.js";
+import { groupKey, normType } from "./tvfx.js";
 import { dmUiDefault, setConfirm, monsterIndex, rewardPlan } from "./views/dmmode.js";
 import { runSel } from "./views/dmrun.js";
 import { parseAction } from "./dmattacks.js";
@@ -54,7 +56,42 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     });
   }
 
+  if (typeof document !== "undefined" && !window.__dmTv) {
+    window.__dmTv = true;
+    // The table screen has no buttons: Escape leaves, F is full screen, Space / N / right arrow is the next turn. Double tap the top-left corner on a touch screen to leave.
+    document.addEventListener("keydown", e => {
+      if (APP.screen !== "dmview" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key, go = f => { e.preventDefault(); actions[f]({ dataset: {} }); };
+      if (k === "Escape") go(APP._dmViewWindow ? "dmViewClose" : "dmViewBack");
+      else if (k === "f" || k === "F") go("dmViewFull");
+      else if (k === " " || k === "n" || k === "N" || k === "ArrowRight") go("dmNext");
+    });
+    document.addEventListener("dblclick", e => { if (APP.screen === "dmview" && e.target && e.target.closest && e.target.closest(".vcorner")) actions[APP._dmViewWindow ? "dmViewClose" : "dmViewBack"]({ dataset: {} }); });
+  }
+
+  // Pick a picture for an image group. The key is the group (all "Goblin N" share one); the file input is made on the spot, from the tap.
+  const pickImage = (key, label) => {
+    if (!key) return;
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+    i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; try { const kept = await saveImage(key, f); render(); toast(kept ? `${label} image saved` : `${label} image (this visit only)`); } catch (e) { toast(e.message || "Couldn't read that file"); } };
+    i.click();
+  };
+  const rowKey = r => groupKey(r);
+
   const actions = {
+    // ---- table screen art and boss
+    dmDtype(el) { const u = S().ui, t = normType(el.dataset.v); u.dtype = u.dtype === t ? "" : t; render(); refocus(); },
+    dmBoss() { const r = sel(); if (!r || r.kind === "pc") return; r.boss = !r.boss; redraw(); },
+    dmGrpSet() { const r = sel(); if (!r || r.kind === "pc") return; r.grp = String(val("dm-grp") || "").trim().slice(0, 40); redraw(); },
+    dmImgUp() { const r = sel(); if (r) pickImage(rowKey(r), r.grp || r.name.replace(/\s+\d+$/, "")); },
+    dmImgDel() { const r = sel(), k = r && rowKey(r); if (!k) return; removeImage(k).then(() => { render(); toast("Image removed"); }); },
+    dmPickImg(el) { const p = S().d.enc.picks.find(x => x.cid === el.dataset.id), c = p && dm.pickCreature(S().d, p); if (c) pickImage(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp }), c.name); },
+    dmPickBoss(el) { const p = S().d.enc.picks.find(x => x.cid === el.dataset.id); if (p) { p.boss = !p.boss; redraw(); } },
+    // ---- saved encounters
+    dmEncSave() { const name = String(val("dm-encname") || "").trim(); if (!name) { toast("Name it first"); return; } const r = dm.saveEncounter(S().d, name); if (!r) { toast("Pick creatures first"); return; } redraw(); toast(`Saved ${r.name}`); },
+    dmEncLoad(el) { if (dm.loadEncounter(S().d, el.dataset.id)) { redraw(); toast("Encounter loaded"); } },
+    dmEncDel(el) { if (!ask("enc:" + el.dataset.id)) return; dm.deleteEncounter(S().d, el.dataset.id); redraw(); },
+
     dmCampOpen() { openModal({ type: "dmCamps" }); },
     dmCampPick(el) { dm.setActive(el.dataset.id); APP.dmm = { d: dm.load(), ui: dmUiDefault() }; closeModal(); render(); window.scrollTo(0, 0); },
     dmCampNew() { openModal({ type: "dmCampName", id: "", name: "" }); },
@@ -89,10 +126,10 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmActText(el) { const box = document.querySelector('.dmactx[data-k="' + el.dataset.k + '"]'); if (box) { box.hidden = !box.hidden; el.setAttribute("aria-pressed", String(!box.hidden)); } },
     dmWDamage() {
       const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; }
-      const c = dm.damage(r, a); document.getElementById("dm-wamt").value = ""; redraw(); refocus();
+      const u = S().ui, c = dm.damage(r, a); dm.recordHit(S().d.combat, r, "dmg", a, u.dtype); u.dtype = ""; document.getElementById("dm-wamt").value = ""; redraw(); refocus();
       toast(c ? `${r.name} takes ${a}. Concentration DC ${c.dc}` : `${r.name} takes ${a}`);
     },
-    dmWHeal() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.heal(r, a); redraw(); refocus(); toast(`${r.name} heals ${a}`); },
+    dmWHeal() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.heal(r, a); dm.recordHit(S().d.combat, r, "heal", a, ""); redraw(); refocus(); toast(`${r.name} heals ${a}`); },
     dmWTemp() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.setTemp(r, a); redraw(); refocus(); },
     dmRollAtk(el) {
       const r = sel(), p = r && actionOf(r, el); if (!p || p.atk == null) return;
@@ -140,10 +177,10 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     dmDamage() {
       const r = row(), a = n("dm-amt", 0); if (!r || a < 1) return;
-      const c = dm.damage(r, a); refreshRow();
+      const c = dm.damage(r, a); dm.recordHit(S().d.combat, r, "dmg", a, ""); refreshRow();
       toast(c ? `${r.name} takes ${a}. Concentration DC ${c.dc}` : `${r.name} takes ${a}`);
     },
-    dmHeal() { const r = row(), a = n("dm-amt", 0); if (!r || a < 1) return; dm.heal(r, a); refreshRow(); },
+    dmHeal() { const r = row(), a = n("dm-amt", 0); if (!r || a < 1) return; dm.heal(r, a); dm.recordHit(S().d.combat, r, "heal", a, ""); refreshRow(); },
     dmTemp() { const r = row(), a = n("dm-amt", 0); if (!r || a < 1) return; dm.setTemp(r, a); refreshRow(); },
     dmCond(el) {
       const r = row(); if (!r) return; const name = el.dataset.n, i = r.conds.findIndex(c => c.n === name);
@@ -199,7 +236,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
 
     // ---- table screen (player view)
-    dmViewOpen() { loadPortraits().then(() => { if (APP.screen === "dmview") render(); }); APP.screen = "dmview"; render(); window.scrollTo(0, 0); },
+    dmViewOpen() { loadPortraits().then(() => { if (APP.screen === "dmview") render(); }); loadImages().then(() => { if (APP.screen === "dmview") render(); }); APP.screen = "dmview"; render(); window.scrollTo(0, 0); },
     dmViewBack() { APP.screen = "dmmode"; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); render(); },
     dmViewCtl() { const u = S().ui; u.vctl = u.vctl === false; render(); },
     dmViewNums() { const u = S().ui; u.vnums = !u.vnums; render(); },

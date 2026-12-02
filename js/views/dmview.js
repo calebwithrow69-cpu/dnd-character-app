@@ -2,7 +2,13 @@
 // order in the middle; what shows is set on the Table tab (state `d.table`). Wide screens show columns, narrow ones stack. ASCII only.
 import { esc } from "../ui.js";
 import { portraitFor } from "../portraits.js";
+import { imageFor } from "../dmimages.js";
 import * as dm from "../dmmode.js";
+import { fxFor, groupKey, rage } from "../tvfx.js";
+
+// Which screen is being drawn: "tv" (the table screen), "prev" (its preview) or "" (the DM's own board). Only the first two get the
+// fighting-game markup that js/tvstage.js animates. Set for the length of one synchronous render.
+let K = "";
 
 // A steady colour for a creature with no portrait, from its name.
 function hue(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
@@ -11,11 +17,21 @@ const base = name => String(name).replace(/\s+\d+$/, "");
 export const shownName = r => r.alias || r.name;
 
 function portrait(r, party, friend) {
-  const card = r.card && party[r.card], img = card && !r.alias ? portraitFor(card.species) : "";
+  const sp = r.card && party[r.card], key = r.kind === "pc" ? "" : groupKey(r);
+  // A creature's own picture (shared by its group) shows unless the DM gave it a table name without choosing a group.
+  const own = key && (!r.alias || r.grp) ? imageFor(key) : "";
+  if (own) return `<img class="vcut" src="${esc(own)}" alt="">`;
+  const img = sp && !r.alias ? portraitFor(sp.species) : "";
   if (img) return `<img src="${esc(img)}" alt="">`;
   const nm = shownName(r), h = friend ? 150 + hue(nm) % 90 : 340 + hue(base(nm)) % 40;
   return `<span class="vmono" style="--h:${h % 360}" aria-hidden="true">${esc(Array.from(base(nm))[0] || "?").toUpperCase()}</span>`;
 }
+// Picture with the layers the screen animates: hit reaction (.vsh) around the condition pose (.vimg), auras on top.
+function picLayers(r, party, friend, T) {
+  const fx = T.conds ? fxFor(r.conds, T.conc && r.conc) : { auras: [], bodies: [] };
+  return `<div class="vsh"><div class="vimg ${fx.bodies.map(b => "b-" + b).join(" ")}">${portrait(r, party, friend)}</div></div>${fx.auras.map(a => `<span class="vaura a-${a}"></span>`).join("")}`;
+}
+const hpAttrs = r => `data-id="${esc(r.id)}" data-cur="${r.cur}" data-temp="${r.temp}" data-max="${r.hp}" data-out="${r.out ? 1 : 0}"`;
 
 function card(r, st, party, friend, T, dmx = false) {
   const state = dm.hpState(r), pct = Math.max(0, Math.min(100, Math.round(100 * r.cur / r.hp)));
@@ -25,11 +41,11 @@ function card(r, st, party, friend, T, dmx = false) {
   const showAc = T.ac === "all" || (T.ac === "party" && friend);
   const label = `${shownName(r)}, ${nums ? `hit points ${r.cur} of ${r.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "in the fight"}`;
   const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : words && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "&nbsp;";
-  const open = dmx ? `<button type="button" class="vcard dmx ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}${r.hid ? " hid" : ""}" data-a="dmRowOpen" data-id="${esc(r.id)}" aria-label="${esc(label)}">` : `<article class="vcard ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" aria-label="${esc(label)}">`;
+  const open = dmx ? `<button type="button" class="vcard dmx ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}${r.hid ? " hid" : ""}" data-a="dmRowOpen" data-id="${esc(r.id)}" aria-label="${esc(label)}">` : `<article class="vcard ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${K ? hpAttrs(r) + " " : ""}aria-label="${esc(label)}">`;
   return `${open}
-    <div class="vpic">${portrait(r, party, friend)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
+    <div class="vpic">${K ? picLayers(r, party, friend, T) : portrait(r, party, friend)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
     <div class="vname">${esc(shownName(r))}${showAc ? `<span class="vac">AC ${r.ac}</span>` : ""}</div>
-    ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><i style="width:${pct}%"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
+    ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}">${K ? `<s style="width:${pct}%"></s>` : ""}<i style="width:${pct}%"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
     ${bar || state === "down" ? `<div class="vhp">${hp}</div>` : ""}
     ${conds || (dmx && r.hid) ? `<div class="vconds">${conds}${dmx && r.hid ? `<span class="vc hidc">Hidden</span>` : ""}</div>` : ""}${dmx ? "</button>" : "</article>"}`;
 }
@@ -38,26 +54,42 @@ function card(r, st, party, friend, T, dmx = false) {
 const cols = n => (n <= 1 ? 1 : n <= 3 ? n : n === 4 ? 2 : n <= 9 ? 3 : 4);
 const rowsOf = n => Math.max(1, Math.ceil(n / cols(n)));
 
-// opts.preview: a small copy for the Table tab (no controls, not fixed to the screen).
+// opts.preview: a small copy for the TV tab (not fixed to the screen). The screen has no buttons: keys and a hidden corner do the work (dmactions.js).
 export function renderDmView(app, opts = {}) {
-  const s = app.dmm, ui = s.ui, T = s.d.table, party = s.d.party, win = !!app._dmViewWindow, prev = !!opts.preview;
-  const raw = dm.stageOf(s.d.combat), st = raw && { ...raw, friends: T.defeated === "hide" ? raw.friends.filter(r => !r.out) : raw.friends, foes: T.defeated === "hide" ? raw.foes.filter(r => !r.out) : raw.foes };
-  const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}"`;
-  const cls = "vstage" + (prev ? " prev" : "") + (st ? "" : " empty");
-  const bar = prev ? "" : `<div class="vctl" ${ui.vctl === false ? "hidden" : ""}>
-      ${st ? `<button class="btn sm pri" data-a="dmNext">${st.started ? "Next turn" : "Start"}</button>` : ""}
-      <button class="btn sm" data-a="dmTblCycle" data-k="foeHp">Enemy HP</button>
-      <button class="btn sm" data-a="dmTblTog" data-k="blank" aria-pressed="${T.blank}">Blank</button>
-      ${T.msg.on ? `<button class="btn sm" data-a="dmMsgClear">Clear message</button>` : ""}
-      <button class="btn sm" data-a="dmViewFull">Full screen</button>
-      ${win ? "" : `<button class="btn sm" data-a="dmViewWindow">New window</button>`}
-      <button class="btn sm ghost" data-a="${win ? "dmViewClose" : "dmViewBack"}">${win ? "Close" : "Exit"}</button></div>`;
-  const msg = T.msg.on && (T.msg.title || T.msg.text) ? `<div class="vmsg" role="status"><div>${T.msg.title ? `<h2>${esc(T.msg.title)}</h2>` : ""}${T.msg.text ? `<p>${esc(T.msg.text).replace(/\n/g, "<br>")}</p>` : ""}</div></div>` : "";
-  const root = inner => `<div class="${cls}" ${attrs}${prev ? "" : ' data-a="dmViewCtl"'}>${inner}${msg}${bar}</div>`;
-  if (T.blank) return root(`<div class="vwait"></div>`);
-  if (!st) return root(`<div class="vwait"><h1>No fight running</h1></div>`);
+  const prev = !!opts.preview; K = prev ? "prev" : "tv";
+  try {
+    const s = app.dmm, T = s.d.table;
+    const raw = dm.stageOf(s.d.combat), hideOut = T.defeated === "hide";
+    const st = raw && { ...raw, friends: hideOut ? raw.friends.filter(r => !r.out) : raw.friends, foes: hideOut ? raw.foes.filter(r => !r.out) : raw.foes };
+    const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}" data-fxk="${K}"`;
+    const boss = st && T.show.foes ? st.foes.find(r => r.boss && !r.out) || st.foes.find(r => r.boss) : null;
+    const cls = "vstage fx" + (prev ? " prev" : "") + (st ? "" : " empty") + (boss ? " bossmode" : "");
+    const msg = T.msg.on && (T.msg.title || T.msg.text) ? `<div class="vmsg" role="status"><div>${T.msg.title ? `<h2>${esc(T.msg.title)}</h2>` : ""}${T.msg.text ? `<p>${esc(T.msg.text).replace(/\n/g, "<br>")}</p>` : ""}</div></div>` : "";
+    const root = body => `<div class="${cls}" ${attrs}>${body}${msg}${prev ? "" : `<span class="vcorner" aria-hidden="true"></span>`}</div>`;
+    if (T.blank) return root(`<div class="vwait"></div>`);
+    if (!st) return root(`<div class="vwait"><h1>No fight running</h1></div>`);
+    return root(boss ? bossBoard(app, st, T, boss) : inner(app, st, T, false));
+  } finally { K = ""; }
+}
 
-  return root(inner(app, st, T, false));
+// Boss mode: the boss in a big portrait that moves more wildly as its hit points fall, the long boss bar under it,
+// the party on one side and the rest of the enemies on the other. Everything about the anger is movement and scale (css vars), never a change of the picture.
+function bossBoard(app, st, T, b) {
+  const s = app.dmm, party = s.d.party, rg = rage(b.hp ? b.cur / b.hp : 0), state = dm.hpState(b);
+  const pct = Math.max(0, Math.min(100, Math.round(100 * b.cur / b.hp))), nums = T.foeHp === "numbers", bar = T.foeHp !== "none";
+  const others = st.foes.filter(r => r.id !== b.id), turnRow = s.d.combat.rows[s.d.combat.turn], hereNow = st.started && turnRow && !turnRow.hid ? turnRow : null;
+  const conds = T.conds ? b.conds.map(c => `<span class="vc">${esc(c.n)}${T.condRounds && c.r != null ? " " + c.r : ""}</span>`).join("") + (T.conc && b.conc ? `<span class="vc">Concentrating</span>` : "") : "";
+  const vars = `--rg:${rg.lvl};--tilt:${rg.tilt};--jit:${rg.jit};--sc:${rg.sc};--per:${rg.period}s;--pul:${rg.pulse}s`;
+  const strip = T.show.order ? `<ol class="vstrip" aria-label="Initiative order">${st.order.map(r => `<li class="vo ${dm.isFriend(r) ? "friend" : "foe"}${r.id === st.turnId ? " now" : ""}">${esc(shownName(r))}</li>`).join("")}</ol>` : "";
+  const side = (list, friend, title) => list.length ? `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:1;--rows:${list.length}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2><div class="vgrid">${list.map(r => card(r, st, party, friend, T, false)).join("")}</div></section>` : `<section class="vside empty"></section>`;
+  const label = `${shownName(b)}, ${nums ? `hit points ${b.cur} of ${b.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "boss"}`;
+  return `<header class="vtop"><div class="vround">${T.show.round ? `Round <b>${st.round}</b>` : ""}</div><div class="vnow">${T.show.now ? (hereNow ? esc(shownName(hereNow)) : st.started ? "" : "Not started") : ""}</div></header>${strip}
+    <div class="vbmain">${T.show.party ? side(st.friends, true, "Party") : `<section class="vside empty"></section>`}
+      <div class="vboss s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}" role="img" aria-label="${esc(label)}">
+        <div class="vbossp"><div class="vrage"><div class="vjit">${picLayers(b, party, false, T)}</div></div>${state === "down" || state === "out" ? `<b class="vtag">${b.out ? "Defeated" : "Down"}</b>` : ""}</div>
+      </div>${side(others, false, "Enemies")}</div>
+    ${bar ? `<div class="vbossbar s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}"><div class="vbn"><b>${esc(shownName(b))}</b>${conds ? `<span class="vconds">${conds}</span>` : ""}</div>
+      <div class="vbb" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%"></i></div>${nums ? `<div class="vbh"><b>${b.cur}</b>/${b.hp}${b.temp ? ` <em>+${b.temp}</em>` : ""}</div>` : ""}</div>` : ""}`;
 }
 
 // The part both screens share: header (table screen only) and the three-column board.

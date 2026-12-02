@@ -23,6 +23,8 @@ import { VERSION, CHANGELOG } from "./changelog.js";
 import { splashPlan } from "./whatsnew.js";
 import { here as navHere, step as navStep, blank as navBlank, top as navTop, MAIN_SUB } from "./nav.js";
 import { loadPortraits, savePortrait, removePortrait, importPortraits } from "./portraits.js";
+import { importImages, loadImages, onImagesChanged } from "./dmimages.js";
+import { runTvFx } from "./tvstage.js";
 import { spUiDefault, favKey } from "./views/codex.js";
 import { renderDm, dmActions, dmListHtml } from "./views/dm.js";
 import { renderDmMode, dmUiDefault } from "./views/dmmode.js";
@@ -193,6 +195,8 @@ async function init() {
     try { const sr = await fetch("data/srd-names.json"); if (sr.ok) setSrdNames(await sr.json()); } catch (e) { /* offline and not cached: the base game list is unavailable */ }
     APP.rawLibrary = library; APP.rawCampaign = campaign; setRules();
     loadPortraits().then(() => { if (APP.screen === "create") spRefresh(); else if (APP.screen === "dmview") render(); });
+    loadImages().then(() => { if (APP.screen === "dmview" || APP.screen === "dmmode") render(); });
+    onImagesChanged(() => { if (APP.screen === "dmview" || APP.screen === "dmmode") render(); });
     if (pendingLock) { APP.lockErr = pendingLock; APP.needsNewPassword = true; }
     window.__boot && window.__boot(82, "Building the glossary");
     await rebuildGlossary();
@@ -471,6 +475,7 @@ function renderOnce() {
   maybeAutoTour();
   maybePhys();
   syncHint(); syncVitals(); syncCondbar();
+  if (APP.dmm && (APP.screen === "dmview" || APP.screen === "dmmode")) runTvFx(APP.dmm.d.combat && APP.dmm.d.combat.hit);
   syncHelpBtn();
   syncBarHeight();
   if (fsel) {
@@ -1019,7 +1024,7 @@ function importPrompt() {
       chars.forEach(c => store.saveCharacter(store.normalize(c, APP.library)));
       try { const j = JSON.parse(text); if (j && j.notes) { const d = notes.load(notesStore); notes.mergeImport(d, j.notes); notes.save(d, notesStore); APP.nb = null; syncNoteLevel(d); } } catch (err) { /* notes are optional */ }
       try { const j = JSON.parse(text); if (j && j.dmc) dmData.mergeAll(j.dmc); else if (j && j.dm) { const d = dmData.load(localStorage, "main"); dmData.mergeImport(d, j.dm); dmData.save(d, localStorage, "main"); } } catch (err) { /* DM data is optional */ }
-      const pics = await importPortraits(store.parsePortraits(text));
+      const pics = await importPortraits(store.parsePortraits(text)); await importImages(store.parseDmImages(text));
       toast(`Restored ${chars.length} character${chars.length === 1 ? "" : "s"}${pics ? ` and ${pics} portrait${pics === 1 ? "" : "s"}` : ""}`);
       APP.modal = null; APP.screen = "roster"; APP.char = null; store.setActiveId(null);
       render();

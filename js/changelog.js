@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.191";
+export const VERSION = "0.1.192";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.192",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: TV screen polish.",
+    groups: [
+      { title: "DM mode", items: [
+        "TV screen has no buttons: Esc leaves, F is full screen, Space is next turn.",
+        "Fighting-game look: slanted bars that drain with a trail, floating damage numbers, K.O. banner.",
+        "Hits react by damage type. Pick the type in Combat > Run before Damage.",
+        "Condition auras and poses on the screen.",
+        "Boss mode: toggle Boss on a creature. Big portrait and boss bar; it moves angrier as hit points fall.",
+        "Images by group: upload once and every Goblin shares it. Set a group name to share across creatures.",
+        "Save encounters with names and load them later, with boss and image settings."
+      ] }
+    ]
+  },
   {
     v: "0.1.191",
     date: "2026-12-02",

@@ -4,6 +4,8 @@ import { esc } from "../ui.js";
 import * as dm from "../dmmode.js";
 import { monsterIndex } from "./dmmode.js";
 import { parseAction, rollable } from "../dmattacks.js";
+import { DTYPES, DTYPE_LIST, groupKey, groupLabel } from "../tvfx.js";
+import { imageFor } from "../dmimages.js";
 
 const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
 const AB = ["str", "dex", "con", "int", "wis", "cha"];
@@ -41,6 +43,7 @@ function pane(app, s, r, cur) {
   const hp = `<div class="dmhead"><div><h3>${esc(r.name)}</h3><span class="sub2">${cur ? "Taking a turn now" : r.kind === "pc" ? "Player" : r.ally ? "Ally" : "Enemy"}${m ? ` · ${esc(m.size || "")} ${esc(m.type || "")} · CR ${esc(m.cr)}` : ""}</span></div>
       <div class="dmhpbig"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp} temp` : ""}</span></div></div>
     <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i class="${pct > 50 ? "ok" : pct > 25 ? "mid" : "low"}" style="width:${pct}%"></i></span>
+    <div class="dmdt" role="group" aria-label="Damage type">${DTYPE_LIST.map(k => `<button class="chip chipbtn" data-a="dmDtype" data-v="${k}" aria-pressed="${ui.dtype === k}" style="--c:${DTYPES[k].c}">${DTYPES[k].label}</button>`).join("")}</div>
     <div class="dmapply"><label class="field"><span class="lab">Amount</span><input class="f num" id="dm-wamt" type="number" inputmode="numeric" min="0" placeholder="0" data-enter="dmWDamage" aria-label="Amount of damage or healing"></label>
       <button class="btn danger" data-a="dmWDamage">Damage</button><button class="btn pri" data-a="dmWHeal">Heal</button><button class="btn sm" data-a="dmWTemp">Temp HP</button></div>`;
   let stats = "";
@@ -55,7 +58,13 @@ function pane(app, s, r, cur) {
       ${(m.bonus || []).length ? `<p class="lab">Bonus actions</p>${m.bonus.map((a, i) => actionRow(r, a, i, "b")).join("")}` : ""}
       ${(m.reactions || []).length ? `<p class="lab">Reactions</p>${m.reactions.map((a, i) => actionRow(r, a, i, "r")).join("")}` : ""}` : r.kind === "pc" ? "" : `<p class="sub2">No stat block linked. Use Details to set AC, HP and notes.</p>`;
   const log = (ui.rlog || []).length ? `<p class="lab">Rolls</p><ul class="dmlog" aria-live="polite">${ui.rlog.map(e => `<li>${e}</li>`).join("")}</ul>` : "";
-  return `<div class="dmpane panel"><div class="panel-body stack">${hp}${stats}
+  const key = r.kind === "pc" ? "" : groupKey(r), img = key ? imageFor(key) : "";
+  const tv = r.kind === "pc" ? "" : `<p class="lab">Table screen</p><div class="dmtv">
+      <span class="dmthumb">${img ? `<img src="${esc(img)}" alt="">` : `<em>No image</em>`}</span>
+      <div class="stack" style="gap:8px;flex:1;min-width:0"><span class="sub2">Image for ${esc(groupLabel(r))}, shared by every creature in the group</span>
+        <div class="btnrow"><button class="btn sm" data-a="dmImgUp">${img ? "Replace" : "Upload"}</button>${img ? `<button class="btn sm ghost" data-a="dmImgDel">Remove</button>` : ""}<button class="btn sm" data-a="dmBoss" aria-pressed="${r.boss}">${r.boss ? "Boss: on" : "Boss"}</button></div>
+        <label class="field"><span class="lab">Group</span><input class="f" id="dm-grp" maxlength="40" placeholder="${esc(groupLabel({ name: r.name }))}" value="${esc(r.grp || "")}" data-enter="dmGrpSet"></label><button class="btn sm" data-a="dmGrpSet">Set group</button></div></div>`;
+  return `<div class="dmpane panel"><div class="panel-body stack">${hp}${stats}${tv}
     <div class="btnrow"><button class="btn sm" data-a="dmRowOpen" data-id="${esc(r.id)}">Conditions and details</button>${r.mid ? `<button class="btn sm" data-a="dmMonOpen" data-id="m:${esc(r.mid)}">Stat block</button>` : ""}</div>
     ${acts}${log}</div></div>`;
 }

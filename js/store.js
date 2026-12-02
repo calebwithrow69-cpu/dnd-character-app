@@ -1,6 +1,7 @@
 import { clean, MAX_LOADOUTS } from "./loadouts.js";
 import { cleanPlan, planEmpty } from "./buildplan.js";
 import { allPortraits } from "./portraits.js";
+import { allImages } from "./dmimages.js";
 import { cleanTimer } from "./duration.js";
 import { parseProfs } from "./rules.js";
 import { settle } from "./lifestate.js";
@@ -179,7 +180,12 @@ export function backupPayload(ids) {
   const out = { app: "character-runner", kind: "backup", version: 1, exportedAt: new Date().toISOString(), characters: chars };
   const pics = ids ? {} : allPortraits(); // a full backup carries the species portraits too
   if (Object.keys(pics).length) out.portraits = pics;
+  const imgs = ids ? {} : allImages(); // and the DM creature images
+  if (Object.keys(imgs).length) out.dmImages = imgs;
   return out;
+}
+export function parseDmImages(text) {
+  try { const d = JSON.parse(text); return d && d.dmImages && typeof d.dmImages === "object" ? d.dmImages : {}; } catch (e) { return {}; }
 }
 export function parsePortraits(text) {
   try { const d = JSON.parse(text); return d && d.portraits && typeof d.portraits === "object" ? d.portraits : {}; } catch (e) { return {}; }

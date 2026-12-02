@@ -5,6 +5,8 @@
 //   combat   the running fight, or null
 // Nothing here touches characters. ASCII only.
 
+import { newHit, cleanHit } from "./tvfx.js";
+
 export const KEY = "dnd-dm-mode-v1";
 export const CODE_PREFIX = "CRP1.";
 
@@ -126,11 +128,11 @@ export function makeRow(o) {
     init: o.init == null || o.init === "" ? null : num(o.init, -20, 60, 0), bonus: num(o.bonus, -10, 30, 0),
     hp, cur: num(o.cur, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
     conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 12),
-    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40)
+    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, grp: o.kind === "pc" ? "" : txt(o.grp, 40)
   };
 }
 export const rowFromCard = card => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead });
-export const rowFromCreature = (cr, n) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid });
+export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, boss: extra.boss, grp: extra.grp });
 
 // Initiative order: highest first, then the higher bonus, then the order they were added.
 export function sortRows(cb) {
@@ -146,6 +148,8 @@ export function rollInit(cb, { all = false, rng = Math.random } = {}) {
   return sortRows(cb);
 }
 export const alive = r => !r.out;
+// The latest hit, for the table screen: which creature, how much, what type of damage. The screen plays each `seq` once.
+export function recordHit(cb, r, kind, n, type, now = Date.now()) { if (cb && r) cb.hit = newHit(cb.hit, { id: r.id, kind, n, type, now }); return cb && cb.hit; }
 // Damage goes to temporary hit points first. Returns the concentration DC when a concentrating creature is hurt.
 export function damage(r, n) {
   n = num(n, 0, 99999, 0); let left = n;
@@ -193,7 +197,29 @@ export function cleanTable(o) {
   if (o.msg && typeof o.msg === "object") t.msg = { on: !!o.msg.on, title: txt(o.msg.title, 80), text: txt(o.msg.text, 600) };
   return t;
 }
-export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), combat: null }; }
+// A pick in the encounter: which creature, how many, and whether it is the boss / which image group it shares (blank = by name).
+export const cleanPick = p => ({ cid: txt(p && p.cid, 60), qty: num(p && p.qty, 1, 99, 1), c: sanitizeCreature(p && p.c), boss: !!(p && p.boss), grp: txt(p && p.grp, 40) });
+// Saved encounters: a named copy of the picks, to prepare ahead and load at the table.
+export const MAX_ENCS = 40;
+export function cleanSaved(o) {
+  if (!o || typeof o !== "object") return null;
+  const name = txt(o.name, 60); if (!name) return null;
+  const picks = (Array.isArray(o.picks) ? o.picks : []).map(cleanPick).filter(p => p.cid && p.c).slice(0, 60);
+  return { id: txt(o.id, 24) || uid(), name, at: num(o.at, 0, 4e12, 0), picks };
+}
+export function saveEncounter(d, name, now = Date.now()) {
+  const nm = txt(name, 60); if (!nm || !d.enc.picks.length) return null;
+  const picks = d.enc.picks.map(p => { const c = pickCreature(d, p); return c ? cleanPick({ ...p, c }) : null; }).filter(Boolean);
+  const old = d.encs.find(e => e.name.toLowerCase() === nm.toLowerCase()), rec = { id: old ? old.id : uid(), name: nm, at: now, picks };
+  d.encs = [rec, ...d.encs.filter(e => e !== old)].slice(0, MAX_ENCS);
+  return rec;
+}
+export function loadEncounter(d, id) {
+  const e = d.encs.find(x => x.id === id); if (!e) return false;
+  d.enc.picks = e.picks.map(p => ({ ...p })); return true;
+}
+export const deleteEncounter = (d, id) => { d.encs = d.encs.filter(e => e.id !== id); };
+export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), encs: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -201,7 +227,7 @@ export function clean(o) {
   if (o.enc && typeof o.enc === "object") {
     out.enc.diff = DIFFS.some(x => x[0] === o.enc.diff) ? o.enc.diff : "moderate";
     // A pick keeps its own copy of the creature (`c`), so a library monster needs no entry in the book.
-    out.enc.picks = (Array.isArray(o.enc.picks) ? o.enc.picks : []).map(p => ({ cid: txt(p && p.cid, 60), qty: num(p && p.qty, 1, 99, 1), c: sanitizeCreature(p && p.c) }))
+    out.enc.picks = (Array.isArray(o.enc.picks) ? o.enc.picks : []).map(p => cleanPick(p))
       .filter(p => p.cid && (p.c || out.creatures.some(c => c.id === p.cid))).slice(0, 60);
     out.enc.n = num(o.enc.n, 1, 12, 4); out.enc.lv = num(o.enc.lv, 1, 20, 1);
     out.enc.skip = (Array.isArray(o.enc.skip) ? o.enc.skip : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
@@ -211,9 +237,10 @@ export function clean(o) {
     out.rw.skip = (Array.isArray(o.rw.skip) ? o.rw.skip : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
   }
   out.table = cleanTable(o.table);
+  out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, 80).map(makeRow);
-    out.combat = { id: txt(o.combat.id, 24) || uid(), round: num(o.combat.round, 1, 9999, 1), turn: num(o.combat.turn, 0, Math.max(0, rows.length - 1), 0), started: !!o.combat.started, rows };
+    out.combat = { id: txt(o.combat.id, 24) || uid(), round: num(o.combat.round, 1, 9999, 1), turn: num(o.combat.turn, 0, Math.max(0, rows.length - 1), 0), started: !!o.combat.started, rows, hit: cleanHit(o.combat.hit) };
   }
   return out;
 }
@@ -299,19 +326,19 @@ export function encounterLevels(d) {
 }
 // Add `count` of a creature to a fight. Names are numbered when there is more than one of a kind, continuing after
 // any already there; a lone unnumbered one becomes "Name 1" when a second arrives.
-export function addCreatures(cb, cr, count) {
+export function addCreatures(cb, cr, count, extra = {}) {
   const base = cr.name, num1 = r => r.kind === "mon" && r.name.startsWith(base + " ") && /^\d+$/.test(r.name.slice(base.length + 1));
   const same = cb.rows.filter(r => r.kind === "mon" && (r.name === base || num1(r)));
-  if (!same.length && count === 1) { cb.rows.push(rowFromCreature(cr, 0)); return cb; }
+  if (!same.length && count === 1) { cb.rows.push(rowFromCreature(cr, 0, extra)); return cb; }
   same.forEach(r => { if (r.name === base) r.name = base + " 1"; });
   let top = same.reduce((m, r) => Math.max(m, r.name === base ? 1 : parseInt(r.name.slice(base.length + 1), 10) || 0), 0);
-  for (let i = 0; i < count; i++) cb.rows.push(rowFromCreature(cr, ++top));
+  for (let i = 0; i < count; i++) cb.rows.push(rowFromCreature(cr, ++top, extra));
   return cb;
 }
 // Put the picked creatures into the fight.
 export function addEncounterToCombat(d) {
   if (!d.combat) d.combat = newCombat();
-  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty); });
+  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp }); });
   return d;
 }
 
