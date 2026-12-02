@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.190";
+export const VERSION = "0.1.191";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.191",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: Combat workspace.",
+    groups: [
+      { title: "DM mode", items: [
+        "Tabs are Combat, Party and TV. Bestiary, Encounters and XP results are Combat sections.",
+        "Combat > Run: switch Enemies and Players, select a creature, apply Damage or Heal, roll its attacks.",
+        "Party: Add character for players who do not use the app."
+      ] }
+    ]
+  },
   {
     v: "0.1.190",
     date: "2026-12-01",

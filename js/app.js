@@ -1136,7 +1136,7 @@ const GUARD = {
 tourHooks.go = spec => {
   if (!APP.dmm || APP.screen !== "dmmode" || !/^dm:/.test(spec)) return;
   const w = spec.slice(3), u = APP.dmm.ui;
-  if (w === "screen") { u.tab = "combat"; u.cview = "screen"; } else { u.tab = w; if (w === "combat" && u.cview === "screen") u.cview = "board"; }
+  if (w === "screen") u.tab = "tv"; else if (/^(bestiary|encounters|rewards)$/.test(w)) { u.tab = "combat"; u.csub = w === "rewards" ? "xp" : w; } else { u.tab = w; if (w === "combat") u.csub = "run"; }
   render();
 };
 document.addEventListener("tour-end", e => { if (e.detail.fresh) toast("Silver accent unlocked"); render(); });

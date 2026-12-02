@@ -132,7 +132,7 @@ HINTS.push(
 );
 
 HINTS.push(
-  { id: "dmTabs", where: "dm", sel: ".dmview nav.tabs", title: "DM sections", body: "Party, Combat, Bestiary, Encounters and Rewards." },
+  { id: "dmTabs", where: "dm", sel: ".dmview nav.tabs", title: "DM sections", body: "Combat holds the live fight, encounters, bestiary and XP. Party and TV have their own tabs." },
   { id: "dmView", where: "dm", sel: ".dmvsw", title: "Combat views", body: "Board for you, List for editing, Screen for the table." },
   { id: "dmInit", where: "dm", sel: '[data-a="dmRollInit"]', title: "Initiative", body: "Rolls for every creature, then Start begins round one." }
 );
