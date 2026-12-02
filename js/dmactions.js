@@ -17,6 +17,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const snap = () => { const cb = S() && S().d.combat; if (!cb) return; UNDO.push(JSON.stringify({ round: cb.round, turn: cb.turn, started: cb.started, rows: cb.rows })); if (UNDO.length > 40) UNDO.shift(); if (S().ui) S().ui.undoN = UNDO.length; };
   const persist = () => { if (!dm.save(S().d)) toast("Storage full. Export a backup"); };
   const redraw = () => { persist(); render(); };
+  const findPick = el => S().d.enc.picks.find(x => x.cid === el.dataset.id && !!x.boss === (el.dataset.boss === "1"));
   const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 3500); return false; };
   const openInit = () => { openModal({ type: "dmInit" }); setTimeout(() => { const el = document.querySelector('.modal [data-dminit]:placeholder-shown') || document.querySelector('.modal [data-dminit]'); if (el) el.focus(); }, 60); };
   const val = id => (document.getElementById(id) || {}).value;
@@ -102,12 +103,27 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const actions = {
     // ---- table screen art and boss
     dmDtype(el) { const u = S().ui, t = normType(el.dataset.v); u.dtype = u.dtype === t ? "" : t; render(); refocus(); },
-    dmBoss() { const r = sel(); if (!r || r.kind === "pc") return; r.boss = !r.boss; redraw(); },
+    dmBoss() { const r = sel(); if (!r || r.kind === "pc") return; r.boss = !r.boss; if (r.boss && !r.pers) r.pers = "calm"; redraw(); toast(r.boss ? r.name + " is a boss. Pick a personality below" : r.name + " is not a boss"); },
     dmGrpSet() { const r = sel(); if (!r || r.kind === "pc") return; r.grp = String(val("dm-grp") || "").trim().slice(0, 40); redraw(); },
     dmImgUp() { const r = sel(); if (r) pickImage(rowKey(r), r.grp || r.name.replace(/\s+\d+$/, "")); },
     dmImgDel() { const r = sel(), k = r && rowKey(r); if (!k) return; removeImage(k).then(() => { render(); toast("Image removed"); }); },
-    dmPickImg(el) { const p = S().d.enc.picks.find(x => x.cid === el.dataset.id), c = p && dm.pickCreature(S().d, p); if (c) pickImage(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp }), c.name); },
-    dmPickBoss(el) { const p = S().d.enc.picks.find(x => x.cid === el.dataset.id); if (p) { p.boss = !p.boss; redraw(); } },
+    dmPickImg(el) { const p = findPick(el), c = p && dm.pickCreature(S().d, p); if (c) pickImage(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp }), c.name); },
+    // A boss is its own entry, separate from the group: one of a stack becomes a boss by itself, and a boss turned off rejoins its group.
+    dmPickBoss(el) {
+      const picks = S().d.enc.picks, p = findPick(el); if (!p) return; const c = dm.pickCreature(S().d, p), nm = c ? c.name : "Creature";
+      if (p.boss) { p.boss = false; p.pers = ""; const g = picks.find(x => x !== p && x.cid === p.cid && !x.boss); if (g) { g.qty = Math.min(99, g.qty + p.qty); picks.splice(picks.indexOf(p), 1); } toast(nm + " is no longer a boss"); }
+      else if (p.qty > 1) { p.qty -= 1; picks.splice(picks.indexOf(p) + 1, 0, { ...p, qty: 1, boss: true, pers: "calm" }); toast(nm + " is now a boss"); }
+      else { p.boss = true; p.pers = p.pers || "calm"; toast(nm + " is now a boss"); }
+      redraw();
+    },
+    dmPickPers(el) { const p = findPick(el); if (p) { p.pers = p.pers === el.dataset.v ? "" : el.dataset.v; redraw(); } },
+    dmPcInit() { const d = S().d; d.opts = { pcInit: !d.opts || !d.opts.pcInit }; redraw(); },
+    dmWHalf() {
+      const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; }
+      const h = Math.floor(a / 2); if (h < 1) { toast("Half rounds down to 0"); return; }
+      const u = S().ui, c = dm.damage(r, h); dm.recordHit(S().d.combat, r, "dmg", h, u.dtype); u.dtype = ""; document.getElementById("dm-wamt").value = ""; redraw(); refocus();
+      toast(c ? `${r.name} takes ${h}. Concentration DC ${c.dc}` : `${r.name} takes ${h} (half)`);
+    },
     // ---- saved encounters
     dmEncSave() { const name = String(val("dm-encname") || "").trim(); if (!name) { toast("Name it first"); return; } const r = dm.saveEncounter(S().d, name); if (!r) { toast("Pick creatures first"); return; } redraw(); toast(`Saved ${r.name}`); },
     dmEncLoad(el) { if (dm.loadEncounter(S().d, el.dataset.id)) { redraw(); toast("Encounter loaded"); } },
@@ -187,8 +203,8 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     // Start the fight: the chosen players and the picked enemies; enemies roll at once, then the sheet asks for the players' numbers.
     dmStartFight() {
-      const s = S(); dm.startFight(s.d, { off: s.ui.pcOff || [] }); s.ui.sel = ""; s.ui.add = false; s.ui.csub = "run"; s.ui.tab = "combat"; persist();
-      if (s.d.combat.rows.some(r => r.kind === "pc")) { render(); openInit(); } else render();
+      const s = S(); dm.startFight(s.d, { off: s.ui.pcOff || [], pcs: !!(s.d.opts && s.d.opts.pcInit) }); s.ui.sel = ""; s.ui.add = false; s.ui.csub = "run"; s.ui.tab = "combat"; persist();
+      if (!(s.d.opts && s.d.opts.pcInit) && s.d.combat.rows.some(r => r.kind === "pc")) { render(); openInit(); } else render();
     },
     dmLateParty(el) {
       const s = S(), cb = combat(), c = s.d.party[el.dataset.id]; if (!c || cb.rows.some(r => r.card === c.id)) return;
@@ -206,7 +222,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmNewCombat() { S().d.combat = dm.newCombat(); redraw(); },
     dmAddParty() { const cb = combat(); dm.addParty(cb, dm.missingParty(S().d, cb)); dm.sortRows(cb); redraw(); },
     // Roll initiative: enemies roll now, heroes are cleared and the sheet opens for their numbers.
-    dmRollInit() { const cb = combat(); cb.rows.forEach(r => { if (r.kind === "pc") r.init = null; }); dm.rollEnemies(cb); persist(); render(); openInit(); },
+    dmRollInit() { const cb = combat(), pcs = !!(S().d.opts && S().d.opts.pcInit); cb.rows.forEach(r => { if (r.kind === "pc") r.init = null; }); dm.rollEnemies(cb, { pcs }); persist(); render(); if (!pcs) openInit(); },
     dmNext() { const cb = combat(); if (!cb.rows.some(r => r.init != null)) dm.rollInit(cb); dm.nextTurn(cb); redraw(); },
     dmEndCombat() { const u = S().ui; u.csub = "xp"; u.confirm = ""; render(); },
     dmRowOpen(el) { openModal({ type: "dmRow", id: el.dataset.id }); },
@@ -263,7 +279,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmEncSkip(el) { const k = S().d.enc.skip, i = k.indexOf(el.dataset.id); if (i >= 0) k.splice(i, 1); else k.push(el.dataset.id); redraw(); },
     dmPickAdd(el) { addPickById(el.dataset.id); },
     dmPickAddId(el) { addPickById(el.dataset.id); },
-    dmPickQty(el) { const p = S().d.enc.picks, x = p.find(q => q.cid === el.dataset.id); if (!x) return; x.qty += Number(el.dataset.v); if (x.qty < 1) p.splice(p.indexOf(x), 1); x.qty = Math.min(99, x.qty); redraw(); },
+    dmPickQty(el) { const p = S().d.enc.picks, x = findPick(el); if (!x) return; x.qty += Number(el.dataset.v); if (x.qty < 1) p.splice(p.indexOf(x), 1); x.qty = Math.min(99, x.qty); redraw(); },
     dmEncClear() { S().d.enc.picks = []; redraw(); },
     dmEncToCombat() { const s = S(); dm.addEncounterToCombat(s.d); dm.sortRows(s.d.combat); s.ui.tab = "combat"; s.ui.csub = "run"; redraw(); },
     dmCreatureNew() { openModal({ type: "dmCreature", id: "" }); },
@@ -358,14 +374,14 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       S().ui.undoN = UNDO.length; dm.save(S().d); render(); toast("Undone");
     },
     dmHideRow(el) { const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (el.dataset.id || (APP.modal && APP.modal.id))); if (!r) return; r.hid = !r.hid; redraw(); toast(r.hid ? r.name + " hidden from table" : r.name + " shown"); },
-    dmPickHid(el) { const p = S().d.enc.picks.find(x => x.cid === el.dataset.id); if (p) { p.hid = !p.hid; redraw(); } },
+    dmPickHid(el) { const p = findPick(el); if (p) { p.hid = !p.hid; redraw(); } },
     dmPers(el) { const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (el.dataset.id || (APP.modal && APP.modal.id) || S().ui.sel)); if (!r || r.kind === "pc") return; r.pers = r.pers === el.dataset.v ? "" : el.dataset.v; redraw(); },
     dmQuickOpen(el) { openModal({ type: "dmQuick", id: el.dataset.id }); },
     dmScreenOpen() { openModal({ type: "dmScreen" }); },
     dmScreenClose() { closeModal(); },
     dmDeath(el) { const t = S().d.table, k = el.dataset.k, v = el.dataset.v; t.death = dm.cleanDeath(Object.assign({}, t.death, { [k]: k === "ms" ? Number(v) : k === "style" ? v : v === "1" })); redraw(); }
   });
-  [ "dmWDamage", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone" ].forEach(k => {
+  [ "dmWDamage", "dmWHalf", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone" ].forEach(k => {
     const f = actions[k]; if (typeof f === "function") actions[k] = function (el) { snap(); return f.call(this, el); };
   });
   return actions;

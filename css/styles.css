@@ -4848,11 +4848,21 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .vrow .vnrow .vacs.inline svg{fill:#000a}
 .vfloat.side{left:4.4em;top:50%;transform:translate(0,-50%);font-size:calc(1.5em + var(--pw,1)*1em);text-align:left;animation-name:kFloatSide;z-index:9}
 @keyframes kFloatSide{0%{opacity:0;transform:translate(-.6em,-50%) scale(.5)}12%{opacity:1;transform:translate(0,-50%) scale(1.35)}30%{transform:translate(0,-60%) scale(1)}100%{opacity:0;transform:translate(.4em,-130%) scale(1)}}
-.vblood{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;box-shadow:inset 0 0 0 .16em #d4141f,inset 0 0 1.4em #ff1a1a66,0 0 1.2em #ff1a1a88;animation:kBloodPulse 1.5s ease-in-out infinite}
-.vblood::before{content:"";position:absolute;left:0;right:0;top:0;height:100%;background:radial-gradient(ellipse .35em .8em at 8% 0,#a30d17 55%,transparent 60%),radial-gradient(ellipse .3em .6em at 27% 0,#c2121e 55%,transparent 60%),radial-gradient(ellipse .4em 1em at 49% 0,#a30d17 55%,transparent 60%),radial-gradient(ellipse .3em .7em at 71% 0,#c2121e 55%,transparent 60%),radial-gradient(ellipse .35em .9em at 91% 0,#a30d17 55%,transparent 60%);background-size:100% 3.2em;background-repeat:no-repeat;animation:kDripB 3.2s ease-in infinite}
-.vblood::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#d4141f55,transparent 40%,#d4141f33)}
-@keyframes kDripB{0%{transform:translateY(-70%)}60%{transform:translateY(0)}100%{transform:translateY(0);opacity:.7}}
-@keyframes kBloodPulse{50%{box-shadow:inset 0 0 0 .16em #ff3a44,inset 0 0 2em #ff1a1a99,0 0 1.8em #ff1a1abb}}
+.vblood{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;box-shadow:inset 0 0 0 .18em #d4141f,inset 0 0 1.6em #ff1a1a77,0 0 1.2em #ff1a1a88;animation:kBloodPulse 1.6s ease-in-out infinite}
+.vblood::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#c2121e66 0,#c2121e00 38%,#c2121e00 62%,#8c0a1488 100%)}
+.vblood .bd{position:absolute;left:var(--x);width:var(--w);background:linear-gradient(90deg,#8c0a14,#d4141f 45%,#8c0a14)}
+.vblood .bd.t{top:0;height:var(--l);border-radius:0 0 .6em .6em;transform-origin:50% 0;animation:kDripT var(--s) cubic-bezier(.5,0,.8,.6) var(--d) infinite}
+.vblood .bd.t::after{content:"";position:absolute;left:50%;bottom:-.28em;width:calc(var(--w)*1.8);height:calc(var(--w)*2.3);transform:translateX(-50%);border-radius:50% 50% 55% 55%/40% 40% 60% 60%;background:radial-gradient(circle at 35% 30%,#ff5a60,#d4141f 45%,#8c0a14)}
+.vblood .bd.b{bottom:0;height:var(--l);border-radius:60% 60% 0 0/100% 100% 0 0;transform-origin:50% 100%;animation:kPoolB var(--s) ease-in-out var(--d) infinite}
+.vblood .bd.b::before{content:"";position:absolute;left:-60%;right:-60%;bottom:0;height:60%;background:#8c0a14;border-radius:50% 50% 0 0}
+.vblood.bar{box-shadow:inset 0 0 .5em #ff1a1aaa}
+.vblood.bar .bd.t{--l:.85em;--w:.4em}.vblood.bar .bd.t::after{width:calc(var(--w)*1.7);height:calc(var(--w)*2.1)}
+.vblood.bar .bd.b{--l:.6em}
+.vblood.bar{z-index:5}
+.vbossbar.s-bloodied .vbb,.vbossbar.s-down .vbb{border-color:#ff5058;box-shadow:.15em .15em 0 #000,0 0 1.2em #ff1a1acc}
+@keyframes kDripT{0%{transform:scaleY(.08);opacity:0}12%{opacity:1}55%{transform:scaleY(1);opacity:1}85%{transform:scaleY(1) translateY(.6em);opacity:0}100%{transform:scaleY(.08);opacity:0}}
+@keyframes kPoolB{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.15)}}
+@keyframes kBloodPulse{50%{box-shadow:inset 0 0 0 .18em #ff3a44,inset 0 0 2.2em #ff1a1aa0,0 0 1.8em #ff1a1abb}}
 .vcard,.vbossbar{position:relative}
 
 /* 0.1.195: quiet death-save options, nested concentration, bloodied */
@@ -4870,3 +4880,10 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .concwrap .concname{font-size:.78rem;padding:0 8px;color:inherit}
 .fxwho{display:flex;gap:6px;margin:0 0 10px}
 .fxwho button{flex:1}
+.dmbossrow{border-color:#e9c46a;background:linear-gradient(90deg,#e9c46a22,transparent)}
+.dmbossrow .dmpers{flex-basis:100%}
+.tag.boss{background:#e9c46a;color:#1a1208;font-style:normal}
+.dmbossbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px dashed var(--line,#8884);border-radius:10px}
+.dmbossbox.on{border:1px solid #e9c46a;background:#e9c46a14}
+.dmbossbox .dmdt{display:flex;flex-wrap:wrap;gap:6px}
+.dmgo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}

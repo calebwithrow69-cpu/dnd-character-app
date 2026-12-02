@@ -223,7 +223,7 @@ export function loadEncounter(d, id) {
   d.enc.picks = e.picks.map(p => ({ ...p })); return true;
 }
 export const deleteEncounter = (d, id) => { d.encs = d.encs.filter(e => e.id !== id); };
-export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), encs: [], combat: null }; }
+export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), opts: { pcInit: false }, encs: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -241,6 +241,7 @@ export function clean(o) {
     out.rw.skip = (Array.isArray(o.rw.skip) ? o.rw.skip : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
   }
   out.table = cleanTable(o.table);
+  out.opts = { pcInit: !!(o.opts && o.opts.pcInit) };
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, 80).map(makeRow);
@@ -319,7 +320,7 @@ export function encounterXp(d) {
 }
 // Add one of a creature to the encounter (or one more of the same).
 export function addPick(d, cr, n = 1) {
-  const p = d.enc.picks.find(x => x.cid === cr.id);
+  const p = d.enc.picks.find(x => x.cid === cr.id && !x.boss);
   if (p) p.qty = Math.min(99, p.qty + n); else d.enc.picks.push({ cid: cr.id, qty: Math.min(99, n), c: cr });
   return d;
 }
@@ -351,8 +352,8 @@ export function addEncounterToCombat(d) {
 // Heroes still waiting for an initiative number (the sheet that opens after Roll initiative lists them).
 export const pcsPending = cb => (cb ? cb.rows.filter(r => r.kind === "pc" && r.init == null && !r.out) : []);
 // Roll for every enemy and ally creature; heroes keep what they have (the DM types their numbers).
-export function rollEnemies(cb, { rng = Math.random } = {}) {
-  cb.rows.forEach(r => { if (r.kind !== "pc") r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
+export function rollEnemies(cb, { rng = Math.random, pcs = false } = {}) {
+  cb.rows.forEach(r => { if (pcs || r.kind !== "pc") r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
   return sortRows(cb);
 }
 // Roll only for creatures that joined with no number (a late arrival); heroes wait for the DM.
@@ -364,11 +365,11 @@ export function rollNew(cb, { rng = Math.random } = {}) {
 export const missingParty = (d, cb) => Object.values(d.party).filter(c => !c.dead && !(cb && cb.rows.some(r => r.card === c.id))).sort((a, b) => a.name.localeCompare(b.name));
 export function addParty(cb, cards) { const rows = cards.map(rowFromCard); rows.forEach(r => { r.init = null; cb.rows.push(r); }); return rows; }
 // A new fight: the chosen party members plus the picked creatures. Enemies roll at once; sorted; not started.
-export function startFight(d, { off = [], rng = Math.random } = {}) {
+export function startFight(d, { off = [], rng = Math.random, pcs = false } = {}) {
   d.combat = newCombat();
   Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const r = rowFromCard(c); r.init = null; d.combat.rows.push(r); });
   d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp, hid: p.hid, pers: p.pers }); });
-  rollEnemies(d.combat, { rng });
+  rollEnemies(d.combat, { rng, pcs });
   return d.combat;
 }
 // One more of the same creature as a row already in the fight (numbering continues).

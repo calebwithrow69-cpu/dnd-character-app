@@ -65,7 +65,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   // DM pane: types, boss, image controls
   await pg.evaluate(() => { const s = APP.dmm; s.ui.sel = s.d.combat.rows.find(r => r.boss).id; s.ui.side = "enemies"; window.CR.render(); });
   ok(await pg.evaluate(() => document.querySelectorAll(".dmdt [data-a=\"dmDtype\"]").length === 13), w + " 13 damage types");
-  ok(await pg.evaluate(() => !!document.querySelector('.dmtv [data-a="dmImgUp"]') && !!document.querySelector('.dmtv [data-a="dmBoss"]')), w + " image + boss controls");
+  ok(await pg.evaluate(() => !!document.querySelector('.dmtv [data-a="dmImgUp"]') && !!document.querySelector('.dmbossbox [data-a="dmBoss"]')), w + " image + boss controls");
   // open the TV screen
   await pg.evaluate(() => { APP.screen = "dmview"; window.CR.render(); }); await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => !!document.querySelector(".vstage.fx.bossmode .vboss") && !!document.querySelector(".vbossbar")), w + " boss mode");

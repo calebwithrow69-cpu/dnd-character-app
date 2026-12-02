@@ -4,7 +4,7 @@ import { esc, ICONS } from "../ui.js";
 import * as dm from "../dmmode.js";
 import { bestiary } from "./dmmode.js";
 import { imageFor } from "../dmimages.js";
-import { groupKey } from "../tvfx.js";
+import { groupKey, PERSONALITIES } from "../tvfx.js";
 import { portrait } from "./dmview.js";
 
 const fmt = n => Number(n).toLocaleString("en-US");
@@ -38,14 +38,20 @@ function partyStrip(s) {
   return `<div class="dmpcs">${chips || `<p class="sub2 dmnone">No players yet.</p>`}<button class="dmpc add" data-a="dmPcOpen"><span class="dmpc-pic">${ICONS.plus}</span><b>Add player</b><span>Name, HP, AC</span></button></div>`;
 }
 
+function pickRow(p, c) {
+  const id = esc(p.cid), bs = p.boss ? ` data-boss="1"` : "", img = imageFor(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp }));
+  const step = p.boss ? "" : `<span class="dmstep"><button class="iconbtn" data-a="dmPickQty" data-id="${id}"${bs} data-v="-1" aria-label="Fewer ${esc(c.name)}">${ICONS.minus}</button><b>${p.qty}</b><button class="iconbtn" data-a="dmPickQty" data-id="${id}"${bs} data-v="1" aria-label="More ${esc(c.name)}">${ICONS.plus}</button></span>`;
+  return `<div class="dmfr${p.boss ? " dmbossrow" : ""}"><button class="dmfr-n" data-a="dmMonOpen" data-id="${id}"><b>${p.boss ? `<i class="tag boss">Boss</i> ` : ""}${esc(c.name)}</b><span>${c.cr ? "CR " + esc(c.cr) + " · " : ""}AC ${c.ac} · HP ${c.hp}</span></button>
+      <button class="btn sm ghost" data-a="dmPickImg" data-id="${id}"${bs} aria-label="Image for ${esc(c.name)}">${img ? "Image" : "Add image"}</button>
+      <button class="btn sm${p.boss ? " pri" : ""}" data-a="dmPickBoss" data-id="${id}"${bs}>${p.boss ? "Make regular" : "Make boss"}</button>
+      <button class="btn sm" data-a="dmPickHid" data-id="${id}"${bs} aria-pressed="${!!p.hid}">${p.hid ? "Hidden" : "Hide"}</button>${step}
+      ${p.boss ? `<div class="dmdt dmpers" role="group" aria-label="Personality">${PERSONALITIES.map(q => `<button class="chip chipbtn" data-a="dmPickPers" data-id="${id}"${bs} data-v="${q.id}" aria-pressed="${p.pers === q.id}">${q.label}</button>`).join("")}</div>` : ""}</div>`;
+}
 function picked(app, s) {
   const d = s.d, picks = d.enc.picks.map(p => ({ p, c: dm.pickCreature(d, p) })).filter(x => x.c);
   if (!picks.length) return `<p class="sub2 dmnone">No enemies picked.</p>`;
-  return picks.map(({ p, c }) => `<div class="dmfr"><button class="dmfr-n" data-a="dmMonOpen" data-id="${esc(p.cid)}"><b>${esc(c.name)}</b><span>${c.cr ? "CR " + esc(c.cr) + " · " : ""}AC ${c.ac} · HP ${c.hp}</span></button>
-      <button class="btn sm ghost" data-a="dmPickImg" data-id="${esc(p.cid)}" aria-label="Image for ${esc(c.name)}">${imageFor(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp })) ? "Image" : "Add image"}</button>
-      <button class="btn sm" data-a="dmPickBoss" data-id="${esc(p.cid)}" aria-pressed="${!!p.boss}">Boss</button>
-      <button class="btn sm" data-a="dmPickHid" data-id="${esc(p.cid)}" aria-pressed="${!!p.hid}">${p.hid ? "Hidden" : "Hide"}</button>
-      <span class="dmstep"><button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="-1" aria-label="Fewer ${esc(c.name)}">${ICONS.minus}</button><b>${p.qty}</b><button class="iconbtn" data-a="dmPickQty" data-id="${esc(p.cid)}" data-v="1" aria-label="More ${esc(c.name)}">${ICONS.plus}</button></span></div>`).join("");
+  const bosses = picks.filter(x => x.p.boss), rest = picks.filter(x => !x.p.boss);
+  return (bosses.length ? `<p class="lab">Bosses</p>${bosses.map(x => pickRow(x.p, x.c)).join("")}` : "") + (rest.length ? (bosses.length ? `<p class="lab">Enemies</p>` : "") + rest.map(x => pickRow(x.p, x.c)).join("") : "");
 }
 
 export function renderDmSetup(app, s) {
@@ -65,5 +71,5 @@ export function renderDmSetup(app, s) {
       <div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save current</button></div>
       ${saved || `<p class="sub2">None saved.</p>`}
       <div class="btnrow"><button class="btn sm ghost" data-a="dmEncClear">Clear enemies</button><button class="btn sm ghost" data-a="dmOpen">Homebrew editor</button><button class="btn sm ghost" data-a="dmCsub" data-v="bestiary">Full bestiary</button></div></div></details>
-    <div class="dmgo"><button class="btn pri" data-a="dmStartFight" ${nP + nE ? "" : "disabled"}>Start fight${nP + nE ? ` · ${nP} ${nP === 1 ? "player" : "players"}, ${nE} ${nE === 1 ? "enemy" : "enemies"}` : ""}</button></div></div>`;
+    <div class="dmgo"><button class="chip chipbtn" data-a="dmPcInit" aria-pressed="${!!(d.opts && d.opts.pcInit)}">Roll players' initiative</button><button class="btn pri" data-a="dmStartFight" ${nP + nE ? "" : "disabled"}>Start fight${nP + nE ? ` · ${nP} ${nP === 1 ? "player" : "players"}, ${nE} ${nE === 1 ? "enemy" : "enemies"}` : ""}</button></div></div>`;
 }

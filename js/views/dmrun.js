@@ -51,7 +51,7 @@ function pane(app, s, r, cur) {
   const apply = `<div class="dmapply"><div class="dmamt"><button class="iconbtn" data-a="dmAmt" data-n="-1" aria-label="Minus 1">${ICONS.minus}</button>
       <input class="f num" id="dm-wamt" type="number" inputmode="numeric" min="0" placeholder="0" data-enter="dmWDamage" aria-label="Amount of damage or healing">
       ${[1, 5, 10, 20].map(n => `<button class="gloss-chip" data-a="dmAmt" data-n="${n}">+${n}</button>`).join("")}<button class="gloss-chip" data-a="dmAmt" data-n="0">Clear</button></div>
-    <div class="dmgo2"><button class="btn danger" data-a="dmWDamage">Damage</button><button class="btn pri" data-a="dmWHeal">Heal</button><button class="btn sm" data-a="dmWTemp">Temp HP</button></div></div>
+    <div class="dmgo2"><button class="btn danger" data-a="dmWDamage">Damage</button><button class="btn sm" data-a="dmWHalf" title="Half damage">Half</button><button class="btn pri" data-a="dmWHeal">Heal</button><button class="btn sm" data-a="dmWTemp">Temp HP</button></div></div>
     <div class="dmdt" role="group" aria-label="Damage type">${DTYPE_LIST.map(k => `<button class="chip chipbtn" data-a="dmDtype" data-v="${k}" aria-pressed="${ui.dtype === k}" style="--c:${DTYPES[k].c}">${DTYPES[k].label}</button>`).join("")}</div>`;
   let stats;
   if (m) stats = `<div class="dmstats"><div><span>AC</span><b>${m.ac}</b></div><div><span>Speed</span><b>${esc(String(m.speed || "").split(",")[0] || "-")}</b></div><div><span>Init</span><b>${sgn(r.bonus)}</b></div><div><span>PB</span><b>${sgn(m.pb || 2)}</b></div></div>${m.abil ? `<div class="dmsaves">${AB.map((a, i) => `<span><em>${a.toUpperCase()}</em> ${m.abil[i]} (${sgn(mod(m.abil[i]))})</span>`).join("")}</div>` : ""}`;
@@ -64,13 +64,13 @@ function pane(app, s, r, cur) {
       ${(m.reactions || []).length ? `<p class="lab">Reactions</p>${m.reactions.map((a, i) => actionRow(r, a, i, "r")).join("")}` : ""}` : "";
   const log = (ui.rlog || []).length ? `<p class="lab">Rolls</p><ul class="dmlog" aria-live="polite">${ui.rlog.map(e => `<li>${e}</li>`).join("")}</ul>` : "";
   const key = r.kind === "pc" ? "" : groupKey(r), img = key ? imageFor(key) : "";
+  const bossBox = r.kind === "pc" ? "" : `<div class="dmbossbox${r.boss ? " on" : ""}"><button class="btn sm${r.boss ? " pri" : ""}" data-a="dmBoss" aria-pressed="${!!r.boss}">${r.boss ? "Boss" : "Make boss"}</button>${r.boss ? `<div class="dmdt" role="group" aria-label="Personality">${PERSONALITIES.map(p => `<button class="chip chipbtn" data-a="dmPers" data-v="${p.id}" data-id="${esc(r.id)}" aria-pressed="${r.pers === p.id}">${p.label}</button>`).join("")}</div>` : `<span class="sub2">Big image, health bar across the bottom</span>`}</div>`;
   const tv = r.kind === "pc" ? "" : `<details class="dmtvd"><summary>Table screen</summary><div class="dmtv">
       <span class="dmthumb">${img ? `<img src="${esc(img)}" alt="">` : `<em>No image</em>`}</span>
       <div class="stack" style="gap:8px;flex:1;min-width:0"><span class="sub2">Image for ${esc(groupLabel(r))}, shared by the group</span>
-        <div class="btnrow"><button class="btn sm" data-a="dmImgUp">${img ? "Replace" : "Upload"}</button>${img ? `<button class="btn sm ghost" data-a="dmImgDel">Remove</button>` : ""}<button class="btn sm" data-a="dmBoss" aria-pressed="${r.boss}">${r.boss ? "Boss: on" : "Boss"}</button></div>
-        <div class="dmdt" role="group" aria-label="Personality">${PERSONALITIES.map(p => `<button class="chip chipbtn" data-a="dmPers" data-v="${p.id}" data-id="${esc(r.id)}" aria-pressed="${r.pers === p.id}">${p.label}</button>`).join("")}</div>
+        <div class="btnrow"><button class="btn sm" data-a="dmImgUp">${img ? "Replace" : "Upload"}</button>${img ? `<button class="btn sm ghost" data-a="dmImgDel">Remove</button>` : ""}</div>
         <label class="field"><span class="lab">Group</span><input class="f" id="dm-grp" maxlength="40" placeholder="${esc(groupLabel({ name: r.name }))}" value="${esc(r.grp || "")}" data-enter="dmGrpSet"></label><button class="btn sm" data-a="dmGrpSet">Set group</button></div></div></details>`;
-  return `<div class="dmpane panel"><div class="panel-body stack">${head}${apply}${stats}${tools}${acts}${log}${tv}</div></div>`;
+  return `<div class="dmpane panel"><div class="panel-body stack">${head}${apply}${stats}${tools}${bossBox}${acts}${log}${tv}</div></div>`;
 }
 
 // The Add panel on the fight screen: creatures (rolled at once), and party members who arrive late (they wait for a number).

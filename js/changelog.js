@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.195";
+export const VERSION = "0.1.196";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.196",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: bosses in prep, player initiative, bloodied look.",
+    groups: [
+      { title: "DM mode", items: [
+        "Bloodied cards run blood from the top and well up from the bottom. The boss shows it on the health bar only.",
+        "Bosses are their own entries in prep, listed apart from the group, with personality chips on the row. Make boss splits one off a stack.",
+        "Make boss on a fight row shows its state and the personality chips right below it.",
+        "Roll players' initiative: one switch on the fight setup. Start fight and Roll initiative then skip the number sheet.",
+        "Half button next to Damage applies half the amount."
+      ] }
+    ]
+  },
   {
     v: "0.1.195",
     date: "2026-12-02",
