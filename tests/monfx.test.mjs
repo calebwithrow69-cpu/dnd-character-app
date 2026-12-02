@@ -82,18 +82,18 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
     await syn("closeModal"); await pg.waitForTimeout(200);
     await pg.evaluate(() => { APP.dmm.ui.grp = "sb"; window.CR.render(); });
   }
-  const lastLog = () => pg.evaluate(() => (APP.dmm.ui.rlog || [])[0] || "");
+  const lastLog = async () => { const t = await pg.evaluate(() => { const r = document.getElementById("rcard"); return r && !r.hidden ? r.querySelector(".rc-title").textContent + " | " + r.querySelector(".rc-info").textContent : ""; }); await pg.keyboard.press("Escape"); await pg.waitForTimeout(100); return t; };
   const row0 = () => pg.evaluate(() => APP.dmm.d.combat.rows[0].id);
   const open = async () => { if (w < 900) { await pg.evaluate(() => { APP.modal = { type: "dmMon", id: "m:adult-red-dragon", rowId: APP.dmm.d.combat.rows[0].id }; window.CR.render(); }); await pg.waitForTimeout(200); } };
   await open();
   await syn("sbRoll", { k: "save", ab: "dex", b: "6", l: "Dex save", r: await row0(), mid: "adult-red-dragon" }); await pg.waitForTimeout(100);
-  ok(/Dex save/.test(await lastLog()) && !/auto-fail|disadvantage/.test(await lastLog()), w + " save rolls plain with no conditions", await lastLog());
+  { const t = await lastLog(); ok(/Dex save/.test(t) && !/Auto-fail|Disadvantage/.test(t), w + " save rolls plain with no conditions", t); }
   await pg.evaluate(() => { APP.dmm.d.combat.rows[0].conds = [{ n: "Paralyzed", r: null }]; window.CR.render(); }); await open();
   await syn("sbRoll", { k: "save", ab: "dex", b: "6", l: "Dex save", r: await row0(), mid: "adult-red-dragon" }); await pg.waitForTimeout(100);
-  ok(/auto-fail \(Paralyzed\)/.test(await lastLog()), w + " paralyzed Dex save fails by itself", await lastLog());
+  { const t = await lastLog(); ok(/Auto-fail/.test(t) && /Paralyzed/.test(t), w + " paralyzed Dex save fails by itself", t); }
   await pg.evaluate(() => { APP.dmm.d.combat.rows[0].conds = [{ n: "Prone", r: null }]; window.CR.render(); }); await open();
   await syn("sbRoll", { k: "atk", b: "14", n: "Rend", r: await row0(), mid: "adult-red-dragon" }); await pg.waitForTimeout(100);
-  ok(/disadvantage: Prone/.test(await lastLog()), w + " prone attack rolls with disadvantage", await lastLog());
+  { const t = await lastLog(); ok(/Disadvantage/.test(t) && /Prone/.test(t), w + " prone attack rolls with disadvantage", t); }
   ok(await pg.evaluate(() => /Speed/.test(document.querySelector(".sbpage").textContent) && !!document.querySelector(".sbpage .sbv.down") && !!document.querySelector(".sbpage .sbfx .fxc.down")), w + " effect chip and lowered speed are marked");
   await pg.screenshot({ path: "/tmp/mon-prone-" + w + ".png" });
   if (w >= 900) {

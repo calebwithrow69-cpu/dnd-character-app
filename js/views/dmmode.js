@@ -4,7 +4,7 @@ import { esc, topbar, modalShell, ICONS } from "../ui.js";
 import { XP_TABLE } from "../rules.js";
 import * as dm from "../dmmode.js";
 import { statBlock } from "./statblock.js";
-import { renderDmRun } from "./dmrun.js";
+import { renderDmRun, resChips } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
 import { imageFor } from "../dmimages.js";
@@ -86,11 +86,11 @@ function partyTab(app, s) {
   const lv = cards.map(c => c.level);
   return `<div class="dmsum"><span><b>${cards.length}</b> ${cards.length === 1 ? "character" : "characters"}</span><span>Level <b>${Math.min(...lv)}${Math.max(...lv) !== Math.min(...lv) ? "-" + Math.max(...lv) : ""}</b></span>
       <span>Best passive Perception <b>${Math.max(...cards.map(c => c.pp))}</b></span><span>Lowest AC <b>${Math.min(...cards.map(c => c.ac))}</b></span></div>
-    <div class="dmcards">${cards.map(card).join("")}</div>
+    <div class="dmcards">${cards.map(c => card(c, s)).join("")}</div>
     <div class="btnrow" style="margin-top:12px"><button class="btn pri" data-a="dmPartyToCombat">Start combat with party</button><button class="btn" data-a="dmPcOpen">Add character</button></div>
     ${imp}`;
 }
-function card(c) {
+function card(c, s) {
   const pct = Math.round(100 * c.cur / c.hp);
   return `<article class="panel dmcard${c.dead ? " dead" : ""}" aria-label="${esc(c.name)}">
     <div class="panel-head"><div><h2>${esc(c.name)}</h2><div class="sub2">Level ${c.level} ${esc(c.cls)}${c.sub ? ", " + esc(c.sub) : ""}${c.species ? " · " + esc(c.species) : ""}</div></div>
@@ -104,6 +104,7 @@ function card(c) {
       ${c.conds.length || c.exh || c.conc ? `<div class="dmchips">${c.conds.map(x => `<span class="chip dmchip">${esc(x)}</span>`).join("")}${c.exh ? `<span class="chip dmchip">Exhaustion ${c.exh}</span>` : ""}${c.conc ? `<span class="chip dmchip">Concentrating: ${esc(c.conc)}</span>` : ""}</div>` : ""}
       ${c.langs ? `<p class="sub2">Languages: ${esc(c.langs)}</p>` : ""}
       ${c.xp ? `<p class="sub2">${fmt(c.xp)} XP</p>` : ""}
+      <div class="dmresrow"><button class="btn sm ghost" data-a="dmPcResToggle" data-id="${esc(c.id)}" aria-expanded="${s.ui.pcRes === c.id}">${ICONS.shield} Resistances${((s.d.pcfx || {})[c.id] || []).length ? " " + s.d.pcfx[c.id].length : ""}</button></div>${s.ui.pcRes === c.id ? resChips((s.d.pcfx || {})[c.id], "dmPcRes", `data-id="${esc(c.id)}"`) : ""}
       <div class="btnrow"><span class="dmpc-pic dmcard-pic">${portrait({ kind: "pc", name: c.name, card: c.id, conds: [] }, { [c.id]: c }, true)}</span><button class="btn sm" data-a="dmPcImg" data-id="${esc(c.id)}">${imageFor("pc:" + c.id) ? "Change image" : "Add image"}</button>${imageFor("pc:" + c.id) ? `<button class="btn sm ghost" data-a="dmPcImgDel" data-id="${esc(c.id)}">Remove image</button>` : ""}<button class="btn sm danger" data-a="dmCardRemove" data-id="${esc(c.id)}">${sure("card:" + c.id, "Remove", "Tap again to remove")}</button></div>
     </div></article>`;
 }

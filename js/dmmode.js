@@ -133,7 +133,7 @@ export function makeRow(o) {
   };
 }
 const persOk = p => { const k = String(p || "").toLowerCase(); return ["calm","brute","trickster","undead","dragon","arcane"].includes(k) ? k : ""; };
-export const rowFromCard = card => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead });
+export const rowFromCard = (card, fx) => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead, fx: fx || [] });
 export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
 
 // Initiative order: highest first, then the higher bonus, then the order they were added.
@@ -224,7 +224,7 @@ export function loadEncounter(d, id) {
   d.enc.picks = e.picks.map(p => ({ ...p })); return true;
 }
 export const deleteEncounter = (d, id) => { d.encs = d.encs.filter(e => e.id !== id); };
-export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), opts: { pcInit: false, xpMode: "normal" }, encs: [], combat: null }; }
+export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), opts: { pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -242,6 +242,8 @@ export function clean(o) {
     out.rw.skip = (Array.isArray(o.rw.skip) ? o.rw.skip : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
   }
   out.table = cleanTable(o.table);
+  // Resistances set ahead of time for a player card: {cardId: [fx]}; copied onto the player's row when the fight starts or the player joins.
+  if (o.pcfx && typeof o.pcfx === "object") Object.keys(o.pcfx).slice(0, 40).forEach(k => { const f = cleanFx(o.pcfx[k]).filter(x => x.t === "res" || x.t === "vuln" || x.t === "imm"); if (f.length) out.pcfx[txt(k, 24)] = f; });
   out.opts = { pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
@@ -364,11 +366,11 @@ export function rollNew(cb, { rng = Math.random } = {}) {
 }
 // Party cards that are not in the fight yet (and not dead).
 export const missingParty = (d, cb) => Object.values(d.party).filter(c => !c.dead && !(cb && cb.rows.some(r => r.card === c.id))).sort((a, b) => a.name.localeCompare(b.name));
-export function addParty(cb, cards) { const rows = cards.map(rowFromCard); rows.forEach(r => { r.init = null; cb.rows.push(r); }); return rows; }
+export function addParty(cb, cards, pcfx) { const rows = cards.map(c => rowFromCard(c, pcfx && pcfx[c.id])); rows.forEach(r => { r.init = null; cb.rows.push(r); }); return rows; }
 // A new fight: the chosen party members plus the picked creatures. Enemies roll at once; sorted; not started.
 export function startFight(d, { off = [], rng = Math.random, pcs = false } = {}) {
   d.combat = newCombat();
-  Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const r = rowFromCard(c); r.init = null; d.combat.rows.push(r); });
+  Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const r = rowFromCard(c, d.pcfx && d.pcfx[c.id]); r.init = null; d.combat.rows.push(r); });
   d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp, hid: p.hid, pers: p.pers }); });
   rollEnemies(d.combat, { rng, pcs });
   return d.combat;

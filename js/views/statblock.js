@@ -41,8 +41,7 @@ export function statBlock(app, s, mon, row) {
   const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
   const imm = (label, k, base, extra) => { const all = uniq([].concat(base || [], extra || [])); return all.length ? `<p class="sbl"><b>${label}</b> ${all.map(t => `${badge(k)}${esc(t)}`).join(", ")}</p>` : ""; };
   const amd = mf.modeFor(m, "atk", manual);
-  const tray = (ui.rlog || []).slice(0, 4);
-  const tr = `<div class="sbtray" aria-live="polite">${tray.length ? tray.map((e, i) => `<p class="${i ? "old" : "new"}">${e}</p>`).join("") : `<p class="old">No rolls yet</p>`}${ui.lastCrit ? `<p class="sbcrit">Next damage is a critical hit <button class="chip chipbtn" data-a="dmCritClear">Clear</button></p>` : ""}</div>`;
+  const tr = ui.lastCrit ? `<div class="sbtray"><p class="sbcrit">Next damage is a critical hit <button class="chip chipbtn" data-a="dmCritClear">Clear</button></p></div>` : "";
   const adv = `<div class="seg dmadv" role="group" aria-label="Rolls">${[["", "Normal"], ["adv", "Advantage"], ["dis", "Disadvantage"]].map(([v, l]) => `<button data-a="dmAdv" data-v="${v}" aria-pressed="${manual === v}">${l}</button>`).join("")}</div>`;
   return `<div class="sbd">${tr}${adv}<article class="sbpage">
     <header><h2>${esc(row ? row.name : mon.name)}</h2><p class="sbsub">${esc(mon.size)} ${esc(mon.type)}${mon.align ? ", " + esc(mon.align) : ""}</p></header>${chips}

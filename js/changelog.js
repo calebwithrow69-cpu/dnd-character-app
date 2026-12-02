@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.198";
+export const VERSION = "0.1.199";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.199",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "DM mode: roll popup, rename, player resistances, sections, heartbeat.",
+    groups: [
+      { title: "DM mode", items: [
+        "Every DM roll opens the same roll card the players use: advantage and disadvantage with their sources, natural 20 and 1, damage by type. The roll log is gone.",
+        "Rename a creature or player in place in the Run pane.",
+        "Damage type and Resistances work for players too. Set resist, vulnerable or immune per type on a Party card ahead of time or in the fight; damage then applies it.",
+        "The Run pane is split into Hit points, Damage type, Numbers and Controls sections with icons; the fight bar buttons have icons.",
+        "Navigation: the current turn is a link that selects it. Keys: up and down or J and K to step, N next turn, C current turn, D amount box, 1 to 4 control groups.",
+        "Bloodied on the table screen is now four steps (50, 35, 20, 10 percent). Each beats an outline and the health bar a little faster and harder."
+      ] }
+    ]
+  },
   {
     v: "0.1.198",
     date: "2026-12-02",

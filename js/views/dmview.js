@@ -44,11 +44,9 @@ const condChips = (r, T) => {
   return items.map(t => `<span class="vc">${t}</span>`).join("");
 };
 // Bloodied: a red outline on the box and blood over the name and bar, so nobody has to ask what is wrong.
-const DRIPS_T = [[6, .5, 2.2, 0, 3.4], [15, .35, 1.4, 1.1, 2.6], [26, .55, 3, .4, 4.2], [39, .4, 1.8, 2, 3], [52, .5, 2.6, .8, 3.8], [64, .35, 1.3, 1.7, 2.8], [76, .55, 2.9, .2, 4], [88, .4, 1.7, 1.4, 3.2], [95, .35, 1.2, 2.3, 2.7]];
-const DRIPS_B = [[9, 1.1, .9, 0, 3.1], [27, .8, .6, 1.2, 2.6], [47, 1.4, 1.1, .5, 3.6], [68, .9, .7, 1.8, 2.9], [86, 1.2, .9, .9, 3.3]];
-// Bloodied: a red outline, blood running down from the top and welling up from the bottom. Nobody has to ask what is wrong.
-const bloodied = (state, part) => state === "bloodied" || state === "down"
-  ? `<i class="vblood${part ? " " + part : ""}" aria-hidden="true">${DRIPS_T.map(([x, w, l, d, t]) => `<b class="bd t" style="--x:${x}%;--w:${w}em;--l:${l}em;--d:${d}s;--s:${t}s"></b>`).join("")}${DRIPS_B.map(([x, w, h, d, t]) => `<b class="bd b" style="--x:${x}%;--w:${w}em;--l:${h}em;--d:${d}s;--s:${t}s"></b>`).join("")}</i>` : "";
+// Bloodied escalates in four steps as HP falls: 50%, 35%, 20%, 10% (or down). Each step beats a little faster and a little harder; nothing else moves.
+export const bloodTier = (state, pct) => state === "down" ? 4 : state !== "bloodied" ? 0 : pct <= 10 ? 4 : pct <= 20 ? 3 : pct <= 35 ? 2 : 1;
+const bloodied = (state, part, pct) => { const t = bloodTier(state, pct == null ? 50 : pct); return t ? `<i class="vblood t${t}${part ? " " + part : ""}" aria-hidden="true"></i>` : ""; };
 const hpAttrs = r => `data-id="${esc(r.id)}" data-cur="${r.cur}" data-temp="${r.temp}" data-max="${r.hp}" data-out="${r.out ? 1 : 0}" data-kind="${r.kind === "pc" ? "pc" : "mon"}" data-xp="${r.xp || 0}"`;
 
 function card(r, st, party, friend, T, dmx = false) {
@@ -60,7 +58,7 @@ function card(r, st, party, friend, T, dmx = false) {
   const label = `${shownName(r)}, ${nums ? `hit points ${r.cur} of ${r.hp}` : state === "bloodied" ? "bloodied" : state === "down" ? "down" : "in the fight"}`;
   const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : words && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "&nbsp;";
   const open = dmx ? `<button type="button" class="vcard dmx ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}${r.hid ? " hid" : ""}" data-a="dmRowOpen" data-id="${esc(r.id)}" aria-label="${esc(label)}">` : `<article class="vcard ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${K ? hpAttrs(r) + " " : ""}aria-label="${esc(label)}">`;
-  return `${open}${bloodied(state)}
+  return `${open}${bloodied(state, "", pct)}
     <div class="vpic">${K ? picLayers(r, party, friend, T) : portrait(r, party, friend)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
     <div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac) : ""}
     ${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}">${K ? `<s style="width:${pct}%"></s>` : ""}<i style="width:${pct}%;--hh:${hpHue(pct)}"></i>${r.temp && nums ? `<u style="width:${Math.min(100, Math.round(100 * r.temp / r.hp))}%"></u>` : ""}</div>` : ""}
@@ -77,7 +75,7 @@ function rowCard(r, st, party, friend, T) {
   const hp = nums ? `<b>${r.cur}</b>/${r.hp}${r.temp ? ` <em>+${r.temp}</em>` : ""}` : !friend && state === "bloodied" ? "Bloodied" : state === "down" ? "Down" : "";
   return `<article class="vrow ${friend ? "friend" : "foe"} s-${state}${r.id === st.turnId ? " turn" : ""}" ${hpAttrs(r)} aria-label="${esc(label)}">
     <div class="vpic">${picLayers(r, party, friend, T)}${state === "down" ? `<b class="vtag">Down</b>` : state === "out" ? `<b class="vtag">${friend ? "Out" : "Defeated"}</b>` : ""}</div>
-    <div class="vrb">${bloodied(state)}<div class="vnrow"><div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac, "inline") : ""}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>` : ""}
+    <div class="vrb">${bloodied(state, "", pct)}<div class="vnrow"><div class="vname">${esc(shownName(r))}</div>${showAc ? acShield(r.ac, "inline") : ""}</div>${bar ? `<div class="vbar ${tone}" role="img" aria-label="${esc(label)}"><s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>` : ""}
       ${hp || conds ? `<div class="vhp">${hp}${conds ? `<span class="vconds">${conds}</span>` : ""}</div>` : ""}</div></article>`;
 }
 
@@ -156,7 +154,7 @@ function bossBoard(app, st, T, b) {
         <div class="vbossp"><div class="vrage"><div class="vjit">${picLayers(b, party, false, T)}</div></div>${state === "down" || state === "out" ? `<b class="vtag">${b.out ? "Defeated" : "Down"}</b>` : ""}</div>
       </div>${side(others, false, "Enemies")}</div>
     ${bar ? `<div class="vbossbar s-${state} tier-${rg.tier}" ${hpAttrs(b)} style="${vars}"><div class="vbn"><b>${esc(shownName(b))}</b>${conds ? `<span class="vconds">${conds}</span>` : ""}</div>
-      <div class="vbb" role="img" aria-label="${esc(label)}">${bloodied(state, "bar")}<s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>${nums ? `<div class="vbh"><b>${b.cur}</b>/${b.hp}${b.temp ? ` <em>+${b.temp}</em>` : ""}</div>` : ""}</div>` : ""}`;
+      <div class="vbb" role="img" aria-label="${esc(label)}">${bloodied(state, "bar", pct)}<s style="width:${pct}%"></s><i style="width:${pct}%;--hh:${hpHue(pct)}"></i></div>${nums ? `<div class="vbh"><b>${b.cur}</b>/${b.hp}${b.temp ? ` <em>+${b.temp}</em>` : ""}</div>` : ""}</div>` : ""}`;
 }
 
 // The part both screens share: header (table screen only) and the three-column board.

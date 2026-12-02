@@ -204,7 +204,7 @@ function rowShell(g, idx, info) {
   row.append(ic, mid, val); return row;
 }
 function previewRows(st) {
-  const box = $(".rc-types"), crit = st.nat === "20", groups = previewGroups(st); box.textContent = "";
+  const box = $(".rc-types"), crit = st.nat === "20" || !!st.spec.crit, groups = previewGroups(st); box.textContent = "";
   const heal = st.spec.dmg.label === "Healing";
   groups.forEach((g, i) => {
     const info = DT.typeInfo(g.type), row = rowShell(g, i, info); row.classList.add("plan");
@@ -333,7 +333,7 @@ async function rollD20(st) {
 
 // ---------- damage ----------
 async function rollDamage(st) {
-  const sp = st.spec, id = st.id, crit = st.nat === "20", d = sp.dmg;
+  const sp = st.spec, id = st.id, crit = st.nat === "20" || !!sp.crit, d = sp.dmg;
   st.busy = true; st.fired = true;
   const qs = queuedRiders(st);
   qs.forEach(r => { st.used[r.id] = true; if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res); });

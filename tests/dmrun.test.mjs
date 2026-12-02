@@ -54,7 +54,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   const tabs = await pg.evaluate(() => [...document.querySelectorAll(".dmview nav.tabs button")].map(b => b.textContent.trim()));
   ok(tabs.join() === "Combat,Party", w + " tabs " + tabs.join());
   ok(await pg.evaluate(() => !!document.querySelector(".dmf-bar") && document.querySelectorAll(".dmi").length === 2), w + " fight list");
-  ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmpane h3").textContent)), w + " enemy pane open");
+  ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmname").value)), w + " enemy pane open");
   await pg.fill("#dm-wamt", "5"); await syn("dmWDamage"); await pg.waitForTimeout(200);
   const hp1 = await pg.evaluate(() => APP.dmm.d.combat.rows[0]);
   ok(hp1.cur === hp1.hp - 5, w + " damage applied " + hp1.cur + "/" + hp1.hp);
@@ -64,14 +64,37 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(await pg.evaluate(() => APP.dmm.d.combat.rows[0].cur) === hp1.cur + 1, w + " heal applied");
   const dist = await pg.evaluate(async () => { const { rollFormula } = await import("/js/dice.js"); return Array.from({ length: 40 }, () => rollFormula("1d20").total); });
   ok(new Set(dist).size > 8, w + " d20 varies " + dist.slice(0, 12).join());
-  await syn("dmRollAtk", { g: "a", i: "1" }); await pg.waitForTimeout(200);
-  await syn("dmRollDmg", { g: "a", i: "1" }); await pg.waitForTimeout(200);
-  const log = await pg.evaluate(() => [...document.querySelectorAll(".sbtray p:not(.sbcrit)")].map(l => l.textContent));
-  ok(log.length === 2 && /to hit/.test(log[1]) && /damage/.test(log[0]), w + " roll log " + JSON.stringify(log));
+  // Rolls open the shared roll card (the one players use); there is no log tray any more.
+  const card = () => pg.evaluate(() => { const r = document.getElementById("rcard"); return r && !r.hidden ? { title: r.querySelector(".rc-title").textContent, dmg: !!r.querySelector('[data-s="dmg"]') } : null; });
+  await syn("dmRollAtk", { g: "a", i: "1" }); await pg.waitForTimeout(300);
+  let c1 = await card(); ok(c1 && /Goblin Boss/.test(c1.title), w + " attack opens the roll card " + JSON.stringify(c1));
+  await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
+  await syn("dmRollDmg", { g: "a", i: "1" }); await pg.waitForTimeout(300);
+  c1 = await card(); ok(c1 && /Goblin Boss/.test(c1.title), w + " damage opens the roll card");
+  await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => !document.querySelector(".sbtray p:not(.sbcrit)") && !document.querySelector(".dmlog")), w + " no roll log in the pane");
+  // Names are edited in place.
+  await pg.evaluate(() => { const i = document.querySelector(".dmname"); i.value = "Grizzlefang"; i.dispatchEvent(new Event("change", { bubbles: true })); }); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => APP.dmm.d.combat.rows[0].name) === "Grizzlefang" && await pg.evaluate(() => document.querySelector(".dmname").value) === "Grizzlefang", w + " rename in place");
+  // Resistances: set on the pane, then damage of that type is halved.
+  await syn("dmResToggle"); await pg.waitForTimeout(150); await syn("dmResCycle", { v: "fire" }); await pg.waitForTimeout(150);
+  await syn("dmTypeToggle"); await pg.waitForTimeout(100); await syn("dmDtype", { v: "fire" }); await pg.waitForTimeout(100);
+  const before = await pg.evaluate(() => APP.dmm.d.combat.rows[0].cur);
+  await pg.fill("#dm-wamt", "10"); await syn("dmWDamage"); await pg.waitForTimeout(200);
+  ok(before - await pg.evaluate(() => APP.dmm.d.combat.rows[0].cur) === 5, w + " set resistance halves fire damage");
   await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[1].id) }); await pg.waitForTimeout(200);
-  ok(await pg.evaluate(() => /Mira/.test(document.querySelector(".dmpane h3").textContent)), w + " players side");
+  ok(await pg.evaluate(() => /Mira/.test(document.querySelector(".dmname").value)), w + " players side");
   await pg.fill("#dm-wamt", "12"); await syn("dmWDamage"); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => APP.dmm.d.combat.rows[1].cur) === 18, w + " player takes 12");
+  // A player's resistance is configured on the card, kept in d.pcfx and copied onto the row.
+  await syn("dmResToggle"); await pg.waitForTimeout(100); if (!await pg.evaluate(() => APP.dmm.ui.resOpen)) await syn("dmResToggle");
+  await syn("dmResCycle", { v: "poison" }); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => { const r = APP.dmm.d.combat.rows[1]; return (r.fx || []).some(f => f.t === "res" && f.ty === "poison"); }), w + " player resistance set in fight");
+  await pg.evaluate(() => { APP.dmm.ui.dtype = "poison"; }); await pg.fill("#dm-wamt", "7"); await syn("dmWDamage"); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => APP.dmm.d.combat.rows[1].cur) === 15, w + " player takes half poison " + await pg.evaluate(() => APP.dmm.d.combat.rows[1].cur));
+  // Bloodied tiers on the table screen.
+  const tiers = await pg.evaluate(async () => { const v = await import("/js/views/dmview.js"); return [[90, "ok"], [50, "bloodied"], [30, "bloodied"], [15, "bloodied"], [5, "bloodied"], [0, "down"]].map(([p, st]) => v.bloodTier(st, p)).join(""); });
+  ok(tiers === "012344", w + " bloodied tiers " + tiers);
   await pg.screenshot({ path: "/tmp/dmrun-" + w + ".png", fullPage: false });
   await syn("dmTab", { v: "party" }); await pg.waitForTimeout(200); await syn("dmPcOpen"); await pg.waitForTimeout(300);
   await pg.fill("#pc-name", "Theo"); await pg.fill("#pc-hp", "27"); await pg.fill("#pc-ac", "15"); await syn("dmPcSave"); await pg.waitForTimeout(300);
