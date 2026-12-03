@@ -224,7 +224,28 @@ export function loadEncounter(d, id) {
   d.enc.picks = e.picks.map(p => ({ ...p })); return true;
 }
 export const deleteEncounter = (d, id) => { d.encs = d.encs.filter(e => e.id !== id); };
-export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], combat: null }; }
+// Saved fights: a named copy of the whole fight (rows, HP, conditions, round, turn) to pick up another day.
+export const MAX_FIGHTS = 20;
+export function cleanFight(o) {
+  if (!o || typeof o !== "object") return null;
+  const name = txt(o.name, 60), cb = o.combat && clean({ combat: o.combat }).combat; if (!name || !cb) return null;
+  return { id: txt(o.id, 24) || uid(), name, at: num(o.at, 0, 4e12, 0), combat: cb };
+}
+export function saveFight(d, name, now = Date.now()) {
+  const nm = txt(name, 60); if (!nm || !d.combat || !d.combat.rows.length) return null;
+  const copy = JSON.parse(JSON.stringify(d.combat)); delete copy.hit; copy.over = false;
+  const rec = cleanFight({ name: nm, at: now, combat: copy }); if (!rec) return null;
+  const old = d.fights.find(f => f.name.toLowerCase() === nm.toLowerCase()); if (old) rec.id = old.id;
+  d.fights = [rec, ...d.fights.filter(f => f !== old)].slice(0, MAX_FIGHTS);
+  return rec;
+}
+export function loadFight(d, id) {
+  const f = d.fights.find(x => x.id === id); if (!f) return false;
+  const cb = clean({ combat: JSON.parse(JSON.stringify(f.combat)) }).combat; if (!cb) return false;
+  cb.id = uid(); cb.over = false; cb.paid = false; d.combat = cb; return true;
+}
+export const deleteFight = (d, id) => { d.fights = d.fights.filter(f => f.id !== id); };
+export function blank() { return { v: 1, fights: [], party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -246,6 +267,7 @@ export function clean(o) {
   // Resistances set ahead of time for a player card: {cardId: [fx]}; copied onto the player's row when the fight starts or the player joins.
   if (o.pcfx && typeof o.pcfx === "object") Object.keys(o.pcfx).slice(0, 40).forEach(k => { const f = cleanFx(o.pcfx[k]).filter(x => x.t === "res" || x.t === "vuln" || x.t === "imm"); if (f.length) out.pcfx[txt(k, 24)] = f; });
   out.opts = { calm: !!(o.opts && o.opts.calm), pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
+  out.fights = (Array.isArray(o.fights) ? o.fights : []).map(cleanFight).filter(Boolean).slice(0, MAX_FIGHTS);
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, 80).map(makeRow);

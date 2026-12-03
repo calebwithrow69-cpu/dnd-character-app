@@ -145,6 +145,7 @@ export function renderDmRun(app, s) {
       <button class="btn pri" data-a="dmNext" title="Next turn (N)"><i class="bi" aria-hidden="true">${ICONS.play}</i>${cb.started ? "Next turn" : "Start"}</button>
       <button class="btn" data-a="dmAddToggle" aria-pressed="${!!ui.add}"><i class="bi" aria-hidden="true">${ICONS.plus}</i>Add</button>
       <button class="btn" data-a="dmUndo"${ui.undoN ? "" : " disabled"}><i class="bi" aria-hidden="true">${ICONS.back}</i>Undo</button>
+      <button class="btn" data-a="dmFightsOpen"><i class="bi" aria-hidden="true">${ICONS.book}</i>Saves</button>
       <button class="btn" data-a="dmScreenOpen" aria-label="Table screen options"><i class="bi" aria-hidden="true">${ICONS.eye}</i>Screen</button>
       <button class="btn ghost" data-a="dmEndCombat"><i class="bi" aria-hidden="true">${ICONS.stop}</i>${ui.confirm === "end" ? "Tap again" : "End fight"}</button></div></div>`;
   const list = cb.rows.map(r => listRow(r, party, sel && sel.id === r.id, r.id === curId)).join("");

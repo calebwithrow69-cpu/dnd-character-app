@@ -97,18 +97,20 @@ export function settingsBody(app) {
     sw("wake", "Keep screen awake", HAS_WAKE ? "Screen stays on while the app is open." : "Not supported on this browser.", !!p.wake && HAS_WAKE, { disabled: !HAS_WAKE, kw: "sleep screen on" }) +
     sw("turns", "Turn tracker", "Action, Bonus Action, Reaction pips.", p.turns !== false, { kw: "combat round action reaction" }) +
     sw("concprompt", "Concentration prompts", "Asks for the Constitution save when you are hit.", !!p.concprompt, { kw: "concentration save" }) +
-    sw("vignette", "Red edge glow at low HP", "Screen edges pulse red when nearly down.", p.vignette !== false, { kw: "vignette danger" }) +
+    sw("keys", "Keyboard shortcuts", "Laptop Play tab: / J K Enter N 1 2 3, with a shortcut bar.", p.keys !== false, { kw: "keyboard keys hotkeys shortcuts buttons controls" });
+
+  const anim =
+    choice("motion", "Motion", "Auto follows your device's reduce-motion setting.", [["auto", "Auto"], ["reduced", "Reduced"]], p.motion || "auto", { kw: "motion reduce animation" }) +
     choice("rollfx", "Roll animation", "Dice and damage effects.", [["full", "Full"], ["crits", "Crits only"], ["off", "Off"]], p.rollfx || "full", { kw: "dice animation effects natural 20 natural 1 reduce motion damage particles" }) +
     choice("rollquick", "Quick roll", "Attack and damage in one tap.", [["off", "Off"], ["on", "On"]], p.rollquick || "off", { kw: "fast skip wait one tap attack damage" }) +
-    sw("cxfx", "Character creation effects", "Particles behind the creation screens.", p.cxfx !== false, { kw: "creation effects particles animation reduce motion" }) +
     sw("fxhp", "Hit point bar effects", "Hits, heals and the low-health pulse on the bar.", p.fxhp !== false, { kw: "animation hit heal hp bar particles shake" }) +
     sw("fxdeath", "Death save animation", "Dice tumble, slots and the final fall.", p.fxdeath !== false, { kw: "animation death saves dying veil" }) +
     sw("fxlevel", "Level-up celebration", "Confetti and fanfare when XP reaches a new level.", p.fxlevel !== false, { kw: "animation level up confetti xp" }) +
     sw("fxnote", "Note save animation", "Letters fly to the level bar.", p.fxnote !== false, { kw: "animation notes save letters" }) +
-    sw("keys", "Keyboard shortcuts", "Laptop Play tab: / J K Enter N 1 2 3, with a shortcut bar.", p.keys !== false, { kw: "keyboard keys hotkeys shortcuts buttons controls" });
+    sw("vignette", "Red edge glow at low HP", "Screen edges pulse red when nearly down.", p.vignette !== false, { kw: "vignette danger" }) +
+    sw("cxfx", "Character creation effects", "Particles behind the creation screens.", p.cxfx !== false, { kw: "creation effects particles animation reduce motion" });
 
   const access =
-    choice("motion", "Animations", "Auto follows your device's reduce-motion setting.", [["auto", "Auto"], ["reduced", "Reduced"]], p.motion || "auto", { kw: "motion reduce animation" }) +
     sw("contrast", "High contrast", "Brighter text and stronger borders.", p.contrast === "high", { kw: "contrast" }) +
     sw("bigtap", "Bigger buttons", "Larger tap targets for thumbs.", !!p.bigtap, { kw: "tap target large" });
 
@@ -178,6 +180,7 @@ export function settingsBody(app) {
     ${section("custom", "Customization", custom, op("custom"), true)}
     ${section("sheet", "Character sheet", sheet, op("sheet"))}
     ${section("play", "Play", play, op("play"))}
+    ${section("anim", "Animations", anim, op("anim"))}
     ${section("feel", "Sound and vibration", feel, op("feel"))}
     ${section("data", "Data and backups", data, op("data"))}
     ${section("about", "App and help", about, op("about"))}

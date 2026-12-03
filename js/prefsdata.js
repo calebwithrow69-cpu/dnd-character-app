@@ -5,8 +5,9 @@ export const SECTION_KEYS = {
   custom: ["accent", "font", "skin", "bg", "frame"],
   feel: ["sfx", "vol", "haptics"],
   sheet: ["startTab", "width", "showxp", "showquick", "swipetabs"],
-  play: ["wake", "vignette", "rollfx", "rollquick", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt"],
-  access: ["motion", "contrast", "bigtap"],
+  play: ["wake", "keys", "turns", "concprompt"],
+  anim: ["motion", "rollfx", "rollquick", "fxhp", "fxdeath", "fxlevel", "fxnote", "vignette", "cxfx"],
+  access: ["contrast", "bigtap"],
   data: ["backupDays"],
   experimental: ["experimental", "restRations"],
   about: ["updateSplash", "hints"]

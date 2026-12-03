@@ -216,3 +216,16 @@ console.log(`dmmode: ${n} checks passed`);
   assert.equal(dm.cleanTable({ snd: false }).snd, false); assert.equal(dm.cleanTable({}).shk, true);
   console.log("dmmode: HP carries between fights ok");
 }
+{
+  const d = dm.blank(); d.party.a = dm.sanitizeCard({ id: "a", name: "Bo", hp: 30, cur: 30, ac: 12, level: 3 });
+  d.creatures.push(dm.sanitizeCreature({ id: "g", name: "Goblin", hp: 7, ac: 15, xp: 50 }));
+  dm.startFight(d, {}); d.enc.picks = [dm.cleanPick({ cid: "g", qty: 2, c: d.creatures[0] })]; dm.startFight(d, {});
+  const gob = d.combat.rows.find(r => r.kind === "mon"); dm.damage(gob, 4); d.combat.round = 3;
+  const rec = dm.saveFight(d, "Goblin cave"); assert.ok(rec, "saved");
+  d.combat = null; assert.equal(dm.saveFight(d, "x"), null, "no fight, nothing saved");
+  assert.ok(dm.loadFight(d, rec.id)); assert.equal(d.combat.round, 3); assert.equal(d.combat.rows.find(r => r.kind === "mon" && r.cur === 3) != null, true, "HP is kept");
+  const back = dm.clean(JSON.parse(JSON.stringify(d))); assert.equal(back.fights.length, 1, "survives a save and load");
+  dm.saveFight(d, "goblin CAVE"); assert.equal(d.fights.length, 1, "same name replaces");
+  dm.deleteFight(d, d.fights[0].id); assert.equal(d.fights.length, 0);
+  console.log("dmmode: saved fights ok");
+}

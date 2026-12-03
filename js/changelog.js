@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.203";
+export const VERSION = "0.1.204";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.204",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "Saved fights, roll card keeps the attack roll, one Animations section.",
+    groups: [
+      { title: "DM mode", items: [
+        "Saved fights: save the running fight under a name and load it another day with rounds, HP, conditions and turn intact. Saves button in the fight bar, Saved fights in New fight."
+      ] },
+      { title: "Sheet", items: [
+        "Reduced motion no longer skips straight to damage. The roll waits for Continue after the d20, and the attack roll stays open.",
+        "Every animation setting is in Settings > Animations: motion, roll animation, quick roll, hit point bar, death save, level-up, note save, low HP glow and creation effects."
+      ] }
+    ]
+  },
   {
     v: "0.1.203",
     date: "2026-12-03",

@@ -251,8 +251,23 @@ export function renderDmModal(app) {
   if (m.type === "dmInit") return initModal(s);
   if (m.type === "dmQuick") return quickModal(app, s, m);
   if (m.type === "dmEdit") return editModal(app, s, m);
+  if (m.type === "dmFights") return fightsModal(app, s);
   if (m.type === "dmScreen") return modalShell("Table screen", `<div class="dmscreenm">${screenView(app, s)}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
   return "";
+}
+// Saved fights: save the running fight under a name, load one later (it replaces the current fight).
+function fightsModal(app, s) {
+  const d = s.d, cb = d.combat, ui = s.ui, live = cb && cb.rows.length;
+  const when = t => t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+  const list = (d.fights || []).map(f => {
+    const nE = f.combat.rows.filter(r => !dm.isFriend(r) && !r.out).length, nP = f.combat.rows.filter(dm.isFriend).length;
+    return `<div class="dmfr"><span class="dmfr-n"><b>${esc(f.name)}</b><span>${nP} players \u00b7 ${nE} enemies left \u00b7 Round ${f.combat.round} \u00b7 ${esc(when(f.at))}</span></span>
+      <button class="btn sm pri" data-a="dmFightLoad" data-id="${esc(f.id)}">${ui.confirm === "fl:" + f.id ? "Replace fight?" : "Load"}</button>
+      <button class="btn sm ghost" data-a="dmFightDel" data-id="${esc(f.id)}">${ui.confirm === "fd:" + f.id ? "Sure?" : "Delete"}</button></div>`;
+  }).join("");
+  return modalShell("Saved fights", `<div class="stack">
+    ${live ? `<div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-fname" maxlength="60" placeholder="Goblin cave, round 3" data-enter="dmFightSave"></label><button class="btn sm pri" data-a="dmFightSave">Save fight</button></div>` : ""}
+    ${list || `<p class="sub2">None saved.</p>`}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
 }
 // Edit stats: this fight only, until Save as new monster.
 function editModal(app, s, m) {

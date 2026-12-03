@@ -515,6 +515,17 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmQuickOpen(el) { openModal({ type: "dmQuick", id: el.dataset.id }); },
     dmScreenOpen() { openModal({ type: "dmScreen" }); },
     dmScreenClose() { closeModal(); },
+    dmFightsOpen() { openModal({ type: "dmFights" }); },
+    dmFightSave() {
+      const d = S().d, nm = String(val("dm-fname") || "").trim() || "Fight " + new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      if (!dm.saveFight(d, nm)) { toast("No fight to save"); return; } redraw(); toast("Fight saved");
+    },
+    dmFightLoad(el) {
+      const d = S().d, id = el.dataset.id, live = d.combat && d.combat.rows.length;
+      if (live && !ask("fl:" + id)) return;
+      if (!dm.loadFight(d, id)) return; S().ui.csub = "run"; S().ui.sel = ""; closeModal(); redraw(); toast("Fight loaded");
+    },
+    dmFightDel(el) { if (!ask("fd:" + el.dataset.id)) return; dm.deleteFight(S().d, el.dataset.id); redraw(); },
     dmDeath(el) { const t = S().d.table, k = el.dataset.k, v = el.dataset.v; t.death = dm.cleanDeath(Object.assign({}, t.death, { [k]: k === "ms" ? Number(v) : k === "style" ? v : v === "1" })); redraw(); }
   });
   [ "dmFxAdd", "dmFxPreset", "dmFxDel", "dmWDamage", "dmWHalf", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmEditSave", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone" ].forEach(k => {

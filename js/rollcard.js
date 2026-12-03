@@ -483,7 +483,7 @@ function finish(commit) {
 
 export function startRoll(spec, opts) {
   build(); if (pending) finish(true);
-  const id = ++run, calm = reduced() || opts.mode === "off", quick = !!opts.quick || reduced();
+  const id = ++run, calm = reduced() || opts.mode === "off", quick = !!opts.quick;
   spec.riders = Object.assign({ pre: [], attack: [], damage: [] }, spec.riders || {});
   const st = { id, spec, opts, calm, quick, adv: (spec.d20 && spec.d20.adv) || "normal", lucky: false, busy: false, fired: false, rolled: false, dmgDone: false, committed: false, used: {}, queued: new Set(), qtype: {}, atkExtra: [], groups: [], rows: [], open: {}, nat: null, pick: 0, d20total: null, openAtk: false };
   pending = st;
