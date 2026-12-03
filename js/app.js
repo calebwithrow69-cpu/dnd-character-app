@@ -699,6 +699,10 @@ const PREF_TOGGLES = {
   haptics: { get: p => p.haptics !== "off", set: (p, v) => { p.haptics = v ? "on" : "off"; } },
   wake: { get: p => !!p.wake, set: (p, v) => { p.wake = v; } },
   vignette: { get: p => p.vignette !== false, set: (p, v) => { p.vignette = v; } },
+  fxhp: { get: p => p.fxhp !== false, set: (p, v) => { p.fxhp = v; } },
+  fxlevel: { get: p => p.fxlevel !== false, set: (p, v) => { p.fxlevel = v; } },
+  fxdeath: { get: p => p.fxdeath !== false, set: (p, v) => { p.fxdeath = v; } },
+  fxnote: { get: p => p.fxnote !== false, set: (p, v) => { p.fxnote = v; } },
   contrast: { get: p => p.contrast === "high", set: (p, v) => { p.contrast = v ? "high" : "normal"; } },
   bigtap: { get: p => !!p.bigtap, set: (p, v) => { p.bigtap = v; } },
   showxp: { get: p => p.showxp !== false, set: (p, v) => { p.showxp = v; } },
@@ -804,7 +808,7 @@ async function dsRun() {
   const c = APP.char;
   if (!c || c.dead || c.hp.cur > 0 || (APP.ds && APP.ds.busy) || c.deathSaves.fail >= 3 || c.deathSaves.success >= 3) return;
   const d = deriveCharacter(c), m = dsMods(c), s0 = APP.ds || {};
-  const calm = APP.prefs.motion === "reduced" || APP.prefs.rollquick === "on" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const calm = APP.prefs.motion === "reduced" || APP.prefs.fxdeath === false || APP.prefs.rollquick === "on" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const T = dsTiming(calm), alive = () => APP.char === c && !c.dead && c.hp.cur <= 0;
   const luck = ridersFor(APP, c, d, { kind: "check" }).pre.find(r => r.id === "lucky");
   let mode = dsModeOf(m.adv, m.dis, s0.mode);
@@ -928,7 +932,7 @@ function applyHp(mode) {
 // ---------------- notes ledger ----------------
 // After a save: the bar steps up from where it was, and letters fly to it from the note.
 function nbSaveFx(body, oldPct, leveled) {
-  const calm = APP.prefs.motion === "reduced" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const calm = APP.prefs.motion === "reduced" || APP.prefs.fxnote === false || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const vis = el => el && el.getClientRects().length > 0;
   const fill = [...document.querySelectorAll(".nb-level .nb-bar i")].find(vis), bar = fill && fill.parentElement;
   const newW = fill ? fill.style.width : "";
@@ -2481,7 +2485,7 @@ const ACTIONS = {
   openLevelMenu() { openModal({ type: "levelMenu" }); },
   lvlMode(el) { APP.char.levelMode = el.dataset.v; save(); render(); },
   addXp() { const v = Math.floor(Number(document.getElementById("xp-add")?.value)); if (!(v > 0)) { toast("Type how much XP to add"); return; } const c = APP.char, before = c.xp || 0, p = xpPreview(c.level, before, v); c.xp = before + v; save(); render(); toast(`+${v} XP`);
-    if (p.crosses && c.level < 20) levelUpFx(p.reached, (APP.prefs && APP.prefs.motion === "reduced") || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)); },
+    if (p.crosses && c.level < 20 && APP.prefs.fxlevel !== false) levelUpFx(p.reached, (APP.prefs && APP.prefs.motion === "reduced") || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)); },
   setXp() { const v = Math.floor(Number(document.getElementById("xp-set")?.value)); if (!(v >= 0)) return; APP.char.xp = v; save(); render(); },
   askDelevel() { if ((APP.char.level || 1) > 1) openModal({ type: "delevel" }); },
   confirmDelevel() {
@@ -2604,6 +2608,7 @@ const ACTIONS = {
     const p = levelPlan(APP), d = APP.lvl, i = d.plan.complete || !d.plan.firstOpen ? p.steps.length - 1 : p.steps.findIndex(s => s.id === d.plan.firstOpen);
     d.step = Math.max(0, i); render(); window.scrollTo(0, 0);
   },
+  lvlClassInfo() { openModal({ type: "clsSummary" }); },
   planIgnore() { if (APP.modal && APP.modal.type === "planned") closeModal(); APP.lvl = newLevelDraft(APP.char); render(); window.scrollTo(0, 0); },
   startFirstChoices() { APP.lvl = newLevelDraft(APP.char, { fromCreation: true }); APP.screen = "levelup"; render(); window.scrollTo(0, 0); },
   lvlCancel() { if (APP._planReal) { planLeave(); render(); window.scrollTo(0, 0); return; } APP.lvl = null; APP.screen = "sheet"; render(); window.scrollTo(0, 0); },
@@ -3642,7 +3647,7 @@ function animateHp() {
   if (!c) { v && v.classList.remove("on", "dying"); APP._hpSeen = null; unmountHp(); return; }
   const frac = c.hp.cur / Math.max(1, c.hp.max);
   if (v) { v.classList.toggle("on", frac < 0.10 && APP.prefs.vignette !== false); v.classList.toggle("dying", c.hp.cur <= 0); }
-  const calm = APP.prefs.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = APP.prefs.motion === "reduced" || APP.prefs.fxhp === false || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const seen = APP._hpSeen;
   APP._hpSeen = { id: c.id, cur: c.hp.cur, max: c.hp.max, temp: c.hp.temp };
   const ev = APP._hpEvent; APP._hpEvent = null;

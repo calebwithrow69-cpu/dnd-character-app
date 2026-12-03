@@ -101,6 +101,10 @@ export function settingsBody(app) {
     choice("rollfx", "Roll animation", "Dice and damage effects.", [["full", "Full"], ["crits", "Crits only"], ["off", "Off"]], p.rollfx || "full", { kw: "dice animation effects natural 20 natural 1 reduce motion damage particles" }) +
     choice("rollquick", "Quick roll", "Attack and damage in one tap.", [["off", "Off"], ["on", "On"]], p.rollquick || "off", { kw: "fast skip wait one tap attack damage" }) +
     sw("cxfx", "Character creation effects", "Particles behind the creation screens.", p.cxfx !== false, { kw: "creation effects particles animation reduce motion" }) +
+    sw("fxhp", "Hit point bar effects", "Hits, heals and the low-health pulse on the bar.", p.fxhp !== false, { kw: "animation hit heal hp bar particles shake" }) +
+    sw("fxdeath", "Death save animation", "Dice tumble, slots and the final fall.", p.fxdeath !== false, { kw: "animation death saves dying veil" }) +
+    sw("fxlevel", "Level-up celebration", "Confetti and fanfare when XP reaches a new level.", p.fxlevel !== false, { kw: "animation level up confetti xp" }) +
+    sw("fxnote", "Note save animation", "Letters fly to the level bar.", p.fxnote !== false, { kw: "animation notes save letters" }) +
     sw("keys", "Keyboard shortcuts", "Laptop Play tab: / J K Enter N 1 2 3, with a shortcut bar.", p.keys !== false, { kw: "keyboard keys hotkeys shortcuts buttons controls" });
 
   const access =

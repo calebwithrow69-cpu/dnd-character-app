@@ -2,11 +2,31 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.202";
+export const VERSION = "0.1.203";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.203",
+    date: "2026-12-03",
+    stage: "Pre-build",
+    blurb: "Party HP carries between fights, table screen fixes, TV sound, animation switches.",
+    groups: [
+      { title: "DM mode", items: [
+        "Party hit points and temp HP carry from one fight to the next.",
+        "The table screen between fights draws full-size portraits instead of crushed slivers.",
+        "The table screen plays the same hit sounds as the player sheet, with a switch in Screen options.",
+        "Defeat animation is bigger: more beams and sparks, extra rings, a full-screen flash and a longer shake.",
+        "Screen options rows wrap instead of clipping. New Hit effects panel: sounds, screen shake, damage numbers."
+      ] },
+      { title: "Sheet", items: [
+        "The roll card Result step shows the attack roll total, also with reduced animations.",
+        "Level-up has a Class summary window: description, core facts and every feature by level.",
+        "Settings > Play: switches for hit point bar effects, death save animation, level-up celebration and note save animation."
+      ] }
+    ]
+  },
   {
     v: "0.1.202",
     date: "2026-12-03",

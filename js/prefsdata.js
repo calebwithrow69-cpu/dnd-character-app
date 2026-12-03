@@ -5,7 +5,7 @@ export const SECTION_KEYS = {
   custom: ["accent", "font", "skin", "bg", "frame"],
   feel: ["sfx", "vol", "haptics"],
   sheet: ["startTab", "width", "showxp", "showquick", "swipetabs"],
-  play: ["wake", "vignette", "rollfx", "rollquick", "cxfx", "keys", "turns", "concprompt"],
+  play: ["wake", "vignette", "rollfx", "rollquick", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt"],
   access: ["motion", "contrast", "bigtap"],
   data: ["backupDays"],
   experimental: ["experimental", "restRations"],
@@ -20,7 +20,7 @@ const CHOICES = {
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
   backupDays: ["0", "7", "14", "30"], restRations: ["0", "1", "2", "3", "4"]
 };
-const BOOLS = ["wake", "vignette", "cxfx", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "swipetabs", "experimental", "updateSplash", "hints"];
+const BOOLS = ["wake", "vignette", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "swipetabs", "experimental", "updateSplash", "hints"];
 
 export const SETTINGS_KEYS = Object.values(SECTION_KEYS).flat();
 

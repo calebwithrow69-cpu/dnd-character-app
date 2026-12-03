@@ -2,6 +2,7 @@
 // (hit reaction by damage type, floating number, bar drain, heal glow). Draws are plain markup (views/dmview.js); this only adds
 // classes and short-lived elements. ASCII only.
 import { hpHue, change, hitFresh, hitPower, hitClass, typeColor, normType } from "./tvfx.js";
+import { playSample, sfx } from "./sfx.js";
 
 const seen = {}; // per screen ("tv" or "prev"): { hp: {id: {cur, temp, max}}, seq, active: [{id, t0, ch, type, pw, boss}] }
 const LIFE = 2200; // ms an effect stays on screen
@@ -63,12 +64,12 @@ function deathFx(host, pic, cfg, age, xp, total, stage) {
   const box = document.createElement("div"); box.className = "vdeath dd-" + cfg.style; box.style.setProperty("--ms", ms + "ms"); box.style.setProperty("--dl", d);
   let h = "";
   if (cfg.style === "burst") {
-    for (let i = 0; i < 10; i++) h += `<i class="dbeam" style="--a:${i * 36 + R(-8, 8)}deg;--w:${R(.5, 1.4)}em"></i>`;
+    for (let i = 0; i < 20; i++) h += `<i class="dbeam" style="--a:${i * 18 + R(-6, 6)}deg;--w:${R(.5, 1.4)}em"></i>`;
     h += `<svg class="dcrack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L44 22 56 38 42 55 58 70 46 100"/><path d="M0 40L24 46 38 40 52 50"/><path d="M100 60L78 56 66 64 52 50"/></svg>`;
-    h += `<i class="dflash"></i><i class="dring"></i>`;
-    for (let i = 0; i < 40; i++) h += `<i class="dp" style="--dx:${R(-90, 90)}%;--dy:${R(-90, 90)}%;--s:${R(.3, .9)}em;--t:${R(0, 25)}%"></i>`;
+    h += `<i class="dflash"></i><i class="dring"></i><i class="dring r2"></i><i class="dring r3"></i>`;
+    for (let i = 0; i < 80; i++) h += `<i class="dp" style="--dx:${R(-90, 90)}%;--dy:${R(-90, 90)}%;--s:${R(.3, .9)}em;--t:${R(0, 25)}%"></i>`;
   } else if (cfg.style === "shatter") {
-    for (let i = 0; i < 14; i++) h += `<i class="dshard" style="--x:${R(10, 90)}%;--y:${R(10, 90)}%;--dx:${R(-80, 80)}%;--dy:${R(20, 120)}%;--r:${R(-300, 300)}deg;--s:${R(.6, 1.6)}em"></i>`;
+    for (let i = 0; i < 28; i++) h += `<i class="dshard" style="--x:${R(10, 90)}%;--y:${R(10, 90)}%;--dx:${R(-80, 80)}%;--dy:${R(20, 120)}%;--r:${R(-300, 300)}deg;--s:${R(.6, 1.6)}em"></i>`;
     h += `<i class="dflash"></i>`;
   } else { h += `<i class="dflash soft"></i>`; }
   box.innerHTML = h; pic.appendChild(box); later(() => box.remove(), Math.max(60, ms - age));
@@ -77,6 +78,7 @@ function deathFx(host, pic, cfg, age, xp, total, stage) {
     x.innerHTML = `<b>+${xp} XP</b>${total > xp ? `<span>${total} XP total</span>` : ""}`; (stage || pic).appendChild(x); later(() => x.remove(), Math.max(60, ms - age + 400));
   }
   host.classList.add("vrock"); later(() => host.classList.remove("vrock"), Math.max(60, 600 - age));
+  if (stage && age < 300 && stage.dataset.shk !== "0") { const f = document.createElement("i"); f.className = "vdflash"; stage.appendChild(f); later(() => f.remove(), 900); stage.classList.add("vquake"); later(() => stage.classList.remove("vquake"), 1100); }
 }
 
 // Draw one effect. `age` is how long it has already been running: a redraw in the middle of an effect rebuilds the markup, so the
@@ -105,6 +107,7 @@ export function runTvFx(hit, root = document) {
       const id = el.dataset.id; if (nextHp[id]) return;
       const cur = { cur: +el.dataset.cur, temp: +el.dataset.temp || 0, max: +el.dataset.max || 1 }; nextHp[id] = cur;
       const prev = st.hp && st.hp[id], ch = change(prev, cur); if (!ch || calm()) return;
+      if (k === "tv" && ch.kind === "dmg" && stage.dataset.snd !== "0") { const big = hitPower(ch.n, cur.max) >= 2 || (cur.cur === 0 && prev.cur > 0); playSample(big ? "hitbig" : "hit", big ? 0.6 : 0.9); if (cur.cur === 0 && prev.cur > 0) { sfx("gong"); sfx("warn"); } }
       if (ch.kind === "dmg" && cur.cur === 0 && prev && prev.cur > 0 && el.dataset.kind === "mon" && stage.dataset.don === "1") {
         const xp = +el.dataset.xp || 0; if (st.cid !== stage.dataset.cid) { st.cid = stage.dataset.cid; st.xp = 0; } st.xp = (st.xp || 0) + xp;
         st.active = st.active.filter(e => e.id !== id); st.active.push({ id, t0: now, ch, type: "", pw: 1, boss: el.classList.contains("vbossbar") || el.classList.contains("vboss"), fresh: true, death: { style: stage.dataset.dstyle, xp: stage.dataset.dxp === "1", ms: +stage.dataset.dms || 3200 }, dxp: xp, dtotal: st.xp });

@@ -1,5 +1,5 @@
 import { renderJump } from "./jump.js";
-import { planRows } from "./levelup.js";
+import { planRows, renderClassSummary } from "./levelup.js";
 import { renderBuildView, renderBuildSave, renderBuildRename, renderBuildExport, renderBuildImport } from "./builds.js";
 import { matCost } from "../spellinfo.js";
 import { spellIcon } from "./spellicon.js";
@@ -412,6 +412,7 @@ export function renderModal(app) {
         `<button class="btn" data-a="closeModal">Cancel</button><button class="btn danger" data-a="confirmDelevel">Remove level</button>`);
     }
 
+    case "clsSummary": return renderClassSummary(app);
     case "planned": {
       const d = app.lvl, pl = d && d.plan; if (!pl) return "";
       const rows = planRows(app);

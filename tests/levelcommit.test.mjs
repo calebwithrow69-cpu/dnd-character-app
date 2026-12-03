@@ -50,4 +50,13 @@ t("real class plans run through commitLevel for every class, levels 2-20", () =>
   }
   if (n < 100) throw new Error("only " + n);
 });
+t("Paladin level 3: a chosen smite spell is kept for every subclass", () => {
+  const base = { ...mk(), level: 2, class: "Paladin", species: "Human", hitDice: { total: 2, spent: 0, die: 10 }, spellcasting: { spells: [{ name: "Bless", prepared: true, always: false }] } };
+  lib.subclasses.filter(s => s.cls === "Paladin").forEach(sb => {
+    const c = JSON.parse(JSON.stringify(base)), d = { ...draft(3), subclass: sb.name, spells: ["Wrathful Smite"] };
+    commitLevel(c, d, { ...env(c, d), steps: levelUpPlan(lib, c, 3, d).steps });
+    const w = c.spellcasting.spells.find(x => x.name === "Wrathful Smite");
+    if (!w || !w.prepared) throw new Error("missing for " + sb.name);
+  });
+});
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

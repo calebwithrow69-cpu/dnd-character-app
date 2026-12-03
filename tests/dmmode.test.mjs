@@ -206,3 +206,13 @@ console.log(`dmmode: ${n} checks passed`);
   st.setItem(dm.INDEX_KEY, "{bad"); assert.equal(dm.readIndex(st).active, "main", "bad index falls back");
   console.log("dmmode: campaigns ok");
 }
+
+{
+  const m = {}, st = { getItem: k => m[k] || null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } };
+  const d = dm.blank(); d.party.a = dm.sanitizeCard({ id: "a", name: "Bo", hp: 30, cur: 30, ac: 12, level: 3 });
+  dm.startFight(d, {}); const r = d.combat.rows.find(x => x.kind === "pc"); dm.damage(r, 12); dm.save(d, st);
+  assert.equal(d.party.a.cur, 18, "row HP is written back to the party card");
+  dm.startFight(d, {}); assert.equal(d.combat.rows.find(x => x.kind === "pc").cur, 18, "the next fight starts from saved HP");
+  assert.equal(dm.cleanTable({ snd: false }).snd, false); assert.equal(dm.cleanTable({}).shk, true);
+  console.log("dmmode: HP carries between fights ok");
+}

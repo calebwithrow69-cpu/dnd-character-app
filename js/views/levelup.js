@@ -1,9 +1,9 @@
 // Full-screen level-up, one decision per step (Baldur's Gate style).
 import { subclassSpellGrants } from "../subclassspells.js";
 import { subRow, subList } from "./subclass.js";
-import { esc, topbar, formatText, searchBox, infoRow, glossaryEntry, kGroup, snipOf } from "../ui.js";
+import { esc, topbar, modalShell, formatText, searchBox, infoRow, glossaryEntry, kGroup, snipOf } from "../ui.js";
 import { detailFor, spellSub } from "./sheet.js";
-import { ABILITIES, ABILITY_LABEL, SKILLS, abilityMod, fmtMod, hpAverageGain, slotRows } from "../rules.js";
+import { ABILITIES, ABILITY_LABEL, SKILLS, abilityMod, fmtMod, hpAverageGain, slotRows, parseList } from "../rules.js";
 import { findFeat, enabledFeats, allWeapons } from "../data.js";
 import { levelUpPlan, featEligible, optionPrereq, spellsFor, stepValidFor, expertiseOptions, masteryOk } from "../progression.js";
 import { lineageSpells, LANGUAGES } from "../choices.js";
@@ -358,7 +358,7 @@ export function renderLevelUp(app) {
     <main class="wrap page has-stickybar">
       <ol class="lvl-steps" aria-label="Steps">${p.steps.map((s, i) => `<li><button data-a="lvlGoto" data-i="${i}" aria-label="${esc(s.label)}" ${i === d.step ? 'aria-current="step"' : ""} class="${i === d.step ? "now" : i < d.step ? "done" : ""}${planState(app, s.id) ? " pl " + planState(app, s.id) : ""}" ${!pm && i > d.step && !p.steps.slice(0, i).every(x => stepValid(app, x)) ? "disabled" : ""}>${i < d.step ? "\u2713" : i + 1}</button></li>`).join("")}</ol>
       ${d.plan ? `<div class="plbar"><b>Plan</b><span>${d.plan.ids.length} of ${d.plan.total} steps planned</span><button class="btn ghost sm" data-a="planIgnore">Ignore plan</button></div>` : ""}
-      <div class="panel"><div class="panel-head"><h2>${esc(step.label)}</h2>${planTag(planState(app, step.id))}<span class="sub2">Step ${d.step + 1} of ${p.steps.length}</span></div>
+      <div class="panel"><div class="panel-head"><h2>${esc(step.label)}</h2>${planTag(planState(app, step.id))}<span class="sub2">Step ${d.step + 1} of ${p.steps.length}</span>${d.fromCreation ? "" : `<button class="btn ghost sm" data-a="lvlClassInfo">Class summary</button>`}</div>
         <div class="panel-body">${body}</div></div>
     </main>
     <div class="stickybar"><div class="wrap">
@@ -369,4 +369,18 @@ export function renderLevelUp(app) {
         <button class="btn pri" data-a="${last ? (pm ? "planSave" : "lvlConfirm") : "lvlNext"}" ${valid ? "" : "disabled"}>${last ? (pm ? "Save plan" : d.fromCreation ? "Save choices" : `Become level ${d.next}`) : "Next"}</button>
       </div>
     </div></div>`;
+}
+
+// The class as the creation screen shows it: description, core facts, and every feature by level (this level's gains marked New).
+export function renderClassSummary(app) {
+  const c = app.char, d = app.lvl, cls = (app.library.classes || []).find(x => x.name === c.class);
+  if (!cls) return modalShell("Class summary", `<p class="sub2">No class data.</p>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
+  const next = d ? d.next : c.level + 1;
+  const facts = [["Hit Point Die", "d" + cls.hd], ["Primary ability", cls.primary], ["Saving throws", parseList(cls.saves).join(", ")], ["Armor training", cls.armorProf || "None"], ["Weapon training", cls.weaponProf], cls.toolProf ? ["Tool training", cls.toolProf] : null].filter(f => f && f[1]);
+  const feats = (cls.features || []).filter(f => !f.opt).sort((a, b) => a.lv - b.lv);
+  const row = f => `<div class="sp-trait${f.lv === next ? " open" : ""}"><div class="sp-tbtn static"><span class="grow"><b>${esc(f.name)}</b><small>Level ${f.lv}${f.lv === next ? " \u00b7 New" : f.lv <= c.level ? " \u00b7 Have" : ""}</small></span></div><div class="sp-tbody">${formatText(f.text || "")}</div></div>`;
+  return modalShell(`${esc(cls.name)} summary`, `<div class="sp-detail">
+    ${cls.desc ? `<div class="sp-desc open">${formatText(cls.desc)}</div>` : ""}
+    <dl class="sp-facts">${facts.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl>
+    <div class="sp-sechead"><h3>Features</h3></div><div class="sp-traits">${feats.map(row).join("")}</div></div>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
 }

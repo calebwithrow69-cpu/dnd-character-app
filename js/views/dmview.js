@@ -90,7 +90,7 @@ export function renderDmView(app, opts = {}) {
     const s = app.dmm, T = s.d.table;
     const raw = dm.stageOf(s.d.combat), hideOut = T.defeated === "hide";
     const st = raw && { ...raw, friends: hideOut ? raw.friends.filter(r => !r.out) : raw.friends, foes: hideOut ? raw.foes.filter(r => !r.out) : raw.foes };
-    const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}" data-fxk="${K}" data-cid="${esc(s.d.combat ? s.d.combat.id : "")}" data-don="${T.death.on ? 1 : 0}" data-dstyle="${T.death.style}" data-dxp="${T.death.xp ? 1 : 0}" data-dms="${T.death.ms}"`;
+    const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}" data-fxk="${K}" data-snd="${T.snd ? 1 : 0}" data-shk="${T.shk ? 1 : 0}" data-nums="${T.nums ? 1 : 0}" data-cid="${esc(s.d.combat ? s.d.combat.id : "")}" data-don="${T.death.on ? 1 : 0}" data-dstyle="${T.death.style}" data-dxp="${T.death.xp ? 1 : 0}" data-dms="${T.death.ms}"`;
     const boss = st && T.show.foes ? st.foes.find(r => r.boss && !r.out) || st.foes.find(r => r.boss) : null;
     const cls = "vstage fx" + (prev ? " prev" : "") + (st ? "" : " empty") + (boss ? " bossmode" : "") + (s.d.opts && s.d.opts.calm ? " calm" : "");
     const msg = T.msg.on && (T.msg.title || T.msg.text) ? `<div class="vmsg" role="status"><div>${T.msg.title ? `<h2>${esc(T.msg.title)}</h2>` : ""}${T.msg.text ? `<p>${esc(T.msg.text).replace(/\n/g, "<br>")}</p>` : ""}</div></div>` : "";
@@ -108,7 +108,7 @@ function exploring(app, T) {
   if (!rows.length || !T.show.party) return `<div class="vwait"><h1>No fight running</h1></div>`;
   const st = { turnId: "" };
   return `<header class="vtop"><div class="vround"><b>Exploring</b></div><div class="vnow"></div></header>
-    <div class="vboard vexp" style="--tc:1fr"><section class="vside friend" style="--cols:${cols(rows.length)};--rows:${rowsOf(rows.length)}" aria-label="Party"><h2>Party<span>${rows.length}</span></h2>
+    <div class="vboard vexp" style="--tc:1fr"><section class="vside friend" style="--cols:${rows.length > 6 ? Math.ceil(rows.length / 2) : rows.length};--rows:${rows.length > 6 ? 2 : 1}" aria-label="Party"><h2>Party<span>${rows.length}</span></h2>
       <div class="vgrid">${rows.map(r => card(r, st, s.d.party, true, T)).join("")}</div></section></div>`;
 }
 

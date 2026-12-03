@@ -5033,3 +5033,29 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .rsg li::before{content:counter(rs);grid-row:1 / span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:var(--amber-ink);font:700 .8rem var(--display)}
 .rsg b{font-family:var(--display);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
 .rsg span{color:var(--muted);font-size:.9rem}
+/* 0.1.203: attack roll total repeated on the Result step. */
+.rc-atot{display:flex;justify-content:space-between;align-items:baseline;width:100%;margin-bottom:4px}
+.rc-atot small{font:600 .72rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:#C5B393}
+.rc-atot b{font:700 1.5rem/1 var(--mono);color:#F3E5C4}
+.rc-atot.miss b{text-decoration:line-through;color:#ff7a6b}
+/* 0.1.203: exploring screen: the party row fills the stage instead of shrinking to its content. */
+.vstage .vboard.vexp{display:flex;justify-content:center;align-items:stretch;align-self:stretch;width:100%;box-sizing:border-box}
+.vstage .vexp .vside{width:min(100%,96em);flex:1 1 auto;max-width:100%}
+.vstage .vexp .vgrid{width:100%}
+
+/* 0.1.203 death x2: second and third ring, stage flash, long quake, bigger XP pop */
+.dring.r2{animation-delay:calc(var(--dl,0ms) + 160ms);border-color:#fff;box-shadow:0 0 2em #fff}
+.dring.r3{animation-delay:calc(var(--dl,0ms) + 340ms);border-color:#ff5a14;box-shadow:0 0 2.4em #ff2a00}
+.vdflash{position:absolute;inset:0;z-index:20;pointer-events:none;background:radial-gradient(circle,#fff,#ffe27acc 40%,#ff4a1a66);animation:kDF .9s ease-out both}
+@keyframes kDF{0%{opacity:.95}100%{opacity:0}}
+.vstage.vquake{animation:kQuake 1.1s ease-out}
+@keyframes kQuake{0%,100%{transform:none}10%{transform:translate(-1.1em,.7em)}20%{transform:translate(1em,-.8em)}30%{transform:translate(-.8em,-.6em)}40%{transform:translate(.8em,.6em)}55%{transform:translate(-.5em,.3em)}70%{transform:translate(.3em,-.2em)}}
+.vstage .vdeath{transform:scale(1.6)}
+.vstage .vxp b{font-size:calc(3.6em + 1.6vw)}
+/* 0.1.203 screen options: rows wrap so segmented controls are never clipped */
+.tbrow{flex-wrap:wrap}
+.tbrow .seg{flex:1 1 auto;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+.tbrow .seg button{flex:1 1 auto}
+.dmscreenm .tbrow > span{flex:1 1 7em}
+.vstage[data-shk="0"].vquake,.vstage[data-shk="0"].vrock{animation:none}
+.vstage[data-nums="0"] .vfloat{display:none}

@@ -36,7 +36,7 @@ function build() {
     '<div class="rs-dice">' + DIE + DIE.replace('class="rs-die"', 'class="rs-die rs-d2" hidden') + '</div><div class="rs-line"></div><div class="rs-banner"></div><div class="rs-note"></div><div class="rs-tap" hidden>Tap to continue</div><div class="rc-fxs"></div><div class="rc-lucky"></div>';
   root.querySelector('[data-s="add"] .rc-body').innerHTML = '<div class="rc-chips"></div>';
   root.querySelector('[data-s="dmg"] .rc-body').innerHTML = '<div class="rc-dc"></div><div class="rc-types"></div>';
-  root.querySelector('[data-s="res"] .rc-body').innerHTML = '<div class="rc-total"><small>Total</small><b>—</b></div><div class="rc-save rs-sv"></div><div class="rs-tmp" hidden></div>';
+  root.querySelector('[data-s="res"] .rc-body').innerHTML = '<div class="rc-atot" hidden><small>Attack roll</small><b></b></div><div class="rc-total"><small>Total</small><b>—</b></div><div class="rc-save rs-sv"></div><div class="rs-tmp" hidden></div>';
   document.body.appendChild(root);
   FX.setCanvas($(".rs-canvas"));
   root.addEventListener("click", onClick);
@@ -254,6 +254,7 @@ function drawRow(st, idx, animate) {
 }
 function refreshTotal(st) {
   const total = DT.grandTotal(st.groups); st.dmgSum = total;
+  const at = $(".rc-atot"); if (at) { const on = st.d20total != null && !!st.spec.d20; at.hidden = !on; if (on) { at.querySelector("b").textContent = st.d20total; at.classList.toggle("miss", st.nat === "1"); } }
   const t = $(".rc-total"); t.querySelector("small").textContent = st.spec.dmg.label === "Healing" ? "Healing total" : "Damage total"; t.querySelector("b").textContent = total;
   $(".rc-save").textContent = "";
   const sv = st.spec.dmg.save;

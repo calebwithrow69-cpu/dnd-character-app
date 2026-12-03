@@ -207,6 +207,8 @@ export function screenView(app, s) {
         ${choice("Accent", `<div class="tbsw" role="group" aria-label="Accent">${swatch.map(([k, c]) => `<button data-a="dmTblSet" data-k="accent" data-v="${k}" style="background:${c}" aria-label="${k}" aria-pressed="${T.accent === k}"></button>`).join("")}</div>`)}
         ${choice("Text", seg("text", T.text, [["s", "S"], ["m", "M"], ["l", "L"], ["xl", "XL"]]))}
         ${choice("Portraits", seg("size", T.size, [["s", "S"], ["m", "M"], ["l", "L"]]))}</div></div>
+      <div class="panel"><div class="panel-head"><h2>Hit effects</h2></div><div class="panel-body">
+        ${tog("snd", T.snd, "Hit sounds")}${tog("shk", T.shk, "Screen shake")}${tog("nums", T.nums, "Damage numbers")}</div></div>
       <div class="panel"><div class="panel-head"><h2>Low health</h2></div><div class="panel-body">
         ${choice("Pulse and rage", `<span class="seg" role="group" aria-label="Low health pulse and rage"><button data-a="dmCalm" aria-pressed="${!(s.d.opts && s.d.opts.calm)}">On</button><button data-a="dmCalm" aria-pressed="${!!(s.d.opts && s.d.opts.calm)}">Off</button></span>`)}</div></div>
       <div class="panel"><div class="panel-head"><h2>Defeat animation</h2></div><div class="panel-body">

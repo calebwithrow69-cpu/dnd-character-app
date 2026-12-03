@@ -191,13 +191,13 @@ export const TABLE_OPTS = {
 };
 export const TABLE_DEFAULT = {
   show: { party: true, foes: true, order: true, round: true, now: true, next: false }, partyHp: "numbers", foeHp: "bloodied", ac: "party", defeated: "dim",
-  conds: true, condRounds: true, conc: true, initNums: true, size: "m", text: "m", theme: "dark", accent: "gold", blank: false, msg: { on: false, title: "", text: "" }, death: { on: true, style: "burst", xp: true, ms: 3200 }
+  conds: true, condRounds: true, conc: true, initNums: true, snd: true, shk: true, nums: true, size: "m", text: "m", theme: "dark", accent: "gold", blank: false, msg: { on: false, title: "", text: "" }, death: { on: true, style: "burst", xp: true, ms: 3200 }
 };
 export function cleanTable(o) {
   const t = JSON.parse(JSON.stringify(TABLE_DEFAULT)); if (!o || typeof o !== "object") return t;
   Object.keys(t.show).forEach(k => { if (o.show && typeof o.show[k] === "boolean") t.show[k] = o.show[k]; });
   Object.keys(TABLE_OPTS).forEach(k => { if (TABLE_OPTS[k].includes(o[k])) t[k] = o[k]; });
-  ["conds", "condRounds", "conc", "initNums", "blank"].forEach(k => { if (typeof o[k] === "boolean") t[k] = o[k]; });
+  ["conds", "condRounds", "conc", "initNums", "blank", "snd", "shk", "nums"].forEach(k => { if (typeof o[k] === "boolean") t[k] = o[k]; });
   t.death = cleanDeath(o.death);
   if (o.msg && typeof o.msg === "object") t.msg = { on: !!o.msg.on, title: txt(o.msg.title, 80), text: txt(o.msg.text, 600) };
   return t;
@@ -288,8 +288,16 @@ export function deleteCampaign(id, store = ST()) {
   writeIndex(ix, store); return ix;
 }
 export function load(store = ST(), id) { try { return clean(JSON.parse(store.getItem(keyFor(id || activeId(store))))); } catch (e) { return blank(); } }
+// Hit points carry from one fight to the next: a player row writes its HP, temp HP and conditions back to its party card.
+export function syncCards(d) {
+  if (!d || !d.combat || !d.party) return;
+  d.combat.rows.forEach(r => {
+    const c = r.kind === "pc" && r.card && d.party[r.card]; if (!c || c.dead) return;
+    c.cur = Math.max(0, Math.min(r.hp, r.cur)); c.temp = r.temp || 0;
+  });
+}
 export function save(d, store = ST(), id) {
-  try { store.setItem(keyFor(id || activeId(store)), JSON.stringify(d)); const ix = readIndex(store), c = ix.list.find(x => x.id === (id || ix.active)); if (c) { c.at = Date.now(); writeIndex(ix, store); } return true; } catch (e) { return false; }
+  try { syncCards(d); store.setItem(keyFor(id || activeId(store)), JSON.stringify(d)); const ix = readIndex(store), c = ix.list.find(x => x.id === (id || ix.active)); if (c) { c.at = Date.now(); writeIndex(ix, store); } return true; } catch (e) { return false; }
 }
 // Facts for the Home grid: name, last used, size of the party.
 export function campaignGlance(c, store = ST()) { const d = load(store, c.id); return { id: c.id, name: c.name, at: c.at, n: Object.keys(d.party).length, round: d.combat ? d.combat.round : 0 }; }
