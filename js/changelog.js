@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.199";
+export const VERSION = "0.1.200";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.200",
+    date: "2026-12-02",
+    stage: "Pre-build",
+    blurb: "Bestiary: 495 more monsters.",
+    groups: [
+      { title: "DM mode", items: [
+        "The bestiary has 836 stat blocks (495 added from a monster sheet). Search, encounters, the Run pane and rolls work the same for all of them.",
+        "Limited-use and recharge abilities show as Recharge 5-6 or 3/Day. Initiative uses the stat block's own bonus."
+      ] }
+    ]
+  },
   {
     v: "0.1.199",
     date: "2026-12-02",

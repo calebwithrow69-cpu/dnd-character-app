@@ -26,7 +26,7 @@ export function statBlock(app, s, mon, row) {
   const m = mf.modsOf(row || { conds: [], fx: [] }), ui = s.ui, manual = ui.adv || "", at = `data-r="${esc(row ? row.id : "")}" data-mid="${esc(mon.id)}"`;
   const baseAc = row ? row.ac : mon.ac, ac = mf.effAc(row || { ac: mon.ac }, m);
   const mark = (v, base, unit = "") => (v === base ? `<b>${v}${unit}</b>` : `<span class="sbv ${v > base ? "up" : "down"}">${v}${unit}</span> <s>${base}${unit}</s>`);
-  const ini = (row ? row.bonus : mod(mon.abil[1])) + m.init, imd = mf.modeFor(m, "init", manual);
+  const ini = (row ? row.bonus : (mon.init != null ? mon.init : mod(mon.abil[1]))) + m.init, imd = mf.modeFor(m, "init", manual);
   const speeds = mf.speedNow(mon, m).map(x => `${x.mode === "Walk" ? "" : x.mode + " "}${mark(x.now, x.ft)} ft.${x.tail ? " " + esc(x.tail) : ""}`).join(", ");
   const chips = row && m.parts.length ? `<div class="sbfx" aria-label="Effects">${m.parts.map(p => `<span class="fxc ${p.dir}">${ARROW[p.dir]}<b>${esc(p.src)}</b> ${esc(p.text)}${p.r != null ? ` · ${p.r} rd` : ""}</span>`).join("")}</div>
       ${m.others.length ? `<details class="sbag"><summary>Against it</summary>${m.others.map(o => `<p><b>${esc(o.src)}.</b> ${esc(o.text)}</p>`).join("")}</details>` : ""}` : "";

@@ -108,7 +108,7 @@ export function sanitizeCreature(o) {
 }
 // ---- bestiary (library.monsters, SRD 5.2) in the creature shape
 export const abilMod = v => Math.floor((Number(v) - 10) / 2);
-export const monsterCreature = m => sanitizeCreature({ id: "m:" + m.id, name: m.name, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, init: abilMod(m.abil[1]), mid: m.id });
+export const monsterCreature = m => sanitizeCreature({ id: "m:" + m.id, name: m.name, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, init: m.init != null ? m.init : abilMod(m.abil[1]), mid: m.id });
 const crNum = cr => (cr === "1/8" ? 0.125 : cr === "1/4" ? 0.25 : cr === "1/2" ? 0.5 : Number(cr) || 0);
 export const CR_BANDS = [["all", "Any CR", 0, 99], ["low", "Up to 1", 0, 1], ["mid", "2 to 4", 2, 4], ["high", "5 to 10", 5, 10], ["epic", "11 to 16", 11, 16], ["top", "17 and up", 17, 99]];
 // Filter and sort monsters (or creature-book entries). `q` matches name or type, `cr` is a CR_BANDS key, `type` an exact type.
