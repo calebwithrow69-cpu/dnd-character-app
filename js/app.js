@@ -1026,6 +1026,7 @@ function exportChars(ids, label) {
   shareOrDownload(`character-runner-${safe}-${stamp}.json`, JSON.stringify(payload, null, 1));
 }
 function importPrompt() {
+  const fromGuide = !!(APP.modal && APP.modal.type === "restoreGuide");
   const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json,text/plain" });
   input.onchange = async () => {
     const f = input.files && input.files[0];
@@ -1039,7 +1040,7 @@ function importPrompt() {
       try { const j = JSON.parse(text); if (j && j.dmc) dmData.mergeAll(j.dmc); else if (j && j.dm) { const d = dmData.load(localStorage, "main"); dmData.mergeImport(d, j.dm); dmData.save(d, localStorage, "main"); } } catch (err) { /* DM data is optional */ }
       const pics = await importPortraits(store.parsePortraits(text)); await importImages(store.parseDmImages(text));
       toast(`Restored ${chars.length} character${chars.length === 1 ? "" : "s"}${pics ? ` and ${pics} portrait${pics === 1 ? "" : "s"}` : ""}`);
-      APP.modal = null; APP.screen = "roster"; APP.char = null; store.setActiveId(null);
+      APP.modal = null; APP.screen = fromGuide ? "home" : "roster"; APP.char = null; store.setActiveId(null);
       render();
     } catch (e) { toast(e.message || "Couldn't read that file"); }
   };
@@ -1300,13 +1301,16 @@ const PIN_H = 56;
 function syncVitals() {
   const bar = document.querySelector(".sheetbar"), wrap = document.querySelector(".statwrap"), sent = document.querySelector(".statsent");
   if (!bar || !wrap || !sent) return;
+  // App text size is a CSS zoom on body: rects come back in screen px, CSS values are scaled again, so offsets are divided by it.
+  const zm = parseFloat(getComputedStyle(document.body).zoom) || 1;
   const top = Math.floor(bar.getBoundingClientRect().bottom);
-  if (wrap.style.getPropertyValue("--sbt") !== top + "px") wrap.style.setProperty("--sbt", top + "px");
+  const topCss = Math.floor(top / zm);
+  if (wrap.style.getPropertyValue("--sbt") !== topCss + "px") wrap.style.setProperty("--sbt", topCss + "px");
   const nat = sent.getBoundingClientRect().top + (parseFloat(getComputedStyle(wrap).marginTop) || 0);
   // Collapses after 80px of scrolling past the header, and expands again as soon as the card is back under it.
   const want = nat < top - (wrap.classList.contains("pinned") ? 0 : 80) && !wrap.querySelector("#dbar");
   if (want === wrap.classList.contains("pinned")) return;
-  if (want) { wrap.style.setProperty("--sdelta", Math.max(0, Math.round(wrap.getBoundingClientRect().height) - PIN_H) + "px"); wrap.classList.add("pinned"); }
+  if (want) { wrap.style.setProperty("--sdelta", Math.max(0, Math.round(wrap.getBoundingClientRect().height / zm) - PIN_H) + "px"); wrap.classList.add("pinned"); }
   else { wrap.classList.remove("pinned"); wrap.style.removeProperty("--sdelta"); }
 }
 // Typing an XP amount previews it on the bar (nothing is stored until Add).
@@ -1325,6 +1329,7 @@ function onInput(e) {
   if (el.id === "xp-add") { xpPreviewDom(); return; }
   if (el.id === "f-name" && APP.createDraft) { APP.createDraft.name = el.value; refreshWizardChrome(); return; }
   if (el.id === "del-name") { const go = document.getElementById("del-go"); if (go) go.disabled = el.value.trim().toLowerCase() !== String(APP.char && APP.char.name || "Unnamed").trim().toLowerCase(); return; }
+  if ((ds.dmf === "rwxp" || ds.dmf === "rwgp") && APP.dmm) { ACTIONS.dmRwLive(el); return; }
   if (el.id === "dm-q" && APP.dmm) { APP.dmm.ui.q = el.value; APP.dmm.ui.limit = 40; render(); return; }
   if (el.id === "pm-q") { APP.playQ = el.value; render(); return; }
   if (el.id === "st-q") { APP.stQ = el.value; render(); return; }
@@ -1752,6 +1757,8 @@ const ACTIONS = {
   dismissInstall() { APP.installDismissed = true; try { localStorage.setItem(LS_INSTALL, "1"); } catch (e) { } render(); },
   openSettings() { if (APP.char && APP.screen === "sheet") openPage("settings"); else openModal({ type: "settings" }); },
   importPrompt() { importPrompt(); },
+  restoreGuide() { openModal({ type: "restoreGuide" }); },
+  restoreGo() { importPrompt(); },
   exportAll() { exportChars(null, backupLabel(store.listCharacters())); APP.prefs.lastBackup = Date.now(); savePrefs(); },
   openBreakdown() { openModal({ type: "breakdown" }); },
   customAdd() {

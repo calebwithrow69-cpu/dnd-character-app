@@ -2,11 +2,34 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.201";
+export const VERSION = "0.1.202";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.202",
+    date: "2026-12-03",
+    stage: "Pre-build",
+    blurb: "Large text fixes, XP apply, table screen outside fights, first-run restore.",
+    groups: [
+      { title: "Sheet", items: [
+        "Large and Extra large text no longer push the status card over the sheet tabs or cut off the HP block.",
+        "The bottom bar and sheet tabs shrink their labels at large text instead of clipping Settings and Features."
+      ] },
+      { title: "DM mode", items: [
+        "XP results: Bonus XP and Gold update the totals as you type, and a tap right after typing is no longer lost.",
+        "Apply to party adds each character's share to its party card once per fight and shows who levels up.",
+        "Screen options and the table screen open from New fight and Party, no fight needed."
+      ] },
+      { title: "Start", items: [
+        "An empty Home offers Restore a backup with a short guide, then lands on Home with your characters."
+      ] },
+      { title: "Rules", items: [
+        "Carnage Blast: initial and blast damage lowered from 4d8 to 3d6. Upcast scaling is unchanged."
+      ] }
+    ]
+  },
   {
     v: "0.1.201",
     date: "2026-12-03",

@@ -83,7 +83,7 @@ function partyTab(app, s) {
       <div class="btnrow"><button class="btn pri" data-a="dmImport">Import</button>
         <button class="btn" data-a="dmPickFile">Open file</button><input type="file" id="dm-file" accept=".json,application/json,text/plain" data-dmc-file hidden></div>
     </div></div>`;
-  const addPc = `<div class="btnrow"><button class="btn" data-a="dmPcOpen">Add character</button></div>`;
+  const addPc = `<div class="btnrow"><button class="btn" data-a="dmPcOpen">Add character</button><button class="btn" data-a="dmScreenOpen" aria-label="Table screen options">${ICONS.eye}Screen</button></div>`;
   if (!cards.length) return `<div class="empty"><h3>No party yet</h3><p>Players send a code from Edit character.</p></div>${addPc}${imp}`;
   const lv = cards.map(c => c.level);
   return `<div class="dmsum"><span><b>${cards.length}</b> ${cards.length === 1 ? "character" : "characters"}</span><span>Level <b>${Math.min(...lv)}${Math.max(...lv) !== Math.min(...lv) ? "-" + Math.max(...lv) : ""}</b></span>
@@ -116,7 +116,7 @@ function combatTab(app, s) {
   const ui = s.ui, cb = s.d.combat;
   if (ui.csub === "bestiary") return `<div class="dmph"><h2>Bestiary</h2><button class="btn sm" data-a="dmCsub" data-v="run">Back</button></div>${bestiaryTab(app, s)}`;
   if (ui.csub === "xp") return `<div class="dmph"><h2>XP results</h2><div class="btnrow"><button class="btn sm" data-a="dmCsub" data-v="run">Back to fight</button><button class="btn sm danger" data-a="dmCloseFight">${sure("closefight", "Close fight", "Tap again")}</button></div></div>${rewardsTab(app, s)}`;
-  if (!cb) return `<div class="dmph"><h2>New fight</h2></div>${renderDmSetup(app, s)}`;
+  if (!cb) return `<div class="dmph"><h2>New fight</h2><button class="btn sm" data-a="dmScreenOpen" aria-label="Table screen options">Screen</button></div>${renderDmSetup(app, s)}`;
   return renderDmRun(app, s);
 }
 
@@ -145,25 +145,32 @@ export function rewardPlan(d) {
   const cb = d.combat, fromFight = dm.defeatedXp(cb), base = fromFight + d.rw.xp, total = dm.adjXp(d, base), rec = dm.recipients(d);
   const xp = dm.splitEven(total, rec.n), gp = dm.splitEven(d.rw.gp, rec.n);
   const people = rec.cards.map(c => {
-    const known = c.xp > 0 || c.level === 1, after = c.xp + xp.each;
-    return { c, known, up: known ? dm.levelFor(after, XP_TABLE) : c.level, after };
+    const paid = !!(cb && cb.paid), known = c.xp > 0 || c.level === 1, after = paid ? c.xp : c.xp + xp.each;
+    return { c, known, paid, up: known ? dm.levelFor(after, XP_TABLE) : c.level, after };
   });
-  return { fromFight, base, mult: dm.xpMult(d), count: dm.defeatedCount(cb), total, xp, gp, n: rec.n, people };
+  return { fromFight, base, mult: dm.xpMult(d), count: dm.defeatedCount(cb), total, xp, gp, n: rec.n, people, paid: !!(cb && cb.paid) };
+}
+export function rewardTable(p, d) {
+  return `<div class="dmbtable"><div><span>Defeated</span><b>${p.count}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Pace</span><b>${esc(dm.XP_MODES.find(m => m[2] === p.mult)[1])}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>`;
+}
+export function rewardEach(p, s) {
+  const ask = s.ui.confirm === "rwapply";
+  return `<div class="panel-head"><h2>Each character</h2><span class="btnrow"><button class="btn sm" data-a="dmRwCopy">Copy summary</button>${p.paid ? `<span class="chip dmchip">XP applied</span>` : `<button class="btn sm pri" data-a="dmRwApply"${p.people.some(x => x.known) ? "" : " disabled"}>${ask ? "Tap again" : "Apply to party"}</button>`}</span></div><div class="panel-body flush">
+      <div class="rowline"><span class="nm">Per character<span class="sub2">${p.xp.left || p.gp.left ? `Left over: ${fmt(p.xp.left)} XP, ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.xp.each)} XP · ${fmt(p.gp.each)} gp</b></div>
+      ${p.people.map(({ c, known, up, paid }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " · XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(c.xp + (paid ? 0 : p.xp.each)) + " XP" : ""}</span>`}</div>`).join("")}
+    </div>`;
 }
 function rewardsTab(app, s) {
   const d = s.d, p = rewardPlan(d), party = Object.values(d.party).sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="panel"><div class="panel-head"><h2>Reward</h2></div><div class="panel-body stack">
-      <div class="dmbtable"><div><span>Defeated</span><b>${p.count}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Pace</span><b>${esc(dm.XP_MODES.find(m => m[2] === p.mult)[1])}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>
+      <div id="dm-rw-tbl">${rewardTable(p, d)}</div>
       <div class="choice-row"><span class="lab">XP pace</span><div class="seg" role="group" aria-label="XP pace">${dm.XP_MODES.map(([v, l]) => `<button data-a="dmXpMode" data-v="${v}" aria-pressed="${(d.opts.xpMode || "normal") === v}">${l}</button>`).join("")}</div></div>
       <div class="grid2"><label class="field"><span class="lab">Bonus XP</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwxp" value="${d.rw.xp || ""}" placeholder="0"></label>
         <label class="field"><span class="lab">Gold</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwgp" value="${d.rw.gp || ""}" placeholder="0"></label></div>
       ${party.length ? `<p class="lab" style="margin-top:4px">Shared by</p><div class="dmchips">${party.map(c => `<button class="chip chipbtn" data-a="dmRwSkip" data-id="${esc(c.id)}" aria-pressed="${!d.rw.skip.includes(c.id) && !c.dead}" ${c.dead ? "disabled" : ""}>${esc(c.name)}</button>`).join("")}</div>`
         : `<div class="grid2"><label class="field"><span class="lab">Characters</span><input class="f num" type="number" inputmode="numeric" min="1" max="12" data-dmf="encn" value="${d.enc.n}"></label></div>`}
     </div></div>
-    <div class="panel"><div class="panel-head"><h2>Each character</h2><button class="btn sm" data-a="dmRwCopy">Copy summary</button></div><div class="panel-body flush">
-      <div class="rowline"><span class="nm">Per character<span class="sub2">${p.xp.left || p.gp.left ? `Left over: ${fmt(p.xp.left)} XP, ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.xp.each)} XP · ${fmt(p.gp.each)} gp</b></div>
-      ${p.people.map(({ c, known, up }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " · XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(c.xp + p.xp.each) + " XP" : ""}</span>`}</div>`).join("")}
-    </div></div>`;
+    <div class="panel" id="dm-rw-out">${rewardEach(p, s)}</div>`;
 }
 
 // ------------------------------------------------------------------ combat > screen (what the table screen shows)

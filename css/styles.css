@@ -2523,7 +2523,7 @@ html[data-size="small"] body{zoom:.92}
 .hpover i{font:600 .86rem/1 var(--display);font-style:normal;opacity:.85}
 .hpover em{margin-left:auto;font:700 .62rem/1 var(--display);font-style:normal;letter-spacing:.22em;opacity:.8}
 .hpstage.low .hpover .hpnum{animation:numBeat .85s ease-in-out infinite}
-.hpwrap .hptext,.sheetview[data-sheet="classic"] .hptext{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;min-height:18px}
+.hpwrap .hptext,.sheetview[data-sheet="classic"] .hptext{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;min-height:18px}
 .hptmp{font:600 .78rem var(--display);letter-spacing:.06em;color:#6FA8E8;white-space:nowrap}
 .hpwrap .hpedit{flex-basis:auto;white-space:nowrap;flex:none}
 @media (max-width:420px){ .vitals{grid-template-columns:72px 64px minmax(0,1fr);gap:8px} .seal{width:72px;height:72px} .hpover .hpnum{font-size:1.05rem} .hpover i{font-size:.78rem} }
@@ -3110,7 +3110,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 /* Wide screens: HP row and quick stats sit side by side, so the card stays short */
 @container statbox (min-width:900px){
   .sheetview[data-sheet] .status.statcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,400px);grid-template-areas:"v q" "m m";align-items:center;gap:0 24px;padding:14px 20px 0;max-width:none}
-  .statcard .vitals{grid-area:v;grid-template-columns:70px 72px minmax(200px,520px);gap:16px;justify-content:start;margin:0}
+  .statcard .vitals{grid-area:v;grid-template-columns:70px 72px minmax(0,520px);gap:16px;justify-content:start;margin:0}
   .statcard .seal{width:70px;height:70px}
   .statcard .seal .wax{width:54px;height:54px}
   .statcard .seal .wax b{font-size:1.7rem}
@@ -3126,7 +3126,7 @@ nav.tabs .hubfan .hubopt,.sheetview[data-sheet] nav.tabs .hubfan .hubopt{positio
 
 /* Tablet portrait: one column, HP row centred and kept from stretching */
 @container statbox (min-width:600px) and (max-width:899px){
-  .statcard .vitals{grid-template-columns:70px minmax(200px,460px) 72px;gap:16px;justify-content:center}
+  .statcard .vitals{grid-template-columns:70px minmax(0,460px) 72px;gap:16px;justify-content:center}
   .statcard .seal{width:70px;height:70px}
   .statcard .seal .wax{width:54px;height:54px}
   .statcard .seal .wax b{font-size:1.7rem}
@@ -5012,3 +5012,24 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 /* 0.1.201: manual character advanced entry */
 .dmadv>summary{cursor:pointer;font-family:var(--font-head,inherit);padding:8px 0;min-height:36px}
 .dmadv[open]>summary{margin-bottom:6px}
+
+/* 0.1.202: HP line wraps instead of running past the card at large text. */
+.statcard .hpwrap{min-width:0;max-width:100%}
+.statcard .hptext{max-width:100%}
+.statcard .hptext .hpedit{margin-left:auto}
+/* 0.1.202: bottom bar and sheet tabs shrink their labels instead of clipping at large text. */
+@media (max-width:1099px){
+  .sheetview[data-sheet] nav.tabs button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em;padding-left:0;padding-right:0}
+  .sheetview[data-sheet] nav.tabs .in>*{min-width:0}
+  html[data-size="large"] .sheetview[data-sheet] nav.tabs button{font-size:.56rem;letter-spacing:0}
+  html[data-size="xl"] .sheetview[data-sheet] nav.tabs button{font-size:.5rem;letter-spacing:0}
+  html[data-size="xl"] .sheetview[data-sheet="classic"] .subtabs.seg button span{font-size:.5rem;letter-spacing:0}
+  html[data-size="large"] .sheetview[data-sheet="classic"] .subtabs.seg button span{font-size:.56rem;letter-spacing:.02em}
+}
+/* 0.1.202: first-run restore entry and its guide. */
+.hrestore{width:100%}
+.rsg{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:rs}
+.rsg li{display:grid;grid-template-columns:28px 1fr;gap:2px 12px;counter-increment:rs}
+.rsg li::before{content:counter(rs);grid-row:1 / span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:var(--amber-ink);font:700 .8rem var(--display)}
+.rsg b{font-family:var(--display);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.rsg span{color:var(--muted);font-size:.9rem}

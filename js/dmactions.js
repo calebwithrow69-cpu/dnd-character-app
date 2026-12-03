@@ -3,7 +3,7 @@ import * as dm from "./dmmode.js";
 import { loadPortraits } from "./portraits.js";
 import { loadImages, saveImage, removeImage } from "./dmimages.js";
 import { groupKey, normType } from "./tvfx.js";
-import { dmUiDefault, setConfirm, monsterIndex, rewardPlan } from "./views/dmmode.js";
+import { dmUiDefault, setConfirm, monsterIndex, rewardPlan, rewardTable, rewardEach } from "./views/dmmode.js";
 import { runSel, RES_STEPS, resOf } from "./views/dmrun.js";
 import { parseAction } from "./dmattacks.js";
 import * as mf from "./monfx.js";
@@ -22,6 +22,13 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const redraw = () => { persist(); render(); };
   const findPick = el => S().d.enc.picks.find(x => x.cid === el.dataset.id && !!x.boss === (el.dataset.boss === "1"));
   const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 3500); return false; };
+  const rewardRefresh = s => { const t = document.getElementById("dm-rw-tbl"), o = document.getElementById("dm-rw-out"); if (!t || !o) return; const p = rewardPlan(s.d); t.innerHTML = rewardTable(p, s.d); o.innerHTML = rewardEach(p, s); };
+  const rwLive = (el, refresh) => {
+    const s = S(); if (!s) return; const f = el.dataset.dmf;
+    if (f === "rwxp") s.d.rw.xp = Math.max(0, Math.min(1e7, parseInt(el.value, 10) || 0));
+    else s.d.rw.gp = Math.max(0, Math.min(1e9, parseInt(el.value, 10) || 0));
+    persist(); if (refresh) rewardRefresh(s);
+  };
   const openInit = () => { openModal({ type: "dmInit" }); setTimeout(() => { const el = document.querySelector('.modal [data-dminit]:placeholder-shown') || document.querySelector('.modal [data-dminit]'); if (el) el.focus(); }, 60); };
   const val = id => (document.getElementById(id) || {}).value;
   const n = (id, d = 0) => { const v = parseInt(val(id), 10); return Number.isFinite(v) ? v : d; };
@@ -388,8 +395,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       else if (f === "enclv") { s.d.enc.lv = Math.max(1, Math.min(20, parseInt(el.value, 10) || 1)); redraw(); }
       else if (f === "mcr") { s.ui.mcr = el.value; s.ui.limit = 40; render(); }
       else if (f === "mtype") { s.ui.mtype = el.value; s.ui.limit = 40; render(); }
-      else if (f === "rwxp") { s.d.rw.xp = Math.max(0, Math.min(1e7, parseInt(el.value, 10) || 0)); redraw(); }
-      else if (f === "rwgp") { s.d.rw.gp = Math.max(0, Math.min(1e9, parseInt(el.value, 10) || 0)); redraw(); }
+      else if (f === "rwxp" || f === "rwgp") rwLive(el, false);
       else if (f === "cr") { const xp = document.getElementById("dc-xp"); if (xp && el.value) xp.value = dm.crXp(el.value); }
     },
 
@@ -460,6 +466,17 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
 
     // ---- rewards
+    // Typing in Bonus XP / Gold updates the totals as you go; the field itself is not redrawn.
+    dmRwLive(el) { rwLive(el, true); },
+    // Adds each character's share to its party card (once per fight). Cards are this device's copy; players still add XP on their own sheet.
+    dmRwApply() {
+      const s = S(), cb = s.d.combat; if (!cb || cb.paid) return;
+      if (!ask("rwapply")) return;
+      const p = rewardPlan(s.d); let n = 0;
+      p.people.forEach(({ c, known }) => { if (!known || !s.d.party[c.id]) return; s.d.party[c.id].xp = c.xp + p.xp.each; n++; });
+      cb.paid = true; persist(); render();
+      toast(n ? `XP added to ${n} ${n === 1 ? "card" : "cards"}` : "No card has XP to add to");
+    },
     dmRwSkip(el) { const k = S().d.rw.skip, i = k.indexOf(el.dataset.id); if (i >= 0) k.splice(i, 1); else k.push(el.dataset.id); redraw(); },
     async dmRwCopy() {
       const p = rewardPlan(S().d);

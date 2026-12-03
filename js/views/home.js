@@ -10,6 +10,7 @@ import * as dm from "../dmmode.js";
 import { emblem, emblemFor } from "../emblems.js";
 
 const ICON = {
+  download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2 .6 3.3 2.4 3.6 6"/>',
   dm: '<path d="M3 20V9l4-3 5 3 5-3 4 3v11"/><path d="M12 9v11M7 6v14M17 6v14"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
@@ -91,6 +92,8 @@ export function renderHome(app) {
   } else {
     hero = `<button class="hero press" id="home-book" data-a="newCharHome"><span class="k">START</span><h2>${listCharacters().length ? "Make a new character" : "Make your first character"}</h2><span class="hgo">NEW CHARACTER ${ARROW}</span></button>`;
   }
+  const firstRun = mode === "player" && !listCharacters().length && !deadChars().length;
+  const restore = firstRun ? `<button class="hpart press hrestore" data-a="restoreGuide"><span class="hp-ic">${ic("download", 28)}</span><span class="hp-b"><b>Restore a backup</b><small>Characters, notes and campaigns from a saved file</small></span></button>` : "";
   const nDead = deadChars().length, tab = lifeTab(app);
   const count = mode === "dm" ? dm.readIndex().list.length : tab === "dead" ? nDead : n;
   const bk = app.prefs && app.prefs.lastBackup, days = bk ? Math.floor((Date.now() - bk) / 864e5) : null;
@@ -103,6 +106,7 @@ export function renderHome(app) {
       ${tourCard("home")}
       <div class="seg hmode" role="group" aria-label="Mode"><button data-a="homeMode" data-v="player" aria-pressed="${mode === "player"}">Player</button><button data-a="homeMode" data-v="dm" aria-pressed="${mode === "dm"}">DM</button></div>
       ${hero}
+      ${restore}
       <section class="hsec" aria-label="${mode === "dm" ? "Campaigns" : "Characters"}">
         <div class="hsec-h"><h2>${mode === "dm" ? "Campaigns" : "Characters"}${mode === "player" && nDead ? "" : `<em>${count}</em>`}</h2>${mode === "player" && nDead ? `<div class="seg hlife" role="group" aria-label="Characters"><button data-a="homeLife" data-v="living" aria-pressed="${tab === "living"}">Living <em>${n}</em></button><button data-a="homeLife" data-v="dead" aria-pressed="${tab === "dead"}">Dead <em>${nDead}</em></button></div>` : ""}${mode === "player" && listCharacters().length > 0 ? `<button class="btn sm ghost" data-a="goRoster">Manage</button>` : ""}</div>
         ${count >= GRID_SEARCH_MIN ? `<input class="f hsearch" id="home-q" data-query="homeq" type="search" placeholder="${mode === "dm" ? "Search campaigns" : "Search characters"}" value="${esc(app.homeQ || "")}" autocomplete="off">` : ""}
