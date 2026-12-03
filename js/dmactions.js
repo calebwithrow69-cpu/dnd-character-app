@@ -56,12 +56,12 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const wamt = () => { const el = document.getElementById("dm-wamt"), v = parseInt(el && el.value, 10); return Number.isFinite(v) ? v : 0; };
   const refocus = () => setTimeout(() => { const el = document.getElementById("dm-wamt"); if (el) el.focus(); }, 0);
   // Damage to the selected row: the typed amount (halved when div is 2), then the creature's resistances, vulnerabilities and immunities for the chosen type.
-  const hitSel = div => {
+  const hitSel = (div, type) => {
     const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; }
-    const u = S().ui, base = Math.floor(a / div); if (div > 1 && base < 1) { toast("Half rounds down to 0"); return; }
+    const u = S().ui; if (type) u.dtype = type; const base = Math.floor(a / div); if (div > 1 && base < 1) { toast("Half rounds down to 0"); return; }
     const t = mf.takeDamage(monOf(r) || {}, mf.modsOf(r), base, u.dtype), c = dm.damage(r, t.n); dm.recordHit(S().d.combat, r, "dmg", t.n, u.dtype);
     const why = { immune: `immune to ${u.dtype}`, resist: `resists ${u.dtype}`, vuln: `vulnerable to ${u.dtype}`, both: `resists and is vulnerable to ${u.dtype}` }[t.mode];
-    u.dtype = ""; document.getElementById("dm-wamt").value = ""; redraw(); refocus();
+    u.dtype = ""; u.amt = ""; document.getElementById("dm-wamt").value = ""; redraw(); refocus();
     toast((c ? `${r.name} takes ${t.n}. Concentration DC ${c.dc}` : `${r.name} takes ${t.n}`) + (why ? ` (${why})` : div > 1 ? " (half)" : ""));
   };
   const actionOf = (r, el) => { const m = monOf(r); if (!m) return null; const list = { a: m.actions, b: m.bonus, r: m.reactions }[el.dataset.g] || []; const a = list[+el.dataset.i]; return a ? parseAction(a) : null; };
@@ -95,6 +95,12 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     const rowOf = el => { const cb = APP.dmm && APP.dmm.d.combat; return cb && cb.rows.find(r => r.id === el.dataset.id); };
     // Initiative boxes (the sheet and the list): every keystroke goes to the fight and is saved, so the table screen follows as you type.
     document.addEventListener("input", e => {
+      const a = e.target; if (a && a.id === "dm-wamt" && APP.dmm) APP.dmm.ui.amt = a.value;
+      if (a && a.id && a.id.startsWith("pc-") && document.getElementById("pc-guess")) {
+        const gv = id => parseInt((document.getElementById(id) || {}).value, 10), sel = document.getElementById("pc-cls"), hd = sel ? +sel.selectedOptions[0].dataset.hd || 8 : 8, lv = Math.max(1, Math.min(20, gv("pc-lv") || 1)), con = Number.isFinite(gv("pc-con")) ? gv("pc-con") : 13, g = dm.guessHp(hd, lv, dm.abMod(con));
+        const hp = document.getElementById("pc-hp"); if (hp) hp.placeholder = String(g);
+        document.getElementById("pc-guess").textContent = `Guess: ${g} HP (d${hd} hit die, ${con} Con, average rolls)`;
+      }
       const t = e.target; if (!t || !t.dataset || t.dataset.dminit == null || !APP.dmm) return;
       const r = rowOf(t); if (!r) return; const v = parseInt(t.value, 10);
       r.init = Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null; dm.sortRows(APP.dmm.d.combat); dm.save(APP.dmm.d);
@@ -139,7 +145,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
 
   const actions = {
     // ---- table screen art and boss
-    dmDtype(el) { const u = S().ui, t = normType(el.dataset.v); u.dtype = u.dtype === t ? "" : t; render(); refocus(); },
+    dmDtype(el) { const u = S().ui, t = normType(el.dataset.v); if (wamt() > 0 && sel()) { hitSel(1, t); return; } u.dtype = u.dtype === t ? "" : t; render(); refocus(); },
     dmBoss() { const r = sel(); if (!r || r.kind === "pc") return; r.boss = !r.boss; if (r.boss && !r.pers) r.pers = "calm"; redraw(); toast(r.boss ? r.name + " is a boss. Pick a personality below" : r.name + " is not a boss"); },
     dmGrpSet() { const r = sel(); if (!r || r.kind === "pc") return; r.grp = String(val("dm-grp") || "").trim().slice(0, 40); redraw(); },
     dmImgUp() { const r = sel(); if (r) pickImage(rowKey(r), r.grp || r.name.replace(/\s+\d+$/, "")); },
@@ -154,6 +160,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       redraw();
     },
     dmPickPers(el) { const p = findPick(el); if (p) { p.pers = p.pers === el.dataset.v ? "" : el.dataset.v; redraw(); } },
+    dmCalm() { const d = S().d; d.opts = { ...d.opts, calm: !(d.opts && d.opts.calm) }; redraw(); },
     dmPcInit() { const d = S().d; d.opts = { ...d.opts, pcInit: !d.opts || !d.opts.pcInit }; redraw(); },
     dmWHalf() { hitSel(2); },
     // ---- saved encounters
@@ -180,13 +187,48 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     goDmMode() { APP.dmm = { d: dm.load(), ui: dmUiDefault() }; APP.screen = "dmmode"; render(); window.scrollTo(0, 0); },
     dmPcOpen() { openModal({ type: "dmPc" }); },
+    dmPcEdit(el) { openModal({ type: "dmPc", card: el.dataset.id }); },
+    // Manual character: class and level give the hit points (13 Con, average rolls) unless typed; Advanced entry adds ability scores, which refine the guess.
     dmPcSave() {
-      const g = id => (document.getElementById(id) || {}).value, name = String(g("pc-name") || "").trim();
+      const g = id => (document.getElementById(id) || {}).value, name = String(g("pc-name") || "").trim(), old = APP.modal && APP.modal.card && S().d.party[APP.modal.card];
       if (!name) { toast("Name needed"); return; }
-      const hp = n("pc-hp", 0); if (hp < 1) { toast("Max HP needed"); return; }
-      const dcv = String(g("pc-dc") || "").trim();
-      const card = dm.sanitizeCard({ name, cls: g("pc-cls"), level: n("pc-lv", 1), ac: n("pc-ac", 10), hp, speed: n("pc-sp", 30), init: n("pc-init", 0), pp: n("pc-pp", 10), dc: dcv === "" ? null : n("pc-dc", 0) });
-      S().d.party[card.id] = card; closeModal(); S().ui.msg = name + " added"; const cb = S().d.combat; if (cb) { dm.addParty(cb, [card], S().d.pcfx); dm.sortRows(cb); persist(); render(); openInit(); } else redraw();
+      const opt = num => { const v = String(num == null ? "" : num).trim(); return v === "" ? null : (Number.isFinite(parseInt(v, 10)) ? parseInt(v, 10) : null); };
+      const cls = String(g("pc-cls") || ""), hd = (APP.library.classes.find(c => c.name === cls) || {}).hd || 8, lv = Math.max(1, Math.min(20, opt(g("pc-lv")) || 1));
+      const sc = {}; ["str", "dex", "con", "int", "wis", "cha"].forEach(k => { sc[k] = opt(g("pc-" + k)); });
+      const any = Object.values(sc).some(v => v != null), full = Object.fromEntries(Object.keys(sc).map(k => [k, Math.max(1, Math.min(30, sc[k] == null ? (k === "con" ? 13 : 10) : sc[k]))]));
+      const hp = opt(g("pc-hp")) || dm.guessHp(hd, lv, dm.abMod(full.con));
+      const prof = Math.floor((lv - 1) / 4) + 2, wis = dm.abMod(full.wis);
+      const init = opt(g("pc-init")), pp = opt(g("pc-pp")), dcv = opt(g("pc-dc"));
+      const saves = {}; if (any) ["str", "dex", "con", "int", "wis", "cha"].forEach(k => { saves[k] = dm.abMod(full[k]); });
+      const keepCur = old ? (old.cur >= old.hp ? hp : Math.min(old.cur, hp)) : hp;
+      const card = dm.sanitizeCard({ ...(old || {}), name, cls, level: lv, ac: opt(g("pc-ac")) == null ? 10 : opt(g("pc-ac")), hp, cur: keepCur, speed: opt(g("pc-sp")) == null ? 30 : opt(g("pc-sp")), init: init == null ? (any ? dm.abMod(full.dex) : 0) : init, pp: pp == null ? (any ? 10 + wis : 10) : pp, dc: dcv, saves: any ? saves : (old && old.saves), man: true, at: Date.now() });
+      if (any) card.abil = full; else if (old && old.abil) card.abil = old.abil;
+      S().d.party[card.id] = card; closeModal(); S().ui.msg = name + (old ? " saved" : " added");
+      const cb = S().d.combat;
+      if (old) { const r = cb && cb.rows.find(x => x.card === card.id); if (r) { r.name = card.name; r.hp = card.hp; r.cur = Math.min(r.cur, card.hp); r.ac = card.ac; r.bonus = card.init; } persist(); render(); return; }
+      if (cb) { dm.addParty(cb, [card], S().d.pcfx); dm.sortRows(cb); persist(); render(); openInit(); } else redraw();
+    },
+    // Edit stats: HP, AC and initiative on the row; attack and damage bonuses as one "Edited" effect each. Nothing leaves this fight until Save as new monster.
+    dmEditOpen(el) { openModal({ type: "dmEdit", id: el.dataset.id }); },
+    dmEditSave() {
+      const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (APP.modal && APP.modal.id)); if (!r) return;
+      const o = (id, d) => { const v = parseInt(val(id), 10); return Number.isFinite(v) ? v : d; };
+      const hp = Math.max(1, Math.min(99999, o("ed-hp", r.hp))); r.hp = hp; r.cur = Math.max(0, Math.min(hp, o("ed-cur", r.cur))); r.ac = Math.max(0, Math.min(60, o("ed-ac", r.ac))); r.bonus = Math.max(-10, Math.min(30, o("ed-init", r.bonus)));
+      if (document.getElementById("ed-atk")) {
+        const keep = (r.fx || []).filter(f => f.n !== "Edited"), add = []; const a = o("ed-atk", 0), dd = o("ed-dmg", 0);
+        if (a) add.push({ n: "Edited", r: null, t: "atk", v: a }); if (dd) add.push({ n: "Edited", r: null, t: "dmg", v: dd });
+        r.fx = mf.cleanFx(keep.concat(add)).slice(0, 12);
+      }
+      closeModal(); persist(); render(); toast(r.name + " edited");
+    },
+    dmEditNew() {
+      const s = S(), cb = s.d.combat, r = cb && cb.rows.find(x => x.id === (APP.modal && APP.modal.id)), mon = monOf(r); if (!r || !mon) return;
+      if (s.d.mons.length >= dm.MAX_MONS) { toast("Custom monster limit reached"); return; }
+      const o = (id, d) => { const v = parseInt(val(id), 10); return Number.isFinite(v) ? v : d; };
+      const same = r.name === mon.name || s.d.mons.some(x => x.name === r.name);
+      const row = { ...r, name: same ? r.name + " (custom)" : r.name, hp: Math.max(1, o("ed-hp", r.hp)), ac: o("ed-ac", r.ac), bonus: o("ed-init", r.bonus) };
+      const cm = dm.customFrom(mon, row, o("ed-atk", 0), o("ed-dmg", 0)); if (!cm) { toast("Could not save"); return; }
+      s.d.mons.push(cm); closeModal(); persist(); render(); toast(cm.name + " saved to Bestiary > Mine");
     },
     dmCsub(el) { const u = S().ui; if (el.dataset.v === "run" && S().d.combat) { S().d.combat.over = false; persist(); } u.csub = el.dataset.v; u.msg = ""; u.confirm = ""; setConfirm(""); render(); },
     dmSel(el) { S().ui.sel = el.dataset.id; if (typeof window !== "undefined" && window.innerWidth < 900) { const rr = S().d.combat.rows.find(x => x.id === el.dataset.id); openModal(rr && rr.mid ? { type: "dmMon", id: "m:" + rr.mid, rowId: rr.id } : { type: "dmQuick", id: el.dataset.id }); return; } render(); refocus(); },
@@ -287,7 +329,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       dm.addParty(cb, [c], s.d.pcfx); dm.sortRows(cb); persist(); render(); openInit(); toast(c.name + " joined");
     },
     dmDup() { const s = S(), cb = s.d.combat, r = sel(); if (!cb || !r) return; const made = dm.duplicateRow(cb, r); if (made) { s.ui.sel = made.id; redraw(); toast(made.name + " added"); } },
-    dmAmt(el) { const input = document.getElementById("dm-wamt") || document.getElementById("dm-amt"); if (!input) return; const k = parseInt(el.dataset.n, 10) || 0; input.value = k === 0 ? "" : String(Math.max(0, (parseInt(input.value, 10) || 0) + k)); input.focus({ preventScroll: true }); },
+    dmAmt(el) { const input = document.getElementById("dm-wamt") || document.getElementById("dm-amt"); if (!input) return; const k = parseInt(el.dataset.n, 10) || 0; input.value = k === 0 ? "" : String(Math.max(0, (parseInt(input.value, 10) || 0) + k)); if (APP.dmm) APP.dmm.ui.amt = input.value; input.focus({ preventScroll: true }); },
     dmInitDone() {
       const s = S(), cb = s.d.combat; closeModal(); if (!cb) return; dm.sortRows(cb);
       if (!cb.started) dm.nextTurn(cb); redraw();
@@ -458,7 +500,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmScreenClose() { closeModal(); },
     dmDeath(el) { const t = S().d.table, k = el.dataset.k, v = el.dataset.v; t.death = dm.cleanDeath(Object.assign({}, t.death, { [k]: k === "ms" ? Number(v) : k === "style" ? v : v === "1" })); redraw(); }
   });
-  [ "dmFxAdd", "dmFxPreset", "dmFxDel", "dmWDamage", "dmWHalf", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone" ].forEach(k => {
+  [ "dmFxAdd", "dmFxPreset", "dmFxDel", "dmWDamage", "dmWHalf", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmEditSave", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone" ].forEach(k => {
     const f = actions[k]; if (typeof f === "function") actions[k] = function (el) { snap(); return f.call(this, el); };
   });
   return actions;

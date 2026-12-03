@@ -58,7 +58,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await tap('.dmfr [data-a="dmQty"][data-v="1"]'); await tap('.dmfr [data-a="dmQty"][data-v="1"]');
   await tap('.dmfr [data-a="dmPickAddQty"]');
   ok(await pg.locator(".dmpicked .dmfr").count() === 1, w + " goblin picked");
-  await pg.locator("#dm-q").fill("ogre"); await pg.waitForTimeout(250); taps++;
+  await pg.locator("#dm-q").fill("ogre zombie"); await pg.waitForTimeout(250); taps++;
   await tap('.dmfr [data-a="dmPickAddQty"]');
   ok(await pg.locator(".dmpicked .dmfr").count() === 2, w + " two enemy kinds picked");
   await tap('[data-a="dmStartFight"]'); await pg.waitForTimeout(400);

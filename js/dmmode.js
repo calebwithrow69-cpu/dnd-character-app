@@ -74,7 +74,7 @@ export function sanitizeCard(o) {
     pp: num(o.pp, 0, 60, 10), pi: num(o.pi, 0, 60, 10), pinv: num(o.pinv, 0, 60, 10), saves,
     dc: o.dc == null ? null : num(o.dc, 0, 40, 0),
     langs: txt(o.langs, 200), conds: (Array.isArray(o.conds) ? o.conds : []).map(x => txt(x, 30)).filter(Boolean).slice(0, 20),
-    exh: num(o.exh, 0, 6, 0), conc: txt(o.conc, 60), xp: num(o.xp, 0, 1e7, 0), dead: !!o.dead, at: num(o.at, 0, 8.64e15, Date.now())
+    exh: num(o.exh, 0, 6, 0), conc: txt(o.conc, 60), xp: num(o.xp, 0, 1e7, 0), dead: !!o.dead, man: !!o.man, at: num(o.at, 0, 8.64e15, Date.now())
   };
 }
 export const encodeCard = card => CODE_PREFIX + toB64(JSON.stringify(card));
@@ -153,7 +153,7 @@ export const alive = r => !r.out;
 export { hpHue as hpHueOf, cleanDeath } from "./tvfx.js";
 import { cleanDeath } from "./tvfx.js";
 // The latest hit, for the table screen: which creature, how much, what type of damage. The screen plays each `seq` once.
-export function recordHit(cb, r, kind, n, type, now = Date.now()) { if (cb && r) cb.hit = newHit(cb.hit, { id: r.id, kind, n, type, now }); return cb && cb.hit; }
+export function recordHit(cb, r, kind, n, type, now = Date.now()) { if (cb && r) cb.hit = newHit(cb.hit, { id: r.id, kind, n, type: kind === "dmg" && !type ? "slashing" : type, now }); return cb && cb.hit; }
 // Damage goes to temporary hit points first. Returns the concentration DC when a concentrating creature is hurt.
 export function damage(r, n) {
   n = num(n, 0, 99999, 0); let left = n;
@@ -224,7 +224,7 @@ export function loadEncounter(d, id) {
   d.enc.picks = e.picks.map(p => ({ ...p })); return true;
 }
 export const deleteEncounter = (d, id) => { d.encs = d.encs.filter(e => e.id !== id); };
-export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), opts: { pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], combat: null }; }
+export function blank() { return { v: 1, party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -242,9 +242,10 @@ export function clean(o) {
     out.rw.skip = (Array.isArray(o.rw.skip) ? o.rw.skip : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
   }
   out.table = cleanTable(o.table);
+  out.mons = (Array.isArray(o.mons) ? o.mons : []).map(cleanMon).filter(Boolean).slice(0, MAX_MONS);
   // Resistances set ahead of time for a player card: {cardId: [fx]}; copied onto the player's row when the fight starts or the player joins.
   if (o.pcfx && typeof o.pcfx === "object") Object.keys(o.pcfx).slice(0, 40).forEach(k => { const f = cleanFx(o.pcfx[k]).filter(x => x.t === "res" || x.t === "vuln" || x.t === "imm"); if (f.length) out.pcfx[txt(k, 24)] = f; });
-  out.opts = { pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
+  out.opts = { calm: !!(o.opts && o.opts.calm), pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, 80).map(makeRow);
@@ -429,4 +430,34 @@ export function stageOf(cb, { hidden = false } = {}) {
     round: cb.round, started: cb.started, turnId: cb.started && rows[cb.turn] ? rows[cb.turn].id : "",
     friends: rows.filter(r => isFriend(r) && vis(r)).sort(byOut), foes: rows.filter(r => !isFriend(r) && vis(r)).sort(byOut), order: order.filter(r => !r.out && vis(r))
   };
+}
+
+// ---- manual characters: hit points guessed from class and level (13 Con, average rolls), and the pieces the guess uses
+export const abMod = n => Math.floor((n - 10) / 2);
+export const guessHp = (hd, level, conMod = 1) => { const h = num(hd, 4, 20, 8), l = num(level, 1, 20, 1); return Math.max(1, h + conMod + (l - 1) * Math.max(1, Math.floor(h / 2) + 1 + conMod)); };
+
+// ---- custom stat blocks (a monster the DM edited and saved on purpose): kept per campaign, id u-<slug>
+export const MAX_MONS = 60;
+export function cleanMon(m) {
+  if (!m || typeof m !== "object" || !txt(m.name, 60) || !Array.isArray(m.abil) || m.abil.length !== 6) return null;
+  const ents = l => (Array.isArray(l) ? l : []).slice(0, 40).map(e => ({ n: txt(e && e.n, 80), d: txt(e && e.d, 4000), ...(e && e.u ? { u: txt(e.u, 40) } : {}) })).filter(e => e.n || e.d);
+  const o = { ...m };
+  o.id = txt(m.id, 40) || "u-" + uid(); o.name = txt(m.name, 60);
+  o.abil = m.abil.map(x => num(x, 1, 30, 10)); o.hp = num(m.hp, 1, 99999, 1); o.ac = num(m.ac, 0, 60, 10); o.xp = num(m.xp, 0, 1e8, 0);
+  ["traits", "actions", "bonus", "reactions", "legendary"].forEach(k => { o[k] = ents(m[k]); });
+  return o;
+}
+// Add a flat bonus to every attack roll and damage roll written in an action's text: "Attack Roll: +7" and "11 (2d6 + 4) Slashing damage".
+export function bakeBonus(text, atk, dmg) {
+  let t = String(text || "");
+  if (!/Attack Roll/.test(t)) return t;
+  if (atk) t = t.replace(/(Attack Roll: )([+-]\d+)/g, (_, a, n) => a + (parseInt(n, 10) + atk >= 0 ? "+" : "") + (parseInt(n, 10) + atk));
+  if (dmg) t = t.replace(/(\d+) \((\d+)d(\d+)(?: ([+-]) (\d+))?\)/g, (_, avg, c, s, sg, f) => { const flat = (sg === "-" ? -1 : 1) * (parseInt(f, 10) || 0) + dmg, a = Math.floor(c * (+s + 1) / 2 + flat); return `${Math.max(1, a)} (${c}d${s}${flat ? ` ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}` : ""})`; });
+  return t;
+}
+export function customFrom(mon, row, atk, dmg) {
+  const cp = JSON.parse(JSON.stringify(mon)), bk = l => (l || []).map(e => ({ ...e, d: bakeBonus(e.d, atk, dmg) }));
+  cp.id = "u-" + uid(); cp.name = row.name; cp.hp = row.hp; cp.ac = row.ac; cp.hpRoll = ""; cp.init = row.bonus;
+  cp.actions = bk(cp.actions); cp.bonus = bk(cp.bonus); cp.reactions = bk(cp.reactions); cp.legendary = bk(cp.legendary); cp.custom = true;
+  return cleanMon(cp);
 }

@@ -5004,3 +5004,11 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .dmleg{margin:0 0 6px;font-size:.78rem;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .dmres{border:1px dashed var(--line);border-radius:var(--radius-sm);padding:8px}
 .dmpcs-card .dmres{margin-top:6px}
+
+/* 0.1.201: Low health pulse and boss rage can be switched off (Screen options > Low health) */
+.vstage.calm .vblood{animation:none;opacity:.55}
+.vstage.calm .vbar i,.vstage.calm .vbb i{animation:none!important}
+.vstage.calm .vrage,.vstage.calm .vjit{animation:none!important}
+/* 0.1.201: manual character advanced entry */
+.dmadv>summary{cursor:pointer;font-family:var(--font-head,inherit);padding:8px 0;min-height:36px}
+.dmadv[open]>summary{margin-bottom:6px}

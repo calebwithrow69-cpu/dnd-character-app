@@ -78,10 +78,18 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(await pg.evaluate(() => APP.dmm.d.combat.rows[0].name) === "Grizzlefang" && await pg.evaluate(() => document.querySelector(".dmname").value) === "Grizzlefang", w + " rename in place");
   // Resistances: set on the pane, then damage of that type is halved.
   await syn("dmResToggle"); await pg.waitForTimeout(150); await syn("dmResCycle", { v: "fire" }); await pg.waitForTimeout(150);
-  await syn("dmTypeToggle"); await pg.waitForTimeout(100); await syn("dmDtype", { v: "fire" }); await pg.waitForTimeout(100);
   const before = await pg.evaluate(() => APP.dmm.d.combat.rows[0].cur);
-  await pg.fill("#dm-wamt", "10"); await syn("dmWDamage"); await pg.waitForTimeout(200);
-  ok(before - await pg.evaluate(() => APP.dmm.d.combat.rows[0].cur) === 5, w + " set resistance halves fire damage");
+  await pg.fill("#dm-wamt", "10"); await syn("dmDtype", { v: "fire" }); await pg.waitForTimeout(200);
+  ok(before - await pg.evaluate(() => APP.dmm.d.combat.rows[0].cur) === 5, w + " a type tap with an amount deals it, resistance halves fire");
+  await pg.fill("#dm-wamt", "7"); await syn("dmDtype", { v: "cold" }); await pg.waitForTimeout(200); await pg.fill("#dm-wamt", "3");
+  await syn("dmDtype", { v: "cold" }); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => document.getElementById("dm-wamt").value) === "", w + " amount clears after a hit");
+  await pg.fill("#dm-wamt", "9"); await pg.evaluate(() => { APP.dmm.ui.dtype = ""; }); await syn("dmResToggle"); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => document.getElementById("dm-wamt").value) === "9", w + " amount survives a redraw");
+  await syn("dmResToggle"); await pg.fill("#dm-wamt", "");
+  await syn("dmWDamage"); await pg.waitForTimeout(100);
+  await pg.fill("#dm-wamt", "2"); await syn("dmWDamage"); await pg.waitForTimeout(100);
+  ok(await pg.evaluate(() => APP.dmm.d.combat.hit.type) === "slashing", w + " untyped damage shows as slashing");
   await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[1].id) }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => /Mira/.test(document.querySelector(".dmname").value)), w + " players side");
   await pg.fill("#dm-wamt", "12"); await syn("dmWDamage"); await pg.waitForTimeout(200);

@@ -40,12 +40,14 @@ const monCache = { src: null, byId: null };
 export function monsterIndex(app) {
   const list = (app.library && app.library.monsters) || [];
   if (monCache.src !== list) { monCache.src = list; monCache.byId = new Map(list.map(m => [m.id, m])); }
-  return monCache.byId;
+  const mine = (app.dmm && app.dmm.d.mons) || [];
+  return mine.length ? { get: id => mine.find(m => m.id === id) || monCache.byId.get(id) } : monCache.byId;
 }
 // A monster or a creature-book entry, in one shape for the list.
 export function bestiary(app) {
   const s = app.dmm, out = [];
   if (s.ui.src !== "srd") s.d.creatures.forEach(c => out.push({ id: c.id, name: c.name, type: "", cr: c.cr, xp: c.xp, hp: c.hp, ac: c.ac, mine: true }));
+  if (s.ui.src !== "srd") (s.d.mons || []).forEach(m => out.push({ id: "m:" + m.id, name: m.name, type: m.type || "", size: m.size, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, mine: true }));
   if (s.ui.src !== "mine") ((app.library && app.library.monsters) || []).forEach(m => out.push({ id: "m:" + m.id, name: m.name, type: m.type, size: m.size, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, mine: false }));
   return out;
 }
@@ -105,7 +107,7 @@ function card(c, s) {
       ${c.langs ? `<p class="sub2">Languages: ${esc(c.langs)}</p>` : ""}
       ${c.xp ? `<p class="sub2">${fmt(c.xp)} XP</p>` : ""}
       <div class="dmresrow"><button class="btn sm ghost" data-a="dmPcResToggle" data-id="${esc(c.id)}" aria-expanded="${s.ui.pcRes === c.id}">${ICONS.shield} Resistances${((s.d.pcfx || {})[c.id] || []).length ? " " + s.d.pcfx[c.id].length : ""}</button></div>${s.ui.pcRes === c.id ? resChips((s.d.pcfx || {})[c.id], "dmPcRes", `data-id="${esc(c.id)}"`) : ""}
-      <div class="btnrow"><span class="dmpc-pic dmcard-pic">${portrait({ kind: "pc", name: c.name, card: c.id, conds: [] }, { [c.id]: c }, true)}</span><button class="btn sm" data-a="dmPcImg" data-id="${esc(c.id)}">${imageFor("pc:" + c.id) ? "Change image" : "Add image"}</button>${imageFor("pc:" + c.id) ? `<button class="btn sm ghost" data-a="dmPcImgDel" data-id="${esc(c.id)}">Remove image</button>` : ""}<button class="btn sm danger" data-a="dmCardRemove" data-id="${esc(c.id)}">${sure("card:" + c.id, "Remove", "Tap again to remove")}</button></div>
+      <div class="btnrow"><button class="btn sm" data-a="dmPcEdit" data-id="${esc(c.id)}">Edit</button><span class="dmpc-pic dmcard-pic">${portrait({ kind: "pc", name: c.name, card: c.id, conds: [] }, { [c.id]: c }, true)}</span><button class="btn sm" data-a="dmPcImg" data-id="${esc(c.id)}">${imageFor("pc:" + c.id) ? "Change image" : "Add image"}</button>${imageFor("pc:" + c.id) ? `<button class="btn sm ghost" data-a="dmPcImgDel" data-id="${esc(c.id)}">Remove image</button>` : ""}<button class="btn sm danger" data-a="dmCardRemove" data-id="${esc(c.id)}">${sure("card:" + c.id, "Remove", "Tap again to remove")}</button></div>
     </div></article>`;
 }
 
@@ -198,6 +200,8 @@ export function screenView(app, s) {
         ${choice("Accent", `<div class="tbsw" role="group" aria-label="Accent">${swatch.map(([k, c]) => `<button data-a="dmTblSet" data-k="accent" data-v="${k}" style="background:${c}" aria-label="${k}" aria-pressed="${T.accent === k}"></button>`).join("")}</div>`)}
         ${choice("Text", seg("text", T.text, [["s", "S"], ["m", "M"], ["l", "L"], ["xl", "XL"]]))}
         ${choice("Portraits", seg("size", T.size, [["s", "S"], ["m", "M"], ["l", "L"]]))}</div></div>
+      <div class="panel"><div class="panel-head"><h2>Low health</h2></div><div class="panel-body">
+        ${choice("Pulse and rage", `<span class="seg" role="group" aria-label="Low health pulse and rage"><button data-a="dmCalm" aria-pressed="${!(s.d.opts && s.d.opts.calm)}">On</button><button data-a="dmCalm" aria-pressed="${!!(s.d.opts && s.d.opts.calm)}">Off</button></span>`)}</div></div>
       <div class="panel"><div class="panel-head"><h2>Defeat animation</h2></div><div class="panel-body">
         ${choice("Play", seg2("on", T.death.on ? "1" : "0", [["1", "On"], ["0", "Off"]]))}
         ${choice("Style", seg2("style", T.death.style, [["burst", "Burst"], ["shatter", "Shatter"], ["fade", "Fade"]]))}
@@ -210,13 +214,20 @@ export function screenView(app, s) {
 
 // ------------------------------------------------------------------ modals
 // A character the DM types in: for a player who does not use the app. Saved as an ordinary party card.
-function pcModal() {
-  const f = (id, label, ph = "", num = true) => `<label class="field"><span class="lab">${label}</span><input class="f${num ? " num" : ""}" id="${id}" ${num ? 'type="number" inputmode="numeric"' : 'maxlength="60" autocomplete="off"'} placeholder="${ph}"></label>`;
-  return modalShell("Add character", `<div class="stack">
-      <div class="grid3">${f("pc-name", "Name", "", false)}${f("pc-cls", "Class", "", false)}${f("pc-lv", "Level", "1")}</div>
-      <div class="grid3">${f("pc-ac", "AC", "10")}${f("pc-hp", "Max HP", "10")}${f("pc-sp", "Speed", "30")}</div>
-      <div class="grid3">${f("pc-init", "Initiative", "0")}${f("pc-pp", "Passive Perception", "10")}${f("pc-dc", "Spell DC", "")}</div>
-      <div class="btnrow"><button class="btn pri" data-a="dmPcSave">Add</button></div></div>`);
+function pcModal(app, s, m) {
+  const old = m.card && s.d.party[m.card], v = k => old && old[k] != null ? old[k] : "";
+  const f = (id, label, ph = "", val = "", num = true) => `<label class="field"><span class="lab">${label}</span><input class="f${num ? " num" : ""}" id="${id}" ${num ? 'type="number" inputmode="numeric"' : 'maxlength="60" autocomplete="off"'} placeholder="${ph}" value="${esc(val)}"></label>`;
+  const classes = ((app.library && app.library.classes) || []).map(c => `<option value="${esc(c.name)}" data-hd="${c.hd || 8}"${old && old.cls === c.name ? " selected" : ""}>${esc(c.name)}</option>`).join("");
+  const A = old && old.abil || {}, ab = [["str", "Str"], ["dex", "Dex"], ["con", "Con"], ["int", "Int"], ["wis", "Wis"], ["cha", "Cha"]];
+  return modalShell(old ? "Edit character" : "Add character", `<div class="stack">
+      <div class="grid3">${f("pc-name", "Name", "", v("name"), false)}<label class="field"><span class="lab">Class</span><select class="f" id="pc-cls"><option value="" data-hd="8">Other</option>${classes}</select></label>${f("pc-lv", "Level", "1", v("level"))}</div>
+      <div class="grid3">${f("pc-ac", "AC", "10", v("ac"))}${f("pc-hp", "Max HP", "guess", v("hp"))}</div>
+      <p class="sub2" id="pc-guess" aria-live="polite"></p>
+      <details class="dmadv"${old && old.abil ? " open" : ""}><summary>Advanced entry</summary><div class="stack">
+        <div class="grid3">${ab.map(([k, l]) => f("pc-" + k, l, k === "con" ? "13" : "10", A[k] != null ? A[k] : "")).join("")}</div>
+        <div class="grid3">${f("pc-sp", "Speed", "30", v("speed"))}${f("pc-init", "Initiative", "Dex mod", v("init"))}${f("pc-pp", "Passive Perception", "Wis mod + 10", v("pp"))}</div>
+        <div class="grid3">${f("pc-dc", "Spell DC", "", v("dc"))}</div></div></details>
+      <div class="btnrow"><button class="btn pri" data-a="dmPcSave">${old ? "Save" : "Add"}</button></div></div>`);
 }
 export function renderDmModal(app) {
   const m = app.modal, s = app.dmm;
@@ -227,11 +238,23 @@ export function renderDmModal(app) {
   if (m.type === "dmRow") return rowModal(s, m);
   if (m.type === "dmCreature") return creatureModal(s, m);
   if (m.type === "dmMon") return monModal(app, s, m);
-  if (m.type === "dmPc") return pcModal();
+  if (m.type === "dmPc") return pcModal(app, s, m);
   if (m.type === "dmInit") return initModal(s);
   if (m.type === "dmQuick") return quickModal(app, s, m);
+  if (m.type === "dmEdit") return editModal(app, s, m);
   if (m.type === "dmScreen") return modalShell("Table screen", `<div class="dmscreenm">${screenView(app, s)}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
   return "";
+}
+// Edit stats: this fight only, until Save as new monster.
+function editModal(app, s, m) {
+  const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === m.id); if (!r) return "";
+  const mon = r.mid ? monsterIndex(app).get(r.mid) : null, fx = t => ((r.fx || []).find(f => f.n === "Edited" && f.t === t) || {}).v || 0;
+  const f = (id, label, val, ph = "") => `<label class="field"><span class="lab">${label}</span><input class="f num" id="${id}" type="number" inputmode="numeric" value="${val}" placeholder="${ph}"></label>`;
+  return modalShell("Edit " + esc(r.name), `<div class="stack">
+      <div class="grid3">${f("ed-hp", "Max HP", r.hp)}${f("ed-cur", "Current HP", r.cur)}${f("ed-ac", "AC", r.ac)}</div>
+      <div class="grid3">${f("ed-init", "Initiative bonus", r.bonus)}${mon ? f("ed-atk", "Attack bonus", fx("atk"), "+0") + f("ed-dmg", "Damage bonus", fx("dmg"), "+0") : ""}</div>
+      ${mon ? `<p class="sub2">Applies to this creature in this fight only.</p>` : ""}</div>`,
+    `<button class="btn" data-a="closeModal">Cancel</button>${mon ? `<button class="btn" data-a="dmEditNew">Save as new monster</button>` : ""}<button class="btn pri" data-a="dmEditSave">Apply</button>`);
 }
 // Quick edit: tap anyone in the fight. Health, temp HP, hide, undo; every press is saved at once so the table screen follows.
 function quickModal(app, s, m) {
@@ -248,7 +271,7 @@ function quickModal(app, s, m) {
       <div class="btnrow"><button class="btn sm" data-a="dmHideRow" data-id="${esc(r.id)}" aria-pressed="${!!r.hid}">${r.hid ? "Hidden from table" : "Hide from table"}</button>
         <button class="btn sm${r.out ? " pri" : ""}" data-a="dmOut" aria-pressed="${r.out}">${r.out ? "Out" : "Mark out"}</button>
         <button class="btn sm" data-a="dmRowOpen" data-id="${esc(r.id)}">Conditions and details</button></div>
-    </div>`, `<button class="btn" data-a="dmUndo"${ui.undoN ? "" : " disabled"}>Undo${ui.undoN ? " (" + ui.undoN + ")" : ""}</button><button class="btn pri" data-a="closeModal">Done</button>`);
+    </div>`, `<button class="btn" data-a="dmEditOpen" data-id="${esc(r.id)}">Edit stats</button><button class="btn" data-a="dmUndo"${ui.undoN ? "" : " disabled"}>Undo${ui.undoN ? " (" + ui.undoN + ")" : ""}</button><button class="btn pri" data-a="closeModal">Done</button>`);
 }
 // Initiative sheet: every hero with a number box; each number goes to the fight (and the table screen) as it is typed.
 function initModal(s) {
@@ -318,6 +341,6 @@ function monModal(app, s, m) {
   const foot = `<button class="btn" data-a="dmMonEnc">To encounter</button><button class="btn" data-a="dmMonCombat">To combat</button>${book ? "" : `<button class="btn pri" data-a="dmMonCopy">Copy to book</button>`}`;
   if (!mon) return modalShell(name, book ? `<p class="sub2">CR ${esc(book.cr || "?")} · ${fmt(book.xp)} XP · AC ${book.ac} · HP ${book.hp}</p>${book.note ? `<p>${esc(book.note)}</p>` : ""}` : `<p class="sub2">Not in the bestiary.</p>`, foot);
   const cb = s.d.combat, row = m.rowId && cb ? cb.rows.find(x => x.id === m.rowId) : null;
-  const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn pri" data-a="closeModal">Done</button>` : foot;
+  const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn" data-a="dmEditOpen" data-id="${esc(row.id)}">Edit stats</button><button class="btn pri" data-a="closeModal">Done</button>` : foot;
   return modalShell(row ? row.name : name, statBlock(app, s, mon, row), foot2, "monmodal");
 }

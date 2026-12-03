@@ -53,7 +53,7 @@ function pane(app, s, r, cur) {
       <div class="dmhpbig"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp} temp` : ""}</span></div></div>
     <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i style="width:${pct}%;--hh:${dm.hpHueOf(pct)}"></i></span>`;
   const apply = `<div class="dmapply"><div class="dmamt"><button class="iconbtn" data-a="dmAmt" data-n="-1" aria-label="Minus 1">${ICONS.minus}</button>
-      <input class="f num" id="dm-wamt" type="number" inputmode="numeric" min="0" placeholder="0" data-enter="dmWDamage" aria-label="Amount of damage or healing">
+      <input class="f num" id="dm-wamt" type="number" inputmode="numeric" min="0" placeholder="0" value="${esc(ui.amt || "")}" data-enter="dmWDamage" aria-label="Amount of damage or healing">
       ${[1, 5, 10, 20].map(n => `<button class="gloss-chip" data-a="dmAmt" data-n="${n}">+${n}</button>`).join("")}<button class="gloss-chip" data-a="dmAmt" data-n="0">Clear</button></div>
     <div class="dmgo2"><button class="btn danger" data-a="dmWDamage">Damage</button><button class="btn sm" data-a="dmWHalf" title="Half damage">Half</button><button class="btn pri" data-a="dmWHeal">Heal</button><button class="btn sm" data-a="dmWTemp">Temp HP</button></div></div>`;
   const typed = typeBlock(r, mods, m, ui);
@@ -84,10 +84,9 @@ export function resChips(fx, action, attrs) {
 function typeBlock(r, mods, m, ui) {
   const modes = mf.typeModes(m || {}, mods), cur = ui.dtype;
   const tag = k => ({ resist: `<i class="rb r" aria-label="resists">R</i>`, vuln: `<i class="rb v" aria-label="vulnerable">V</i>`, immune: `<i class="rb i" aria-label="immune">I</i>`, both: `<i class="rb r" aria-label="resists and vulnerable">R</i>` }[modes[k]] || "");
-  return `<div class="dmtypebar"><button class="btn sm${cur ? " pri" : ""}" data-a="dmTypeToggle" aria-expanded="${!!ui.dtOpen}">Type${cur ? ": " + DTYPES[cur].label : ""}${modes[cur] ? " " + ({ resist: "R", vuln: "V", immune: "I", both: "R" }[modes[cur]]) : ""}</button>
-    ${Object.keys(modes).length ? `<span class="dmtypes" aria-label="Resistances">${Object.keys(modes).map(k => `<span class="dmtchip" style="--c:${DTYPES[k].c}">${tag(k)}${DTYPES[k].label}</span>`).join("")}</span>` : ""}<button class="btn sm ghost" data-a="dmResToggle" aria-expanded="${!!ui.resOpen}">${ICONS.shield} Resistances</button></div>
+  return `<div class="dmtypebar">    ${Object.keys(modes).length ? `<span class="dmtypes" aria-label="Resistances">${Object.keys(modes).map(k => `<span class="dmtchip" style="--c:${DTYPES[k].c}">${tag(k)}${DTYPES[k].label}</span>`).join("")}</span>` : ""}<button class="btn sm ghost" data-a="dmResToggle" aria-expanded="${!!ui.resOpen}">${ICONS.shield} Resistances</button></div>
     ${ui.resOpen ? resChips(r.fx, "dmResCycle", `data-id="${esc(r.id)}"`) : ""}
-    ${ui.dtOpen ? `<div class="dmdt" role="group" aria-label="Damage type">${DTYPE_LIST.map(k => `<button class="chip chipbtn" data-a="dmDtype" data-v="${k}" aria-pressed="${cur === k}" style="--c:${DTYPES[k].c}">${tag(k)}${DTYPES[k].label}</button>`).join("")}</div>` : ""}`;
+    ${`<div class="dmdt" role="group" aria-label="Damage type. With an amount typed, a tap deals it">${DTYPE_LIST.map(k => `<button class="chip chipbtn" data-a="dmDtype" data-v="${k}" aria-pressed="${cur === k}" style="--c:${DTYPES[k].c}">${tag(k)}${DTYPES[k].label}</button>`).join("")}</div>`}`;
 }
 
 // Conditions and effects: conditions apply on their own (speed, advantage, auto-fail); custom effects add numbers or flags.
@@ -122,7 +121,7 @@ function tvGroup(r) {
 }
 
 function toolsGroup(r, m) {
-  return `<div class="btnrow"><button class="btn sm" data-a="dmRowOpen" data-id="${esc(r.id)}">Details and note</button>${r.kind === "pc" ? "" : `<button class="btn sm" data-a="dmDup">Duplicate</button><button class="btn sm${r.ally ? " pri" : ""}" data-a="dmAlly" aria-pressed="${!!r.ally}">Ally</button>`}
+  return `<div class="btnrow"><button class="btn sm" data-a="dmRowOpen" data-id="${esc(r.id)}">Details and note</button><button class="btn sm" data-a="dmEditOpen" data-id="${esc(r.id)}">Edit stats</button>${r.kind === "pc" ? "" : `<button class="btn sm" data-a="dmDup">Duplicate</button><button class="btn sm${r.ally ? " pri" : ""}" data-a="dmAlly" aria-pressed="${!!r.ally}">Ally</button>`}
     <button class="btn sm${r.conc ? " pri" : ""}" data-a="dmConc" aria-pressed="${!!r.conc}">Concentrating</button><button class="btn sm${r.out ? " pri" : ""}" data-a="dmOut" aria-pressed="${!!r.out}">${r.kind === "pc" ? "Out of fight" : "Defeated"}</button>
     ${m ? `<button class="btn sm" data-a="dmMonOpen" data-id="m:${esc(r.mid)}">Stat block window</button>` : ""}</div>`;
 }

@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.200";
+export const VERSION = "0.1.201";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.201",
+    date: "2026-12-03",
+    stage: "Pre-build",
+    blurb: "DM mode: one-tap damage types, edit stats, manual characters.",
+    groups: [
+      { title: "DM mode", items: [
+        "Damage types are always on screen. Type an amount, tap a type, and it is dealt. The amount no longer clears when you change the type.",
+        "Damage with no type plays the slashing effect on the table screen.",
+        "Screen options > Low health turns off the heartbeat pulse and boss rage.",
+        "Edit stats on any creature: max and current HP, AC, initiative, attack and damage bonus. It lasts for that fight; Save as new monster keeps a copy under Bestiary > Mine.",
+        "Add character: pick a class and level and HP is filled in (13 Con, average rolls) unless you type it. AC starts at 10. Advanced entry takes ability scores for a better guess. Party cards have an Edit button."
+      ] }
+    ]
+  },
   {
     v: "0.1.200",
     date: "2026-12-02",

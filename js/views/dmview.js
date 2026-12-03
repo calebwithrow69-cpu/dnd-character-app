@@ -92,7 +92,7 @@ export function renderDmView(app, opts = {}) {
     const st = raw && { ...raw, friends: hideOut ? raw.friends.filter(r => !r.out) : raw.friends, foes: hideOut ? raw.foes.filter(r => !r.out) : raw.foes };
     const attrs = `data-theme="${T.theme}" data-accent="${T.accent}" data-size="${T.size}" data-text="${T.text}" data-fxk="${K}" data-cid="${esc(s.d.combat ? s.d.combat.id : "")}" data-don="${T.death.on ? 1 : 0}" data-dstyle="${T.death.style}" data-dxp="${T.death.xp ? 1 : 0}" data-dms="${T.death.ms}"`;
     const boss = st && T.show.foes ? st.foes.find(r => r.boss && !r.out) || st.foes.find(r => r.boss) : null;
-    const cls = "vstage fx" + (prev ? " prev" : "") + (st ? "" : " empty") + (boss ? " bossmode" : "");
+    const cls = "vstage fx" + (prev ? " prev" : "") + (st ? "" : " empty") + (boss ? " bossmode" : "") + (s.d.opts && s.d.opts.calm ? " calm" : "");
     const msg = T.msg.on && (T.msg.title || T.msg.text) ? `<div class="vmsg" role="status"><div>${T.msg.title ? `<h2>${esc(T.msg.title)}</h2>` : ""}${T.msg.text ? `<p>${esc(T.msg.text).replace(/\n/g, "<br>")}</p>` : ""}</div></div>` : "";
     const root = body => `<div class="${cls}" ${attrs}>${body}${msg}${prev ? "" : `<span class="vcorner" aria-hidden="true"></span>`}</div>`;
     if (T.blank) return root(`<div class="vwait"></div>`);
@@ -179,5 +179,5 @@ export function renderDmBoard(app) {
   const s = app.dmm, st = dm.stageOf(s.d.combat, { hidden: true }); if (!st) return "";
   const T = dm.cleanTable({ partyHp: "numbers", foeHp: "numbers", ac: "all", show: { next: true } }), real = r => ({ ...r, alias: "" });
   st.friends = st.friends.map(real); st.foes = st.foes.map(real); st.order = st.order.map(real);
-  return `<div class="vstage dmb" data-theme="dark" data-accent="gold" data-size="m" data-text="m">${inner(app, st, T, true)}</div>`;
+  return `<div class="vstage dmb${app.dmm.d.opts && app.dmm.d.opts.calm ? " calm" : ""}" data-theme="dark" data-accent="gold" data-size="m" data-text="m">${inner(app, st, T, true)}</div>`;
 }
