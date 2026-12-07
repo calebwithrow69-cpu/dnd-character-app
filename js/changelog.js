@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.204";
+export const VERSION = "0.1.205";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.205",
+    date: "2026-12-07",
+    stage: "Pre-build",
+    blurb: "41 spells added, Elder Scrolls species removed.",
+    groups: [
+      { title: "Spells", items: [
+        "41 spells from the caster template added: Hunger of Hadar, the Summon spells, Bigby's Hand, Blade of Disaster, Telepathy and others from the Player's Handbook, Heroes of Faerun and Forge of the Artificer."
+      ] },
+      { title: "Species", items: [
+        "Elder Scrolls species removed: Altmer, Argonian, Bosmer, Breton, Dunmer, Imga, Imperial, Khajiit, Maormer, Nord, Orsimer, Reachmen, Redguard."
+      ] }
+    ]
+  },
   {
     v: "0.1.204",
     date: "2026-12-02",

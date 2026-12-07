@@ -12,23 +12,6 @@ export const CULTURES = {
     templates: [["{given} {sur}", 6], ["{given}", 1], ["{given} of {place}", 1], ["{given} {sur}-{sur}", 1], ["{given} the {epithet}", 1]],
     // epithet is used by several templates; defined once below
   },
-  nord: {
-    parts: {
-      given: { any: [L("Bjorn Dag Eirik Finn Gunnar Halvard Ivar Jorund Knut Leif Magnus Njal Orm Ragnar Sigurd Thorin Ulfric Vigdis Yngvar Ake Brandr Egil Hrolf Kolbjorn"), L("Astrid Brynja Dagny Eira Freydis Gudrun Helga Ingrid Jora Karin Liv Maren Ragna Sigrun Thora Ylva Aslaug Borghild Gerd Hild Revna Sunniva"), { syl: { start: L("b br d f g h j k l r s sk st t th v"), on: L("d g k l n r s t v"), nu: L("a e i o u ei au"), co: L("r n d l rn ld nd g"), len: [2, 3], coP: 0.5, suf: L("sson rik mund ar ulf"), sufP: 0.12 } }] },
-      patro: { join: [L("Ulf Thor Bjorn Hald Eirik Sig Gunn Knut Rolf Ivar Orm Hakon"), L("sson sdottir sen")] },
-      by: P("Iron-Hand|Wolf-Friend|Frost-Beard|Storm-Born|Bear-Slayer|the Quiet|Hammerfall|Longshield|Oath-Keeper|Grey-Mane|Deep-Delver|the Wanderer"),
-      hold: { join: [L("Stone Frost Wolf Raven Storm Iron Oak Snow Elk Bear"), L("heim gard stad vik fjord hold dal berg")] }
-    },
-    templates: [["{given} {patro}", 5], ["{given} {by}", 2], ["{given} of {hold}", 1.5], ["{given}", 0.6]]
-  },
-  redguard: {
-    parts: {
-      given: { any: [L("Cyrus Hassan Idris Kamal Malik Nazir Rashid Tariq Yusuf Zahir Amir Bahir Dariush Farid Jamal Sayyid Taj Omar"), L("Aziza Dalia Farah Jasmin Layla Nadira Rania Samira Yasmin Zahra Amara Basma Fatima Halima Leila Soraya"), { syl: { start: L("b d f h j k m n r s t y z"), on: L("d l m r s z"), nu: L("a i u a e"), co: L("n l r m d"), len: [2, 3], coP: 0.4, suf: L("im ar ud ir"), sufP: 0.12 } }] },
-      bin: { join: [L("al- ibn- bin- ben-"), L("Hasan Rashid Tahir Omar Idris Kadir Nasir Sulaym Farran")], sep: "" },
-      epithet: P("the Swift Blade|the Sand-Walker|Star-Reader|the Crimson|Sword-Dancer|Dune-Born|Wind-Rider|the Patient")
-    },
-    templates: [["{given} {bin}", 4], ["{given} {epithet}", 2], ["{given}", 1]]
-  },
   elf: {
     parts: {
       given: { syl: { start: L("a e i l m n s t v ae el th f"), on: L("l n r s th v m"), nu: L("a e i a e i ae ia io"), co: L("l n r th s"), len: [2, 3], max: 9, onP: 0.6, coP: 0.2, end: L("l n r s th"), pre: ["Ael", "Ili", "Syl", "Ela", "Vae"], preP: 0.1 } },
@@ -50,13 +33,6 @@ export const CULTURES = {
         templates: [["{given} {family}", 5], ["{given}", 2]]
       }
     }
-  },
-  dunmer: {
-    parts: {
-      given: { syl: { start: L("a b d dr f g k m n r s t v z"), on: L("d l n r s v z"), nu: L("a e i o u a"), co: L("n r l d s th"), len: [2, 3], coP: 0.4, end: L("ys is or il en") } },
-      house: L("Redoran Telvanni Hlaalu Indoril Dres Sadras Ravel Athrys Morvayn Venim")
-    },
-    templates: [["{given} {house}", 4], ["{given} {given}", 1.5], ["{given}", 1]]
   },
   shadar: {
     parts: {
@@ -183,20 +159,6 @@ export const CULTURES = {
     },
     templates: [["{given}", 5], ["{given} of {clan}", 1], ["{cat}", 1.5]]
   },
-  khajiit: {
-    parts: {
-      given: { syl: { start: L("j k m r s t d"), on: L("d l m r s z"), nu: L("a i u o"), co: L("r n h s k"), len: [2, 2], coP: 0.5, pre: ["J'", "Ra'", "M'", "Ka'", "Dar'"], preP: 0.55 } },
-      title: P("the Silent|Moon-Dancer|Sugar-Tongue|Night-Whisker|Swift-Claw|the Gambler|Dune-Strider")
-    },
-    templates: [["{given}", 5], ["{given} {title}", 2.5]]
-  },
-  argonian: {
-    parts: {
-      given: { any: [L("Sees-Many-Eyes Hides-in-Reeds Waits-by-Water Swims-Against-Current Keeps-Her-Word Steals-From-Shadows Sings-to-Eggs Remembers-the-Flood Hist-Whispers Counts-Stars"), { syl: { start: L("s sh z x th k"), on: L("s sh z th x"), nu: L("e i a ee ei"), co: L("x k s th"), len: [2, 3], coP: 0.4 } }] },
-      home: P("of the Black Marsh|of Deepwater Reach|of the Reed Hollows|of the Sunken Hall")
-    },
-    templates: [["{given}", 4], ["{given} {home}", 1.5]]
-  },
   lizardfolk: {
     parts: {
       given: { syl: { start: L("k kr s sh th t v z x"), on: L("k r s th v x z"), nu: L("a e i o u"), co: L("k r s th x z"), len: [1, 3], coP: 0.65 } },
@@ -291,14 +253,6 @@ export const CULTURES = {
       quori: { join: [L("Kha Sav Tur Lar Mir Vor Dal"), L("shani veth ashar yaal doren")] }
     },
     templates: [["{given}-{quori}", 4], ["{given}", 2]]
-  },
-  reach: {
-    parts: {
-      given: { any: [L("Brenna Cadoc Dunmor Eithne Garan Idris Maeve Morcan Owain Rhonwen Taran Urien Aeron Bran Ceridwen Dilys Gethin Heledd"), { syl: { start: L("b c d g m r t"), on: L("d g l m r t"), nu: L("a e o i u ae"), co: L("n r th c"), len: [2, 3], coP: 0.4 } }] },
-      kin: { join: [L("ap- ferch- mac-"), L("Gwydion Rhys Bleddyn Cynan Idwal")], sep: "" },
-      stone: P("of the Standing Stones|Crow-Speaker|Hag-Walker|the Bone-Warded|Thorn-Hand")
-    },
-    templates: [["{given} {kin}", 3], ["{given} {stone}", 2.5], ["{given}", 1.5]]
   }
 };
 // Shared epithets for the human culture
@@ -306,18 +260,17 @@ CULTURES.human.parts.epithet = L("Bold Wise Grey Swift Fair Black Stern Quiet Lu
 
 export const FALLBACK = "human";
 export const SPECIES_CULTURE = {
-  Human: "human", Imperial: "human", Breton: "human", Dhampir: "human",
-  Nord: "nord", Reachmen: "reach", Redguard: "redguard",
-  Elf: "elf", Eladrin: "elf", Altmer: "elf", Bosmer: "elf", Maormer: "elf", Tiradhel: "elf", Azurite: "elf",
-  Dunmer: "dunmer", "Shadar-Kai": "shadar",
+  Human: "human", Dhampir: "human",
+  Elf: "elf", Eladrin: "elf", Tiradhel: "elf", Azurite: "elf",
+  "Shadar-Kai": "shadar",
   Dwarf: "dwarf", Duergar: "dwarf", Deepborn: "dwarf",
   Halfling: "halfling", Gnome: "gnome",
-  Orc: "orc", Orsimer: "orc", "Half-Troll": "orc",
+  Orc: "orc", "Half-Troll": "orc",
   Goblin: "goblinoid", Hobgoblin: "goblinoid", Bugbear: "goblinoid",
   Dragonborn: "dragonborn", Kobold: "kobold", Ratfolk: "ratfolk",
   Tiefling: "tiefling", Aasimar: "celestial", Ardling: "celestial",
   Genasi: "genasi", Goliath: "goliath", Firbolg: "firbolg", Dryad: "fey", Satyr: "fey",
-  Tabaxi: "tabaxi", Khajiit: "khajiit", Argonian: "argonian", Lizardfolk: "lizardfolk", "Yuan-Ti": "yuanti", Locathah: "locathah",
+  Tabaxi: "tabaxi", Lizardfolk: "lizardfolk", "Yuan-Ti": "yuanti", Locathah: "locathah",
   Kenku: "kenku", Githyanki: "githyanki", Githzerai: "githzerai", Leonin: "leonin", Minotaur: "minotaur",
-  Shifter: "shifter", Simian: "simian", Imga: "simian", Bullywug: "bullywug", Kalashtar: "kalashtar"
+  Shifter: "shifter", Simian: "simian", Bullywug: "bullywug", Kalashtar: "kalashtar"
 };
