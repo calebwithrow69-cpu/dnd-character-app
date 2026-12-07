@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.205";
+export const VERSION = "0.1.206";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.206",
+    date: "2026-12-07",
+    stage: "Pre-build",
+    blurb: "Full spell names, default prices for costly components.",
+    groups: [
+      { title: "Spells", items: [
+        "Eleven spells use their full names: Leomund's Tiny Hut, Evard's Black Tentacles, Otiluke's Resilient Sphere and others. Saved characters follow the new names.",
+        "Spells with a costly component and no listed price default to spell level x 5 gp."
+      ] }
+    ]
+  },
   {
     v: "0.1.205",
     date: "2026-12-07",

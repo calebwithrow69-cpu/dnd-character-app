@@ -1,3 +1,4 @@
+import { SPELL_RENAMES } from "./spellnames.js";
 // Loads the shared ruleset (library.json) and the DM's campaign config
 // (campaign.json), caching both so the app works offline after the first
 // load. When online it re-fetches both and compares a fingerprint of the
@@ -196,7 +197,7 @@ export function subclassGaps(sc) {
 }
 
 export function findByName(list, name) {
-  return (list || []).find(x => x.name === name) || null;
+  return (list || []).find(x => x.name === name) || (SPELL_RENAMES[name] ? (list || []).find(x => x.name === SPELL_RENAMES[name]) || null : null);
 }
 // A character's feat can carry its chosen option, e.g. "Magic Initiate (Cleric)". The rules entry is the base feat.
 export const featBase = n => String(n || "").replace(/\s*\([^)]*\)\s*$/, "");

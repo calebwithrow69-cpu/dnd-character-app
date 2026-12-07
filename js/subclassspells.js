@@ -1,6 +1,7 @@
 // Subclass spell lists ("Life Domain Spells", "Oath Spells", ...): a table of class level -> spells
 // the subclass always has prepared. This reads those tables out of the rules text (nothing reworded)
 // and keeps the matching spells on the character as always-prepared. No DOM in here.
+import { spellName } from "./spellnames.js";
 
 // A table row: class level, then the spells (separated by | / : tab, or a run of spaces; "3rd level:" too).
 const ROW = /^\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s+level)?\s*(?:\||\t|\/|:|\s{2,}|\s)\s*(.+?)\s*$/i;
@@ -18,7 +19,7 @@ function dist(a, b) {
 }
 // Find a spell in the rules by name: exact (case/punctuation blind), then within two typos.
 export function findSpellName(L, raw) {
-  const want = norm(raw); if (!want) return null;
+  const want = norm(spellName(String(raw || "").trim().replace(/[’`]/g, "'"))); if (!want) return null;
   const list = L.spells || [];
   const hit = list.find(s => norm(s.name) === want);
   if (hit) return hit.name;

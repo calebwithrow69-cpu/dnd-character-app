@@ -8,6 +8,7 @@ import { settle } from "./lifestate.js";
 import { repairLevels } from "./levelfix.js";
 import { cleanShop } from "./shopdata.js";
 import { physOf, physFilled } from "./phys.js";
+import { spellName } from "./spellnames.js";
 
 // Character roster: lives in this device's localStorage only.
 // Backups are plain JSON files the player saves wherever they like.
@@ -111,7 +112,9 @@ export function normalize(c, library) {
   out.masteries = c.masteries || [];
   out.choices = c.choices || {};
   out.lineageGranted = c.lineageGranted || [];
-  out.hotbar = Array.isArray(c.hotbar) ? c.hotbar : [];
+  // spells renamed to their full book names (0.1.206): saved names follow
+  out.spellcasting.spells = out.spellcasting.spells.map(x => spellName(x.name) === x.name ? x : { ...x, name: spellName(x.name) });
+  out.hotbar = Array.isArray(c.hotbar) ? c.hotbar.map(h => h && h.kind === "spell" && typeof h.name === "string" ? { ...h, name: spellName(h.name) } : h) : [];
   // drop hotbar entries whose target is gone
   out.hotbar = out.hotbar.filter(h => h && (
     h.kind === "spell" ? out.spellcasting.spells.some(s => s.name === h.name)
@@ -124,6 +127,8 @@ export function normalize(c, library) {
   out.recentCasts = (Array.isArray(c.recentCasts) ? c.recentCasts : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 6);
   out.spellWish = (Array.isArray(c.spellWish) ? c.spellWish : []).filter((k, i, a) => typeof k === "string" && k.length < 80 && a.indexOf(k) === i).slice(0, 200);
   out.spellLoadouts = (Array.isArray(c.spellLoadouts) ? c.spellLoadouts : []).filter(l => l && typeof l.id === "string" && typeof l.name === "string" && Array.isArray(l.prep)).map(l => ({ id: l.id.slice(0, 40), name: l.name.slice(0, 30), prep: l.prep.filter(n => typeof n === "string").slice(0, 120) })).slice(0, 8);
+  out.prepBase = out.prepBase.map(spellName); out.recentCasts = out.recentCasts.map(spellName); out.spellWish = out.spellWish.map(spellName);
+  out.spellLoadouts = out.spellLoadouts.map(l => ({ ...l, prep: l.prep.map(spellName) }));
   { const pl = cleanPlan(c.plan); if (planEmpty(pl)) delete out.plan; else out.plan = pl; }
   out.loadouts = (Array.isArray(c.loadouts) ? c.loadouts : []).filter(l => l && l.id && l.name && (l.eq == null || typeof l.eq === "object")).map(l => ({ ...clean(l), id: String(l.id).slice(0, 40), eq: l.eq && typeof l.eq === "object" ? l.eq : {} })).slice(0, MAX_LOADOUTS);
   // Rolls tab: pinned checks ("init", "abil:str", "save:con", "skill:stealth") and saved dice formulas
@@ -137,6 +142,9 @@ export function normalize(c, library) {
   out.hpRoll = c.hpRoll && c.hpRoll.level ? { level: Number(c.hpRoll.level), v: Number(c.hpRoll.v) } : undefined;
   out.custom = (Array.isArray(c.custom) ? c.custom : []).filter(x => x && x.id && x.t).map(x => ({ id: x.id, t: x.t, v: Number(x.v) || 0, label: String(x.label || "Custom").slice(0, 40), kind: x.kind ? String(x.kind).slice(0, 12) : undefined }));
   out.spellfx = (Array.isArray(c.spellfx) ? c.spellfx : []).filter(x => x && x.id && x.name && Array.isArray(x.effects)).slice(0, 12).map(x => ({ id: String(x.id), name: String(x.name).slice(0, 60), level: Number(x.level) || 0, conc: !!x.conc, ...(x.other ? { other: true } : {}), ...cleanTimer(x), effects: x.effects.filter(e => e && typeof e === "object" && typeof e.t === "string").slice(0, 12) }));
+  if (typeof out.concentration === "string") out.concentration = spellName(out.concentration);
+  out.spellfx = out.spellfx.map(x => spellName(x.name) === x.name ? x : { ...x, name: spellName(x.name) });
+  if (out.plan && out.plan.levels) for (const e of Object.values(out.plan.levels)) for (const k of ["spells", "cantrips"]) if (e && Array.isArray(e[k])) e[k] = e[k].map(spellName);
   out.schema = 3;
   if (!out.profs) { const r = parseProfs(out.profsText); out.profs = r.profs; out.profsText = r.rest; }
   return out;
