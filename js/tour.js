@@ -22,7 +22,7 @@ const root = () => document.getElementById("tour-root") || document.body.appendC
 const wideNow = () => typeof matchMedia === "function" && matchMedia("(min-width:1100px)").matches;
 const selOf = st => (wideNow() && st.wideSel) || st.sel;
 const bodyOf = st => (wideNow() && st.wideBody) || st.body;
-const target = sel => [...document.querySelectorAll(sel)].find(el => { const r = el.getBoundingClientRect(); return el.offsetParent !== null && r.width > 4 && r.height > 4; }) || null;
+const target = sel => [...document.querySelectorAll(sel)].find(el => { const r = el.getBoundingClientRect(); return (el.offsetParent !== null || getComputedStyle(el).position === "fixed") && r.width > 4 && r.height > 4; }) || null;
 
 export function tourActive() { return !!run; }
 // A tour may start when its first target is on screen (or the step moves there itself).

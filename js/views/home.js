@@ -1,6 +1,6 @@
 // Home: the last character (tap to open) and floating Characters / Rules / Settings buttons. Fits one screen. ASCII only.
 import { tourCard } from "../tour.js";
-import { esc, topbar, ICONS } from "../ui.js";
+import { esc, topbar, ICONS, modalShell } from "../ui.js";
 import { deriveCharacter } from "../rules.js";
 import { listCharacters, getCharacter, normalize, saveFailed } from "../store.js";
 import { rulesTab } from "./glossary.js";
@@ -31,6 +31,7 @@ const ICON = {
   trash: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
   help: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.6V16c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.4M22 9v6"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'
 };
 const ic = (k, s = 30, col = "currentColor") => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
@@ -73,8 +74,8 @@ const lineOf = (c, g) => `${[`Level ${c.level || 1}`, c.species, c.class].filter
 export function homeGrid(app) {
   const mode = app.prefs.homeMode === "dm" ? "dm" : "player", q = (app.homeQ || "").trim();
   if (mode === "dm") {
-    const ix = dm.readIndex(), list = ix.list.slice().sort((a, b) => b.at - a.at).map(c => dm.campaignGlance(c)).filter(c => matches(q, c.name));
-    return list.map(c => `<button class="hcard camp press" data-a="homeCampOpen" data-id="${esc(c.id)}" aria-label="${esc(c.name)}">
+    const ix = dm.readIndex(), curCampId = (ix.list.find(x => x.id === ix.active) || ix.list[0] || {}).id, list = ix.list.slice().sort((a, b) => b.at - a.at).map(c => dm.campaignGlance(c)).filter(c => matches(q, c.name));
+    return list.map(c => `<button class="hcard camp press${c.id === curCampId ? " sel" : ""}" data-a="homeCampOpen" data-id="${esc(c.id)}" aria-label="${esc(c.name)}">
       <span class="hc-ic">${ic("dm", 26)}</span><span class="hc-b"><b>${esc(c.name)}</b><small>${c.n} ${c.n === 1 ? "character" : "characters"}${c.round ? ` \u00b7 Round ${c.round}` : ""}</small></span></button>`).join("");
   }
   if (lifeTab(app) === "dead") {
@@ -84,8 +85,9 @@ export function homeGrid(app) {
   }
   return recentChars(app).map(r => { const g = glance(app, r.id), c = g.c; return { r, g, c }; }).filter(x => matches(q, x.c.name, x.c.class, x.c.species)).map(({ r, g, c }) => {
     const e = emblemFor("class", c.class);
-    return `<button class="hcard press${selId(app) === r.id ? " sel" : ""}" data-a="homeRow" data-id="${esc(r.id)}" aria-label="${esc(c.name || "Unnamed")}" aria-pressed="${selId(app) === r.id}">
-      <span class="hc-ic" style="--eh:${e.hue}">${emblem("class", c.class)}</span><span class="hc-b"><b>${esc(c.name || "Unnamed")}</b><small>${esc(lineOf(c, g))}</small></span></button>`;
+    return `<div class="hrow"><button class="hcard press${selId(app) === r.id ? " sel" : ""}" data-a="homeRow" data-id="${esc(r.id)}" aria-label="${esc(c.name || "Unnamed")}" aria-pressed="${selId(app) === r.id}">
+      <span class="hc-ic" style="--eh:${e.hue}">${emblem("class", c.class)}</span><span class="hc-b"><b>${esc(c.name || "Unnamed")}</b><small>${esc(lineOf(c, g))}</small></span></button>
+      <button class="hmore" data-a="homeMenu" data-id="${esc(r.id)}" aria-label="Actions for ${esc(c.name || "Unnamed")}">${ic("more", 22)}</button></div>`;
   }).join("");
 }
 
@@ -112,6 +114,7 @@ export function renderHome(app) {
     const line = [`Level ${c.level || 1}`, c.species, c.class].filter(Boolean).join(" ");
     hero = `<section class="hm-hero"><span class="hm-av" style="--eh:${e.hue}">${emblem("class", c.class)}</span><div class="hm-ht"><span class="k">${isLast ? "LAST PLAYED" : "SELECTED"}</span><h2>${esc(c.name || "Unnamed")}</h2><span class="s">${esc(line)}${c.subclass ? ", " + esc(c.subclass) : ""}</span></div>
       <button class="hm-go" id="home-book" ${isLast ? 'data-a="homeContinue"' : `data-a="openChar" data-id="${esc(sel.id)}"`} aria-label="Continue as ${esc(c.name || "character")}">${ic("play", 14)}<span>Continue</span></button>
+      <span class="hm-quick"><button class="hm-q" data-a="homeDo" data-do="rest" data-id="${esc(sel.id)}" aria-label="Rest">${ic("glass", 20)}<span>Rest</span></button><button class="hm-q" data-a="homeDo" data-do="dice" data-id="${esc(sel.id)}" aria-label="Roll dice">${ic("die", 20)}<span>Dice</span></button></span>
       <div class="hm-stats"><div><b>${esc(g.hp)}/${esc(g.max)}</b><small>HP</small></div><div><b>${esc(g.ac)}</b><small>AC</small></div><div><b>${esc(g.speed)}</b><small>SPEED</small></div><div><b>${sgn(g.init)}</b><small>INIT</small></div><div><b>+${g.prof}</b><small>PROF</small></div></div></section>`;
     const tab = HM_ROWS[app.hmTab] ? app.hmTab : "play";
     panel = `<div class="hm-card"><div class="hm-tabs" role="tablist" aria-label="Character actions">${HM_TABS.map(([id, label, ico]) => `<button role="tab" data-a="hmTab" data-v="${id}" aria-selected="${tab === id}">${ic(ico, 18)}<span>${label}</span></button>`).join("")}</div>
@@ -129,18 +132,19 @@ export function renderHome(app) {
   const nav = (ico, label, attrs, extra = "", on = false) => `<button class="hm-ni press${on ? " on" : ""}" ${attrs}${on ? ' aria-current="page"' : ""}>${ic(ico, 20)}<span>${label}</span>${extra}</button>`;
   return `<main class="home hm" aria-label="Home">
     <header class="hm-top"><span class="hh-brand">${LOGO}<h1 class="hh-t">THE SHEET</h1></span>
-      <div class="seg hmode hm-mode" role="group" aria-label="Mode"><button data-a="homeMode" data-v="player" aria-pressed="${mode === "player"}">${ic("pen", 16)}<span>Player</span></button><button data-a="homeMode" data-v="dm" aria-pressed="${mode === "dm"}">${ic("eye", 16)}<span>Dungeon Master</span></button></div>
+      <div class="seg hmode hm-mode" role="group" aria-label="Mode"><button data-a="homeMode" data-v="player" aria-pressed="${mode === "player"}">${ic("pen", 16)}<span>Player</span></button><button data-a="homeMode" data-v="dm" aria-pressed="${mode === "dm"}">${ic("eye", 16)}<span class="hm-long">Dungeon Master</span><span class="hm-short">DM</span></button></div>
       <span class="hm-acts"><button class="hm-tb" data-a="helpOpen" aria-label="Help">${ic("help", 20)}<span>Help</span></button><button class="hm-tb" data-a="openSettings" aria-label="Settings">${ic("gear", 20)}<span>Settings</span></button></span></header>
     <div class="hm-body">
       ${tourCard("home")}
       <aside class="hm-side" aria-label="Library">
         <div class="hm-lab">Library</div>
         <nav class="hparts hm-nav" aria-label="Library">
-          ${nav("user", "Characters", 'data-a="homeMode" data-v="player"', `<em>${n}</em>`, mode === "player")}
+          ${nav("user", `<span class="l-d">Characters</span><span class="l-p">${mode === "dm" ? "Campaigns" : "Characters"}</span>`, 'data-a="homeMode" data-v="player"', `<em>${n}</em>`, mode === "player").replace('class="hm-ni press', `class="hm-ni press${mode === "dm" ? " ph-on" : ""}`)}
           ${nav("dm", "Campaign", 'data-a="homeCampaign"', '<i class="hm-new">New</i>')}
           ${nav("book", "Glossary", 'data-a="goRules"')}
           ${nav("notes", "Notes", 'data-a="goNotes"')}
           ${nav("sliders", "Rulesets", 'data-a="rsOpen"')}
+          <button class="hm-ni hm-more-i press" data-a="homeMore">${ic("more", 20)}<span>More</span></button>
         </nav>
         <div class="hm-low">
           ${nAl ? `<div class="hc-alerts${alOpen || nAl === 1 ? " open" : ""}"><div class="hc-alh"><b>Needs attention</b><em>${nAl}</em></div>${nAl > 1 ? `<button class="hc-alsum" data-a="homeAlerts" aria-expanded="${alOpen}">${nAl} need attention</button>` : ""}<div class="hc-alb">${alerts.join("")}</div></div>` : ""}
@@ -149,10 +153,10 @@ export function renderHome(app) {
         </div>
       </aside>
       <section class="hsec hm-list" aria-label="${mode === "dm" ? "Campaigns" : "Characters"}">
-        <div class="hm-lh"><input class="f hsearch" id="home-q" data-query="homeq" type="search" placeholder="${mode === "dm" ? "Search campaigns" : "Search characters"}" aria-label="${mode === "dm" ? "Search campaigns" : "Search characters"}" value="${esc(app.homeQ || "")}" autocomplete="off">
+        <div class="hm-lh${(mode === "dm" ? dm.readIndex().list.length : n) < GRID_SEARCH_MIN && !(app.homeQ || "").trim() ? " nosearch" : ""}"><h2 class="hm-ltitle">${mode === "dm" ? "Campaigns" : "Characters"}</h2><input class="f hsearch" id="home-q" data-query="homeq" type="search" placeholder="${mode === "dm" ? "Search campaigns" : "Search characters"}" aria-label="${mode === "dm" ? "Search campaigns" : "Search characters"}" value="${esc(app.homeQ || "")}" autocomplete="off">
           <button class="btn pri sm hm-new-b" ${mode === "dm" ? 'data-a="homeCampNew"' : 'data-a="newCharHome"'}>${ic("plus", 16)}<span>New</span></button></div>
         ${mode === "player" && nDead ? `<div class="seg hlife" role="group" aria-label="Characters"><button data-a="homeLife" data-v="living" aria-pressed="${tab === "living"}">Living <em>${n}</em></button><button data-a="homeLife" data-v="dead" aria-pressed="${tab === "dead"}">Fallen <em>${nDead}</em></button></div>` : ""}
-        <div class="hgrid" id="home-grid">${homeGrid(app)}</div>
+        <div class="hgrid" id="home-grid"${(app.homeQ || "").trim() ? " data-q=\"1\"" : ""}>${homeGrid(app)}</div>
         ${mode === "player" && !firstRun ? `<button class="hm-imp press" data-a="importPrompt">${ic("save", 18)}<span>Import character or backup</span></button>` : ""}
       </section>
       <div class="hm-main hc-detail">${hero}${restore}${panel}</div>
@@ -178,4 +182,24 @@ export function storageBanner(app, { now = Date.now(), nav = navigator } = {}) {
   if (days === 0) return "";
   if (!last || now - last > (days || BACKUP_DAYS) * 864e5) return `<button class="hwarn" data-a="exportAll">${last ? `Last backup ${Math.floor((now - last) / 864e5)} days ago. Back up now.` : "No backup yet. Back up now."}</button>`;
   return "";
+}
+
+// Phone: per-character action menu (replaces the Play / Plan / Manage tabs below 900px).
+export function renderHomeMenu(app, m) {
+  const raw = getCharacter(m.id);
+  if (!raw) return modalShell("Character", "", `<button class="btn" data-a="closeModal">Done</button>`);
+  const id = esc(m.id), row = (ico, label, w, cls = "") => `<button class="hmm-r${cls}" data-a="homeDo" data-do="${w}" data-id="${id}">${ic(ico, 20)}<span>${label}</span></button>`;
+  const body = `<div class="hmm">${row("play", "Open sheet", "open")}${row("glass", "Rest", "rest")}${row("die", "Roll dice", "dice")}
+    <div class="hmm-g">Plan</div>${row("plan", "Build planner", "plan")}${row("pack", "Loadouts", "loadouts")}${row("bag", "Shop", "shop")}
+    <div class="hmm-g">Manage</div>${row("pen", "Edit character", "edit")}${row("notes", "Character PDF", "pdf")}${row("save", "Back up", "backup")}${row("trash", "Delete", "delete", " danger")}</div>`;
+  return modalShell(esc(raw.name || "Unnamed"), body, `<button class="btn" data-a="closeModal">Done</button>`);
+}
+// Phone: what does not fit in the bottom bar.
+export function renderHomeMore(app) {
+  const bk = app.prefs && app.prefs.lastBackup, days = bk ? Math.floor((Date.now() - bk) / 864e5) : null;
+  const when = bk ? (days === 0 ? "today" : days + (days === 1 ? " day ago" : " days ago")) : "never";
+  const row = (ico, label, a, sub = "", w = "") => `<button class="hmm-r" data-a="${a}" data-do="${w}">${ic(ico, 20)}<span>${label}${sub ? `<small>${sub}</small>` : ""}</span></button>`;
+  const body = `<div class="hmm">${row("sliders", "Rulesets", "homeMoreDo", "", "rs")}${row("save", "Back up everything", "homeMoreDo", "Last backup: " + when, "backup")}${row("download", "Import character or backup", "homeMoreDo", "", "import")}</div>
+    <p class="devnote" role="note">Under development. Expect issues.</p>`;
+  return modalShell("More", body, `<button class="btn" data-a="closeModal">Done</button>`);
 }

@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.209";
+export const VERSION = "0.1.210";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.210",
+    date: "2026-12-08",
+    stage: "Pre-build",
+    blurb: "Phone main menu rebuilt around picking a character.",
+    groups: [
+      { title: "Main menu on phones", items: [
+        "One-row top bar with the Player / DM switch, Help and Settings.",
+        "The last-played character has Continue, Rest and Dice. The stats strip is gone from phones.",
+        "Every other character is a row with a menu: Open, Rest, Dice, Plan, Loadouts, Shop, Edit, PDF, Back up, Delete. This replaces the Play / Plan / Manage tabs on phones.",
+        "Bottom bar: Characters, Glossary, Notes, More. Rulesets, backup and import are under More.",
+        "Search shows from 7 characters. The backup warning is one tappable line."
+      ] }
+    ]
+  },
   {
     v: "0.1.209",
     date: "2026-12-08",

@@ -1739,8 +1739,12 @@ const ACTIONS = {
   homeMode(el) { APP.prefs.homeMode = el.dataset.v === "dm" ? "dm" : "player"; APP.homeQ = ""; savePrefs(); render(); },
   homeRow(el) { if (window.matchMedia && matchMedia("(min-width:900px)").matches) { APP.homeSel = el.dataset.id; render(); } else ACTIONS.openChar(el); },
   hmTab(el) { APP.hmTab = el.dataset.v; render(); },
+  homeMenu(el) { openModal({ type: "homeMenu", id: el.dataset.id }); },
+  homeMore() { openModal({ type: "homeMore" }); },
+  homeMoreDo(el) { closeModal(); const w = el.dataset.do; if (w === "rs") ACTIONS.rsOpen(); else if (w === "backup") ACTIONS.exportAll(); else if (w === "import") ACTIONS.importPrompt(); },
   homeDo(el) {
     const id = el.dataset.id, w = el.dataset.do, e = { dataset: { id } };
+    if (APP.modal && (APP.modal.type === "homeMenu" || APP.modal.type === "homeMore")) closeModal();
     if (w === "pdf") return ACTIONS.regPdf(e);
     if (w === "backup") return ACTIONS.regBackup(e);
     if (w === "delete") return ACTIONS.regDelete(e);

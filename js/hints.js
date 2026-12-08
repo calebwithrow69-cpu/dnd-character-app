@@ -49,7 +49,7 @@ HINTS.push(
     body: "Sort by newest, oldest or title. Categories sit above." },
   { id: "glTabs", where: "rules", sel: "#gl-tabs", title: "Rule categories",
     body: "Switch between spells, items, feats, classes and conditions. Search covers all of them." },
-  { id: "backup", where: "home", sel: ".hbk", title: "Backups",
+  { id: "backup", where: "home", sel: ".hbk, .hm-more-i", title: "Backups",
     body: "Back up saves every character, note and campaign to one file. Do it before clearing browser data." }
 );
 
@@ -146,7 +146,7 @@ export function hintsReset() { try { localStorage.removeItem(KEY); } catch (e) {
 export const hintsSeenCount = () => Object.keys(hintState()).length;
 export function hintsLeft() { const s = hintState(); return HINTS.filter(h => !s[h.id]).length; }
 
-const visible = sel => [...document.querySelectorAll(sel)].find(el => { const r = el.getBoundingClientRect(); return el.offsetParent !== null && r.width > 4 && r.height > 4; }) || null;
+const visible = sel => [...document.querySelectorAll(sel)].find(el => { const r = el.getBoundingClientRect(); return (el.offsetParent !== null || getComputedStyle(el).position === "fixed") && r.width > 4 && r.height > 4; }) || null;
 const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 64 && r.top < innerHeight - 74 && r.right > 0 && r.left < innerWidth; };
 const hintAt = (h, wide) => { const el = visible(wide && h.wideSel ? h.wideSel : h.sel); return el ? { hint: h, el, body: wide && h.wideBody ? h.wideBody : h.body } : null; };
 const onScreen = (h, screen) => h.where === screen || h.where === "*";

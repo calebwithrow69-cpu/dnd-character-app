@@ -57,6 +57,7 @@ import { shopItemModal, shopListsModal, shopListNameModal, shopFilterModal } fro
 import { COPY, backupAge, storageReport } from "../storagerisk.js";
 import { trashList, daysLeft } from "../trash.js";
 import { listCharacters } from "../store.js";
+import { renderHomeMenu, renderHomeMore } from "./home.js";
 
 export function renderModal(app) {
   const m = app.modal;
@@ -68,6 +69,8 @@ export function renderModal(app) {
     case "help": return modalShell("Help", `<div class="stack"><button class="btn block" data-a="tourAsk" data-id="home">Home tour</button><button class="btn block" data-a="tourAsk" data-id="sheet">Sheet tour</button><button class="btn block" data-a="tourAsk" data-id="dm">DM tour</button></div>`, `<button class="btn" data-a="closeModal">Done</button>`);
     case "tourAsk": { const T = { home: ["Home tour", "Goes to Home."], sheet: ["Sheet tour", "Opens your last character."], dm: ["DM tour", "Opens DM mode."] }[m.id] || ["Tour", ""];
       return modalShell(`Start the ${T[0]}?`, `<p>${T[1]}</p>`, `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="tourConfirm">Start</button>`); }
+    case "homeMenu": return renderHomeMenu(app, m);
+    case "homeMore": return renderHomeMore(app);
     case "restPick": return modalShell("Rest", `<div class="stack"><button class="btn block" data-a="openShortRest">Short rest</button><button class="btn block" data-a="openLongRest">Long rest</button></div>`, `<button class="btn" data-a="closeModal">Cancel</button>`);
     case "resetApp": return modalShell("Reset app", `<div class="stack"><p class="sub2">Erases every character, note and setting on this device.</p>
       <div class="field"><label for="f-reset">Group password</label><input class="f" id="f-reset" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" ${app.resetBusy ? "disabled" : ""}></div>
