@@ -44,11 +44,32 @@ const HUB_XY = [[-122, -78], [-74, -144], [0, -166], [74, -144], [122, -78]];
 const HUB_SLOTS = { 1: [2], 2: [1, 3], 3: [1, 2, 3], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] };
 const HUB_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 5 13.2h5.6l-1 8.3 8.4-11.1h-5.7z"/></svg>';
 const HUB_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+// One live line under each quick tool in the phone Tools sheet: what the tool will act on right now.
+export function toolState(c, id) {
+  if (!c) return "";
+  const hp = c.hp || { cur: 0, max: 0, temp: 0 }, h = c.hitDice || { total: 0, spent: 0 };
+  switch (id) {
+    case "dice": return "d20, damage dice, initiative";
+    case "cond": { const n = (c.conditions || []).length + (c.exhaustion > 0 ? 1 : 0) + (c.active || []).length; return n ? `${n} active` : "None active"; }
+    case "calc": return "Quick math";
+    case "hp": return `${hp.cur}/${hp.max}${hp.temp ? ` +${hp.temp} temp` : ""}`;
+    case "rest": return `Hit dice ${Math.max(0, (h.total || 0) - (h.spent || 0))}/${h.total || 0}`;
+    case "insp": return c.inspiration ? "You have it" : "Not held";
+    case "level": return `Level ${c.level}`;
+    default: return "";
+  }
+}
+export function toolsSheet(app) {
+  const c = app.char; if (!app.hubOpen || !c) return "";
+  const tools = quickIds(app.prefs).map(id => TOOLS.find(t => t[0] === id)).filter(Boolean);
+  const row = ([id, label, icon], more) => `<button class="tsrow" data-a="${more ? "toolsAll" : "hubGo"}"${more ? "" : ` data-id="${id}"`}><span class="ts-ic">${ico(icon)}</span><span class="ts-t"><b>${esc(label)}</b><small>${esc(more ? "Every tool, and your quick list" : toolState(c, id))}</small></span><i class="ts-go" aria-hidden="true"></i></button>`;
+  return `<div class="hubscrim" data-a="hubClose"></div><div class="toolsheet" role="dialog" aria-label="Tools"><div class="ts-hd"><b>Tools</b><button class="iconbtn" data-a="hubClose" aria-label="Close tools">${HUB_CLOSE}</button></div>${tools.map(t => row(t)).join("")}${row(["more", "More tools", "list"], true)}</div>`;
+}
 export function hubCell(app) {
   const open = !!app.hubOpen, tools = quickIds(app.prefs).map(id => TOOLS.find(t => t[0] === id)), slots = HUB_SLOTS[tools.length];
   const fan = `<div class="hubfan${open ? " is-open" : ""}${app.prefs.railQuick === false ? " rail-off" : ""}" role="menu" aria-label="Quick tools"><button class="hubhd" data-a="railQuick" aria-expanded="${app.prefs.railQuick !== false}"><span>Quick tools</span><i aria-hidden="true"></i></button>${tools.map(([id, label, icon, how, q], i) =>
     `<button class="hubopt" role="menuitem" data-a="hubGo" data-id="${id}" style="--x:${HUB_XY[slots[i]][0]}px;--y:${HUB_XY[slots[i]][1]}px;--d:${i * 30}ms"><span class="ho-ic">${ico(icon)}</span><span class="ho-l">${esc(q || label)}</span></button>`).join("")}<button class="hubopt hubmore" role="menuitem" data-a="toolsAll" style="--x:0px;--y:-232px;--d:${tools.length * 30}ms"><span class="ho-ic">${ico("list")}</span><span class="ho-l">More...</span></button></div>`;
-  return `<div class="hubcell">${open ? `<div class="hubscrim" data-a="hubClose"></div>` : ""}<div class="hubanchor">${fan}<button class="hubbtn ${open ? "open" : ""}" data-a="hubToggle" aria-haspopup="menu" aria-expanded="${open}" aria-label="Quick tools">${open ? HUB_CLOSE : HUB_ICON}<span class="hb-t">Quick tools</span></button></div><span class="hublbl">Quick tools</span></div>`;
+  return `<div class="hubcell">${open ? `<div class="hubscrim" data-a="hubClose"></div>` : ""}<div class="hubanchor">${fan}<button class="hubbtn ${open ? "open" : ""}" data-a="hubToggle" aria-haspopup="dialog" aria-expanded="${open}" aria-label="Tools">${HUB_ICON}<span class="hb-t">Tools</span></button></div></div>`;
 }
 
 // [id, label, icon, how]: how = {modal} opens a tool, {a, ...attrs} runs an action.

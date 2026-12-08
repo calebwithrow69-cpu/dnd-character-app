@@ -463,6 +463,16 @@ function render() {
   rendering = true;
   try { renderOnce(); } finally { rendering = false; }
 }
+// Inside the app = anything the header Back can still step out of. One guard history entry keeps system Back inside the app until Home.
+const BACKABLE = ["sheet", "roster", "notes", "rules", "rulesets"];
+function inApp() { return !APP.modal && BACKABLE.includes(APP.screen) && !!(APP.char || APP.screen !== "sheet"); }
+function syncHistory() {
+  try {
+    const guarded = !!(history.state && history.state.ar);
+    if (inApp() && !guarded) history.pushState({ ar: 1 }, "");
+    else if (!inApp() && !APP.modal && guarded && APP.screen === "home") { APP._ignorePop = true; history.back(); }
+  } catch (e) { }
+}
 function renderOnce() {
   APP.nav = navStep(APP.nav || navBlank(), navHere(APP), APP._navBack); APP._navBack = false;
   persistLevelUp();
@@ -474,7 +484,7 @@ function renderOnce() {
   maybeStorageIntro();
   maybeAutoTour();
   maybePhys();
-  syncHint(); syncVitals(); syncCondbar();
+  syncHint(); syncVitals(); syncCondbar(); syncHistory();
   if (APP.dmm && (APP.screen === "dmview" || APP.screen === "dmmode")) runTvFx(APP.dmm.d.combat && APP.dmm.d.combat.hit);
   syncHelpBtn();
   syncBarHeight();
@@ -706,6 +716,7 @@ const PREF_TOGGLES = {
   contrast: { get: p => p.contrast === "high", set: (p, v) => { p.contrast = v ? "high" : "normal"; } },
   bigtap: { get: p => !!p.bigtap, set: (p, v) => { p.bigtap = v; } },
   showxp: { get: p => p.showxp !== false, set: (p, v) => { p.showxp = v; } },
+  stcompact: { get: p => p.stcompact !== false, set: (p, v) => { p.stcompact = v; } },
   swipetabs: { get: p => p.swipetabs !== false, set: (p, v) => { p.swipetabs = v; } },
   showquick: { get: p => p.showquick !== false, set: (p, v) => { p.showquick = v; } },
   turns: { get: p => p.turns !== false, set: (p, v) => { p.turns = v; } },
@@ -1094,12 +1105,15 @@ function bindEvents() {
     else if (e.key === "Enter" && n) { e.preventDefault(); ACTIONS.jumpGo({ dataset: { i: String(APP.jumpSel) } }); }
   });
   document.addEventListener("scroll", e => { const t = e.target; if (t && t.classList && t.classList.contains("scscroll")) t.classList.toggle("past", t.scrollTop > 150); }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && APP.mobileSheetOpen) { APP.mobileSheetOpen = false; render(); } else if (e.key === "Escape" && APP.progressOpen) { APP.progressOpen = false; render(); } else if (e.key === "Escape" && APP.featUi && APP.featUi.open) { APP.featUi.open = null; render(); } else if (e.key === "Escape" && APP.hubOpen) { APP.hubOpen = false; render(); } else if (e.key === "Escape" && APP.modal) closeModal(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && APP.mobileSheetOpen) { APP.mobileSheetOpen = false; render(); } else if (e.key === "Escape" && APP.progressOpen) { APP.progressOpen = false; render(); } else if (e.key === "Escape" && APP.featUi && APP.featUi.open) { APP.featUi.open = null; render(); } else if (e.key === "Escape" && APP.hubOpen) { APP.hubOpen = false; render(); } else if (e.key === "Escape" && APP.modal) closeModal();
+    else if (e.key === "Escape" && ["sheet", "roster", "notes", "rules", "rulesets"].includes(APP.screen) && !e.defaultPrevented && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") && !(document.activeElement && document.activeElement.isContentEditable) && !document.getElementById("rcard") && !document.querySelector("#tour-root .tour, #tour-root [role=dialog]")) ACTIONS.navBack(); });
   window.addEventListener("popstate", () => {
     if (APP._ignorePop) { APP._ignorePop = false; return; }
     if (APP.modal) { APP.modal = null; render(); return; }
     // Back during character creation steps back one chapter instead of leaving the app
-    if (APP.screen === "create" && APP.createDraft) { if (APP.createDraft.chapter > 0) ACTIONS.prevStep(); else toast("Your character is saved. Press Back again to leave."); }
+    if (APP.screen === "create" && APP.createDraft) { if (APP.createDraft.chapter > 0) ACTIONS.prevStep(); else toast("Your character is saved. Press Back again to leave."); return; }
+    // System, browser and Android Back act like the header Back: one layer per press (see navBack).
+    if (inApp()) ACTIONS.navBack();
   });
 
   // Phone: a horizontal swipe on the sheet moves to the next or previous sub-tab (see swipeTarget in swipe.js).
@@ -1723,6 +1737,9 @@ const ACTIONS = {
   nbExport() { const d = nbState(APP).data; if (!d.notes.length) { toast("No notes"); return; } shareOrDownload(`notes-${dateStamp()}.md`, notes.toMarkdownFile(d)); },
   goRules() { APP.screen = "rules"; render(); window.scrollTo(0, 0); },
   homeMode(el) { APP.prefs.homeMode = el.dataset.v === "dm" ? "dm" : "player"; APP.homeQ = ""; savePrefs(); render(); },
+  homeRow(el) { if (window.matchMedia && matchMedia("(min-width:900px)").matches) { APP.homeSel = el.dataset.id; render(); } else ACTIONS.openChar(el); },
+  homeCampaign() { toast("Campaign is an upcoming feature"); },
+  homeAlerts() { APP.homeAl = !APP.homeAl; render(); },
   homeCampContinue() { ACTIONS.goDmMode(); },
   homeCampOpen(el) { dmData.setActive(el.dataset.id); ACTIONS.goDmMode(); },
   homeCampNew() { openModal({ type: "dmCampName", id: "", name: "", home: true }); },
@@ -1918,7 +1935,7 @@ const ACTIONS = {
       if (v) sfx("confirm");
     }
     if (el.dataset.k === "haptics" && v) { try { navigator.vibrate(30); } catch (e) { } }
-    if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "experimental", "debug"].includes(el.dataset.k)) render();
+    if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "debug"].includes(el.dataset.k)) render();
   },
   lockedTap(el) { toast(el.dataset.n + " unlocks at note level " + el.dataset.lv); },
   customOpen() { closeModal(); APP.setOpen = new Set(["custom"]); ACTIONS.openSettings(); },
@@ -2703,6 +2720,8 @@ const ACTIONS = {
   lvlConfirm() { applyLevelUp(); },
 
   // conditions & concentration
+  statusOpen() { openModal({ type: "status" }); },
+  statusCfgOpen() { openModal({ type: "statusCfg" }); },
   hubToggle() { APP.hubOpen = !APP.hubOpen; render(); },
   hubClose() { if (APP.hubOpen) { APP.hubOpen = false; render(); } },
   toolsAll() { APP.hubOpen = false; APP.cfg = { edit: false, slot: null }; openModal({ type: "allTools" }); },

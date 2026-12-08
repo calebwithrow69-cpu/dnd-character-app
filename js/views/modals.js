@@ -8,7 +8,9 @@ import { renderBrowserBody, renderFilterModal, renderPrepModal, renderLoadPrevie
 import { areaSvg, areaStats, describeArea, originNote } from "../areagrid.js";
 import { PHYS } from "../phys.js";
 import { renderDmModal } from "./dmmode.js";
+import { statFx } from "../statfx.js";
 import { renderToolModal, renderAllTools } from "./tools.js";
+import { renderStatusSheet, renderStatusCfg } from "./statussheet.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
 import { renderWhatsNew } from "./whatsnew.js";
@@ -71,6 +73,8 @@ export function renderModal(app) {
       <div class="field"><label for="f-reset">Group password</label><input class="f" id="f-reset" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" ${app.resetBusy ? "disabled" : ""}></div>
       ${app.resetError ? `<p class="small" style="color:var(--red)">${esc(app.resetError)}</p>` : ""}</div>`,
       `<button class="btn" data-a="closeModal">Cancel</button><button class="btn danger" data-a="resetAppGo" ${app.resetBusy ? "disabled" : ""}>${app.resetBusy ? "Checking" : "Erase everything"}</button>`);
+    case "status": return renderStatusSheet(app, c, deriveCharacter(c), statFx(c));
+    case "statusCfg": return renderStatusCfg();
     case "tool": return renderToolModal(app, c, deriveCharacter(c));
     case "quickEdit": return renderAllTools(app, c);
     case "allTools": return renderAllTools(app, c);

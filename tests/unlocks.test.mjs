@@ -20,7 +20,7 @@ t("front loaded: at least half the unlocks sit in levels 1-8, none above 2 per k
 t("every unlock id is accepted by the settings file reader", () => {
   const key = { accent: "accent", font: "font", skin: "skin", bg: "bg", other: "frame" };
   for (const u of U.UNLOCKS) { const out = cleanSettings({ kind: "settings", prefs: { [key[u.kind]]: u.id } }); assert.equal(out[key[u.kind]], u.id, u.id); }
-  assert.deepEqual(SECTION_KEYS.custom, ["accent", "font", "skin", "bg", "frame"]);
+  assert.deepEqual(SECTION_KEYS.custom, ["accent", "font", "skin", "bg", "frame", "stcompact"]);
 });
 t("locked values fall back, open and free ones stay", () => {
   assert.equal(U.safe("accent", "jade", 3, "blue"), "blue");

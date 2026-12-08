@@ -74,7 +74,11 @@ export function settingsBody(app) {
     earned("font", "font", "Font", "Uses fonts already on your device.", U.safe("font", p.font || "tome", nlv, "tome"), nlv, { kw: "text style typeface dyslexia readable" }) +
     earned("skin", "skin", "Theme", "A full palette. Overrides Auto, Dark Tome and Parchment.", U.safe("skin", p.skin || "none", nlv, "none"), nlv, { kw: "palette colors skin dark light" }) +
     earned("bg", "bg", "Sheet background", "The page behind the panels.", U.safe("bg", p.bg || "none", nlv, "none"), nlv, { kw: "wallpaper pattern texture" }) +
-    earned("frame", "other", "Frames", "", U.safe("other", p.frame || "none", nlv, "none"), nlv, { kw: "border gold gilded other" });
+    earned("frame", "other", "Frames", "", U.safe("other", p.frame || "none", nlv, "none"), nlv, { kw: "border gold gilded other" }) +
+    `<h3 class="setgroup">Status bar</h3>` +
+    sw("stcompact", "Compact card on phones", "Level, AC and HP stay. The rest opens from Status.", p.stcompact !== false, { kw: "status bar phone compact header" }) +
+    sw("showxp", "XP line", "", p.showxp !== false, { kw: "experience points" }) +
+    sw("showquick", "Numbers", "Initiative, speed, proficiency, passive.", p.showquick !== false, { kw: "initiative speed passive" });
 
   const feel =
     sw("sfx", "Button sounds", "Taps, page turns, dice.", sfxOn, { kw: "sound audio" }) +

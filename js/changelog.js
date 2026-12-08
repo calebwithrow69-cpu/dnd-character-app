@@ -2,11 +2,36 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.206";
+export const VERSION = "0.1.207";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.207",
+    date: "2026-12-08",
+    stage: "Pre-build",
+    blurb: "New sheet shell: Tools tab, compact status card, Main menu.",
+    groups: [
+      { title: "Sheet", items: [
+        "Armor class shows a flat shield by tier. The AC window lists the tiers and how much more AC reaches the next one.",
+        "On phones the bottom bar has a labelled Tools tab. It lists your quick tools with their current state.",
+        "The status card is shorter on phones. A Status button opens experience, numbers and active effects. Settings > Customization > Status bar has the switches.",
+        "Class, subclass, species and background show as chips on the status card. Each opens its Glossary entry.",
+        "Icons use a two-tone style."
+      ] },
+      { title: "Main menu", items: [
+        "New layout: character list with a detail pane on wide screens, and a side column with Glossary, Notes, Rulesets and Backup.",
+        "Campaign button added. It is a placeholder for an upcoming feature."
+      ] },
+      { title: "Navigation", items: [
+        "The phone and browser Back button and Escape go back one layer at a time instead of leaving the app."
+      ] },
+      { title: "Rules data", items: [
+        "The Base game ruleset list uses the full spell names from 0.1.206."
+      ] }
+    ]
+  },
   {
     v: "0.1.206",
     date: "2026-12-07",

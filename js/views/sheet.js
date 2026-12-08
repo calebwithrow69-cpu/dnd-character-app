@@ -19,11 +19,11 @@ import { levelUpPlan } from "../progression.js";
 import { concBanner } from "./character.js";
 import { deathBar } from "./deathbar.js";
 import { classicBody } from "./classic.js";
-import { hubCell, toolIco } from "./tools.js";
+import { hubCell, toolIco, toolsSheet } from "./tools.js";
 import { condLine } from "../conditions.js";
 import { xpForLevel } from "../rules.js";
 import { grantsOf } from "../effects.js";
-import { shieldSvg, armorTier } from "../shield.js";
+import { shieldSvg, armorTier, tierLadder } from "../shield.js";
 import { unitWeight, carried, fmtLb } from "../weights.js";
 import { rulesTab, renderRulesResults } from "./glossary.js";
 import { renderShopPage } from "./shop.js";
@@ -38,9 +38,9 @@ const levelLabel = l => (Number(l) === 0 ? "Cantrip" : `Level ${l}`);
 const PAGES = ["stats", "notes", "rules", "shop", "loadouts", "planner", "spellgl", "settings"];
 export function sheetTabs(app) {
   return [
-    ["stats", "Character", ICONS.stats],
+    ["stats", "Character", ICONS.char],
     ["notes", "Notes", ICONS.notes, "goNotes"],
-    ["hub", "Quick tools", ""],
+    ["hub", "Tools", ""],
     ["rules", "Glossary", ICONS.book],
     ["settings", "Settings", ICONS.settings]
   ];
@@ -117,7 +117,7 @@ export function renderSheet(app) {
     ${sheetBar(app, c, d, meta)}
     <main class="wrap page ${wide ? "wide" : ""}">
       ${tab === "rules" ? "" : c.dead ? `<div class="deadbar" role="status"><span><b>${esc(c.name)} has died.</b> ${c.dead.cause ? esc(c.dead.cause) : "Cause unknown."} <button class="linkbtn" data-a="editCause">${c.dead.cause ? "Edit" : "Add cause"}</button></span><button class="btn sm" data-a="reviveAsk" data-id="${esc(c.id)}" data-name="${esc(c.name)}">Revive</button></div>` : ""}
-      ${page || tab === "rules" ? "" : `<i class="statsent" aria-hidden="true"></i><div class="statwrap"><section class="status statcard" aria-label="Status">
+      ${page || tab === "rules" ? "" : `<i class="statsent" aria-hidden="true"></i><div class="statwrap"><section class="status statcard${app.prefs.stcompact === false ? " stfull" : ""}" aria-label="Status"><button class="stgear iconbtn" data-a="statusCfgOpen" aria-label="Status bar options">${ICONS.settings}</button>
         <div class="vitals">
           <button class="seal" data-a="openLevelMenu" aria-label="Level ${c.level}, ${(c.xp || 0).toLocaleString()} experience points">
             <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" class="ring-bg"/><circle cx="50" cy="50" r="45" class="ring-fg" pathLength="100" stroke-dasharray="${xpPct} 100"/></svg>
@@ -131,8 +131,9 @@ export function renderSheet(app) {
           </button>${fxMark(sfx, "hp.max")}`}
         </div>
         ${dying && !c.dead ? deathBar(app, c) : ""}
+        <div class="stid" aria-label="Character identity">${[["Class", c.class], ["Subclass", c.subclass], ["Species", c.species], ["Background", c.background]].filter(x => x[1]).map(([k, v]) => `<button class="stidc" data-a="glJump" data-name="${esc(v)}" aria-label="${k}: ${esc(v)}"><small>${k}</small><b>${esc(v)}</b></button>`).join("")}</div>
         <div class="statmeta">${app.prefs.showxp === false || c.levelMode === "milestone" ? "" : `<p class="xpline">${c.level >= 20 ? "" : `<span class="xpmini" aria-hidden="true"><i style="width:${xpReady ? 100 : xpPct}%"></i></span>`}${c.level >= 20 ? "Max level" : `${(c.xp || 0).toLocaleString()} XP \u00b7 ${xpReady ? "ready for level " + (c.level + 1) : (xpForLevel(c.level + 1) - (c.xp || 0)).toLocaleString() + " to level " + (c.level + 1)}`}</p>`}
-        ${condBar}</div>
+        ${condBar}<button class="stbtn" data-a="statusOpen" aria-label="Open status">Status <i aria-hidden="true"></i></button></div>
         ${app.prefs.showquick === false ? "" : `<div class="quick">
           <button data-a="rollInit" aria-label="Roll initiative"><b class="${fxClass(sfx, "init")}">${fmtMod(d.initiative)}</b><span>Initiative</span></button>
           <button data-a="openBreakdown" aria-label="Speed ${d.speed} feet"><b class="${fxClass(sfx, "speed")}">${d.speed}</b><span>Speed</span></button>
@@ -148,7 +149,7 @@ export function renderSheet(app) {
     </main>
     <nav class="tabs" aria-label="Sheet sections"><div class="in" style="grid-template-columns:repeat(${tabs.length},1fr)">
       ${tabs.map(([id, label, icon, act]) => id === "hub" ? hubCell(app) : `<button data-a="${act || "sheetTab"}"${act ? "" : ` data-tab="${id}"`} ${tab === id ? 'aria-current="page"' : ""}>${icon}<span>${label}</span>${dots.has(id) ? '<i class="newdot" aria-hidden="true"></i>' : ""}</button>`).join("")}
-    </div></nav></div>`;
+    </div></nav>${toolsSheet(app)}</div>`;
 }
 
 // ---- Attacks (shared by the Stats and Gear tabs) ----
@@ -369,7 +370,7 @@ export function coinsPanel(c) {
 
 export function acBody(c, d) {
   const ac = d.acInfo;
-  return `
+  return `<div class="tiercard">${tierLadder(d.ac)}</div>
         <div class="small">${ac.parts.map(([k, v]) => `<div class="rowline" style="min-height:34px;padding:4px 0"><span class="nm">${esc(k)}</span><span class="val">${k === ac.parts[0][0] ? v : fmtMod(v)}</span></div>`).join("")}</div>
         ${ac.warn ? `<p class="small" style="color:var(--red)">${esc(ac.warn)}</p>` : ""}
         ${ac.mode === "manual" ? `<p class="sub2">Nothing worn. AC from the values below.</p>

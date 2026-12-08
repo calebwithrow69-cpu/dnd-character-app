@@ -2,7 +2,7 @@
 // export/import of a settings file. Pure, no DOM. ASCII only.
 export const SECTION_KEYS = {
   appearance: ["theme", "size", "corners", "density"],
-  custom: ["accent", "font", "skin", "bg", "frame"],
+  custom: ["accent", "font", "skin", "bg", "frame", "stcompact"],
   feel: ["sfx", "vol", "haptics"],
   sheet: ["startTab", "width", "showxp", "showquick", "swipetabs"],
   play: ["wake", "keys", "turns", "concprompt"],
@@ -21,7 +21,7 @@ const CHOICES = {
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
   backupDays: ["0", "7", "14", "30"], restRations: ["0", "1", "2", "3", "4"]
 };
-const BOOLS = ["wake", "vignette", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "swipetabs", "experimental", "updateSplash", "hints"];
+const BOOLS = ["wake", "vignette", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "stcompact", "swipetabs", "experimental", "updateSplash", "hints"];
 
 export const SETTINGS_KEYS = Object.values(SECTION_KEYS).flat();
 

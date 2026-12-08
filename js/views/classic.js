@@ -81,7 +81,7 @@ function sensesPanel(c, d) {
   </div></div>`;
 }
 
-function slotPips(si, c) {
+export function slotPips(si, c) {
   if (!si || !si.slots.length) return "";
   const lab = l => (l === 0 ? "Cantrip" : "Level " + l);
   return `<div class="slotbox">${si.slots.map(r => {
