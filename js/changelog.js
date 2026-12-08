@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.208";
+export const VERSION = "0.1.209";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.209",
+    date: "2026-12-08",
+    stage: "Pre-build",
+    blurb: "Living and Fallen switch is back to normal height.",
+    groups: [
+      { title: "Main menu", items: [
+        "The Living / Fallen switch no longer stretches down the list column."
+      ] }
+    ]
+  },
   {
     v: "0.1.208",
     date: "2026-12-08",

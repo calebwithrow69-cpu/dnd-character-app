@@ -5208,7 +5208,7 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .hm-lh{display:flex;gap:8px;align-items:stretch}
 .hm-lh .hsearch{flex:1;min-width:0}
 .hm-new-b{display:inline-flex;align-items:center;gap:6px;flex:none}
-.hm-list .hlife{margin:0;max-width:none;min-width:0;width:100%}
+.hm-list .hlife{flex:none;margin:0;max-width:none;min-width:0;width:100%}
 .hm-list .hgrid{grid-template-columns:1fr;gap:8px}
 .hm-list .hcard .hc-ic{width:40px;height:40px;border-radius:50%}
 .hm-list .hcard.camp .hc-ic{border-radius:50%}
