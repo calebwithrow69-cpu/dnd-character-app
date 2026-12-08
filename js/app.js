@@ -1738,6 +1738,20 @@ const ACTIONS = {
   goRules() { APP.screen = "rules"; render(); window.scrollTo(0, 0); },
   homeMode(el) { APP.prefs.homeMode = el.dataset.v === "dm" ? "dm" : "player"; APP.homeQ = ""; savePrefs(); render(); },
   homeRow(el) { if (window.matchMedia && matchMedia("(min-width:900px)").matches) { APP.homeSel = el.dataset.id; render(); } else ACTIONS.openChar(el); },
+  hmTab(el) { APP.hmTab = el.dataset.v; render(); },
+  homeDo(el) {
+    const id = el.dataset.id, w = el.dataset.do, e = { dataset: { id } };
+    if (w === "pdf") return ACTIONS.regPdf(e);
+    if (w === "backup") return ACTIONS.regBackup(e);
+    if (w === "delete") return ACTIONS.regDelete(e);
+    ACTIONS.openChar(e); if (!APP.char) return;
+    if (w === "rest") ACTIONS.restPick();
+    else if (w === "dice") ACTIONS.toolOpen({ dataset: { id: "dice" } });
+    else if (w === "edit") ACTIONS.openEdit();
+    else if (w === "plan") ACTIONS.plannerOpen();
+    else if (w === "loadouts") ACTIONS.loadoutsMenu();
+    else if (w === "shop") ACTIONS.openShop();
+  },
   homeCampaign() { toast("Campaign is an upcoming feature"); },
   homeAlerts() { APP.homeAl = !APP.homeAl; render(); },
   homeCampContinue() { ACTIONS.goDmMode(); },

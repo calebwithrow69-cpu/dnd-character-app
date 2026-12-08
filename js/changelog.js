@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.207";
+export const VERSION = "0.1.208";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.208",
+    date: "2026-12-08",
+    stage: "Pre-build",
+    blurb: "Main menu fills the screen, with actions per character.",
+    groups: [
+      { title: "Main menu", items: [
+        "Full-width header and a library sidebar. Characters, Campaign, Glossary, Notes and Rulesets sit on the left, needs-attention items at the bottom.",
+        "The selected character shows a stats row and three tabs: Play (open, rest, dice), Plan (build planner, loadouts, shop) and Manage (edit, PDF, back up, delete).",
+        "Search sits above the list with a New button. Import character or backup is under the list.",
+        "Settings uses a gear icon and Plan uses a stairs icon."
+      ] }
+    ]
+  },
   {
     v: "0.1.207",
     date: "2026-12-08",
