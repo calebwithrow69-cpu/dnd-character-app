@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.210";
+export const VERSION = "0.1.211";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.211",
+    date: "2026-12-08",
+    stage: "Pre-build",
+    blurb: "One bottom bar on every main screen.",
+    groups: [
+      { title: "Navigation on phones", items: [
+        "The bottom bar stays on Characters, Glossary, Notes, Rulesets and More. The active tab is highlighted.",
+        "More is a screen, not a window: Rulesets, Back up, Import, Settings, Help.",
+        "The bar hides while a note is being edited."
+      ] }
+    ]
+  },
   {
     v: "0.1.210",
     date: "2026-12-08",

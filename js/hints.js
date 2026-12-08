@@ -49,7 +49,7 @@ HINTS.push(
     body: "Sort by newest, oldest or title. Categories sit above." },
   { id: "glTabs", where: "rules", sel: "#gl-tabs", title: "Rule categories",
     body: "Switch between spells, items, feats, classes and conditions. Search covers all of them." },
-  { id: "backup", where: "home", sel: ".hbk, .hm-more-i", title: "Backups",
+  { id: "backup", where: "home", sel: ".hbk, .libbar", title: "Backups",
     body: "Back up saves every character, note and campaign to one file. Do it before clearing browser data." }
 );
 

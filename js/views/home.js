@@ -139,12 +139,11 @@ export function renderHome(app) {
       <aside class="hm-side" aria-label="Library">
         <div class="hm-lab">Library</div>
         <nav class="hparts hm-nav" aria-label="Library">
-          ${nav("user", `<span class="l-d">Characters</span><span class="l-p">${mode === "dm" ? "Campaigns" : "Characters"}</span>`, 'data-a="homeMode" data-v="player"', `<em>${n}</em>`, mode === "player").replace('class="hm-ni press', `class="hm-ni press${mode === "dm" ? " ph-on" : ""}`)}
+          ${nav("user", "Characters", 'data-a="homeMode" data-v="player"', `<em>${n}</em>`, mode === "player")}
           ${nav("dm", "Campaign", 'data-a="homeCampaign"', '<i class="hm-new">New</i>')}
           ${nav("book", "Glossary", 'data-a="goRules"')}
           ${nav("notes", "Notes", 'data-a="goNotes"')}
           ${nav("sliders", "Rulesets", 'data-a="rsOpen"')}
-          <button class="hm-ni hm-more-i press" data-a="homeMore">${ic("more", 20)}<span>More</span></button>
         </nav>
         <div class="hm-low">
           ${nAl ? `<div class="hc-alerts${alOpen || nAl === 1 ? " open" : ""}"><div class="hc-alh"><b>Needs attention</b><em>${nAl}</em></div>${nAl > 1 ? `<button class="hc-alsum" data-a="homeAlerts" aria-expanded="${alOpen}">${nAl} need attention</button>` : ""}<div class="hc-alb">${alerts.join("")}</div></div>` : ""}
@@ -194,12 +193,25 @@ export function renderHomeMenu(app, m) {
     <div class="hmm-g">Manage</div>${row("pen", "Edit character", "edit")}${row("notes", "Character PDF", "pdf")}${row("save", "Back up", "backup")}${row("trash", "Delete", "delete", " danger")}</div>`;
   return modalShell(esc(raw.name || "Unnamed"), body, `<button class="btn" data-a="closeModal">Done</button>`);
 }
-// Phone: what does not fit in the bottom bar.
-export function renderHomeMore(app) {
+// One bottom bar for every top-level screen below 900px. The app draws it (syncLibBar in app.js), so a screen cannot forget it.
+export const LIB_SCREENS = ["home", "roster", "rules", "notes", "rulesets", "more"];
+const LIB_ACTIVE = { home: "home", roster: "home", rules: "rules", notes: "notes", rulesets: "more", more: "more" };
+export function libBarOn(app) {
+  if (!LIB_SCREENS.includes(app.screen)) return false;
+  if (app.screen === "notes" && app.nb && app.nb.edit) return false; // writing a note owns the bottom of the screen
+  return true;
+}
+export function libBar(app) {
+  const on = LIB_ACTIVE[app.screen], dm = app.prefs.homeMode === "dm";
+  const tab = (id, ico, label) => `<button class="lb-i press${on === id ? " on" : ""}" data-a="libGo" data-v="${id}"${on === id ? ' aria-current="page"' : ""}>${ic(ico, 22)}<span>${label}</span></button>`;
+  return `<nav class="libbar" aria-label="Main">${tab("home", "user", dm ? "Campaigns" : "Characters")}${tab("rules", "book", "Glossary")}${tab("notes", "notes", "Notes")}${tab("more", "more", "More")}</nav>`;
+}
+// More: everything that is not in the bar.
+export function renderMore(app) {
   const bk = app.prefs && app.prefs.lastBackup, days = bk ? Math.floor((Date.now() - bk) / 864e5) : null;
-  const when = bk ? (days === 0 ? "today" : days + (days === 1 ? " day ago" : " days ago")) : "never";
-  const row = (ico, label, a, sub = "", w = "") => `<button class="hmm-r" data-a="${a}" data-do="${w}">${ic(ico, 20)}<span>${label}${sub ? `<small>${sub}</small>` : ""}</span></button>`;
-  const body = `<div class="hmm">${row("sliders", "Rulesets", "homeMoreDo", "", "rs")}${row("save", "Back up everything", "homeMoreDo", "Last backup: " + when, "backup")}${row("download", "Import character or backup", "homeMoreDo", "", "import")}</div>
-    <p class="devnote" role="note">Under development. Expect issues.</p>`;
-  return modalShell("More", body, `<button class="btn" data-a="closeModal">Done</button>`);
+  const when = bk ? (days <= 0 ? "today" : days + (days === 1 ? " day ago" : " days ago")) : "never";
+  const row = (ico, label, a, sub = "") => `<button class="hmm-r press" data-a="${a}">${ic(ico, 20)}<span>${label}${sub ? `<small>${sub}</small>` : ""}</span></button>`;
+  return `${topbar("More", "", { back: "goHome" })}
+    <main class="wrap page"><div class="hmm more">${row("sliders", "Rulesets", "rsOpen")}${row("save", "Back up everything", "exportAll", "Last backup: " + when)}${row("download", "Import character or backup", "importPrompt")}${row("gear", "Settings", "openSettings")}${row("help", "Help", "helpOpen")}</div>
+    <p class="devnote" role="note">Under development. Expect issues.</p></main>`;
 }

@@ -48,7 +48,9 @@ for(const [w,h] of SIZES){
   out.push("fallen tab: "+JSON.stringify(await audit()));await shot("fallen");
   await pg.click("[data-a=homeLife][data-v=living]").catch(()=>{});
   if(+w>=900)for(const t of ["plan","manage"]){await pg.click("[data-a=hmTab][data-v="+t+"]");await pg.waitForTimeout(200);out.push(t+": "+JSON.stringify(await audit()));}
-  if(+w<900){await pg.click("[data-a=homeMenu]:visible");await pg.waitForTimeout(300);out.push("menu: "+JSON.stringify(await audit()));await shot("menu");await syn("closeModal");await pg.waitForTimeout(200);await pg.click("[data-a=homeMore]");await pg.waitForTimeout(300);await shot("more");await syn("closeModal");}
+  if(+w<900){await pg.click("[data-a=homeMenu]:visible");await pg.waitForTimeout(300);out.push("menu: "+JSON.stringify(await audit()));await shot("menu");await syn("closeModal");await pg.waitForTimeout(200);
+    for(const v of ["rules","notes","more","home"]){await pg.click('.lb-i[data-v="'+v+'"]');await pg.waitForTimeout(400);const r=await pg.evaluate(()=>{const e=document.querySelector("#lib-root .libbar");const b=e&&e.getBoundingClientRect();return{bar:!!e&&getComputedStyle(document.querySelector("#lib-root")).display!=="none"&&b.bottom>=innerHeight-1,on:(document.querySelector(".lb-i.on")||{}).textContent||"",screen:APP.screen,side:document.documentElement.scrollWidth>innerWidth+1}});const want={rules:"glossary",notes:"notes",more:"more",home:"characters"}[v];out.push("bar on "+v+": "+JSON.stringify(r.bar&&r.on.trim().toLowerCase()===want&&!r.side?[]:["bar missing or wrong tab ("+JSON.stringify(r)+")"]))}
+    }
   await shot("manage");
   await pg.click("[data-a=homeMode][data-v=dm]").catch(async()=>{await pg.evaluate(()=>{const x=[...document.querySelectorAll("[data-a=homeMode]")].find(e=>/dungeon/i.test(e.textContent));x&&x.click()})});
   await pg.waitForTimeout(400);

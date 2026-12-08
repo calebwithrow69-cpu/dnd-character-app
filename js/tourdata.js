@@ -8,8 +8,8 @@ export const TOURS = {
       { sel: "#home-book", title: "Main button", body: "Opens your last character, or starts your first. In DM mode it opens the last campaign." },
       { sel: ".hmode", title: "Player or DM", body: "Switch between your characters and your campaigns. Each DM campaign keeps its own party, creatures and fights." },
       { sel: ".hsec", title: "Your list", body: "Newest first. New creates one, and search appears past six. Manage lists every character with backup, PDF and delete." },
-      { sel: ".hparts", title: "Glossary and Notes", body: "Both work offline. The glossary Notes belong to you, not to one character." },
-      { sel: ".hbk, .hm-more-i", title: "Backups", body: "Everything is stored in this browser only. Back up here, and install the app so the browser keeps it." },
+      { sel: ".hparts, .libbar", title: "Glossary and Notes", body: "Both work offline. The glossary Notes belong to you, not to one character." },
+      { sel: ".hbk, .libbar", title: "Backups", body: "Everything is stored in this browser only. Back up here, and install the app so the browser keeps it." },
       { sel: '[data-a="openSettings"]', title: "Settings", body: "Rulesets, sounds, the update history and data tools." }
     ]
   },

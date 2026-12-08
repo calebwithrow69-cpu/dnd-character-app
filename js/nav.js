@@ -4,10 +4,10 @@
 // sub = the sheet tab inside Character (gear, spells, ...). Only screen + tab + id make two places different.
 // ASCII only.
 
-export const TRACKED = ["home", "roster", "rules", "notes", "sheet", "graveyard"];
+export const TRACKED = ["home", "roster", "rules", "notes", "sheet", "graveyard", "more"];
 export const MAIN_SUB = ["", "sheet", "play"];
 const PAGE_LABEL = { stats: "Character", notes: "Notes", rules: "Glossary", shop: "Shop", loadouts: "Loadouts", planner: "Build Planner", spellgl: "Spell glossary", settings: "Settings" };
-const SCREEN_LABEL = { home: "Main menu", roster: "Characters", rules: "Glossary", notes: "Notes", graveyard: "Graveyard" };
+const SCREEN_LABEL = { home: "Main menu", roster: "Characters", rules: "Glossary", notes: "Notes", graveyard: "Graveyard", more: "More" };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const keyOf = l => l.screen + "|" + l.tab + "|" + l.id;

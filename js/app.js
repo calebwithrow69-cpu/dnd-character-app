@@ -36,7 +36,7 @@ import { applyPatch, loadPatch } from "./dm.js";
 import { exportSettings, cleanSettings, resetKeys } from "./prefsdata.js";
 import { toast, platform, dateStamp, setGlossary, glossaryEntry, formatText, esc, ICONS, conditionIcon } from "./ui.js";
 import { renderRoster, renderUnlock } from "./views/roster.js";
-import { renderHome, renderRulesPage, lastCharacter, homeGrid } from "./views/home.js";
+import { renderHome, renderRulesPage, lastCharacter, homeGrid, renderMore, libBar, libBarOn } from "./views/home.js";
 import { promptInstall, downloadShortcut, appUrl, installInfo } from "./install.js";
 import { trashAdd, trashTake, trashList } from "./trash.js";
 import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
@@ -484,7 +484,7 @@ function renderOnce() {
   maybeStorageIntro();
   maybeAutoTour();
   maybePhys();
-  syncHint(); syncVitals(); syncCondbar(); syncHistory();
+  syncHint(); syncVitals(); syncCondbar(); syncHistory(); syncLibBar();
   if (APP.dmm && (APP.screen === "dmview" || APP.screen === "dmmode")) runTvFx(APP.dmm.d.combat && APP.dmm.d.combat.hit);
   syncHelpBtn();
   syncBarHeight();
@@ -513,6 +513,14 @@ const DEAD_OK = new Set(["hintDone", "hintsOff", "hintsShowAgain", "helpOpen", "
 const inNotes = () => APP.screen === "notes" || (APP.screen === "sheet" && APP.sheetTab === "notes");
 // Sheet pages (Notes, Shop, Settings) open inside the sheet frame like Rules does.
 function openPage(tab) { closeModal(); APP.selItem = null; APP.hubOpen = false; if (tab !== "planner") APP.plSrc = null; APP.sheetTab = tab; render(); window.scrollTo(0, 0); }
+// The bottom bar of the top-level screens lives outside #app, so every screen gets the same one and none can lose it.
+function syncLibBar() {
+  let r = document.getElementById("lib-root");
+  if (!r) { r = document.createElement("div"); r.id = "lib-root"; document.body.appendChild(r); }
+  const on = libBarOn(APP), html = on ? libBar(APP) : "";
+  if (r.innerHTML !== html) r.innerHTML = html;
+  document.body.classList.toggle("hasbar", on);
+}
 function renderNow() {
   if (window.__boot) window.__boot(100);
   const mb = modalRoot.querySelector(".modal-body"), rs = document.querySelector(".results");
@@ -522,6 +530,7 @@ function renderNow() {
   if (APP.screen === "home") mount.innerHTML = renderHome(APP);
   else if (APP.screen === "rules") mount.innerHTML = renderRulesPage(APP);
   else if (APP.screen === "roster") mount.innerHTML = renderRoster(APP);
+  else if (APP.screen === "more") mount.innerHTML = renderMore(APP);
   else if (APP.screen === "dm" && APP.dm) mount.innerHTML = renderDm(APP);
   else if (APP.screen === "dmmode" && APP.dmm) mount.innerHTML = renderDmMode(APP);
   else if (APP.screen === "dmview" && APP.dmm) mount.innerHTML = renderDmView(APP);
@@ -1740,11 +1749,16 @@ const ACTIONS = {
   homeRow(el) { if (window.matchMedia && matchMedia("(min-width:900px)").matches) { APP.homeSel = el.dataset.id; render(); } else ACTIONS.openChar(el); },
   hmTab(el) { APP.hmTab = el.dataset.v; render(); },
   homeMenu(el) { openModal({ type: "homeMenu", id: el.dataset.id }); },
-  homeMore() { openModal({ type: "homeMore" }); },
-  homeMoreDo(el) { closeModal(); const w = el.dataset.do; if (w === "rs") ACTIONS.rsOpen(); else if (w === "backup") ACTIONS.exportAll(); else if (w === "import") ACTIONS.importPrompt(); },
+  goMore() { closeModal(); APP.screen = "more"; render(); window.scrollTo(0, 0); },
+  libGo(el) {
+    const v = el.dataset.v, here = { home: ["home", "roster"], rules: ["rules"], notes: ["notes"], more: ["more"] }[v];
+    if (here && here.includes(APP.screen)) { window.scrollTo(0, 0); return; }
+    closeModal();
+    if (v === "home") ACTIONS.backToRoster(); else if (v === "rules") ACTIONS.goRules(); else if (v === "notes") ACTIONS.goNotes(); else if (v === "more") ACTIONS.goMore();
+  },
   homeDo(el) {
     const id = el.dataset.id, w = el.dataset.do, e = { dataset: { id } };
-    if (APP.modal && (APP.modal.type === "homeMenu" || APP.modal.type === "homeMore")) closeModal();
+    if (APP.modal && APP.modal.type === "homeMenu") closeModal();
     if (w === "pdf") return ACTIONS.regPdf(e);
     if (w === "backup") return ACTIONS.regBackup(e);
     if (w === "delete") return ACTIONS.regDelete(e);
