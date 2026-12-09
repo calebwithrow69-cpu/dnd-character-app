@@ -63,7 +63,8 @@ for (const [w, h] of [[390, 844], [820, 1100], [1280, 800]]) {
   await pg.evaluate(() => { delete APP.prefs.sheetLayout; }); await syn("slReset"); await pg.waitForTimeout(300);
   const full = await pg.evaluate(() => ({ x: document.documentElement.scrollWidth > innerWidth + 1, blocks: [...document.querySelectorAll(".cl-flow [data-block]")].map(e => e.dataset.block), banner: !!document.querySelector(".shopban[data-a=slOpen]") }));
   check(tag + "default layout: no sideways scroll", !full.x);
-  check(tag + "default layout shows every block", ["identity", "status", "abilities", "statweb", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"].every(b => full.blocks.includes(b) || b === "spellcasting"), full.blocks.join(","));
+  check(tag + "default layout: stat web and skill roller up top, no duplicate abilities block", full.blocks.includes("statweb") && full.blocks.includes("skills") && !full.blocks.includes("abilities"), full.blocks.join(","));
+  check(tag + "default layout shows every block", ["identity", "status", "statweb", "skills", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"].every(b => full.blocks.includes(b) || b === "spellcasting"), full.blocks.join(","));
   check(tag + "layout editor banner at the top", full.banner);
 
   // Two columns on a laptop, one on a phone; the status card pins as AC and HP once it scrolls away, with no jump in page height.
@@ -100,8 +101,11 @@ for (const [w, h] of [[390, 844], [820, 1100], [1280, 800]]) {
   check(tag + "Physical traits form has six fields", open.phys.join() === "age,eyes,hair,height,skin,weight", open.phys.join());
   check(tag + "Details and Allies forms are complete", ["alignment", "allies", "appearance", "backstory"].every(f => open.fields.includes(f)), open.fields.join());
 
-  // 3. A filled character shows every field.
-  await pg.evaluate(f => { const c = APP.char; Object.assign(c, { alignment: f.alignment, appearance: f.appearance, backstory: f.backstory, allies: f.allies, phys: f.phys }); APP.slOpen = {}; }, FILLED);
+  // 3. A filled character shows every field. Force a layout with every block on, including the optional
+  // abilities tiles block (not in the default since 0.2.4), so parts 3 and 4 still cover it.
+  await pg.evaluate(f => { const c = APP.char; Object.assign(c, { alignment: f.alignment, appearance: f.appearance, backstory: f.backstory, allies: f.allies, phys: f.phys }); APP.slOpen = {};
+    const ids = ["identity", "status", "abilities", "favorites", "physical", "allies", "statweb", "skills", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "profs", "details"];
+    APP.prefs.sheetLayout = { blocks: ids.map(id => ({ id, on: true })) }; }, FILLED);
   await syn("skView", { v: "list" }); await pg.waitForTimeout(300);
   const seen = await pg.evaluate(() => {
     const c = APP.char, page = document.querySelector(".cl-flow"), txt = page.innerText.toLowerCase(), val = [...page.querySelectorAll("input,textarea")].map(e => e.value.toLowerCase()).join("|");

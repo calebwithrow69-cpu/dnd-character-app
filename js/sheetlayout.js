@@ -26,7 +26,7 @@ export const PRESETS = [
   { id: "numbers", label: "Numbers", about: "Scores, saves, skills, proficiencies", on: ["status", "abilities", "senses", "profs"] },
   { id: "caster", label: "Caster", about: "Spells up front", on: ["status", "favorites", "spellcasting", "abilities", "trackers", "senses"] },
   { id: "combat", label: "Combat", about: "Attacks and counters first", on: ["status", "favorites", "weapons", "trackers", "abilities", "senses", "spellcasting"] },
-  { id: "full", label: "Everything", about: "Every block except the repeated skills list", on: ["identity", "status", "favorites", "abilities", "statweb", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"] }
+  { id: "full", label: "Everything", about: "Stat web and skill roller up top, then every block", on: ["identity", "status", "statweb", "skills", "favorites", "weapons", "spellcasting", "senses", "trackers", "equipped", "coins", "feats", "physical", "profs", "details", "allies"] }
 ];
 const IDS = BLOCKS.map(b => b.id);
 export const blockOf = id => BLOCKS.find(b => b.id === id);

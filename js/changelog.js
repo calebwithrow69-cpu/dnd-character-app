@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.3";
+export const VERSION = "0.2.4";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.4",
+    date: "2026-12-09",
+    stage: "Beta",
+    blurb: "One consistent bottom bar, a cleaner sheet, and a prompt menu.",
+    groups: [
+      { title: "Fixes", items: [
+        "The bottom bar is now the same whether a character is open or not, so it no longer jumps when you switch tabs.",
+        "The Hints switch in Settings turns hints off.",
+        "The Sheet tab shows one stat web plus skill roller at the top, not two copies of your scores."
+      ] },
+      { title: "Main menu", items: [
+        "A larger Player / Dungeon Master switch; the logo and the Help and Settings icons moved out of the header (Settings and Help live under More).",
+        "Removed the Rest and Dice shortcuts from the character card."
+      ] }
+    ]
+  },
   {
     v: "0.2.3",
     date: "2026-12-09",

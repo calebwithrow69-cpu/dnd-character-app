@@ -95,7 +95,7 @@ const HM_TABS = [["play", "Play", "play"], ["plan", "Plan", "plan"], ["manage", 
 // One row of the action card: icon, title, one-line state, one button.
 const hmRow = (ico, title, sub, label, attrs, cls = "") => `<div class="hm-row"><span class="hm-ri">${ic(ico, 22)}</span><span class="hm-rt"><b>${title}</b><small>${sub}</small></span><button class="btn pri sm${cls}" ${attrs}>${label}</button></div>`;
 const HM_ROWS = {
-  play: id => [["play", "Open character sheet", "Pick up where you left off", "Open", `data-a="homeDo" data-do="open" data-id="${id}"`], ["glass", "Rest", "Short or long", "Rest", `data-a="homeDo" data-do="rest" data-id="${id}"`], ["die", "Roll dice", "Without opening the sheet", "Roll", `data-a="homeDo" data-do="dice" data-id="${id}"`]],
+  play: id => [["play", "Open character sheet", "Pick up where you left off", "Open", `data-a="homeDo" data-do="open" data-id="${id}"`]],
   plan: id => [["plan", "Build planner", "Levels ahead", "Plan", `data-a="homeDo" data-do="plan" data-id="${id}"`], ["pack", "Loadouts", "Saved gear sets", "Open", `data-a="homeDo" data-do="loadouts" data-id="${id}"`], ["bag", "Shop", "Gear and supplies", "Shop", `data-a="homeDo" data-do="shop" data-id="${id}"`]],
   manage: id => [["pen", "Edit character", "Name, scores, details", "Edit", `data-a="homeDo" data-do="edit" data-id="${id}"`], ["notes", "Character PDF", "Official 2024 sheet", "PDF", `data-a="homeDo" data-do="pdf" data-id="${id}"`], ["save", "Back up", "One character file", "Back up", `data-a="homeDo" data-do="backup" data-id="${id}"`], ["trash", "Delete", "Asks before removing", "Delete", `data-a="homeDo" data-do="delete" data-id="${id}"`, " danger"]]
 };
@@ -114,7 +114,6 @@ export function renderHome(app) {
     const line = [`Level ${c.level || 1}`, c.species, c.class].filter(Boolean).join(" ");
     hero = `<section class="hm-hero"><span class="hm-av" style="--eh:${e.hue}">${emblem("class", c.class)}</span><div class="hm-ht"><span class="k">${isLast ? "LAST PLAYED" : "SELECTED"}</span><h2>${esc(c.name || "Unnamed")}</h2><span class="s">${esc(line)}${c.subclass ? ", " + esc(c.subclass) : ""}</span></div>
       <button class="hm-go" id="home-book" ${isLast ? 'data-a="homeContinue"' : `data-a="openChar" data-id="${esc(sel.id)}"`} aria-label="Continue as ${esc(c.name || "character")}">${ic("play", 14)}<span>Continue</span></button>
-      <span class="hm-quick"><button class="hm-q" data-a="homeDo" data-do="rest" data-id="${esc(sel.id)}" aria-label="Rest">${ic("glass", 20)}<span>Rest</span></button><button class="hm-q" data-a="homeDo" data-do="dice" data-id="${esc(sel.id)}" aria-label="Roll dice">${ic("die", 20)}<span>Dice</span></button></span>
       <div class="hm-stats"><div><b>${esc(g.hp)}/${esc(g.max)}</b><small>HP</small></div><div><b>${esc(g.ac)}</b><small>AC</small></div><div><b>${esc(g.speed)}</b><small>SPEED</small></div><div><b>${sgn(g.init)}</b><small>INIT</small></div><div><b>+${g.prof}</b><small>PROF</small></div></div></section>`;
     const tab = HM_ROWS[app.hmTab] ? app.hmTab : "play";
     panel = `<div class="hm-card"><div class="hm-tabs" role="tablist" aria-label="Character actions">${HM_TABS.map(([id, label, ico]) => `<button role="tab" data-a="hmTab" data-v="${id}" aria-selected="${tab === id}">${ic(ico, 18)}<span>${label}</span></button>`).join("")}</div>
@@ -131,7 +130,7 @@ export function renderHome(app) {
   const nAl = alerts.length, alOpen = !!app.homeAl;
   const nav = (ico, label, attrs, extra = "", on = false) => `<button class="hm-ni press${on ? " on" : ""}" ${attrs}${on ? ' aria-current="page"' : ""}>${ic(ico, 20)}<span>${label}</span>${extra}</button>`;
   return `<main class="home hm" aria-label="Home">
-    <header class="hm-top"><span class="hh-brand">${LOGO}<h1 class="hh-t">THE SHEET</h1></span>
+    <header class="hm-top"><span class="hh-brand"><h1 class="hh-t">THE SHEET</h1></span>
       <div class="seg hmode hm-mode" role="group" aria-label="Mode"><button data-a="homeMode" data-v="player" aria-pressed="${mode === "player"}">${ic("pen", 16)}<span>Player</span></button><button data-a="homeMode" data-v="dm" aria-pressed="${mode === "dm"}">${ic("eye", 16)}<span class="hm-long">Dungeon Master</span><span class="hm-short">DM</span></button></div>
       <span class="hm-acts"><button class="hm-tb" data-a="helpOpen" aria-label="Help">${ic("help", 20)}<span>Help</span></button><button class="hm-tb" data-a="openSettings" aria-label="Settings">${ic("gear", 20)}<span>Settings</span></button></span></header>
     <div class="hm-body">
@@ -210,9 +209,11 @@ export function libBarOn(app) {
   if (app.screen === "notes" && app.nb && app.nb.edit) return false; // writing a note owns the bottom of the screen
   return true;
 }
+// Reuses the sheet's nav.tabs markup and CSS so the bottom bar looks and sits identically whether a
+// character is open (sheet) or not (Home, Notes, Glossary) - no shift when you switch.
 export function libBar(app) {
   const on = LIB_ACTIVE[app.screen], dm = app.prefs.homeMode === "dm", inChar = !!app.char;
-  const tab = (id, ico, label) => `<button class="lb-i press${on === id ? " on" : ""}" data-a="libGo" data-v="${id}"${on === id ? ' aria-current="page"' : ""}>${ic(ico, 22)}<span>${label}</span></button>`;
+  const tab = (id, ico, label) => `<button data-a="libGo" data-v="${id}"${on === id ? ' aria-current="page"' : ""}>${ic(ico, 24)}<span>${label}</span></button>`;
   const first = inChar ? tab("char", "user", "Character") : tab("home", "user", dm ? "Campaigns" : "Characters");
-  return `<nav class="libbar" aria-label="Main">${first}${tab("notes", "notes", "Notes")}${tab("rules", "book", "Glossary")}${tab("more", "more", "More")}</nav>`;
+  return `<nav class="tabs libbar" aria-label="Main"><div class="in" style="grid-template-columns:repeat(4,1fr)">${first}${tab("notes", "notes", "Notes")}${tab("rules", "book", "Glossary")}${tab("more", "more", "More")}</div></nav>`;
 }

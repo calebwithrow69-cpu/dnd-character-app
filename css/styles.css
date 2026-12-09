@@ -2023,8 +2023,8 @@ body.cx-on .btn.incomplete{opacity:.6}
 .sheetview[data-sheet="classic"] .status{background:var(--panel);border:1px solid var(--line);border-radius:var(--card-r);padding:18px 14px 14px;margin-top:14px;box-shadow:0 8px 22px rgba(30,8,12,.1)}
 .sheetview[data-sheet="classic"] .status .xpline{margin:10px 0 0;color:var(--muted)}
 .sheetview[data-sheet="classic"] .status .quick{margin-top:12px;border-radius:12px}
-.sheetview[data-sheet] nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:20px;box-shadow:0 10px 28px rgba(30,8,12,.35)}
-.sheetview[data-sheet] nav.tabs button{border-radius:16px}
+.sheetview[data-sheet] nav.tabs,nav.libbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:20px;box-shadow:0 10px 28px rgba(30,8,12,.35)}
+.sheetview[data-sheet] nav.tabs button,nav.libbar button{border-radius:16px}
 
 .sheetview[data-sheet="classic"] .subtabs.seg{display:flex;gap:0;margin:2px 0 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;overflow-x:auto;scrollbar-width:none}
 .sheetview[data-sheet="classic"] .subtabs.seg::-webkit-scrollbar{display:none}
@@ -5285,11 +5285,13 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 @media (max-width:899.98px){
   .hm-top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
   .hm-top .hh-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .hm-top .hh-brand{flex:none}
+  /* phone: no brand, no header actions (Help/Settings live in More) - the Player/DM toggle owns the bar */
+  .hm-top .hh-brand{display:none}
+  .hm-top .hm-acts{display:none}
   .hm-top .hm-mode,.hm-mode{grid-column:auto;grid-row:auto;flex:1;width:auto;max-width:none;min-width:0}
-  .hm-mode button svg{display:none}
+  .hm-mode button svg{display:inline-block}
+  .hm-mode button{min-height:48px;font-size:.84rem}
   .hm-long{display:none}.hm-short{display:inline}
-  .hm-acts{flex:none;display:flex;gap:6px}
   .hm-body{padding:12px;gap:12px}
   /* alert reads as a button */
   .hwarn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 14px;border-radius:12px;text-align:left}
@@ -5327,11 +5329,8 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .hmm.more{max-width:560px;margin:0 auto}
 @media (max-width:899.98px){
   body.hasbar #lib-root{display:block}
-  body.hasbar #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-  .libbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);background:linear-gradient(160deg,var(--card-hi),var(--card-lo));border-top:1px solid #ffffff2e;box-shadow:0 -6px 18px #0000003a}
-  .lb-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:8px 2px 9px;font:700 .68rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--card-ink)}
-  .lb-i svg{flex:none}
-  .lb-i.on{background:#F5ECD6;color:var(--card-accent-ink)}
+  body.hasbar #app{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  /* .libbar reuses nav.tabs markup and the floating-pill styling, so the bottom bar is identical with or without a character open */
 }
 @media (min-width:900px){.hm-hero .hm-quick{display:none}}
 .hmm.more{gap:0;padding:4px 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}

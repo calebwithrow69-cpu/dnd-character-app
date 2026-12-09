@@ -736,6 +736,7 @@ const PREF_TOGGLES = {
   cxfx: { get: p => p.cxfx !== false, set: (p, v) => { p.cxfx = v; } },
   concprompt: { get: p => !!p.concprompt, set: (p, v) => { p.concprompt = v; if (!v) APP.concPrompt = null; } },
   updateSplash: { get: p => p.updateSplash !== false, set: (p, v) => { p.updateSplash = v; } },
+  hints: { get: p => p.hints !== false, set: (p, v) => { p.hints = v; if (!v) clearHint(); } },
   debug: { get: p => !!p.debug, set: (p, v) => { p.debug = v; } },
   experimental: { get: p => !!p.experimental, set: (p, v) => { p.experimental = v; if (!v && APP.shopCat === "loot") APP.shopCat = "All"; } },
   gwm: { get: () => !!APP.gwm, set: (p, v) => { APP.gwm = v; } }
@@ -1990,7 +1991,7 @@ const ACTIONS = {
       if (v) sfx("confirm");
     }
     if (el.dataset.k === "haptics" && v) { try { navigator.vibrate(30); } catch (e) { } }
-    if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "debug"].includes(el.dataset.k)) render();
+    if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "debug", "hints"].includes(el.dataset.k)) render();
   },
   lockedTap(el) { toast(el.dataset.n + " unlocks at note level " + el.dataset.lv); },
   customOpen() { closeModal(); ACTIONS.openSettings(); APP.setSel = "custom"; render(); },
