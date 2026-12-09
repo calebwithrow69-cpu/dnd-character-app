@@ -91,6 +91,7 @@ import { layoutOf, presetBlocks, moveBlock, toggleBlock } from "./sheetlayout.js
 import { layoutActions, bindLayoutEditor } from "./layoutdrag.js";
 import { ftState, ftResults } from "./views/features.js";
 import * as fpk from "./featpicks.js";
+import * as elx from "./elixirs.js";
 import { featureEntries, ftDefault } from "./featurelist.js";
 import * as SD from "./shopdata.js";
 import { renderCxShopResults } from "./views/cxshop.js";
@@ -2562,6 +2563,7 @@ const ACTIONS = {
     c.concentration = null;
     c.active = [];
     c.prepBase = preparedNames(c);
+    if (elx.has(c)) { elx.longRest(c); rows.push({ label: "Elixirs", from: "0", to: String(c.elixirs.length), tone: "good" }); }
     save();
     APP.modal = { type: "restDone", rows, log: picked.log, random: picked.random }; render();
   },
@@ -3223,6 +3225,26 @@ const ACTIONS = {
   ldTab(el) { APP.ldTab = el.dataset.v; render(); },
   bagFilter(el) { APP.bagFilter = el.dataset.k; render(); },
   loadoutOpen(el) { openModal(el.dataset.kit ? { type: "loadout", kit: el.dataset.kit } : { type: "loadout", id: el.dataset.id }); },
+  elxRoll() { const c = APP.char; if (!elx.has(c)) return; elx.longRest(c); saveAndRender(); toast("Elixirs rolled"); },
+  elxSlot(el) {
+    const c = APP.char, d = deriveCharacter(c, APP.library), lv = elx.slotFor(c, d.spellInfo && d.spellInfo.slots);
+    if (!lv) { toast("No spell slot"); return; }
+    if (!elx.addChosen(c, el.dataset.v)) return;
+    c.spellcasting.slotsUsed[lv - 1] = (c.spellcasting.slotsUsed[lv - 1] || 0) + 1; saveAndRender(); toast(`${el.dataset.v} made, level ${lv} slot`);
+  },
+  elxGive(el) { const c = APP.char, e = elx.take(c, el.dataset.id); if (!e) return; const t = elx.detail(c, e.effect); saveAndRender(); toast(t.dice ? `${e.effect}: ${t.dice} + ${t.flat}` : t.text); },
+  elxDrink(el) {
+    const c = APP.char, e = elx.take(c, el.dataset.id); if (!e) return; const t = elx.detail(c, e.effect);
+    if (t.dice) {
+      const n = parseInt(t.dice, 10); let sum = t.flat; for (let i = 0; i < n; i++) sum += rollDie(8);
+      c.hp.cur = Math.min(c.hp.max, c.hp.cur + Math.max(0, sum)); toast(`Healed ${Math.max(0, sum)}`);
+    } else {
+      const entry = { id: "elx-" + e.id, name: "Elixir of " + e.effect, level: 0, conc: false, effects: t.fx || [] };
+      if (t.rounds) entry.rounds = t.rounds;
+      c.spellfx = [...(c.spellfx || []).filter(x => x.name !== entry.name), entry]; toast(t.text);
+    }
+    saveAndRender();
+  },
   fpOpen(el) {
     const c = APP.char, g = fpk.picksOf(APP.library, c).find(x => x.key === el.dataset.key); if (!g) return;
     openModal({ type: "featPick", key: g.key, sel: g.have.slice(0, g.n), q: "" });
@@ -3795,6 +3817,11 @@ function applyLevelUp() {
   if (APP.shopAfterChoices) { APP.shopAfterChoices = false; APP.charSub = "gear"; APP.shopQuery = ""; APP.shopCat = "All"; APP.shopTrained = true; APP.sheetTab = "shop"; }
   render(); window.scrollTo(0, 0);
   toast(d.fromCreation ? (APP.charSub === "gear" ? "Now spend your gold on starting gear" : "Level 1 choices saved") : `${c.name} is now level ${c.level}!`);
+  if (!d.fromCreation) {
+    fpk.syncGrants(c, APP.library);
+    const all = fpk.picksOf(APP.library, c), pend = all.filter(g => !g.optional && g.need > 0), swap = all.find(g => g.key === "Magic Item Plans");
+    const next = pend[0] || swap; if (next) setTimeout(() => ACTIONS.fpOpen({ dataset: { key: next.key } }), 600);
+  }
 }
 
 // ---- drag and drop (laptop; phones use tap-then-tap)

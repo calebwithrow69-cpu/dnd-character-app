@@ -3,6 +3,7 @@ import { esc, kRow, kGroup, searchBox, ICONS, tabBanner } from "../ui.js";
 import { findByName, subclassesFor } from "../data.js";
 import { needsFirstChoices } from "./sheet.js";
 import { picksPanel } from "./featpicks.js";
+import { elixirPanel, companionPanel } from "./companion.js";
 import { featureEntries, ftCounts, ftActive, ftApply, ftDefault, FT_TABS, FT_USES, FT_GROUPS, FT_SORTS } from "../featurelist.js";
 
 export const ftState = app => app.ft || (app.ft = ftDefault());
@@ -54,7 +55,7 @@ export function featuresView(app, c) {
   ].join("");
   return `${tabBanner("plannerOpen", ICONS.plan, "Build Planner")}
     ${warn ? `<div class="panel"><div class="panel-body flush">${warn}</div></div>` : ""}
-    ${picksPanel(app, c)}
+    ${picksPanel(app, c)}${elixirPanel(app, c)}${companionPanel(app, c)}
     <div class="shelf ft-tabs" role="group" aria-label="Feature shelves">${FT_TABS.map(([k, l]) =>
       `<button data-a="ftTab" data-v="${k}" aria-pressed="${st.tab === k}"><span>${l}</span><em>${counts[k]}</em></button>`).join("")}</div>
     <div class="shop-find">${searchBox("ft", st.q, "Search features")}

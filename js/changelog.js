@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.6";
+export const VERSION = "0.2.7";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.7",
+    date: "2026-12-09",
+    stage: "Beta",
+    blurb: "Alchemist elixirs, companion numbers, and a prompt for pending choices.",
+    groups: [
+      { title: "Artificer", items: [
+        "Alchemist elixirs on Features: a Long Rest makes them, Drink or Give them, or make one with a spell slot.",
+        "Eldritch Cannon, Steel Defender and Reanimated Companion show HP, AC and attacks at your level.",
+        "Level-up opens any pending choice, and Magic Item Plans for a swap.",
+        "The Eldritch Cannon stat block no longer shows ability scores."
+      ] }
+    ]
+  },
   {
     v: "0.2.6",
     date: "2026-12-09",
