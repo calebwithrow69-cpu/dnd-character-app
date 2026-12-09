@@ -19,7 +19,7 @@ import { levelUpPlan } from "../progression.js";
 import { concBanner } from "./character.js";
 import { deathBar } from "./deathbar.js";
 import { classicBody } from "./classic.js";
-import { hubCell, toolIco, toolsSheet } from "./tools.js";
+import { hubCell, toolIco } from "./tools.js";
 import { condLine } from "../conditions.js";
 import { xpForLevel } from "../rules.js";
 import { grantsOf } from "../effects.js";
@@ -40,9 +40,9 @@ export function sheetTabs(app) {
   return [
     ["stats", "Character", ICONS.char],
     ["notes", "Notes", ICONS.notes, "goNotes"],
-    ["hub", "Tools", ""],
-    ["rules", "Glossary", ICONS.book],
-    ["settings", "Settings", ICONS.settings]
+    ["rules", "Glossary", ICONS.book, "goRules"],
+    ["hub", "More", ""],
+    ["settings", "Settings", ICONS.settings, "", "wideonly"]
   ];
 }
 
@@ -148,8 +148,8 @@ export function renderSheet(app) {
       ${body}
     </main>
     <nav class="tabs" aria-label="Sheet sections"><div class="in" style="grid-template-columns:repeat(${tabs.length},1fr)">
-      ${tabs.map(([id, label, icon, act]) => id === "hub" ? hubCell(app) : `<button data-a="${act || "sheetTab"}"${act ? "" : ` data-tab="${id}"`} ${tab === id ? 'aria-current="page"' : ""}>${icon}<span>${label}</span>${dots.has(id) ? '<i class="newdot" aria-hidden="true"></i>' : ""}</button>`).join("")}
-    </div></nav>${toolsSheet(app)}</div>`;
+      ${tabs.map(([id, label, icon, act, cls]) => id === "hub" ? hubCell(app) : `<button${cls ? ` class="${cls}"` : ""} data-a="${act || "sheetTab"}"${act ? "" : ` data-tab="${id}"`} ${tab === id ? 'aria-current="page"' : ""}>${icon}<span>${label}</span>${dots.has(id) ? '<i class="newdot" aria-hidden="true"></i>' : ""}</button>`).join("")}
+    </div></nav></div>`;
 }
 
 // ---- Attacks (shared by the Stats and Gear tabs) ----

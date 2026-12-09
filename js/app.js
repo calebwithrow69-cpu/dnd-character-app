@@ -36,7 +36,7 @@ import { applyPatch, loadPatch } from "./dm.js";
 import { exportSettings, cleanSettings, resetKeys } from "./prefsdata.js";
 import { toast, platform, dateStamp, setGlossary, glossaryEntry, formatText, esc, ICONS, conditionIcon } from "./ui.js";
 import { renderRoster, renderUnlock } from "./views/roster.js";
-import { renderHome, renderRulesPage, lastCharacter, homeGrid, renderMore, libBar, libBarOn } from "./views/home.js";
+import { renderHome, renderRulesPage, lastCharacter, homeGrid, libBar, libBarOn } from "./views/home.js";
 import { promptInstall, downloadShortcut, appUrl, installInfo } from "./install.js";
 import { trashAdd, trashTake, trashList } from "./trash.js";
 import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
@@ -127,7 +127,7 @@ const APP = {
   roll: null, history: [], diceFormula: "",
   modal: null, pickerQuery: "", pickerLevel: null, pickerAllClasses: false, rulesQuery: "", sheetQuery: "",
   gl: null, marks: null,
-  setOpen: new Set(["appearance"]),
+  setSel: null,
   prefs: readPrefs(), installDismissed: readFlag(LS_INSTALL), persisted: false
 };
 window.APP = APP; // handy from the browser console
@@ -249,7 +249,6 @@ async function init() {
     window.addEventListener("storage", e => { if (e.key && e.key.startsWith(dmData.KEY) || e.key === dmData.INDEX_KEY) if (APP.dmm && (APP.screen === "dmview" || APP.screen === "dmmode")) { APP.dmm.d = dmData.load(); if (APP.screen === "dmview") render(); else queueRender(); } });
     window.addEventListener("cr-install-change", () => render());
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { APP.recheck(); syncWake(); } else save(); });
-    document.addEventListener("toggle", e => { const t = e.target; if (t && t.matches && t.matches("details.setsec")) { if (t.open) APP.setOpen.add(t.dataset.sec); else APP.setOpen.delete(t.dataset.sec); } }, true);
     window.addEventListener("pagehide", save);
   }
   recheck();
@@ -470,7 +469,7 @@ function syncHistory() {
   try {
     const guarded = !!(history.state && history.state.ar);
     if (inApp() && !guarded) history.pushState({ ar: 1 }, "");
-    else if (!inApp() && !APP.modal && guarded && APP.screen === "home") { APP._ignorePop = true; history.back(); }
+    else if (!inApp() && !APP.modal && guarded && APP.screen === "home") ownBack();
   } catch (e) { }
 }
 function renderOnce() {
@@ -512,6 +511,8 @@ function lockDead() {
 const DEAD_OK = new Set(["hintDone", "hintsOff", "hintsShowAgain", "helpOpen", "tourAsk", "tourConfirm", "tourStart", "tourNext", "tourBack", "tourSkip", "tourLater", "tourNoop", "reviveAsk", "reviveGo", "closeModal", "closeModalBackdrop", "confirmDead", "backToRoster", "navBack", "toCharacter", "goRoster", "editCause", "notDead", "goNotes"]);
 const inNotes = () => APP.screen === "notes" || (APP.screen === "sheet" && APP.sheetTab === "notes");
 // Sheet pages (Notes, Shop, Settings) open inside the sheet frame like Rules does.
+// Notes and Glossary are the same two screens everywhere; from a character they keep it open and Back returns to the sheet.
+function toGlobal(screen) { closeModal(); APP.hubOpen = false; APP.selItem = null; APP.screen = screen; render(); window.scrollTo(0, 0); }
 function openPage(tab) { closeModal(); APP.selItem = null; APP.hubOpen = false; if (tab !== "planner") APP.plSrc = null; APP.sheetTab = tab; render(); window.scrollTo(0, 0); }
 // The bottom bar of the top-level screens lives outside #app, so every screen gets the same one and none can lose it.
 function syncLibBar() {
@@ -530,7 +531,6 @@ function renderNow() {
   if (APP.screen === "home") mount.innerHTML = renderHome(APP);
   else if (APP.screen === "rules") mount.innerHTML = renderRulesPage(APP);
   else if (APP.screen === "roster") mount.innerHTML = renderRoster(APP);
-  else if (APP.screen === "more") mount.innerHTML = renderMore(APP);
   else if (APP.screen === "dm" && APP.dm) mount.innerHTML = renderDm(APP);
   else if (APP.screen === "dmmode" && APP.dmm) mount.innerHTML = renderDmMode(APP);
   else if (APP.screen === "dmview" && APP.dmm) mount.innerHTML = renderDmView(APP);
@@ -629,9 +629,11 @@ function classGuard(info, run) {
   if (APP._clsOk || !d || !d.class) { run(); return; }
   APP._cls = { from: d.class, ...info, run }; openModal({ type: "confirmClass" });
 }
+// history.back() that the app itself asked for; its popstate must not read as the player pressing Back.
+function ownBack() { (APP._own = APP._own || []).push(Date.now() + 700); history.back(); }
 function openModal(m) {
   const wasOpen = !!APP.modal;
-  APP.modal = m;
+  APP.modal = m; APP._modalAt = Date.now();
   if (!wasOpen) { try { history.pushState({ modal: true }, ""); } catch (e) { } }
   render();
   const first = modalRoot.querySelector("input[type=search], input.f:not([type=number])");
@@ -649,7 +651,7 @@ function closeModal() {
   }
   APP.modal = null;
   render();
-  if (history.state && history.state.modal) { APP._ignorePop = true; history.back(); }
+  if (history.state && history.state.modal) ownBack();
 }
 
 // ---------------- rolls ----------------
@@ -1117,7 +1119,11 @@ function bindEvents() {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && APP.mobileSheetOpen) { APP.mobileSheetOpen = false; render(); } else if (e.key === "Escape" && APP.progressOpen) { APP.progressOpen = false; render(); } else if (e.key === "Escape" && APP.featUi && APP.featUi.open) { APP.featUi.open = null; render(); } else if (e.key === "Escape" && APP.hubOpen) { APP.hubOpen = false; render(); } else if (e.key === "Escape" && APP.modal) closeModal();
     else if (e.key === "Escape" && ["sheet", "roster", "notes", "rules", "rulesets"].includes(APP.screen) && !e.defaultPrevented && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") && !(document.activeElement && document.activeElement.isContentEditable) && !document.getElementById("rcard") && !document.querySelector("#tour-root .tour, #tour-root [role=dialog]")) ACTIONS.navBack(); });
   window.addEventListener("popstate", () => {
-    if (APP._ignorePop) { APP._ignorePop = false; return; }
+    // Our own history.back() calls (ownBack) each leave a token; a popstate uses one up instead of acting as the Back button.
+    const now = Date.now(); APP._own = (APP._own || []).filter(t => t > now);
+    if (APP._own.length) { APP._own.shift(); return; }
+    // A popup that opened a moment ago is not closed by a stray event (Android can deliver one late): put its history entry back.
+    if (APP.modal && now - (APP._modalAt || 0) < 400) { try { history.pushState({ modal: true }, ""); } catch (e) { } return; }
     if (APP.modal) { APP.modal = null; render(); return; }
     // Back during character creation steps back one chapter instead of leaving the app
     if (APP.screen === "create" && APP.createDraft) { if (APP.createDraft.chapter > 0) ACTIONS.prevStep(); else toast("Your character is saved. Press Back again to leave."); return; }
@@ -1379,14 +1385,15 @@ function onInput(e) {
   if (ds.query === "dmq" && APP.dm) { APP.dm.q = el.value; const l = document.getElementById("dm-list"); if (l) l.innerHTML = dmListHtml(APP); else render(); return; }
   if (ds.setSearch) {
     const q = el.value.trim().toLowerCase();
+    const x = document.querySelector(".setx"); if (!x) return;
     let any = false;
-    document.querySelectorAll(".setsec").forEach(sec => {
+    x.querySelectorAll(".setsec").forEach(sec => {
       let n = 0;
       sec.querySelectorAll(".setrow").forEach(r => { const hit = !q || (r.dataset.s || "").includes(q); r.classList.toggle("hide", !hit); if (hit) n++; });
-      sec.classList.toggle("hide", n === 0);
-      if (q && n) sec.open = true;
+      sec.classList.toggle("hit", !!q && n > 0);
       if (n) any = true;
     });
+    x.classList.toggle("searching", !!q);
     const em = document.getElementById("set-empty"); if (em) em.classList.toggle("hide", any || !q);
     return;
   }
@@ -1664,10 +1671,9 @@ const ACTIONS = {
     notes.migrateSheetNotes(s.data, store.listCharacters());
     if (s.data.migrated.length !== before) nbSave();
     if (!s.data.hadBadges) { s.data.hadBadges = true; notes.awardBadges(s.data, notes.stats(s.data.notes).chars); nbSave(); }
-    APP.notesFrom = APP.screen === "sheet" && APP.char ? "sheet" : "home";
+    APP.notesFrom = APP.char ? "sheet" : "home";
     s.sel = null; s.edit = null; s.adding = false;
-    if (APP.notesFrom === "sheet") { openPage("notes"); return; }
-    APP.screen = "notes"; render(); window.scrollTo(0, 0);
+    toGlobal("notes");
   },
   nbBadges() { nbState(APP).bopen = ""; openModal({ type: "badges" }); },
   nbBadge(el) { const s = nbState(APP); s.bopen = s.bopen === el.dataset.id ? "" : el.dataset.id; render(); },
@@ -1744,17 +1750,18 @@ const ACTIONS = {
     await pdfNotes(list, "notes-" + (s.cat === "all" ? "all" : s.cat), "Notes - " + (s.cat === "all" ? "All" : s.cat));
   },
   nbExport() { const d = nbState(APP).data; if (!d.notes.length) { toast("No notes"); return; } shareOrDownload(`notes-${dateStamp()}.md`, notes.toMarkdownFile(d)); },
-  goRules() { APP.screen = "rules"; render(); window.scrollTo(0, 0); },
+  goRules() { toGlobal("rules"); },
   homeMode(el) { APP.prefs.homeMode = el.dataset.v === "dm" ? "dm" : "player"; APP.homeQ = ""; savePrefs(); render(); },
   homeRow(el) { if (window.matchMedia && matchMedia("(min-width:900px)").matches) { APP.homeSel = el.dataset.id; render(); } else ACTIONS.openChar(el); },
   hmTab(el) { APP.hmTab = el.dataset.v; render(); },
   homeMenu(el) { openModal({ type: "homeMenu", id: el.dataset.id }); },
-  goMore() { closeModal(); APP.screen = "more"; render(); window.scrollTo(0, 0); },
+  moreOpen() { APP.hubOpen = false; closeModal(); openModal({ type: "more" }); },
+  libChar() { if (!APP.char) { ACTIONS.backToRoster(); return; } APP.screen = "sheet"; APP.sheetTab = "stats"; render(); window.scrollTo(0, 0); },
   libGo(el) {
-    const v = el.dataset.v, here = { home: ["home", "roster"], rules: ["rules"], notes: ["notes"], more: ["more"] }[v];
+    const v = el.dataset.v, here = { home: ["home", "roster"], rules: ["rules"], notes: ["notes"] }[v];
     if (here && here.includes(APP.screen)) { window.scrollTo(0, 0); return; }
     closeModal();
-    if (v === "home") ACTIONS.backToRoster(); else if (v === "rules") ACTIONS.goRules(); else if (v === "notes") ACTIONS.goNotes(); else if (v === "more") ACTIONS.goMore();
+    if (v === "home") ACTIONS.backToRoster(); else if (v === "rules") ACTIONS.goRules(); else if (v === "notes") ACTIONS.goNotes(); else if (v === "char") ACTIONS.libChar(); else if (v === "more") ACTIONS.moreOpen();
   },
   homeDo(el) {
     const id = el.dataset.id, w = el.dataset.do, e = { dataset: { id } };
@@ -1808,7 +1815,7 @@ const ACTIONS = {
     catch (e) { const el = mount.querySelector("[data-copy-src]"); if (el) { el.select(); try { document.execCommand("copy"); toast("Link copied"); } catch (e2) { toast("Select the link and copy it"); } } }
   },
   dismissInstall() { APP.installDismissed = true; try { localStorage.setItem(LS_INSTALL, "1"); } catch (e) { } render(); },
-  openSettings() { if (APP.char && APP.screen === "sheet") openPage("settings"); else openModal({ type: "settings" }); },
+  openSettings() { APP.setSel = null; if (APP.char && APP.screen === "sheet") openPage("settings"); else openModal({ type: "settings" }); },
   importPrompt() { importPrompt(); },
   restoreGuide() { openModal({ type: "restoreGuide" }); },
   restoreGo() { importPrompt(); },
@@ -1970,7 +1977,9 @@ const ACTIONS = {
     if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "debug"].includes(el.dataset.k)) render();
   },
   lockedTap(el) { toast(el.dataset.n + " unlocks at note level " + el.dataset.lv); },
-  customOpen() { closeModal(); APP.setOpen = new Set(["custom"]); ACTIONS.openSettings(); },
+  customOpen() { closeModal(); ACTIONS.openSettings(); APP.setSel = "custom"; render(); },
+  setSec(el) { APP.setSel = el.dataset.sec; render(); window.scrollTo(0, 0); const b = document.querySelector(".setx-detail"); if (b) b.scrollTop = 0; },
+  setBack() { APP.setSel = null; render(); },
   setPrefV(el) {
     // Changing an already-chosen sheet style asks first; the very first pick applies at once.
     APP.prefs[el.dataset.k] = el.dataset.v; savePrefs(); applyPrefs();
@@ -1981,7 +1990,7 @@ const ACTIONS = {
   glList(el) {
     const { cat, fid, fv } = el.dataset;
     Object.assign(glState(APP), { cat, picked: true, sel: null, f: fid ? { [fid]: fv } : {}, sort: "", desc: false, limit: 150 });
-    APP._glDirect = null; APP.rulesQuery = ""; APP.sheetTab = "rules"; render(); window.scrollTo(0, 0);
+    APP._glDirect = null; APP.rulesQuery = ""; toGlobal("rules");
   },
   profEdit() { APP.profEdit = !APP.profEdit; const y = window.scrollY; render(); window.scrollTo(0, y); },
   // Open the Rules glossary on the entry with this name (or a search for it when there is none).
@@ -1989,12 +1998,13 @@ const ACTIONS = {
     const name = el.dataset.name || "", norm = s => String(s).toLowerCase().replace(/[\u2019']/g, "").replace(/s\b/g, "").trim(), n = norm(name);
     const hits = glEntries(APP).filter(e => norm(e.name) === n), pick = hits.find(e => e.cat === "rule") || hits[0] || null;
     Object.assign(glState(APP), { cat: "all", picked: true, sel: pick ? pick.id : null, f: {}, sort: "", desc: false, limit: 150 });
-    APP._glDirect = pick ? pick.id : null; APP.rulesQuery = pick ? "" : name; APP.sheetTab = "rules"; render(); window.scrollTo(0, 0);
+    APP._glDirect = pick ? pick.id : null; APP.rulesQuery = pick ? "" : name; toGlobal("rules");
   },
-  searchRules() { APP.rulesQuery = APP.sheetQuery || APP.jumpQ || ""; Object.assign(glState(APP), { cat: "all", picked: true, sel: null, f: {}, sort: "", desc: false, limit: 150 }); APP.sheetTab = "rules"; render(); window.scrollTo(0, 0); },
+  searchRules() { APP.rulesQuery = APP.sheetQuery || APP.jumpQ || ""; Object.assign(glState(APP), { cat: "all", picked: true, sel: null, f: {}, sort: "", desc: false, limit: 150 }); toGlobal("rules"); },
   resetSection(el) {
-    if (!window.confirm("Reset this section to its defaults?")) return;
-    resetKeys(APP.prefs, el.dataset.sec); savePrefs(); applyPrefs(); render(); toast("Section reset");
+    const sec = el.dataset.sec;
+    APP._ask = { title: "Reset section?", body: "Its settings return to defaults.", yes: "Reset", no: "Cancel", run: () => { resetKeys(APP.prefs, sec); savePrefs(); applyPrefs(); render(); toast("Section reset"); } };
+    openModal({ type: "confirmAsk" });
   },
   exportPrefs() { shareOrDownload(`the-sheet-settings-${dateStamp()}.json`, JSON.stringify(exportSettings(APP.prefs), null, 1)); },
   importPrefs() {
@@ -2014,15 +2024,17 @@ const ACTIONS = {
   hintsShowAgain() { hintsReset(); APP.prefs.hints = true; savePrefs(); hintPause = 0; render(); toast("Hints on"); },
   testSound() { sfx("confirm"); sfx("dice"); },
   resetPrefs() {
-    if (!window.confirm("Put every setting back to its default? Your characters are not touched.")) return;
-    APP.prefs = { seenVersion: APP.prefs.seenVersion, lastBackup: APP.prefs.lastBackup, favSpecies: APP.prefs.favSpecies };
-    savePrefs(); applyPrefs(); render(); toast("Settings reset");
+    APP._ask = { title: "Reset all settings?", body: "Characters are not touched.", yes: "Reset", no: "Cancel", run: () => {
+      APP.prefs = { seenVersion: APP.prefs.seenVersion, lastBackup: APP.prefs.lastBackup, favSpecies: APP.prefs.favSpecies };
+      savePrefs(); applyPrefs(); render(); toast("Settings reset"); } };
+    openModal({ type: "confirmAsk" });
   },
   clearOffline() {
-    if (!window.confirm("Clear the offline copy of the app and reload? Your characters stay. You will enter the group password again.")) return;
-    const done = () => location.reload();
-    const regs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : Promise.resolve();
-    Promise.resolve(regs).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : null)).then(done, done);
+    APP._ask = { title: "Clear cache?", body: "The app reloads. Characters stay. Password again.", yes: "Clear", no: "Cancel", run: () => {
+      const done = () => location.reload();
+      const regs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : Promise.resolve();
+      Promise.resolve(regs).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : null)).then(done, done); } };
+    openModal({ type: "confirmAsk" });
   },
   checkUpdates() { APP.recheck && APP.recheck(true); },
 
@@ -2341,7 +2353,7 @@ const ACTIONS = {
     // One step at a time: an open window closes first, then a detail inside the page, then the page itself.
     if (APP.modal) { closeModal(); return; }
     // An entry opened straight from a sheet chip goes back to the sheet in one step, not via the glossary list.
-    const direct = APP._glDirect && APP.sheetTab === "rules" && APP.gl && APP.gl.sel === APP._glDirect; APP._glDirect = null;
+    const direct = APP._glDirect && APP.screen === "rules" && APP.gl && APP.gl.sel === APP._glDirect; APP._glDirect = null;
     const inner = direct ? null : [...document.querySelectorAll('[data-a="spgBack"],[data-a="glBack"],[data-a="nbBack"]')].find(e => e.offsetParent !== null);
     if (inner && !(inner.closest(".sheetbar") )) { ACTIONS[inner.dataset.a](inner); return; }
     const t = navTop(APP.nav || navBlank());
@@ -2351,14 +2363,14 @@ const ACTIONS = {
     if (!t || t.screen === "home" || (t.screen === "sheet" && !(APP.char && APP.char.id === t.id))) { ACTIONS.backToRoster(); return; }
     APP.nav = { stack: APP.nav.stack.slice(0, -1), last: APP.nav.last }; APP._navBack = true;
     if (t.screen === "sheet") {
-      APP.sheetTab = t.tab; APP.selItem = null;
+      APP.screen = "sheet"; APP.sheetTab = t.tab; APP.selItem = null;
       if (t.tab === "stats" && t.sub) { APP.classicSub = t.sub; }
     } else { save(); store.setActiveId(null); APP.char = null; APP.roll = null; APP.screen = t.screen; }
     render(); window.scrollTo(0, 0);
   },
   toCharacter() { if (!APP.char) return; APP.hubOpen = false; closeModal(); APP.selItem = null; APP.sheetTab = "stats"; render(); window.scrollTo(0, 0); },
   backToRoster() { save(); store.setActiveId(null); APP.char = null; APP.roll = null; APP.screen = "home"; render(); window.scrollTo(0, 0); },
-  sheetTab(el) { if (el.dataset.tab !== "planner") APP.plSrc = null; APP.sheetTab = el.dataset.tab; APP.selItem = null; APP.hubOpen = false; render(); window.scrollTo(0, 0); },
+  sheetTab(el) { if (el.dataset.tab === "rules") return ACTIONS.goRules(); if (el.dataset.tab === "notes") return ACTIONS.goNotes(); if (el.dataset.tab !== "planner") APP.plSrc = null; APP.sheetTab = el.dataset.tab; APP.selItem = null; APP.hubOpen = false; render(); window.scrollTo(0, 0); },
   glCat(el) { const g = glState(APP); Object.assign(g, { cat: el.dataset.cat, picked: true, sel: null, f: {}, sort: "", desc: false, limit: 150 }); glRefresh({ tabs: 1, filters: 1, list: 1, pane: 1 }); },
   glFilter(el) { const g = glState(APP); g.f[el.dataset.id] = el.value; g.limit = 150; glRefresh({ filters: 1, list: 1 }); },
   glClear() { glState(APP).f = {}; glState(APP).limit = 150; glRefresh({ filters: 1, list: 1 }); },
@@ -2756,6 +2768,7 @@ const ACTIONS = {
   statusCfgOpen() { openModal({ type: "statusCfg" }); },
   hubToggle() { APP.hubOpen = !APP.hubOpen; render(); },
   hubClose() { if (APP.hubOpen) { APP.hubOpen = false; render(); } },
+  moreGo(el) { APP.hubOpen = false; closeModal(); const a = el.dataset.go; if (ACTIONS[a]) ACTIONS[a](el.dataset.tab ? { dataset: { tab: el.dataset.tab } } : el); },
   toolsAll() { APP.hubOpen = false; APP.cfg = { edit: false, slot: null }; openModal({ type: "allTools" }); },
   hubGo(el) {
     const t = TOOLS.find(x => x[0] === el.dataset.id); APP.hubOpen = false; if (APP.modal && APP.modal.type === "allTools") APP.modal = null; render();

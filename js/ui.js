@@ -276,6 +276,14 @@ export function modalShell(title, body, footer = "", cls = "") {
     </div></div>`;
 }
 
+// Bottom sheet rows (the one list look for every "More" and per-item action sheet): sheetRow = one action, sheetFold = a folded group.
+export function sheetRow(label, a, o = {}) {
+  const { sub = "", icon = "", attrs = "", cls = "" } = o;
+  return `<button class="bsr press${cls ? " " + cls : ""}" data-a="${a}" ${attrs}>${icon ? `<span class="bsr-ic">${icon}</span>` : ""}<span class="bsr-t"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><i class="bsr-go" aria-hidden="true"></i></button>`;
+}
+export function sheetFold(title, rows) { return `<details class="bsf"><summary>${esc(title)}</summary>${rows}</details>`; }
+export function sheetShell(title, body) { return modalShell(title, `<div class="bs">${body}</div>`, "", "bsm"); }
+
 // Today's date on this device, YYYY-MM-DD, for file names.
 export function dateStamp(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 

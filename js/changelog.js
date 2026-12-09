@@ -2,11 +2,43 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.211";
+export const VERSION = "0.1.213";
 export const STAGE = "Pre-build";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.1.213",
+    date: "2026-12-09",
+    stage: "Pre-build",
+    blurb: "Settings is a list of categories with a detail pane.",
+    groups: [
+      { title: "Settings", items: [
+        "Ten sections are grouped as Look, Play and App, each row showing its current value.",
+        "Phones open a category and Back returns to the list. iPad and laptop show both side by side.",
+        "Search shows matching rows across every section.",
+        "Reset questions are dialogs, not browser prompts."
+      ] }
+    ]
+  },
+  {
+    v: "0.1.212",
+    date: "2026-12-08",
+    stage: "Pre-build",
+    blurb: "One More sheet, one bar, one popup rule.",
+    groups: [
+      { title: "Navigation on phones", items: [
+        "Bar order is Character, Notes, Glossary, More on every screen.",
+        "More is a bottom sheet everywhere: top three actions, then Plan and Manage folded.",
+        "The dots beside a character open the same kind of sheet.",
+        "Notes and Glossary from a character are the main screens. Back returns to the sheet."
+      ] },
+      { title: "Popups", items: [
+        "Choosing and acting use a bottom sheet. Are-you-sure questions are centred dialogs.",
+        "Fixed a popup that could close the moment it opened on some Android phones."
+      ] }
+    ]
+  },
   {
     v: "0.1.211",
     date: "2026-12-08",

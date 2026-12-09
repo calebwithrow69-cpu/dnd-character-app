@@ -1,5 +1,5 @@
 // Classic sheet Tools: a grid of small apps. Each tile opens a tool (a modal) or runs a sheet action. ASCII only.
-import { esc, modalShell } from "../ui.js";
+import { esc, modalShell, sheetRow, sheetShell, sheetFold } from "../ui.js";
 import { rollsTab } from "./stats.js";
 import { condNotes } from "../conditions.js";
 
@@ -43,6 +43,7 @@ export function quickIds(prefs) {
 const HUB_XY = [[-122, -78], [-74, -144], [0, -166], [74, -144], [122, -78]];
 const HUB_SLOTS = { 1: [2], 2: [1, 3], 3: [1, 2, 3], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] };
 const HUB_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 5 13.2h5.6l-1 8.3 8.4-11.1h-5.7z"/></svg>';
+const MORE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
 const HUB_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 // One live line under each quick tool in the phone Tools sheet: what the tool will act on right now.
 export function toolState(c, id) {
@@ -59,17 +60,22 @@ export function toolState(c, id) {
     default: return "";
   }
 }
-export function toolsSheet(app) {
-  const c = app.char; if (!app.hubOpen || !c) return "";
-  const tools = quickIds(app.prefs).map(id => TOOLS.find(t => t[0] === id)).filter(Boolean);
-  const row = ([id, label, icon], more) => `<button class="tsrow" data-a="${more ? "toolsAll" : "hubGo"}"${more ? "" : ` data-id="${id}"`}><span class="ts-ic">${ico(icon)}</span><span class="ts-t"><b>${esc(label)}</b><small>${esc(more ? "Every tool, and your quick list" : toolState(c, id))}</small></span><i class="ts-go" aria-hidden="true"></i></button>`;
-  return `<div class="hubscrim" data-a="hubClose"></div><div class="toolsheet" role="dialog" aria-label="Tools"><div class="ts-hd"><b>Tools</b><button class="iconbtn" data-a="hubClose" aria-label="Close tools">${HUB_CLOSE}</button></div>${tools.map(t => row(t)).join("")}${row(["more", "More tools", "list"], true)}</div>`;
+// More sheet in a character: top three tools with live state, then folded Plan and Manage, then Settings. Same shape as the Home More and the per-character sheet.
+export function renderCharMore(app) {
+  const c = app.char; if (!c) return "";
+  const tools = quickIds(app.prefs).map(id => TOOLS.find(t => t[0] === id)).filter(Boolean).slice(0, 3);
+  const tool = ([id, label, icon]) => sheetRow(label, "hubGo", { icon: ico(icon), sub: toolState(c, id), attrs: `data-id="${id}"` });
+  const go = (label, a, attrs = "") => sheetRow(label, "moreGo", { attrs: `data-go="${a}" ${attrs}` });
+  return sheetShell("More", tools.map(tool).join("") + sheetRow("More tools", "toolsAll", { icon: ico("list"), sub: "Every tool, and your quick list" })
+    + sheetFold("Plan", go("Build planner", "plannerOpen") + go("Loadouts", "loadoutsMenu") + go("Shop", "openShop"))
+    + sheetFold("Manage", go("Edit character", "openEdit") + go("Character PDF", "downloadPdf") + go("Back up", "exportAll"))
+    + go("Settings", "sheetTab", 'data-tab="settings"'));
 }
 export function hubCell(app) {
   const open = !!app.hubOpen, tools = quickIds(app.prefs).map(id => TOOLS.find(t => t[0] === id)), slots = HUB_SLOTS[tools.length];
   const fan = `<div class="hubfan${open ? " is-open" : ""}${app.prefs.railQuick === false ? " rail-off" : ""}" role="menu" aria-label="Quick tools"><button class="hubhd" data-a="railQuick" aria-expanded="${app.prefs.railQuick !== false}"><span>Quick tools</span><i aria-hidden="true"></i></button>${tools.map(([id, label, icon, how, q], i) =>
     `<button class="hubopt" role="menuitem" data-a="hubGo" data-id="${id}" style="--x:${HUB_XY[slots[i]][0]}px;--y:${HUB_XY[slots[i]][1]}px;--d:${i * 30}ms"><span class="ho-ic">${ico(icon)}</span><span class="ho-l">${esc(q || label)}</span></button>`).join("")}<button class="hubopt hubmore" role="menuitem" data-a="toolsAll" style="--x:0px;--y:-232px;--d:${tools.length * 30}ms"><span class="ho-ic">${ico("list")}</span><span class="ho-l">More...</span></button></div>`;
-  return `<div class="hubcell">${open ? `<div class="hubscrim" data-a="hubClose"></div>` : ""}<div class="hubanchor">${fan}<button class="hubbtn ${open ? "open" : ""}" data-a="hubToggle" aria-haspopup="dialog" aria-expanded="${open}" aria-label="Tools">${HUB_ICON}<span class="hb-t">Tools</span></button></div></div>`;
+  return `<div class="hubcell">${open ? `<div class="hubscrim" data-a="hubClose"></div>` : ""}<div class="hubanchor">${fan}<button class="hubbtn ${open ? "open" : ""}" data-a="moreOpen" aria-haspopup="dialog" aria-label="More">${MORE_ICON}<span class="hb-t">More</span></button></div></div>`;
 }
 
 // [id, label, icon, how]: how = {modal} opens a tool, {a, ...attrs} runs an action.

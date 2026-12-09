@@ -1,6 +1,6 @@
 // Home: the last character (tap to open) and floating Characters / Rules / Settings buttons. Fits one screen. ASCII only.
 import { tourCard } from "../tour.js";
-import { esc, topbar, ICONS, modalShell } from "../ui.js";
+import { esc, topbar, ICONS, modalShell, sheetRow, sheetShell, sheetFold } from "../ui.js";
 import { deriveCharacter } from "../rules.js";
 import { listCharacters, getCharacter, normalize, saveFailed } from "../store.js";
 import { rulesTab } from "./glossary.js";
@@ -164,7 +164,7 @@ export function renderHome(app) {
 }
 
 export function renderRulesPage(app) {
-  return `${topbar("Glossary", app.campaign?.name || "", { back: "goHome" })}
+  return `${topbar("Glossary", app.campaign?.name || "", app.char ? { back: "navBack", backLabel: "Character" } : { back: "goHome" })}
     <main class="wrap page wide">${rulesTab(app)}</main>`;
 }
 
@@ -183,35 +183,36 @@ export function storageBanner(app, { now = Date.now(), nav = navigator } = {}) {
   return "";
 }
 
-// Phone: per-character action menu (replaces the Play / Plan / Manage tabs below 900px).
+// Per-character action sheet (the dots beside a character): same shape as every More sheet: top three, then folded Plan and Manage.
 export function renderHomeMenu(app, m) {
   const raw = getCharacter(m.id);
   if (!raw) return modalShell("Character", "", `<button class="btn" data-a="closeModal">Done</button>`);
-  const id = esc(m.id), row = (ico, label, w, cls = "") => `<button class="hmm-r${cls}" data-a="homeDo" data-do="${w}" data-id="${id}">${ic(ico, 20)}<span>${label}</span></button>`;
-  const body = `<div class="hmm">${row("play", "Open sheet", "open")}${row("glass", "Rest", "rest")}${row("die", "Roll dice", "dice")}
-    <div class="hmm-g">Plan</div>${row("plan", "Build planner", "plan")}${row("pack", "Loadouts", "loadouts")}${row("bag", "Shop", "shop")}
-    <div class="hmm-g">Manage</div>${row("pen", "Edit character", "edit")}${row("notes", "Character PDF", "pdf")}${row("save", "Back up", "backup")}${row("trash", "Delete", "delete", " danger")}</div>`;
-  return modalShell(esc(raw.name || "Unnamed"), body, `<button class="btn" data-a="closeModal">Done</button>`);
+  const id = esc(m.id), row = (icon, label, w, cls = "") => sheetRow(label, "homeDo", { icon: ic(icon, 20), attrs: `data-do="${w}" data-id="${id}"`, cls });
+  const body = row("play", "Open sheet", "open") + row("glass", "Rest", "rest") + row("die", "Roll dice", "dice")
+    + sheetFold("Plan", row("plan", "Build planner", "plan") + row("pack", "Loadouts", "loadouts") + row("bag", "Shop", "shop"))
+    + sheetFold("Manage", row("pen", "Edit character", "edit") + row("notes", "Character PDF", "pdf") + row("save", "Back up", "backup") + row("trash", "Delete", "delete", "danger"));
+  return sheetShell(raw.name || "Unnamed", body);
 }
+// More on Home: Back up, Import, Settings on top; Rulesets and Help folded.
+export function renderHomeMore(app) {
+  const bk = app.prefs && app.prefs.lastBackup, days = bk ? Math.floor((Date.now() - bk) / 864e5) : null;
+  const when = bk ? (days <= 0 ? "today" : days + (days === 1 ? " day ago" : " days ago")) : "never";
+  const row = (icon, label, a, sub = "") => sheetRow(label, "moreGo", { icon: ic(icon, 20), sub, attrs: `data-go="${a}"` });
+  return sheetShell("More", row("save", "Back up everything", "exportAll", "Last backup: " + when) + row("download", "Import character or backup", "importPrompt") + row("gear", "Settings", "openSettings")
+    + sheetFold("Library", row("sliders", "Rulesets", "rsOpen") + row("help", "Help", "helpOpen")));
+}
+
 // One bottom bar for every top-level screen below 900px. The app draws it (syncLibBar in app.js), so a screen cannot forget it.
-export const LIB_SCREENS = ["home", "roster", "rules", "notes", "rulesets", "more"];
-const LIB_ACTIVE = { home: "home", roster: "home", rules: "rules", notes: "notes", rulesets: "more", more: "more" };
+export const LIB_SCREENS = ["home", "roster", "rules", "notes", "rulesets"];
+const LIB_ACTIVE = { home: "home", roster: "home", rules: "rules", notes: "notes", rulesets: "more" };
 export function libBarOn(app) {
   if (!LIB_SCREENS.includes(app.screen)) return false;
   if (app.screen === "notes" && app.nb && app.nb.edit) return false; // writing a note owns the bottom of the screen
   return true;
 }
 export function libBar(app) {
-  const on = LIB_ACTIVE[app.screen], dm = app.prefs.homeMode === "dm";
+  const on = LIB_ACTIVE[app.screen], dm = app.prefs.homeMode === "dm", inChar = !!app.char;
   const tab = (id, ico, label) => `<button class="lb-i press${on === id ? " on" : ""}" data-a="libGo" data-v="${id}"${on === id ? ' aria-current="page"' : ""}>${ic(ico, 22)}<span>${label}</span></button>`;
-  return `<nav class="libbar" aria-label="Main">${tab("home", "user", dm ? "Campaigns" : "Characters")}${tab("rules", "book", "Glossary")}${tab("notes", "notes", "Notes")}${tab("more", "more", "More")}</nav>`;
-}
-// More: everything that is not in the bar.
-export function renderMore(app) {
-  const bk = app.prefs && app.prefs.lastBackup, days = bk ? Math.floor((Date.now() - bk) / 864e5) : null;
-  const when = bk ? (days <= 0 ? "today" : days + (days === 1 ? " day ago" : " days ago")) : "never";
-  const row = (ico, label, a, sub = "") => `<button class="hmm-r press" data-a="${a}">${ic(ico, 20)}<span>${label}${sub ? `<small>${sub}</small>` : ""}</span></button>`;
-  return `${topbar("More", "", { back: "goHome" })}
-    <main class="wrap page"><div class="hmm more">${row("sliders", "Rulesets", "rsOpen")}${row("save", "Back up everything", "exportAll", "Last backup: " + when)}${row("download", "Import character or backup", "importPrompt")}${row("gear", "Settings", "openSettings")}${row("help", "Help", "helpOpen")}</div>
-    <p class="devnote" role="note">Under development. Expect issues.</p></main>`;
+  const first = inChar ? tab("char", "user", "Character") : tab("home", "user", dm ? "Campaigns" : "Characters");
+  return `<nav class="libbar" aria-label="Main">${first}${tab("notes", "notes", "Notes")}${tab("rules", "book", "Glossary")}${tab("more", "more", "More")}</nav>`;
 }

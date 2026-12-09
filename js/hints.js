@@ -6,8 +6,8 @@ const KEY = "dnd-hints-v1";
 // where = screen the hint belongs to; sel = first visible match; wideSel/wideBody = laptop wording (1100px and up).
 export const HINTS = [
   { id: "cap", where: "*", sel: '[data-a="helpOpen"]', title: "Hints", body: "Tap the cap any time to see a hint for what is on screen, even one you have seen." },
-  { id: "quick", where: "sheet", sel: ".hubbtn", wideSel: ".hubfan", title: "Quick tools",
-    body: "The Tools button lists dice, conditions, calculator, rest and hit points. Configure picks which tools sit here.",
+  { id: "quick", where: "sheet", sel: ".hubbtn", wideSel: ".hubfan", title: "More",
+    body: "More lists your top tools, plus Plan, Manage and Settings. Configure picks which tools sit here.",
     wideBody: "Always open at the side: dice, conditions, rest, hit points. Configure picks which tools sit here." },
   { id: "effects", where: "sheet", sel: ".addcond", title: "Active effects",
     body: "Add conditions, spell effects and drains. Tap a chip to read what it changes or to end it." },

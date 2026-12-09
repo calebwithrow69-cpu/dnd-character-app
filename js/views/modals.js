@@ -9,7 +9,7 @@ import { areaSvg, areaStats, describeArea, originNote } from "../areagrid.js";
 import { PHYS } from "../phys.js";
 import { renderDmModal } from "./dmmode.js";
 import { statFx } from "../statfx.js";
-import { renderToolModal, renderAllTools } from "./tools.js";
+import { renderToolModal, renderAllTools, renderCharMore } from "./tools.js";
 import { renderStatusSheet, renderStatusCfg } from "./statussheet.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
@@ -57,9 +57,15 @@ import { shopItemModal, shopListsModal, shopListNameModal, shopFilterModal } fro
 import { COPY, backupAge, storageReport } from "../storagerisk.js";
 import { trashList, daysLeft } from "../trash.js";
 import { listCharacters } from "../store.js";
-import { renderHomeMenu } from "./home.js";
+import { renderHomeMenu, renderHomeMore } from "./home.js";
+import { popupKind } from "../popupkind.js";
 
 export function renderModal(app) {
+  const html = renderModalInner(app), m = app.modal;
+  // Popup law (popupkind.js): dialogs are always centred and small; sheets keep the bottom-sheet look.
+  return m && popupKind(m.type) === "dialog" ? html.replace('class="modal-back"', 'class="modal-back dlg"').replace('role="dialog"', 'role="alertdialog"') : html;
+}
+function renderModalInner(app) {
   const m = app.modal;
   if (!m) return "";
   const c = app.char;
@@ -70,6 +76,7 @@ export function renderModal(app) {
     case "tourAsk": { const T = { home: ["Home tour", "Goes to Home."], sheet: ["Sheet tour", "Opens your last character."], dm: ["DM tour", "Opens DM mode."] }[m.id] || ["Tour", ""];
       return modalShell(`Start the ${T[0]}?`, `<p>${T[1]}</p>`, `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="tourConfirm">Start</button>`); }
     case "homeMenu": return renderHomeMenu(app, m);
+    case "more": return app.char ? renderCharMore(app) : renderHomeMore(app);
     case "restPick": return modalShell("Rest", `<div class="stack"><button class="btn block" data-a="openShortRest">Short rest</button><button class="btn block" data-a="openLongRest">Long rest</button></div>`, `<button class="btn" data-a="closeModal">Cancel</button>`);
     case "resetApp": return modalShell("Reset app", `<div class="stack"><p class="sub2">Erases every character, note and setting on this device.</p>
       <div class="field"><label for="f-reset">Group password</label><input class="f" id="f-reset" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" ${app.resetBusy ? "disabled" : ""}></div>

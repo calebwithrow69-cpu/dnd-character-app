@@ -1,6 +1,6 @@
 // Settings and changelog screens. Plain markup; actions live in app.js.
 // ASCII only in this file.
-import { esc, modalShell } from "../ui.js";
+import { esc, modalShell, sheetRow, ICONS } from "../ui.js";
 import { updatesOf } from "../contentupdate.js";
 import { installCard } from "../install.js";
 import { rewardEarned } from "../tour.js";
@@ -42,10 +42,16 @@ function earned(k, kind, label, hint, cur, level, extra = {}) {
     <div class="seg wrapseg">${free.concat(silver, won).map(btn).join("")}</div></div>`;
 }
 
-function section(id, title, body, open, resettable) {
+function section(id, title, body, cur, resettable) {
   const reset = resettable ? `<div class="setrow col" data-s="reset defaults ${esc(title.toLowerCase())}"><button class="btn sm" data-a="resetSection" data-sec="${id}">Reset section</button></div>` : "";
-  return `<details class="setsec" data-sec="${id}" ${open ? "open" : ""}><summary><span>${esc(title)}</span></summary><div class="setbody">${body}${reset}</div></details>`;
+  return `<section class="setsec${id === cur ? " on" : ""}" data-sec="${id}" aria-label="${esc(title)}"><h2 class="setttl">${esc(title)}</h2><div class="setbody">${body}${reset}</div></section>`;
 }
+
+const GROUPS = [
+  ["Look", [["appearance", "Appearance", "eye"], ["custom", "Customization", "star"]]],
+  ["Play", [["sheet", "Character sheet", "char"], ["play", "Play", "dice"], ["anim", "Animations", "bolt"], ["feel", "Sound and vibration", "speech"]]],
+  ["App", [["data", "Data and backups", "download"], ["about", "App and help", "info"], ["experimental", "Experimental", "flask"], ["danger", "Reset and repair", "power"]]]
+];
 
 function daysAgo(ts) {
   if (!ts) return "never";
@@ -53,14 +59,15 @@ function daysAgo(ts) {
   return d <= 0 ? "today" : d === 1 ? "yesterday" : d + " days ago";
 }
 
+const APP_SEL = app => app.setSel || "appearance";
+
 export function settingsBody(app) {
   const p = app.prefs || {};
   const L = app.library;
   const theme = p.theme || "auto", size = p.size || "normal";
   const sfxOn = (p.sfx || "on") === "on";
   const vol = p.vol == null ? 70 : p.vol;
-  const op = id => (app.setOpen ? app.setOpen.has(id) : id === "appearance");
-
+  
   const appearance =
     choice("theme", "Mode", "Auto follows your device.", [["auto", "Auto"], ["dark", "Dark Tome"], ["light", "Parchment"]], theme, { kw: "dark light mode" }) +
     choice("size", "Text size", "", [["small", "Small"], ["normal", "Normal"], ["large", "Large"], ["xl", "Extra large"]], size, { kw: "font zoom" }) +
@@ -177,24 +184,48 @@ export function settingsBody(app) {
     </div>` +
     (L && L.credits ? `<div class="setrow col" data-s="credits license srd">${L.credits.map(t => `<div class="sethint">${esc(t)}</div>`).join("")}</div>` : "");
 
-  const body = `<div class="stack">
-    <div class="search"><input class="f" type="search" placeholder="Search settings" aria-label="Search settings" data-set-search="1" autocomplete="off"></div>
-    <div id="set-empty" class="sethint hide">No settings match that.</div>
-    ${section("appearance", "Appearance and accessibility", appearance + access, op("appearance"))}
-    ${section("custom", "Customization", custom, op("custom"), true)}
-    ${section("sheet", "Character sheet", sheet, op("sheet"))}
-    ${section("play", "Play", play, op("play"))}
-    ${section("anim", "Animations", anim, op("anim"))}
-    ${section("feel", "Sound and vibration", feel, op("feel"))}
-    ${section("data", "Data and backups", data, op("data"))}
-    ${section("about", "App and help", about, op("about"))}
-    ${section("experimental", "Experimental features", experimental, op("experimental"))}
-    ${section("danger", "Reset and repair", danger, op("danger"))}
-  </div>`;
+  const NAMES = { theme: { auto: "Auto", dark: "Dark Tome", light: "Parchment" }, size: { small: "Small", normal: "Normal", large: "Large", xl: "Extra large" } };
+  const nPlay = ["turns", "concprompt", "keys", "wake"].filter(k => k === "turns" || k === "keys" ? p[k] !== false : !!p[k]).length;
+  const SUM = {
+    appearance: (NAMES.theme[theme] || "Auto") + ", " + (NAMES.size[size] || "Normal").toLowerCase() + " text",
+    custom: "Note level " + nlv + " of 22",
+    sheet: "Opens on " + ((p.startTab || "stats") === "rules" ? "Glossary" : "Character"),
+    play: nPlay + " of 4 on",
+    anim: p.motion === "reduced" ? "Reduced motion" : "Roll animation " + ((p.rollfx || "full") === "crits" ? "crits only" : p.rollfx || "full"),
+    feel: sfxOn ? "Sound on, " + vol + "%" : "Sound off",
+    data: "Last backup " + daysAgo(p.lastBackup),
+    about: "Version " + VERSION,
+    experimental: p.experimental || p.debug ? "In use" : "Off",
+    danger: ""
+  };
+  const cur = APP_SEL(app);
+  const nav = GROUPS.map(([g, items]) => `<div class="setgrp"><h3 class="setgroup">${esc(g)}</h3><div class="bs setlist">${items.map(([id, label, ic]) =>
+    sheetRow(label, "setSec", { sub: SUM[id], icon: ICONS[ic] || ICONS.settings, attrs: `data-sec="${id}" aria-current="${id === cur}"`, cls: "setnav" + (id === cur ? " on" : "") })).join("")}</div></div>`).join("");
+  const panes = section("appearance", "Appearance", appearance + access, cur) +
+    section("custom", "Customization", custom, cur, true) +
+    section("sheet", "Character sheet", sheet, cur) +
+    section("play", "Play", play, cur) +
+    section("anim", "Animations", anim, cur) +
+    section("feel", "Sound and vibration", feel, cur) +
+    section("data", "Data and backups", data, cur) +
+    section("about", "App and help", about, cur) +
+    section("experimental", "Experimental", experimental, cur) +
+    section("danger", "Reset and repair", danger, cur);
+  const body = `<div class="setx" data-view="${app.setSel ? "detail" : "list"}"><div class="setx-grid">
+    <div class="setx-list">
+      <div class="search">${ICONS.search}<input class="f" type="search" placeholder="Search settings" aria-label="Search settings" data-set-search="1" autocomplete="off"></div>
+      <div class="setgroups">${nav}</div>
+    </div>
+    <div class="setx-detail">
+      <button class="setback" data-a="setBack"><span class="bk" aria-hidden="true">${ICONS.back}</span>Settings</button>
+      <div id="set-empty" class="sethint hide">No settings match that.</div>
+      ${panes}
+    </div>
+  </div></div>`;
   return body;
 }
 export function renderSettingsModal(app) {
-  return modalShell("Settings", settingsBody(app), `<button class="btn pri" data-a="closeModal">Done</button>`);
+  return modalShell("Settings", settingsBody(app), `<button class="btn pri" data-a="closeModal">Done</button>`, "setm");
 }
 
 export function renderChangelogModal() {

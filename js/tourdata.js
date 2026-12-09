@@ -33,7 +33,7 @@ export const TOURS = {
       { sel: ".status .vitals", title: "Level, HP, AC", body: "The seal is level and XP. The vial is hit points. The shield is armor class. Each one opens its own controls." },
       { sel: 'nav.tabs [data-tab="rules"]', title: "Glossary", body: "Every class, spell, item and condition, searchable offline. Notes sits beside it." },
       { sel: ".addcond", title: "Active effects", body: "Conditions, spell effects and drains. They change your numbers, and End removes them." },
-      { sel: ".hubcell", wideSel: ".hubfan", title: "Quick tools", body: "The Tools button lists dice, effects, calculator, rest and hit points with their current state. Edit the list in Configure.", wideBody: "The sidebar lists dice, effects, calculator, rest and hit points. Edit the list in Configure." },
+      { sel: ".hubcell", wideSel: ".hubfan", title: "More", body: "The More button lists your top three tools with their state, then Plan, Manage and Settings. Configure picks the tools.", wideBody: "The sidebar lists dice, effects, calculator, rest and hit points. Edit the list in Configure." },
       { sel: '[data-a="jumpOpen"]', title: "Search and jump", body: "Find any tab, tool, skill, feature or item. Edit character is in here too: level up, feats, scores." },
       { sel: '[data-a="toCharacter"]', title: "Home", body: "Home jumps to your character from any page. The arrow goes back one page." },
       { sel: '[data-a="helpOpen"]', title: "Help", body: "The ? replays this tour. Every screen has one in its header." },

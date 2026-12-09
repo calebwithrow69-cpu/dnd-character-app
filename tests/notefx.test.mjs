@@ -61,7 +61,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(+lv >= 3, w + " level stored (" + lv + ")");
   await pg.screenshot({ path: "/tmp/notes-" + w + ".png" });
   await syn("customOpen"); await pg.waitForTimeout(600);
-  ok(await pg.evaluate(() => !!document.querySelector(".setsec[data-sec=custom][open]")), w + " Customize opens the section");
+  ok(await pg.evaluate(() => !!document.querySelector(".setsec[data-sec=custom].on")), w + " Customize opens the section");
   const unl = await pg.evaluate(() => document.querySelectorAll(".setsec[data-sec=custom] .seg button.locked").length);
   ok(unl < 28 && unl > 20, w + " some unlocks are open after a first note (" + (28 - unl) + ")");
   await ctx.close();
