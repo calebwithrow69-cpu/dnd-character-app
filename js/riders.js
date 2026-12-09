@@ -68,7 +68,9 @@ export const SMITES = {
   "Thunderous Smite": { lv: 1, base: 2, die: 6, type: "thunder", note: "Str save or pushed 10 ft and Prone" },
   "Wrathful Smite": { lv: 1, base: 1, die: 6, type: "necrotic", note: "Wis save or Frightened" },
   "Shining Smite": { lv: 2, base: 2, die: 6, type: "radiant", note: "Concentration; attacks against it have Advantage" },
-  "Blinding Smite": { lv: 3, base: 3, die: 8, type: "radiant", note: "Con save or Blinded" }
+  "Blinding Smite": { lv: 3, base: 3, die: 8, type: "radiant", note: "Con save or Blinded" },
+  "Staggering Smite": { lv: 4, base: 4, die: 6, type: "psychic", note: "Wis save or Stunned to the end of your next turn" },
+  "Banishing Smite": { lv: 5, base: 5, die: 10, type: "force", fixed: true, note: "At 50 HP or fewer: Cha save or banished" }
 };
 const smiteKnown = (c, name) => (c.spellcasting && c.spellcasting.spells || []).some(x => x.name === name && (x.prepared || x.always)) || (name === "Divine Smite" && c.class === "Paladin" && (c.level || 1) >= 2);
 // One chip per spell per slot level you still have, plus the Paladin's free Divine Smite.
@@ -79,7 +81,7 @@ export function smiteRiders(c) {
     if (!smiteKnown(c, name)) return;
     if (name === "Divine Smite" && free && free.max - free.used > 0) out.push({ id: "smite-free", label: "Divine Smite, free", type: sm.type, dice: `${sm.base}d${sm.die}`, note: `Paladin's Smite, no slot. ${sm.note}`, res: "Paladin's Smite" });
     rows.filter(r => r.level >= sm.lv && r.max - (used[r.level - 1] || 0) > 0).slice(0, 5).forEach(r => {
-      out.push({ id: `smite-${name}-${r.level}`, label: `${name} (level ${r.level})`, type: sm.type, dice: `${sm.base + (r.level - sm.lv)}d${sm.die}`, note: `${sm.type[0].toUpperCase() + sm.type.slice(1)}. ${sm.note}`, res: `slot:${r.level}` });
+      out.push({ id: `smite-${name}-${r.level}`, label: `${name} (level ${r.level})`, type: sm.type, dice: `${sm.base + (sm.fixed ? 0 : r.level - sm.lv)}d${sm.die}`, note: `${sm.type[0].toUpperCase() + sm.type.slice(1)}. ${sm.note}`, res: `slot:${r.level}` });
     });
   });
   return out;

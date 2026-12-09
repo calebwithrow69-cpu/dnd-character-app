@@ -296,6 +296,29 @@
         "dtype": "Slashing",
         "props": "Versatile (1d10)",
         "mastery": "Sap",
+        "magic": 1,
+        "trackers": [
+          {
+            "name": "Divine Kindling",
+            "max": 2,
+            "reset": "long",
+            "note": "Regains all charges at dawn"
+          }
+        ],
+        "effects": [
+          {
+            "t": "dmg",
+            "op": "add",
+            "rider": true,
+            "v": {
+              "dice": "2d8"
+            },
+            "dtype": "radiant",
+            "res": "Divine Kindling",
+            "name": "Divine Kindling",
+            "note": "Expend 1 charge on a hit. 3d8 vs a Fiend or Undead — add one more d8."
+          }
+        ],
         "price": 5000,
         "source": "Homebrew",
         "text": "Uncommon magic weapon. Requires attunement by a Paladin.\nThis finely crafted longsword glows faintly with a warm, golden light. The blade is etched with vows in Celestial that shimmer when you speak an oath aloud.\nBase Effect. You gain a +1 bonus to attack and damage rolls made with this weapon.\nDivine Kindling (2 charges, regains all charges at dawn). When you hit a creature with this weapon, you can expend 1 charge to deal an extra 2d8 radiant damage. If the target is a fiend or undead, the extra damage becomes 3d8 radiant damage.\nVow's Protection. When you use your Divine Smite, you gain temporary hit points equal to your Charisma modifier + your paladin level (minimum of 1).\nEmberlight Aura (1/day). As a bonus action, you ignite the sword in radiant flame for 1 minute. You shed bright light in a 10-foot radius. You and allies within that light gain a +1 bonus to saving throws against fear. Once during this duration, when an ally in the light drops to 0 HP, they instead drop to 1 HP."

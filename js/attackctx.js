@@ -58,7 +58,7 @@ export function attackCtx(char, weapon) {
   };
   const attack = ["weapon", melee ? "melee" : "ranged"];
   const abilKey = pick({ wield, attack });
-  return { ...worn, attack, abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield };
+  return { ...worn, attack, abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield, itemId: me && me.id };
 }
 
 // Virtual attack entries for Unarmed Strike. A character has ONE Unarmed Strike: when a species trait,

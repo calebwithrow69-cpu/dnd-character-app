@@ -17,6 +17,21 @@ const pbOf = l => Math.ceil((l || 1) / 4) + 1;
 const modOf = s => Math.floor((Number(s || 10) - 10) / 2);
 const baseName = n => String(n || "").replace(/\s*\(.*$/, "");
 
+// ---- magic items as effect sources ----
+// A worn or wielded item (or its weapon) can carry `effects` and `trackers`, the same JSON
+// a feat or feature uses. An item effect self-scopes: an `atk`/`dmg` effect only touches rolls
+// with that very item (unless it sets `allAttacks`), so a +1 sword never buffs your other hand.
+const itemEffects = it => [].concat((it && it.effects) || [], (it && it.weapon && it.weapon.effects) || []);
+const itemTrackers = it => [].concat((it && it.trackers) || [], (it && it.weapon && it.weapon.trackers) || []);
+// Live when the item is worn or wielded; an attunement item, only while attuned.
+export function itemActive(c, it) {
+  if (!it) return false;
+  if (it.attune) return !!it.attuned;
+  const eq = (c && c.equipment) || {};
+  for (const k in eq) if (eq[k] === it.id) return true;
+  return false;
+}
+
 // Effects engine. A Feature (feat, class/subclass feature, species trait, item, homebrew, or a
 // player's custom bonus) carries `effects: [Effect]`. An Effect is
 //   { t: target, op?: "add"|"set"|"max"|"min"|"adv"|"dis"|"reroll"|"grant", v?: Expr, when?: Cond, lv?: n, name?: label }
@@ -179,6 +194,7 @@ export function collectEffects(c) {
   (c.custom || []).forEach(e => { if (e && e.t) out.push({ t: e.t, v: Number(e.v) || 0, src: e.label || "Custom", custom: true, id: e.id, temp: true }); });
   conditionEffects(c).forEach(e => out.push({ ...e, temp: true }));
   encumbranceEffects(c).forEach(e => out.push({ ...e, temp: true }));
+  (c.inventory || []).forEach(it => { if (itemActive(c, it)) itemEffects(it).forEach(e => { if (e && e.t && (e.lv || 0) <= (c.level || 1)) out.push({ ...e, src: e.name || it.name, item: it.id, temp: true }); }); });
   if (!s) return out;
   (c.feats || []).forEach(f => { const b = baseName(f), e = s.feats.find(x => x.name === f) || s.feats.find(x => x.name === b); if (e) add(b, e.effects); const opt = (/\((.+)\)$/.exec(f) || [])[1], oe = opt && s.feats.find(x => x.name === opt); if (oe) add(opt, oe.effects); });
   const cls = s.classes.find(x => x.name === c.class);
@@ -223,7 +239,8 @@ export function fxStat(c, target, base, ctx = {}) {
 // target: "atk" | "dmg" | "init" | "save.dex" | "skill.stealth" ... ; ctx says what kind of attack/weapon this roll is.
 export function rollMods(c, target, ctx = {}) {
   const out = { flat: 0, dice: [], adv: [], dis: [], reroll: [], parts: [], riders: [] };
-  collectEffects(c).filter(e => e.t === target && applies(e, c, ctx)).forEach(e => {
+  const weaponTarget = target === "atk" || target === "dmg";
+  collectEffects(c).filter(e => e.t === target && applies(e, c, ctx) && (!e.item || !weaponTarget || e.allAttacks || ctx.itemId === e.item)).forEach(e => {
     const op = e.op || "add";
     // rider: the player decides on the roll (once-per-turn extras, "if thrown", "if within 5 feet")
     if (e.rider && op === "add") { const d = evalDice(e.v, c); out.riders.push({ src: e.src, dice: d || null, flat: d ? 0 : evalExpr(e.v, c, ctx), once: !!e.once, note: e.note || "", res: e.res || null, dtype: e.dtype || "" }); return; }
@@ -244,8 +261,9 @@ function resetFor(t, level) { let r = t.reset || "long"; (t.resetAt || []).forEa
 // Limited-use trackers an entry asks for: `trackers: [{name, max: Expr, reset: "long"|"short", lv?, when?, note?}]`.
 export function trackersOf(c) {
   const s = SRC(), out = [];
-  if (!s) return out;
   const add = (label, list) => (list || []).forEach(t => { if (t && t.name && (t.lv || 0) <= (c.level || 1) && evalCond(t.when, {}, c)) out.push({ ...t, reset: resetFor(t, c.level || 1), max: Math.max(1, evalExpr(t.max == null ? 1 : t.max, c)) }); });
+  (c.inventory || []).forEach(it => { if (itemActive(c, it)) add(it.name, itemTrackers(it)); });
+  if (!s) return out;
   (c.feats || []).forEach(f => { const b = baseName(f), e = s.feats.find(x => x.name === f) || s.feats.find(x => x.name === b); if (e) add(b, e.trackers); });
   const cls = s.classes.find(x => x.name === c.class);
   ((cls && cls.features) || []).forEach(f => { if (f.lv <= (c.level || 1)) add(f.name, f.trackers); });

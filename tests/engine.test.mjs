@@ -13,10 +13,10 @@ import { rationsHave, rationsNeed, spendRations, restOptions, applyRestPicks } f
 import { subclassSpellGrants, subclassSpellTables, syncSubclassSpells, findSpellName, pickKey } from "../js/subclassspells.js";
 import { rerollsFor, ensureLuck, shortRestRefill } from "../js/riders.js";
 import { weaponNumbers, deriveCharacter } from "../js/rules.js";
-import { unarmedWeapons, attacksPerAction } from "../js/attackctx.js";
+import { unarmedWeapons, attacksPerAction, attackCtx } from "../js/attackctx.js";
 import { computeAC } from "../js/gear.js";
 import { makeEntry, summary as fxSummary } from "../js/spellfx.js";
-import { abilScore, setEffectsSource, collectEffects, fxList, fxSum, fxStat, rollMods, grantsOf, hpParts, evalExpr, evalDice, diceAverage, validateEffect } from "../js/effects.js";
+import { abilScore, setEffectsSource, collectEffects, fxList, fxSum, fxStat, rollMods, grantsOf, hpParts, evalExpr, evalDice, diceAverage, validateEffect, itemActive, trackersOf } from "../js/effects.js";
 
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + " - " + e.message); } };
@@ -538,5 +538,50 @@ t("damage-adding spells: dice upcast scaling and every-step", () => {
   const ew = { level: 3, effects: [{ t: "dmg", v: "1d4", rider: true, upd: "1d4", every: 2 }] };
   eq(mk(ew, 3), "1d4"); eq(mk(ew, 4), "1d4"); eq(mk(ew, 5), "2d4"); eq(mk(ew, 6), "2d4"); eq(mk(ew, 7), "3d4");
 });
+// ---- magic items as effect sources (0.2.3) ----
+const ember = () => ({ id: "w1", name: "Ember", attune: true, attuned: true, weapon: { dice: "1d8", dtype: "slashing", kind: "Melee", props: "", magic: 1, effects: [{ t: "dmg", op: "add", rider: true, v: { dice: "2d8" }, dtype: "radiant", res: "Kindling", name: "Kindling" }], trackers: [{ name: "Kindling", max: 2, reset: "long" }] } });
+const plain = () => ({ id: "w2", name: "Sword", weapon: { dice: "1d8", dtype: "slashing", kind: "Melee", props: "", magic: 0 } });
+t("item effect: +1 magic shows on the numbers", () => {
+  const e = ember(), c = mk({ inventory: [e], equipment: { main: "w1" } });
+  const wn = weaponNumbers(e.weapon, c); // Str 16 => +3, prof 3 at level 5, +1 magic
+  eq([wn.toHit, wn.dmgMod], [7, 4]);
+});
+t("item effect: weapon rider self-scopes to its own item", () => {
+  const e = ember(), p = plain(), c = mk({ inventory: [e, p], equipment: { main: "w1", off: "w2" } });
+  eq(rollMods(c, "dmg", attackCtx(c, e.weapon)).riders.length, 1, "ember keeps its rider");
+  eq(rollMods(c, "dmg", attackCtx(c, p.weapon)).riders.length, 0, "the other weapon gets none");
+  eq(rollMods(c, "dmg", attackCtx(c, e.weapon)).riders[0].dtype, "radiant");
+});
+t("item effect: off while not attuned", () => {
+  const e = ember(); e.attuned = false;
+  const c = mk({ inventory: [e], equipment: { main: "w1" } });
+  eq(itemActive(c, e), false);
+  eq(collectEffects(c).some(x => x.item === "w1"), false);
+  eq(trackersOf(c).some(x => x.name === "Kindling"), false);
+});
+t("item effect: tracker surfaces, and only while active", () => {
+  const e = ember(), c = mk({ inventory: [e], equipment: { main: "w1" } });
+  eq(trackersOf(c).some(x => x.name === "Kindling" && x.max === 2), true);
+});
+t("item effect: worn stat bonus gated by attunement/equip", () => {
+  const cloak = { id: "c1", name: "Cloak of Protection", attune: true, attuned: true, effects: [{ t: "save.all", op: "add", v: 1 }, { t: "ac", op: "add", v: 1 }] };
+  const c = mk({ inventory: [cloak], equipment: {} });
+  eq(fxSum(fxList(c, "save.all")), 1, "attuned cloak applies");
+  cloak.attuned = false;
+  eq(fxSum(fxList(c, "save.all")), 0, "unattuned cloak does not");
+  const boots = { id: "b1", name: "Fast Boots", effects: [{ t: "speed", op: "add", v: 10 }] };
+  const c2 = mk({ inventory: [boots], equipment: {} });
+  eq(fxSum(fxList(c2, "speed")), 0, "carried-not-worn: off");
+  c2.equipment = { boots: "b1" };
+  eq(fxSum(fxList(c2, "speed")), 10, "worn: on");
+});
+t("campaign item/weapon effects are valid JSON", () => {
+  if (!existsSync("data/campaign.json")) return;
+  const C = JSON.parse(readFileSync("data/campaign.json", "utf8")), hb = C.homebrew || {};
+  const probe = e => { const bad = validateEffect(e); if (bad.length) throw new Error(JSON.stringify(e) + " -> " + bad.join("; ")); };
+  (hb.weapons || []).forEach(w => (w.effects || []).forEach(probe));
+  (hb.items || []).forEach(i => (i.effects || []).forEach(probe));
+});
+
 console.log(`${pass}/${pass + fail} engine checks passed`);
 process.exit(fail ? 1 : 0);

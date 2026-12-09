@@ -194,14 +194,21 @@ export function makeItem(name, { weapons = [], items = [] } = {}, newId) {
   if (w) {
     it.weapon = {
       dice: w.dice, dtype: w.dtype || "", kind: w.kind || "Melee", props: w.props || "", mastery: w.mastery || "",
-      cat: w.cat || "", ability: null, magic: 0
+      cat: w.cat || "", ability: null, magic: Number(w.magic) || 0
     };
+    if (w.effects) it.weapon.effects = w.effects;
+    if (w.trackers) it.weapon.trackers = w.trackers;
     if (w.ammoMax) it.weapon.ammo = { cur: w.ammoMax, max: w.ammoMax, name: w.ammoName || "Ammo" };
     if (w.text) it.text = w.text;
   }
+  if (ref) {
+    if (ref.effects) it.effects = ref.effects;
+    if (ref.trackers) it.trackers = ref.trackers;
+    if (ref.magic && !it.weapon) it.magic = Number(ref.magic) || 0;
+  }
   const t = armorTypeFromName(name);
   if (t && !/\bring\b(?! mail)/i.test(name)) it.armor = { type: t };
-  const text = (ref && ref.text) || "";
+  const text = (ref && ref.text) || (w && w.text) || it.text || "";
   if (/requires attunement/i.test(text) || /\(requires attunement/i.test(ref?.type || "")) it.attune = true;
   if (/of protection/i.test(name)) { it.acBonus = 1; it.saveBonus = 1; it.attune = true; }
   const plus = /^\+(\d)\s|\s\+(\d)$/.exec(name);

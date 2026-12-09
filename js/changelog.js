@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.3",
+    date: "2026-12-09",
+    stage: "Beta",
+    blurb: "Magic weapons and a few spells now change your sheet.",
+    groups: [
+      { title: "Magic items", items: [
+        "A magic weapon or item can carry real effects, not just a +1: bonuses, extra-damage riders and charges work on the sheet.",
+        "A weapon's bonus and rider apply only to attacks made with that weapon.",
+        "Oathkeeper's Ember: +1, and Divine Kindling (2 charges) adds 2d8 radiant on a hit. Equip it and attune to use it.",
+        "Item charges show in the Trackers panel and are spent from the roll card."
+      ] },
+      { title: "Spells", items: [
+        "Staggering Smite and Banishing Smite now appear as smite options on a weapon hit.",
+        "Haste (+2 AC, advantage on Dexterity saves) and Aura of Life (resist necrotic) apply while active."
+      ] }
+    ]
+  },
   {
     v: "0.2.2",
     date: "2026-12-08",

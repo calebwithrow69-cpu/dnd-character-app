@@ -3324,7 +3324,7 @@ const ACTIONS = {
     const c = APP.char, it = itemById(c, el.dataset.id);
     if (!it) return;
     if (!it.attuned && attunedCount(c) >= 3) { toast("3 attunements max"); return; }
-    it.attuned = !it.attuned; closeModal(); saveAndRender();
+    it.attuned = !it.attuned; ensureLuck(c); closeModal(); saveAndRender();
   },
   // hotbar
   openHotbarAdd() { openModal({ type: "hotbarAdd" }); },
@@ -3408,7 +3408,7 @@ const ACTIONS = {
   toggleAttuned(el) {
     const c = APP.char, it = itemById(c, APP.modal.id);
     if (el.checked && attunedCount(c) >= 3) { el.checked = false; toast("3 attunements max"); return; }
-    it.attuned = el.checked; saveAndRender();
+    it.attuned = el.checked; ensureLuck(c); saveAndRender();
   },
   makeWeapon() { const it = itemById(APP.char, APP.modal.id); it.weapon = { dice: "1d6", dtype: "", kind: "Melee", props: "", ability: null, magic: 0 }; delete it.slot; saveAndRender(); },
 
