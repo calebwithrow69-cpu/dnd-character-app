@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.1";
+export const VERSION = "0.2.2";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.2",
+    date: "2026-12-08",
+    stage: "Beta",
+    blurb: "Start a note from a template.",
+    groups: [
+      { title: "Notes", items: [
+        "New-from-template chips in Notes: Session log, NPC, Quest, Location.",
+        "Each drops in a ready-made skeleton and files the note under its type."
+      ] }
+    ]
+  },
   {
     v: "0.2.1",
     date: "2026-12-08",

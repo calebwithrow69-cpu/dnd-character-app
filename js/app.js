@@ -73,6 +73,7 @@ import { glState, glEntries, glTabs, glFilters, glPane, renderRulesResults, mark
 import { saveMarks, toggleMark, saveRecent, pushRecent } from "./glossary.js";
 import { openKv, idbBackend, estimate } from "./kv.js";
 import { nbDirty, readHtml, editHtml } from "./views/notes.js";
+import { templateById } from "./notetemplates.js";
 import * as rich from "./richedit.js";
 import * as RD from "./richdoc.js";
 import { cuState } from "./views/contentupdate.js";
@@ -1702,6 +1703,16 @@ const ACTIONS = {
     s.sel = null; s.mode = "write"; s.pal = null; s.edit = { id: null, draft, base: { ...draft } };
     render(); window.scrollTo(0, 0);
     const t = document.querySelector('[data-nb="title"]'); if (t) t.focus();
+  },
+  nbTemplate(el) {
+    const s = nbState(APP); if (!nbLeaveEdit()) return;
+    const tpl = templateById(el.dataset.id); if (!tpl) return;
+    const cat = notes.addCat(s.data, tpl.cat) || notes.GENERAL;
+    const sc = nbScope(APP), charId = sc.mode === "char" ? sc.charId : "", camp = sc.mode === "camp" ? sc.camp : "";
+    const draft = { title: "", html: editHtml({ body: tpl.md }), cat, camp, charId };
+    s.sel = null; s.mode = "write"; s.pal = null; s.edit = { id: null, draft, base: { ...draft } };
+    render(); window.scrollTo(0, 0);
+    const t = document.getElementById("nb-doc"); if (t) t.focus();
   },
   nbEditStart() {
     const s = nbState(APP), n = nbCurrent(); if (!n) return;

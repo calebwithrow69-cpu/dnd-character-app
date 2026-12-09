@@ -6,6 +6,7 @@ import * as N from "../notes.js";
 import * as U from "../unlocks.js";
 import * as R from "../richdoc.js";
 import { COLORS, HIGHLIGHTS } from "../richedit.js";
+import { NOTE_TEMPLATES } from "../notetemplates.js";
 
 export const nbState = app => app.nb || (app.nb = { cat: "all", sel: null, q: "", sort: "updated", desc: true, mode: "write", data: null, adding: false, edit: null, scope: null, campSel: "" });
 const when = ts => new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -149,6 +150,7 @@ export function notesBody(app) {
       <div class="nb-side">
         <div class="nb-ctl">
           <button class="btn pri block" data-a="nbNew">${ICONS.plus}<span>New note</span></button>
+          <div class="nb-tpls" role="group" aria-label="New from template">${NOTE_TEMPLATES.map(t => `<button class="nb-tpl" data-a="nbTemplate" data-id="${t.id}">${esc(t.label)}</button>`).join("")}</div>
           ${nbScopeBar(app)}
           ${searchBox("notes", s.q, "Search notes")}
           <div class="nb-cats" id="nb-cats">${nbCats(app)}</div>
