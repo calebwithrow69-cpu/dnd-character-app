@@ -5398,3 +5398,11 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
   .setx.searching .setx-list{position:static}
 }
 .setlist .bsr.on .bsr-ic{background:var(--panel)}
+
+/* 0.2 Glossary table landing (Phase 1): conditions on you, recent lookups, your own entries */
+.gl-land{display:block}
+.gl-sect + .gl-sect{border-top:1px solid var(--line)}
+.gl-sh{display:flex;align-items:center;gap:8px;padding:9px 12px 7px;font:700 .68rem var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:var(--panel2);border-top:1px solid var(--line-soft)}
+.gl-sect:first-child .gl-sh{border-top:0}
+.gl-seemore{margin-left:auto;border:0;background:none;color:var(--amber);font:600 .72rem var(--display);letter-spacing:.04em;padding:2px 4px;cursor:pointer}
+.gl-land .gl-row:first-of-type{border-top:1px solid var(--line-soft)}

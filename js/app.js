@@ -69,8 +69,8 @@ import { renderBrowseResults, prepResults, preparedNames, sbState, scribeResults
 import { listsFor, listPlan } from "./spelllists.js";
 import { matCost } from "./spellinfo.js";
 import { renderSheet, renderGearResults, detailFor } from "./views/sheet.js";
-import { glState, glEntries, glTabs, glFilters, glPane, renderRulesResults, marksOf, effCat } from "./views/glossary.js";
-import { saveMarks, toggleMark } from "./glossary.js";
+import { glState, glEntries, glTabs, glFilters, glPane, renderRulesResults, marksOf, effCat, recentOf } from "./views/glossary.js";
+import { saveMarks, toggleMark, saveRecent, pushRecent } from "./glossary.js";
 import { openKv, idbBackend, estimate } from "./kv.js";
 import { nbDirty, readHtml, editHtml } from "./views/notes.js";
 import * as rich from "./richedit.js";
@@ -2376,8 +2376,8 @@ const ACTIONS = {
   glClear() { glState(APP).f = {}; glState(APP).limit = 150; glRefresh({ filters: 1, list: 1 }); },
   glSort(el) { const g = glState(APP), k = el.dataset.k; if (g.sort === k) { if (g.desc) { g.sort = ""; g.desc = false; } else g.desc = true; } else { g.sort = k; g.desc = false; } glRefresh({ list: 1 }); },
   glMore() { glState(APP).limit += 150; glRefresh({ list: 1 }); },
-  glOpen(el) { const g = glState(APP); APP._glY = window.scrollY; g.sel = el.dataset.id; glRefresh({ list: 0, pane: 1 }); document.querySelectorAll("#results-rules .gl-row").forEach(r => r.classList.toggle("sel", r.querySelector(".gl-open")?.dataset.id === g.sel)); if (!window.matchMedia("(min-width: 900px)").matches) window.scrollTo(0, 0); else { const p = document.getElementById("gl-pane"); if (p) p.scrollTop = 0; } },
-  glBack() { glState(APP).sel = null; glRefresh({ pane: 1 }); document.querySelectorAll("#results-rules .gl-row.sel").forEach(r => r.classList.remove("sel")); const y = APP._glY || 0; requestAnimationFrame(() => window.scrollTo(0, y)); },
+  glOpen(el) { const g = glState(APP); APP._glRecent = pushRecent(recentOf(APP), el.dataset.id); saveRecent(APP._glRecent); APP._glY = window.scrollY; g.sel = el.dataset.id; glRefresh({ list: 0, pane: 1 }); document.querySelectorAll("#results-rules .gl-row").forEach(r => r.classList.toggle("sel", r.querySelector(".gl-open")?.dataset.id === g.sel)); if (!window.matchMedia("(min-width: 900px)").matches) window.scrollTo(0, 0); else { const p = document.getElementById("gl-pane"); if (p) p.scrollTop = 0; } },
+  glBack() { glState(APP).sel = null; glRefresh({ pane: 1, list: effCat(APP) === "home" ? 1 : 0 }); document.querySelectorAll("#results-rules .gl-row.sel").forEach(r => r.classList.remove("sel")); const y = APP._glY || 0; requestAnimationFrame(() => window.scrollTo(0, y)); },
   glMark(el) {
     APP.marks = toggleMark(marksOf(APP), el.dataset.id); saveMarks(APP.marks);
     const on = APP.marks.includes(el.dataset.id);

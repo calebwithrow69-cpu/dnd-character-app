@@ -135,6 +135,43 @@ export function counts(entries, marks, q) {
   return out;
 }
 
+// ---- recent lookups (this device): newest first, capped
+export const LS_RECENT = "dnd-gloss-recent-v1";
+const RECENT_CAP = 12;
+export function loadRecent(store = globalThis.localStorage) {
+  try { const a = JSON.parse(store.getItem(LS_RECENT) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, RECENT_CAP) : []; } catch (e) { return []; }
+}
+export function saveRecent(list, store = globalThis.localStorage) { try { store.setItem(LS_RECENT, JSON.stringify(list.slice(0, RECENT_CAP))); return true; } catch (e) { return false; } }
+export const pushRecent = (list, id) => [id, ...list.filter(x => x !== id)].slice(0, RECENT_CAP);
+
+// ---- the open character's own entries, resolved to glossary entries (pure).
+// Groups: conditions on them now, their spells, their feats, their class/subclass features.
+export function mineEntries(char, entries) {
+  const empty = { conditions: [], spells: [], feats: [], features: [] };
+  if (!char) return empty;
+  const byName = {};
+  for (const e of entries) { const m = byName[e.cat] || (byName[e.cat] = new Map()); const k = String(e.name || "").toLowerCase(); if (!m.has(k)) m.set(k, e); }
+  const find = (cat, name) => (byName[cat] && byName[cat].get(String(name || "").toLowerCase().trim())) || null;
+  const uniq = arr => { const s = new Set(), o = []; for (const e of arr) if (e && !s.has(e.id)) { s.add(e.id); o.push(e); } return o; };
+  const featBase = n => String(n || "").replace(/\s*\(.*\)$/, "").trim();
+
+  const condNames = [...(char.conditions || []), ...((char.exhaustion || 0) > 0 ? ["Exhaustion"] : [])];
+  const conditions = uniq(condNames.map(n => find("condition", n)));
+
+  const sp = (char.spellcasting && char.spellcasting.spells) || [];
+  const score = s => (s.prepared ? 0 : s.always ? 1 : 2); // prepared, then always-prepared, then known
+  const spells = uniq(sp.slice().sort((a, b) => score(a) - score(b)).map(s => find("spell", s.name)));
+
+  const feats = uniq((char.feats || []).map(n => find("feat", n) || find("feat", featBase(n))));
+
+  const lvl = Number(char.level) || 1;
+  const features = entries.filter(e => e.cat === "feature" && (e.lv == null || e.lv <= lvl) &&
+    ((e.classes && e.classes[0] === char.class) || (char.subclass && e.from === char.subclass)))
+    .sort((a, b) => (a.lv - b.lv) || a.name.localeCompare(b.name));
+
+  return { conditions, spells, feats, features };
+}
+
 // ---- bookmarks (this device)
 export function loadMarks(store = globalThis.localStorage) {
   try { const a = JSON.parse(store.getItem(LS_MARKS) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { return []; }

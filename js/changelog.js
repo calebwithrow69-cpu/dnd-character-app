@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.1.213";
-export const STAGE = "Pre-build";
+export const VERSION = "0.2.0";
+export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.0",
+    date: "2026-12-08",
+    stage: "Beta",
+    blurb: "Beta. The glossary opens to a table landing.",
+    groups: [
+      { title: "Glossary at the table", items: [
+        "Opens to what you reach for mid-game: conditions on you now, recent lookups, your own spells, feats and features.",
+        "No character or history yet: it opens to the rules list as before.",
+        "Recent remembers the last 12 things you opened on this device."
+      ] }
+    ]
+  },
   {
     v: "0.1.213",
     date: "2026-12-09",

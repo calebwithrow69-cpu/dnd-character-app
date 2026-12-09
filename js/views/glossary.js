@@ -3,7 +3,7 @@
 import { esc, ICONS, searchBox, formatText, conditionIcon } from "../ui.js";
 import { enabledSpells, enabledFeats, allItems, allWeapons, findByName, subclassesAll } from "../data.js";
 import { bookName } from "../rulesets.js";
-import { CATS, TAG, DEFAULT_CAT, buildEntries, view, counts, loadMarks } from "../glossary.js";
+import { CATS, TAG, DEFAULT_CAT, buildEntries, view, counts, loadMarks, loadRecent, mineEntries } from "../glossary.js";
 import { detailFor } from "./sheet.js";
 
 const MORE = 150;
@@ -11,8 +11,25 @@ const MORE = 150;
 export function glState(app) {
   return app.gl || (app.gl = { cat: DEFAULT_CAT, picked: false, sel: null, f: {}, sort: "", desc: false, limit: MORE });
 }
-// Until a tab is chosen: Rules, or everything once a search is typed.
-export function effCat(app) { const g = glState(app); return g.picked ? g.cat : (String(app.rulesQuery || "").trim() ? "all" : DEFAULT_CAT); }
+// Until a tab is chosen: the table landing (if it has anything), else Rules; everything once a search is typed.
+export function effCat(app) {
+  const g = glState(app);
+  if (g.picked) return g.cat;
+  if (String(app.rulesQuery || "").trim()) return "all";
+  return hasLanding(app) ? "home" : DEFAULT_CAT;
+}
+export const recentOf = app => app._glRecent || (app._glRecent = loadRecent());
+function mineSig(c) { return c ? `${c.id}|${(c.conditions || []).join(",")}|${c.exhaustion || 0}|${((c.spellcasting && c.spellcasting.spells) || []).length}|${(c.feats || []).length}|${c.level}|${c.subclass || ""}` : ""; }
+export function mineOf(app) {
+  const sig = mineSig(app.char);
+  if (app._glMineSig === sig && app._glMine) return app._glMine;
+  app._glMineSig = sig;
+  return (app._glMine = mineEntries(app.char, glEntries(app)));
+}
+export function hasLanding(app) {
+  const m = mineOf(app);
+  return recentOf(app).length > 0 || m.conditions.length > 0 || m.spells.length > 0 || m.feats.length > 0 || m.features.length > 0;
+}
 
 export function glEntries(app) {
   if (app._rulesIndex) return app._rulesIndex;
@@ -33,6 +50,33 @@ export const marksOf = app => app.marks || (app.marks = loadMarks());
 function star(app, e, big) {
   const on = marksOf(app).includes(e.id);
   return `<button class="gl-star${big ? " big" : ""}" data-a="glMark" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on ? "Remove" : "Save"} ${esc(e.name)}">${ICONS.star}</button>`;
+}
+
+// One result row, shared by the list and the table landing. meta omitted -> the entry's own label.
+function glRow(app, e, meta) {
+  const m = meta === undefined ? e.lab : meta;
+  return `<div class="gl-row${glState(app).sel === e.id ? " sel" : ""}"><button class="gl-open" data-a="glOpen" data-id="${esc(e.id)}"><span class="gl-name">${e.cat === "condition" ? conditionIcon(e.name) : ""}${esc(e.name)}</span><span class="gl-meta">${esc(m)}</span><span class="gl-src">${esc(e.src || "")}</span></button>${star(app, e)}</div>`;
+}
+
+// The table landing: what you reach for mid-session, before typing.
+// Conditions on you now, recent lookups, then the open character's own spells/feats/features.
+export function glLanding(app) {
+  const m = mineOf(app), rec = recentOf(app);
+  const recEntries = rec.map(id => byId(app, id)).filter(Boolean);
+  const sect = (title, entries, { meta, cap, moreCat } = {}) => {
+    if (!entries || !entries.length) return "";
+    const shown = cap ? entries.slice(0, cap) : entries;
+    const rows = shown.map(e => glRow(app, e, meta ? meta(e) : undefined)).join("");
+    const extra = cap && entries.length > cap ? `<button class="gl-seemore" data-a="glCat" data-cat="${moreCat}">+${entries.length - cap} more</button>` : "";
+    return `<div class="gl-sect"><div class="gl-sh">${esc(title)}${extra}</div>${rows}</div>`;
+  };
+  const body =
+    sect("On you now", m.conditions, { meta: () => "" }) +
+    sect("Recent", recEntries) +
+    sect("Your spells", m.spells, { meta: e => e.meta, cap: 14, moreCat: "spell" }) +
+    sect("Your feats", m.feats, { meta: e => e.meta }) +
+    sect("Your features", m.features, { meta: e => e.meta, cap: 10, moreCat: "feature" });
+  return `<div class="gl-land">${body}</div>`;
 }
 
 // ---------------- screen
@@ -70,6 +114,7 @@ const COL2 = { class: "Hit die · Primary", subclass: "Class", background: "Feat
 
 export function renderRulesResults(app) {
   const g = glState(app), cat = effCat(app), q = String(app.rulesQuery || "").trim();
+  if (cat === "home") return glLanding(app);
   const { list, pool } = view(glEntries(app), marksOf(app), { cat, q, f: g.f, sort: g.sort, desc: g.desc });
   const label = CATS.find(c => c[0] === cat)[1];
   if (!list.length) {
