@@ -4,8 +4,9 @@
 import { ABILITIES, ABILITY_LABEL } from "./rules.js";
 import { featAbilityIncrease } from "./featfx.js";
 
-const MAIN = { Barbarian: ["str"], Bard: ["cha"], Cleric: ["wis"], Druid: ["wis"], Fighter: ["str", "dex"], Monk: ["dex", "wis"], Paladin: ["str", "cha"], Ranger: ["dex", "wis"], Rogue: ["dex"], Sorcerer: ["cha"], Warlock: ["cha"], Wizard: ["int"] };
+const MAIN = { Artificer: ["int"], Barbarian: ["str"], Bard: ["cha"], Cleric: ["wis"], Druid: ["wis"], Fighter: ["str", "dex"], Monk: ["dex", "wis"], Paladin: ["str", "cha"], Ranger: ["dex", "wis"], Rogue: ["dex"], Sorcerer: ["cha"], Warlock: ["cha"], Wizard: ["int"] };
 const PICKS = {
+  Artificer: ["War Caster", "Resilient", "Alert", "Lucky", "Tough", "Fey-Touched", "Observant", "Skill Expert", "Keen Mind", "Ritual Caster", "Crafter"],
   Barbarian: ["Great Weapon Master", "Tough", "Alert", "Resilient", "Sentinel", "Savage Attacker", "Durable", "Athlete", "Crusher", "Slasher", "Heavy Armor Master"],
   Bard: ["War Caster", "Resilient", "Lucky", "Alert", "Inspiring Leader", "Fey-Touched", "Skill Expert", "Telepathic", "Observant", "Ritual Caster"],
   Cleric: ["War Caster", "Resilient", "Alert", "Tough", "Inspiring Leader", "Heavily Armored", "Lucky", "Telekinetic", "Fey-Touched"],

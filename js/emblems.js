@@ -26,6 +26,7 @@ const IC = {
   magician: '<path d="M18 58 40 18"/><circle cx="43" cy="13" r="8"/><path d="M43 7v12M37 13h12" opacity=".6"/><path d="M12 12l2 4 4 2-4 2-2 4-2-4-4-2 4-2ZM52 40l1.6 3.4L57 45l-3.4 1.6L52 50l-1.6-3.4L47 45l3.4-1.6Z"/>',
   warden: '<path d="M13 42C13 20 21 8 32 8s19 12 19 34v10H13Z"/><path d="M24 30h16M32 30v22"/><path d="M13 42h38" opacity=".5"/>',
   // classes
+  artificer: '<circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="7"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6"/>',
   barbarian: '<path d="M32 8v50"/><path d="M32 14C20 10 12 16 12 28c10 0 16-4 20-8M32 14c12-4 20 2 20 14-10 0-16-4-20-8"/>',
   bard: '<ellipse cx="26" cy="42" rx="15" ry="13" transform="rotate(-30 26 42)"/><circle cx="26" cy="42" r="3.5"/><path d="M35 33 54 10M50 6l8 8"/>',
   cleric: '<circle cx="32" cy="32" r="10"/><path d="M32 6v10M32 48v10M6 32h10M48 32h10M14 14l7 7M43 43l7 7M50 14l-7 7M21 43l-7 7"/>',
@@ -56,6 +57,7 @@ const IC = {
 
 // name -> [icon, hue, motion, particles]
 const CLASSES = {
+  Artificer: ["artificer", 28, "hammer", "sparks"],
   Barbarian: ["barbarian", 8, "shake", "embers"], Bard: ["bard", 300, "float", "motes"], Cleric: ["cleric", 48, "pulse", "motes"],
   Druid: ["druid", 125, "sway", "leaves"], Fighter: ["fighter", 20, "shake", "sparks"], Monk: ["monk", 190, "spin", "motes"],
   Paladin: ["paladin", 42, "pulse", "motes"], Ranger: ["ranger", 100, "sway", "leaves"], Rogue: ["rogue", 268, "shake", "ash"],

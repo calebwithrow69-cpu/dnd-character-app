@@ -44,6 +44,7 @@ export const toneOf = score => { const m = modOf(score); return m >= 2 ? "ok" : 
 
 // The 2024 Player's Handbook subclasses: a new player's safe bets, used to break ties.
 const CORE = {
+  Artificer: /alchemist|armorer|artillerist|battle smith|cartographer/,
   Barbarian: /berserker|wild heart|world tree|zealot/, Bard: /dance|glamour|lore|valor/, Cleric: /^life|^light|^trickery|^war/,
   Druid: /land|moon|sea|stars/, Fighter: /battle master|champion|eldritch knight|psi warrior/, Monk: /mercy|shadow|elements|open hand/,
   Paladin: /devotion|glory|ancients|vengeance/, Ranger: /beast master|fey wanderer|gloom stalker|hunter/, Rogue: /arcane trickster|assassin|soulknife|thief/,

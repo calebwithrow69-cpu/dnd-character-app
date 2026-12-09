@@ -1,6 +1,7 @@
 // How each class may change its prepared spells (2024 rules, read from the class text in the rules file). Pure. ASCII only.
 // The app warns, it does not block: a baseline of the prepared list is kept at the last Long Rest or level-up.
 export const PREP_RULES = {
+  Artificer: { when: "long", n: Infinity },
   Cleric: { when: "long", n: Infinity }, Druid: { when: "long", n: Infinity }, Wizard: { when: "long", n: Infinity },
   Paladin: { when: "long", n: 1 }, Ranger: { when: "long", n: 1 },
   Bard: { when: "level", n: 1 }, Sorcerer: { when: "level", n: 1 }, Warlock: { when: "level", n: 1 }

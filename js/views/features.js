@@ -2,7 +2,7 @@
 import { esc, kRow, kGroup, searchBox, ICONS, tabBanner } from "../ui.js";
 import { findByName, subclassesFor } from "../data.js";
 import { needsFirstChoices } from "./sheet.js";
-import { trackHtml } from "./play.js";
+import { picksPanel } from "./featpicks.js";
 import { featureEntries, ftCounts, ftActive, ftApply, ftDefault, FT_TABS, FT_USES, FT_GROUPS, FT_SORTS } from "../featurelist.js";
 
 export const ftState = app => app.ft || (app.ft = ftDefault());
@@ -54,12 +54,13 @@ export function featuresView(app, c) {
   ].join("");
   return `${tabBanner("plannerOpen", ICONS.plan, "Build Planner")}
     ${warn ? `<div class="panel"><div class="panel-body flush">${warn}</div></div>` : ""}
+    ${picksPanel(app, c)}
     <div class="shelf ft-tabs" role="group" aria-label="Feature shelves">${FT_TABS.map(([k, l]) =>
       `<button data-a="ftTab" data-v="${k}" aria-pressed="${st.tab === k}"><span>${l}</span><em>${counts[k]}</em></button>`).join("")}</div>
     <div class="shop-find">${searchBox("ft", st.q, "Search features")}
       <button class="btn shop-sortbtn" data-a="ftFilterOpen" aria-label="Sort and filter${nAct ? `, ${nAct} on` : ""}">${ICONS.sort}${nAct ? `<em>${nAct}</em>` : ""}</button></div>
     <div class="ft-wrap"><div class="ft-main"><div class="ft-list" id="results-ft">${ftResults(app, c)}</div>${pane(app, c)}</div></div>
-    <details class="ft-track"><summary>Level track</summary><div class="pm prog-wrap">${trackHtml(app, c)}</div></details>`;
+    ${classTableHtml(cls, c)}`;
 }
 
 export function ftFilterModal(app) {
@@ -70,4 +71,16 @@ export function ftFilterModal(app) {
     <div class="field"><label>Show only</label><div class="shop-filters">${FT_USES.map(([k, l]) => `<button class="chipbtn" data-a="ftOnly" data-k="${k}" aria-pressed="${!!st.only[k]}">${l}</button>`).join("")}</div></div>
     <button class="optcard" data-a="ftUpcoming" aria-pressed="${st.upcoming}"><span class="grow"><b>Show upcoming</b><span>Features of levels you have not reached</span></span></button></div>`;
   return { title: "Sort and filter", body, foot: `<button class="btn" data-a="ftReset">Reset</button><button class="btn pri" data-a="closeModal">Done</button>` };
+}
+
+// The class features table (same text the glossary shows), with the character's level marked and later rows dimmed.
+function cells(line, starts) { return starts.map((s, i) => (line.substring(s, i + 1 < starts.length ? starts[i + 1] : line.length) || "").trim()); }
+export function classTableHtml(cls, c) {
+  const lines = String((cls && cls.table) || "").split("\n").filter(l => l.trim());
+  if (lines.length < 2) return "";
+  const head = lines[0], parts = head.split(/\s{2,}/), starts = []; let pos = 0;
+  for (const p of parts) { const i = head.indexOf(p, pos); starts.push(i); pos = i + p.length; }
+  const body = lines.slice(1).map(l => { const cs = cells(l, starts), lv = parseInt(cs[0], 10) || 0;
+    return `<tr class="${lv === c.level ? "now" : lv > c.level ? "later" : ""}"${lv === c.level ? ' aria-current="true"' : ""}>${cs.map((x, i) => i === 0 ? `<th scope="row">${esc(x)}</th>` : `<td>${esc(x)}</td>`).join("")}</tr>`; }).join("");
+  return `<section class="panel ct-panel"><div class="panel-head"><h2>${esc(cls.name)} features by level</h2></div><div class="gloss-table-wrap"><table class="gloss-table ct"><thead><tr>${parts.map(h => `<th>${esc(h.trim())}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></section>`;
 }

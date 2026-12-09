@@ -34,6 +34,13 @@ const skillOpts = (labels) => (labels || SKILLS.map(s => s.label)).map(l => skil
 const toolOpts = (list) => list.map(t => ({ v: t, label: t }));
 const abilOpts = (labels) => labels.map(l => ABILITY_BY_LABEL[titleCase(l)]).filter(Boolean).map(a => ({ v: a, label: ABILITY_LABEL[a] }));
 
+// A class's tool line may mix fixed tools with a pick ("Thieves' Tools, Tinker's Tools, Choose one type of Artisan's Tools").
+export function toolSplit(tp) {
+  const s = String(tp || "").trim();
+  const m = /^(.*?)(?:,\s*)?(?:and\s+)?(choose (?:one|two|three)\b.*)$/i.exec(s);
+  return m ? { fixed: m[1].trim(), pick: m[2].trim() } : { fixed: s, pick: "" };
+}
+
 function toolListFor(phrase) {
   const p = norm(phrase).toLowerCase();
   if (/musical instrument/.test(p)) return TOOLS.instrument;
@@ -293,7 +300,7 @@ export function draftChoices(app, d, scope) {
     }
   } else if (scope === "class") {
     const cls = L.classes.find(c => c.name === d.class);
-    const t = norm(cls?.toolProf);
+    const t = norm(toolSplit(cls?.toolProf).pick);
     const m = /^Choose (one|two|three)(?: type| kind)?(?: of)? (.+)$/i.exec(t);
     if (m) {
       const parts = m[2].split(/\s+or\s+/i).map(toolListFor).filter(Boolean);

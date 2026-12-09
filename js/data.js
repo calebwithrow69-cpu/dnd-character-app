@@ -186,7 +186,7 @@ export function normalizeSubclass(sc) {
 export const SUBCLASS_START = 3;
 // Levels at which each class's subclass gives something (from the SRD 5.2 subclasses).
 export const SUBCLASS_LEVELS = {
-  Barbarian: [3, 6, 10, 14], Bard: [3, 6, 14], Cleric: [3, 6, 17], Druid: [3, 6, 10, 14],
+  Artificer: [3, 5, 9, 15], Barbarian: [3, 6, 10, 14], Bard: [3, 6, 14], Cleric: [3, 6, 17], Druid: [3, 6, 10, 14],
   Fighter: [3, 7, 10, 15, 18], Monk: [3, 6, 11, 17], Paladin: [3, 7, 15, 20], Ranger: [3, 7, 11, 15],
   Rogue: [3, 9, 13, 17], Sorcerer: [3, 6, 14, 18], Warlock: [3, 6, 10, 14], Wizard: [3, 6, 10, 14]
 };

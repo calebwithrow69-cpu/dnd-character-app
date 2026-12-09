@@ -100,6 +100,26 @@ const HM_ROWS = {
   manage: id => [["pen", "Edit character", "Name, scores, details", "Edit", `data-a="homeDo" data-do="edit" data-id="${id}"`], ["notes", "Character PDF", "Official 2024 sheet", "PDF", `data-a="homeDo" data-do="pdf" data-id="${id}"`], ["save", "Back up", "One character file", "Back up", `data-a="homeDo" data-do="backup" data-id="${id}"`], ["trash", "Delete", "Asks before removing", "Delete", `data-a="homeDo" data-do="delete" data-id="${id}"`, " danger"]]
 };
 
+// The Library navigation: one markup for Home and for the rail beside Glossary, Notes and Rulesets (no shift between them).
+export function libNav(app, active) {
+  const isDm = app.prefs.homeMode === "dm", n = isDm ? dm.readIndex().list.length : listCharacters().filter(c => !c.dead).length;
+  const item = (ico, label, attrs, extra = "", on = false, dis = false) => `<button class="hm-ni press${on ? " on" : ""}${dis ? " dis" : ""}" ${attrs}${on ? ' aria-current="page"' : ""}${dis ? " disabled" : ""}>${ic(ico, 20)}<span>${label}</span>${extra}</button>`;
+  return `<nav class="hparts hm-nav" aria-label="Library">
+    ${item(isDm ? "dm" : "user", isDm ? "Campaigns" : "Characters", 'data-a="libGo" data-v="home"', `<em>${n}</em>`, active === "home")}
+    ${item("dm", "Campaign", "", '<i class="hm-new">Work in progress</i>', false, true)}
+    ${item("book", "Glossary", 'data-a="libGo" data-v="rules"', "", active === "rules")}
+    ${item("notes", "Notes", 'data-a="libGo" data-v="notes"', "", active === "notes")}
+    ${item("sliders", "Rulesets", 'data-a="rsOpen"', "", active === "rulesets")}
+  </nav>`;
+}
+// The rail on wide screens beside Glossary, Notes, Rulesets and Manage while no character is open.
+export const LIB_SIDE = ["roster", "rules", "notes", "rulesets"];
+export const libSideOn = app => !app.char && LIB_SIDE.includes(app.screen);
+export function libSide(app) {
+  const a = { roster: "home", rules: "rules", notes: "notes", rulesets: "rulesets" }[app.screen];
+  return `<aside class="hm-side libside" aria-label="Library"><div class="hm-lab">Library</div>${libNav(app, a)}</aside>`;
+}
+
 export function renderHome(app) {
   const mode = app.prefs.homeMode === "dm" ? "dm" : "player", last = lastCharacter(app), n = listCharacters().filter(c => !c.dead).length;
   const sel = mode === "player" ? (listCharacters().find(x => x.id === selId(app)) || last) : null;
@@ -137,13 +157,7 @@ export function renderHome(app) {
       ${tourCard("home")}
       <aside class="hm-side" aria-label="Library">
         <div class="hm-lab">Library</div>
-        <nav class="hparts hm-nav" aria-label="Library">
-          ${nav("user", "Characters", 'data-a="homeMode" data-v="player"', `<em>${n}</em>`, mode === "player")}
-          ${nav("dm", "Campaign", 'data-a="homeCampaign"', '<i class="hm-new">New</i>')}
-          ${nav("book", "Glossary", 'data-a="goRules"')}
-          ${nav("notes", "Notes", 'data-a="goNotes"')}
-          ${nav("sliders", "Rulesets", 'data-a="rsOpen"')}
-        </nav>
+        ${libNav(app, "home")}
         <div class="hm-low">
           ${nAl ? `<div class="hc-alerts${alOpen || nAl === 1 ? " open" : ""}"><div class="hc-alh"><b>Needs attention</b><em>${nAl}</em></div>${nAl > 1 ? `<button class="hc-alsum" data-a="homeAlerts" aria-expanded="${alOpen}">${nAl} need attention</button>` : ""}<div class="hc-alb">${alerts.join("")}</div></div>` : ""}
           <div class="hbk"><span>${bk ? `Backup ${days === 0 ? "today" : days + (days === 1 ? " day ago" : " days ago")}` : "No backup yet"}</span><button class="btn sm" data-a="exportAll">Back up</button></div>

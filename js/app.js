@@ -36,7 +36,7 @@ import { applyPatch, loadPatch } from "./dm.js";
 import { exportSettings, cleanSettings, resetKeys } from "./prefsdata.js";
 import { toast, platform, dateStamp, setGlossary, glossaryEntry, formatText, esc, ICONS, conditionIcon } from "./ui.js";
 import { renderRoster, renderUnlock } from "./views/roster.js";
-import { renderHome, renderRulesPage, lastCharacter, homeGrid, libBar, libBarOn } from "./views/home.js";
+import { renderHome, renderRulesPage, lastCharacter, homeGrid, libBar, libBarOn, libSide, libSideOn } from "./views/home.js";
 import { promptInstall, downloadShortcut, appUrl, installInfo } from "./install.js";
 import { trashAdd, trashTake, trashList } from "./trash.js";
 import { cxPrimary, renderCreate, renderWizardResults, listItems, chapterId, reachIndex, prepareChoiceContext, cxAfterRender, cxRefreshSheet, openChoiceTraits, cxFlagNeed, flagEl } from "./views/create.js";
@@ -90,6 +90,7 @@ import { renderShopResults, shopPrice, shopRows, shopCtx, shopRowMap } from "./v
 import { layoutOf, presetBlocks, moveBlock, toggleBlock } from "./sheetlayout.js";
 import { layoutActions, bindLayoutEditor } from "./layoutdrag.js";
 import { ftState, ftResults } from "./views/features.js";
+import * as fpk from "./featpicks.js";
 import { featureEntries, ftDefault } from "./featurelist.js";
 import * as SD from "./shopdata.js";
 import { renderCxShopResults } from "./views/cxshop.js";
@@ -522,6 +523,11 @@ function syncLibBar() {
   const on = libBarOn(APP), html = on ? libBar(APP) : "";
   if (r.innerHTML !== html) r.innerHTML = html;
   document.body.classList.toggle("hasbar", on);
+  let s = document.getElementById("lib-side");
+  if (!s) { s = document.createElement("div"); s.id = "lib-side"; document.body.appendChild(s); }
+  const so = libSideOn(APP), sh = so ? libSide(APP) : "";
+  if (s.innerHTML !== sh) s.innerHTML = sh;
+  document.body.classList.toggle("hasside", so);
 }
 function renderNow() {
   if (window.__boot) window.__boot(100);
@@ -1366,6 +1372,7 @@ function onInput(e) {
   if (el.id === "del-name") { const go = document.getElementById("del-go"); if (go) go.disabled = el.value.trim().toLowerCase() !== String(APP.char && APP.char.name || "Unnamed").trim().toLowerCase(); return; }
   if ((ds.dmf === "rwxp" || ds.dmf === "rwgp") && APP.dmm) { ACTIONS.dmRwLive(el); return; }
   if (el.id === "dm-q" && APP.dmm) { APP.dmm.ui.q = el.value; APP.dmm.ui.limit = 40; render(); return; }
+  if (ds.fpq && APP.modal && APP.modal.type === "featPick") { APP.modal.q = el.value; render(); const f = document.getElementById("fp-q"); if (f) { f.focus(); f.setSelectionRange(el.value.length, el.value.length); } return; }
   if (el.id === "pm-q") { APP.playQ = el.value; render(); return; }
   if (el.id === "st-q") { APP.stQ = el.value; render(); return; }
   if (el.id === "sp-q") { APP.spQ = el.value; render(); return; }
@@ -1810,6 +1817,7 @@ const ACTIONS = {
     const gained = syncLineageSpells(APP.char, APP.library, APP.campaign);
     const subGained = syncSubclassSpells(APP.char, APP.library);
     ensureLuck(APP.char); // class, subclass, feat and species trackers
+    fpk.syncGrants(APP.char, APP.library);
     if (APP.char.levelFix && APP.char.levelFix.length) { syncHp(APP.char); APP.char.hp.cur = Math.min(APP.char.hp.cur, APP.char.hp.max); const n = APP.char.levelFix.length; APP.char.levelFix = []; setTimeout(() => toast(`Level history fixed (${n})`), 300); }
     save();
     if (gained.length) setTimeout(() => toast(`Added your species spells: ${gained.join(", ")}`), 300);
@@ -3215,6 +3223,31 @@ const ACTIONS = {
   ldTab(el) { APP.ldTab = el.dataset.v; render(); },
   bagFilter(el) { APP.bagFilter = el.dataset.k; render(); },
   loadoutOpen(el) { openModal(el.dataset.kit ? { type: "loadout", kit: el.dataset.kit } : { type: "loadout", id: el.dataset.id }); },
+  fpOpen(el) {
+    const c = APP.char, g = fpk.picksOf(APP.library, c).find(x => x.key === el.dataset.key); if (!g) return;
+    openModal({ type: "featPick", key: g.key, sel: g.have.slice(0, g.n), q: "" });
+  },
+  fpToggle(el) {
+    const m = APP.modal, g = fpk.picksOf(APP.library, APP.char).find(x => x.key === m.key); if (!g) return;
+    const v = el.dataset.v, i = m.sel.indexOf(v);
+    if (i >= 0) m.sel.splice(i, 1); else if (g.n === 1) m.sel = [v]; else if (m.sel.length < g.n) m.sel.push(v); else { toast("All picked"); return; }
+    render();
+  },
+  fpAddFree(el) {
+    const m = APP.modal, g = fpk.picksOf(APP.library, APP.char).find(x => x.key === m.key); if (!g) return;
+    const f = document.querySelector(`[data-fpfree="${CSS.escape(el.dataset.v)}"]`), name = ((f && f.value) || "").trim().slice(0, 40);
+    if (!name) { toast("Name needed"); return; }
+    const v = el.dataset.v + ": " + name;
+    if (m.sel.includes(v)) { toast("Already added"); return; }
+    if (m.sel.length >= g.n) { toast("All picked"); return; }
+    m.sel.push(v); render();
+  },
+  fpDrop(el) { const m = APP.modal; m.sel = m.sel.filter(s => s !== el.dataset.v); render(); },
+  fpClear() { APP.modal.sel = []; render(); },
+  fpSave() {
+    const c = APP.char, m = APP.modal, g = fpk.picksOf(APP.library, c).find(x => x.key === m.key); if (!g) return;
+    fpk.setPicks(c, g, m.sel); fpk.syncGrants(c, APP.library); closeModal(); saveAndRender(); toast("Saved");
+  },
   loadoutMenu(el) { openModal({ type: "loadoutMenu", id: el.dataset.id }); },
   loadoutEquipAsk(el) { openModal({ type: "loadoutEquip", id: el.dataset.id }); },
   loadoutRenameOpen(el) { openModal({ type: "loadoutRename", id: el.dataset.id }); setTimeout(() => { const f = document.getElementById("f-ldren"); if (f) { f.focus(); f.select(); } }, 60); },

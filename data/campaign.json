@@ -6,6 +6,7 @@
   "startingLevel": 1,
   "enabled": {
     "classes": [
+      "Artificer",
       "Barbarian",
       "Bard",
       "Cleric",

@@ -102,7 +102,7 @@ const FULL = {
   17: [4, 3, 3, 3, 2, 1, 1, 1, 1], 18: [4, 3, 3, 3, 3, 1, 1, 1, 1],
   19: [4, 3, 3, 3, 3, 2, 1, 1, 1], 20: [4, 3, 3, 3, 3, 2, 2, 1, 1]
 };
-// 2024 Paladins and Rangers get slots from level 1.
+// 2024 Paladins, Rangers and Artificers get slots from level 1.
 const HALF = {
   1: [2], 2: [2], 3: [3], 4: [3], 5: [4, 2], 6: [4, 2], 7: [4, 3], 8: [4, 3],
   9: [4, 3, 2], 10: [4, 3, 2], 11: [4, 3, 3], 12: [4, 3, 3], 13: [4, 3, 3, 1],
@@ -116,11 +116,11 @@ const PACT = {
 };
 export const CASTER_TYPE = {
   Bard: "full", Cleric: "full", Druid: "full", Sorcerer: "full", Wizard: "full",
-  Paladin: "half", Ranger: "half", Warlock: "pact"
+  Artificer: "half", Paladin: "half", Ranger: "half", Warlock: "pact"
 };
 const CAST_ABILITY = {
   Bard: "cha", Cleric: "wis", Druid: "wis", Sorcerer: "cha", Wizard: "int",
-  Paladin: "cha", Ranger: "wis", Warlock: "cha"
+  Artificer: "int", Paladin: "cha", Ranger: "wis", Warlock: "cha"
 };
 export function spellcastingAbility(className) { return CAST_ABILITY[className] || null; }
 
@@ -239,6 +239,7 @@ export function standardArray(primary) {
 // Suggested standard-array spread per class (2024 Player's Handbook, chapter 2).
 // Campaign file can override with campaign.suggestedArrays = { Fighter: { str: 15, ... } }.
 export const SUGGESTED_ARRAYS = {
+  Artificer: { str: 8, dex: 13, con: 14, int: 15, wis: 12, cha: 10 },
   Barbarian: { str: 15, dex: 13, con: 14, int: 10, wis: 12, cha: 8 },
   Bard: { str: 8, dex: 14, con: 12, int: 13, wis: 10, cha: 15 },
   Cleric: { str: 14, dex: 8, con: 13, int: 10, wis: 15, cha: 12 },

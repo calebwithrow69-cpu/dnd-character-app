@@ -128,7 +128,7 @@ export function matCost(sp) {
 }
 
 // Spellcasting Focus (PHB 2024 p.374): a focus or Component Pouch replaces a material only when it has no cost and is not consumed.
-export const CLASS_FOCUS = { Bard: "Musical Instrument", Cleric: "Holy Symbol", Paladin: "Holy Symbol", Druid: "Druidic Focus", Ranger: "Druidic Focus", Sorcerer: "Arcane Focus", Warlock: "Arcane Focus", Wizard: "Arcane Focus" };
+export const CLASS_FOCUS = { Artificer: "Thieves' Tools, Tinker's Tools or Artisan's Tools", Bard: "Musical Instrument", Cleric: "Holy Symbol", Paladin: "Holy Symbol", Druid: "Druidic Focus", Ranger: "Druidic Focus", Sorcerer: "Arcane Focus", Warlock: "Arcane Focus", Wizard: "Arcane Focus" };
 export function componentNote(sp, className) {
   const comp = String((sp && sp.comp) || "");
   if (!/\bM\b/.test(comp)) return null;

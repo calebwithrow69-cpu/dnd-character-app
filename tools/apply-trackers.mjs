@@ -66,6 +66,20 @@ function nameFor(f, text, idx) {
   if (lead.length) return { name: lead[lead.length - 1][1].trim(), lv: null };
   return null;
 }
+// Artificer (EFA): hand-written where the text reader names a counter after the whole feature
+const INT = { abil: "int", min: 1 };
+const ART_CLASS = {
+  "Magic Item Tinker": [{ name: "Drain Magic Item", max: 1, reset: "long" }, { name: "Transmute Magic Item", max: 1, reset: "long" }],
+  "Advanced Artifice": [], "Soul of Artifice": []
+};
+const ART_SUB = {
+  "Alchemist|Chemical Mastery": [{ name: "Conjured Cauldron", max: 1, reset: "long" }],
+  "Armorer|Armor Model": [{ name: "Giant Stature", max: INT, reset: "long", note: "Dreadnaught model" }],
+  "Cartographer|Mapping Magic": [{ name: "Illuminated Cartography", max: INT, reset: "long" }],
+  "Cartographer|Superior Atlas": [{ name: "Unerring Path", max: 1, reset: "long" }],
+  "Reanimator|Reanimator's Skill Set": [{ name: "Jolt to Life", max: { abil: "int", min: 0 }, reset: "long" }],
+  "Reanimator|Refined Reanimation": [{ name: "Facilitated Revival", max: 1, reset: "long" }]
+};
 const skipped = [], made = [];
 function attach(feature, trackers) {
   if (dry) return;
@@ -97,6 +111,7 @@ for (const cls of L.classes) {
         if (!seen.has(nm.name)) { seen.add(nm.name); const t = { name: nm.name, max: u.max, reset: u.reset }; if (u.shortRegain) t.shortRegain = 1; if (nm.lv && nm.lv > f.lv) t.lv = nm.lv; list.push(t); }
       } else if (u) skipped.push(`${cls.name} L${f.lv} "${f.name}"`);
     }
+    if (cls.name === "Artificer" && ART_CLASS[f.name]) list.splice(0, list.length, ...ART_CLASS[f.name]);
     attach(f, list); list.forEach(t => made.push(`class|${cls.name}|L${f.lv}|${f.name}|${t.name}|${JSON.stringify(t.max)}|${t.reset}${t.shortRegain ? "+1short" : ""}${t.resetAt ? " resetAt" + JSON.stringify(t.resetAt) : ""}`));
   }
 }
@@ -122,6 +137,7 @@ for (const sc of L.subclasses) {
       const j = list.find(t => t.name === "Telekinetic Adept"); if (j) j.name = "Psi-Powered Leap";
       if (f.name === "Psionic Power") list.push({ name: "Psionic Energy Dice", max: { steps: [[3, 4], [5, 6], [9, 8]] }, reset: "long", shortRegain: 1, note: "Die size and count from the subclass table (the rules file stops at level 9)." });
     }
+    if (sc.cls === "Artificer" && ART_SUB[sc.name + "|" + f.name]) list.splice(0, list.length, ...ART_SUB[sc.name + "|" + f.name]);
     attach(f, list); list.forEach(t => made.push(`sub|${sc.name}|L${f.lv}|${f.name}|${t.name}|${JSON.stringify(t.max)}|${t.reset}${t.shortRegain ? "+1short" : ""}${t.lv ? " lv" + t.lv : ""}`));
   }
 }

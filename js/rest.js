@@ -17,7 +17,7 @@ export function spendRations(c, n) {
 }
 
 // ---- what can be changed on a long rest
-const PREPARES = new Set(["Cleric", "Druid", "Paladin", "Ranger", "Wizard"]);
+const PREPARES = new Set(["Artificer", "Cleric", "Druid", "Paladin", "Ranger", "Wizard"]);
 // Returns rows the long rest screen shows, each already at its current value:
 //   pick: choose one of several (a subclass spell list), `required` = nothing chosen yet
 //   swap: replace one of your choices with another (a weapon mastery)

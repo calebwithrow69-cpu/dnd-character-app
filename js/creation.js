@@ -8,7 +8,7 @@ import { ABILITIES, SKILLS, parseList, skillIdByLabel, abilityMod, primaryAbilit
 import { newId, normalize } from "./store.js";
 import { restAutoGains } from "./rest.js";
 import { levelUpPlan, stepValidFor, optionPrereq, spellsFor, expertiseOptions, masteryOk } from "./progression.js";
-import { draftChoices, optionsFor, isAnswered, applyChoices, backgroundToolChoice, backgroundFeatNames, bgSkillIds, bgAbilityIds, speciesBaseText, syncLineageSpells, randomize, TOOLS, ALL_TOOLS, LANGUAGES } from "./choices.js";
+import { draftChoices, optionsFor, isAnswered, applyChoices, backgroundToolChoice, backgroundFeatNames, bgSkillIds, bgAbilityIds, speciesBaseText, syncLineageSpells, randomize, toolSplit, TOOLS, ALL_TOOLS, LANGUAGES } from "./choices.js";
 import { enabledClasses, enabledSpecies, enabledBackgrounds, enabledFeats, findByName, findFeat, subclassesFor,
   allWeapons, allItems } from "./data.js";
 import { parseEquipment, resolveItem, shopStock, pay } from "./equipment.js";
@@ -612,7 +612,7 @@ export function buildCharacter(d, app) {
     abilities, saveProf: saves,
     skillProf: [...new Set([...bgSkills(app, d), ...d.classSkills])], skillExpertise: [],
     profsText: cls ? [cls.armorProf, cls.weaponProf,
-      /^choose/i.test(cls.toolProf || "") ? "" : cls.toolProf, tool?.fixed].filter(Boolean).join(". ") : "",
+      toolSplit(cls.toolProf).fixed, tool?.fixed].filter(Boolean).join(". ") : "",
     languages: "Common", feats: bgFeat ? [bgFeat] : [],
     hp: { max: maxHp, cur: maxHp, temp: 0, base: hd + (level - 1) * hpAverageGain(hd, 0), adjust: 0 },
     ac: { base: 10, bonus: 0, shield: false, dexCap: null, armorName: "", override: null },
@@ -676,7 +676,7 @@ export function trainingFor(app, d) {
   const L = app.library, cls = findByName(L.classes, d.class), bg = findByName(L.backgrounds, d.background);
   const { profs, rest } = parseProfs([cls?.armorProf, cls?.weaponProf].filter(Boolean).join(". "));
   const tools = new Set(), addList = list => String(list || "").split(/,/).map(normTool).filter(Boolean).forEach(t => tools.add(t));
-  if (cls && !/^choose/i.test(cls.toolProf || "")) addList(cls.toolProf);
+  if (cls) addList(toolSplit(cls.toolProf).fixed);
   if (d.class) for (const def of draftChoices(app, d, "class")) if (def.kind === "tool") [].concat(d.picks[def.id] || []).forEach(t => tools.add(normTool(t)));
   const bt = bg ? backgroundToolChoice(bg) : null;
   if (bt && bt.fixed) addList([].concat(bt.fixed)[0]); else if (d.picks["bg:tool"]) tools.add(normTool(d.picks["bg:tool"]));

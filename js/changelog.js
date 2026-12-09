@@ -2,11 +2,42 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.4";
+export const VERSION = "0.2.6";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.6",
+    date: "2026-12-09",
+    stage: "Beta",
+    blurb: "Artificer choices, effects and stat blocks; a class table on Features.",
+    groups: [
+      { title: "Artificer", items: [
+        "Choices panel on Features: Magic Item Plans, Armor Model, Strange Modifications and replacement tools.",
+        "Armor Model adds its weapon attacks, Powered Steps and Dampening Field; Improved Armorer and Perfected Armor scale them.",
+        "Chemical Mastery grants Poisoned immunity; Soul of Artifice saves scale with attuned items.",
+        "Stat blocks: Eldritch Cannon, Steel Defender, Reanimated Companion.",
+        "The Reanimator is now sourced to EFA."
+      ] },
+      { title: "Main menu", items: ["The Library rail stays beside Glossary, Notes and Rulesets on wide screens.", "Campaign is greyed out (Work in progress); in Dungeon Master mode Characters reads Campaigns."] },
+      { title: "Features tab", items: ["The level track is replaced by a class features table with your level marked."] }
+    ]
+  },
+  {
+    v: "0.2.5",
+    date: "2026-12-09",
+    stage: "Beta",
+    blurb: "The Artificer class, with five Eberron subclasses and the Reanimator.",
+    groups: [
+      { title: "New class", items: [
+        "Artificer: spellcasting from level 1, Tinker's Magic, Replicate Magic Item, Flash of Genius and the rest of the class to level 20.",
+        "Subclasses: Alchemist, Armorer, Artillerist, Battle Smith, Cartographer and Reanimator, with their always-prepared spells.",
+        "56 spells gained the Artificer class (109 on the full list).",
+        "The Artificer picks one Artisan's Tools proficiency at creation, on top of Thieves' Tools and Tinker's Tools."
+      ] }
+    ]
+  },
   {
     v: "0.2.4",
     date: "2026-12-09",

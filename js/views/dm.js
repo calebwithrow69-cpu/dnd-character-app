@@ -243,7 +243,7 @@ export function dmActions(APP, h) {
     dmBlock(el) { sync(); const o = APP.dm.edit.open || (APP.dm.edit.open = {}); o[el.dataset.b] = !o[el.dataset.b]; h.render(); },
     dmAddLevel(el) { sync(); const e = APP.dm.edit.entry; e.features = [...(e.features || []), { lv: +el.dataset.lv, name: "", src: e.source || "Homebrew", text: "" }]; (APP.dm.edit.open = APP.dm.edit.open || {}).Features = true; h.render(); },
     dmAddSpellTable() {
-      sync(); const e = APP.dm.edit.entry, half = ["Paladin", "Ranger"].includes(e.cls), lv = half ? [3, 5, 9, 13, 17] : [3, 5, 7, 9];
+      sync(); const e = APP.dm.edit.entry, half = ["Artificer", "Paladin", "Ranger"].includes(e.cls), lv = half ? [3, 5, 9, 13, 17] : [3, 5, 7, 9];
       e.features = [...(e.features || []), { lv: 3, name: `${e.name || "Subclass"} Spells`, src: e.source || "Homebrew",
         text: `When you reach a ${e.cls || "class"} level specified in the ${e.name || "Subclass"} Spells table, you thereafter always have the listed spells prepared.\n\n${e.name || "Subclass"} Spells\n${e.cls || "Class"} Level\tSpells\n${lv.map(l => l + "\t").join("\n")}` }];
       (APP.dm.edit.open = APP.dm.edit.open || {}).Features = true; h.render();

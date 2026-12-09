@@ -252,6 +252,18 @@ if (existsSync(new URL("../data/library.json", import.meta.url))) {
     const on = { ...hold([], "greatsword", null, { class: "Barbarian" }), active: [{ id: "feature:Reckless Attack", name: "Reckless Attack" }] };
     eq(numA(on).adv, ["Reckless Attack"]); eq(numA(hold([], "greatsword", null, { class: "Barbarian" })).adv, []);
   }));
+  t("Artificer: Armor Model weapons, Improved Armorer, Chemical Mastery", () => withReal(() => {
+    const arm = (lv, model) => mk({ class: "Artificer", subclass: "Armorer", level: lv, abilities: { str: 8, dex: 14, con: 14, int: 18, wis: 10, cha: 10 }, choices: { "Armor Model": [model] } });
+    const names = c => unarmedWeapons(c).map(x => x.name || x.weapon.name);
+    const g = arm(3, "Guardian"), i = arm(3, "Infiltrator");
+    eq(names(g).filter(n => /Thunder Pulse/.test(n)).length, 1); eq(names(g).filter(n => /Lightning Launcher/.test(n)).length, 0);
+    const ll = unarmedWeapons(i).find(x => /Lightning Launcher/.test(x.name || x.weapon.name)).weapon;
+    eq([ll.dice, ll.kind], ["1d6", "Ranged"]);
+    eq(deriveCharacter(i).speed, deriveCharacter(arm(3, "Guardian")).speed + 5);
+    const pre = weaponNumbers(unarmedWeapons(arm(5, "Guardian")).find(x => /Thunder/.test(x.name || x.weapon.name)).weapon, arm(5, "Guardian")).toHit;
+    const post = arm(9, "Guardian"), w9 = unarmedWeapons(post).find(x => /Thunder/.test(x.name || x.weapon.name)).weapon;
+    eq(weaponNumbers(w9, post).toHit - pre, 1 + 1); // proficiency 3 -> 4 and Improved Armorer +1
+  }));
   t("Unarmed Strike (PHB 2024): attack Str + Proficiency, damage 1 + Str Bludgeoning, grapple/shove DC 8 + Str + Proficiency", () => withReal(() => {
     const f = mk({ class: "Fighter", level: 5, abilities: { str: 16, dex: 14, con: 14, int: 10, wis: 10, cha: 10 } });
     const w = unarmedWeapons(f)[0].weapon, n = weaponNumbers(w, f);

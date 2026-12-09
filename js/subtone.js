@@ -25,7 +25,7 @@ export const TONES = {
   poison:   { word: "Venom",    h: 92,  tex: "waves", fx: "smoke",  sig: P("M50 10C50 10 22 44 22 62C22 78 34 90 50 90C66 90 78 78 78 62C78 44 50 10 50 10Z") + P("M38 64C38 72 44 78 52 78") }
 };
 
-const CLASS_TONE = { Barbarian: "blood", Bard: "song", Cleric: "radiant", Druid: "nature", Fighter: "steel", Monk: "ki", Paladin: "holy",
+const CLASS_TONE = { Artificer: "steel", Barbarian: "blood", Bard: "song", Cleric: "radiant", Druid: "nature", Fighter: "steel", Monk: "ki", Paladin: "holy",
   Ranger: "wild", Rogue: "shadow", Sorcerer: "arcane", Warlock: "infernal", Wizard: "arcane" };
 
 // [tone, pattern, weight per match]

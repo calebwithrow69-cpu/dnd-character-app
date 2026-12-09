@@ -15,6 +15,7 @@ const TABLE_TAIL = {
   Sorcerer: { len: 12, cantrips: 11, prepared: 10 },
   Wizard: { len: 11, cantrips: 11, prepared: 10 },
   Warlock: { len: 5, invocations: 5, cantrips: 4, prepared: 3 },
+  Artificer: { len: 9, cantrips: 7, prepared: 6 },
   Paladin: { len: 7, prepared: 6 },
   Ranger: { len: 7, prepared: 6 },
   Barbarian: { len: 3, mastery: 1 },

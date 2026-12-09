@@ -60,8 +60,8 @@ const ABS = "str|dex|con|int|wis|cha";
 const TARGET_RES = [new RegExp("^(check|abil)\\.(" + ABS + ")$"), /^(ac|ac\.base|ac\.floor|speed|init|hp\.max|pp|spell\.dc|spell\.atk|atk|dmg|unarmed|attacks|abil\.alt)$/, new RegExp("^save\\.(all|" + ABS + ")$"), /^skill\.[a-z]+$/, /^skill\.(all|nonprof)$/,
   /^grant\.(resist|immune|prof|sense|language)\.[A-Za-z. ]+$/];
 const OPS = ["add", "set", "max", "min", "adv", "dis", "reroll", "grant"];
-const EXPR_KEYS = ["ctx", "perLevel", "lvl", "prof", "halfProf", "abil", "classLevel", "steps", "add", "mul", "half", "neg", "max", "min", "if", "dice"];
-const COND_KEYS = ["all", "any", "not", "armor", "shield", "wield", "attack", "hpBelow", "level", "class", "toggle", "condition", "uses", "abil", "pick"];
+const EXPR_KEYS = ["attuned", "ctx", "perLevel", "lvl", "prof", "halfProf", "abil", "classLevel", "steps", "add", "mul", "half", "neg", "max", "min", "if", "dice"];
+const COND_KEYS = ["all", "any", "not", "armor", "shield", "wield", "attack", "hpBelow", "level", "class", "toggle", "condition", "uses", "abil", "pick", "via", "magic"];
 const LEGACY_COND = ["armored", "unarmored", "notHeavy", "unarmoredNoShield"];
 
 // Returns a list of problems (empty = valid). Used by the tests, the audit tool and the DM editor.
@@ -100,7 +100,7 @@ export function validateEffect(e) {
   };
   if (e.t === "unarmed") {
     const u = e.v;
-    if (!u || typeof u !== "object" || (u.dice != null && !/^\d*d\d+$/.test(String(u.dice))) || (u.flat != null && typeof u.flat !== "number") || (u.abil != null && !new RegExp("^(" + ABS + ")$").test(u.abil))) bad.push("unarmed needs { dice, dtype?, abil? }");
+    if (!u || typeof u !== "object" || (u.dice != null && !/^\d*d\d+$/.test(String(u.dice))) || (u.flat != null && typeof u.flat !== "number") || (u.abil != null && !new RegExp("^(" + ABS + ")$").test(u.abil)) || (u.kind != null && !/^(Melee|Ranged)$/.test(u.kind))) bad.push("unarmed needs { dice, dtype?, abil? }");
     if (!condOk(e.when)) bad.push("bad condition");
     return bad;
   }
@@ -123,6 +123,7 @@ export function evalExpr(v, c, ctx = {}) {
   if (!v || typeof v !== "object") return 0;
   const L = c.level || 1, ev = x => evalExpr(x, c, ctx);
   if (v.ctx) return Number(ctx[v.ctx]) || 0;
+  if (v.attuned) return Math.min(Number(v.attuned) || 0, (c.inventory || []).filter(it => it && it.attune && it.attuned).length);
   if (v.perLevel != null) return v.perLevel * L;
   if (v.lvl) return L;
   if (v.prof) return pbOf(L) * (v.prof === true ? 1 : v.prof);
@@ -175,6 +176,8 @@ export function evalCond(w, ctx = {}, c = {}) {
   if (w.wield) ok = ok && !!x.wield[w.wield];
   if (w.attack) ok = ok && ([].concat(x.attack || [])).includes(w.attack);
   if (w.abil) ok = ok && x.abil === w.abil;
+  if (w.via) ok = ok && x.via === w.via;
+  if (w.magic != null) ok = ok && !!x.magic === !!w.magic;
   if (w.pick) ok = ok && [].concat((c.choices || {})[w.pick[0]] || []).includes(w.pick[1]);
   if (w.hpBelow != null) ok = ok && (c.hp ? c.hp.cur / Math.max(1, c.hp.max) : 1) < w.hpBelow;
   if (w.level) ok = ok && (w.level.gte == null || (c.level || 1) >= w.level.gte) && (w.level.lte == null || (c.level || 1) <= w.level.lte);
@@ -328,5 +331,5 @@ export function abilAlts(c, ctx = {}) {
 }
 export function unarmedOptions(c, ctx = {}) {
   return collectEffects(c).filter(e => e.t === "unarmed" && applies(e, c, ctx))
-    .map(e => ({ src: e.src, dice: evalDice(e.v, c) || null, flat: e.v.flat || 0, dtype: e.v.dtype || "bludgeoning", abil: e.v.abil || "str", separate: !!e.v.separate }));
+    .map(e => ({ src: e.src, dice: evalDice(e.v, c) || null, flat: e.v.flat || 0, dtype: e.v.dtype || "bludgeoning", abil: e.v.abil || "str", separate: !!e.v.separate, kind: e.v.kind === "Ranged" ? "Ranged" : "Melee", range: e.v.range || "" }));
 }

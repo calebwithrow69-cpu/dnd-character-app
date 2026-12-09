@@ -42,7 +42,7 @@ export function attackCtx(char, weapon) {
   if (weapon.unarmed) {
     const wield = { unarmed: true, monk: true, melee: true, oneHanded: true, alone: !held.length && !shield };
     const abilKey = pick({ wield, attack: ["unarmed", "melee"] });
-    return { ...worn, attack: ["unarmed", "melee"], abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield };
+    return { ...worn, attack: ["unarmed", "melee"], abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield, via: weapon.via || "", magic: !!weapon.magic };
   }
   const me = inv.find(i => i.weapon === weapon), isOff = !!me && eq.off === me.id;
   const other = held.find(i => i !== me);
@@ -58,7 +58,7 @@ export function attackCtx(char, weapon) {
   };
   const attack = ["weapon", melee ? "melee" : "ranged"];
   const abilKey = pick({ wield, attack });
-  return { ...worn, attack, abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield, itemId: me && me.id };
+  return { ...worn, attack, abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield, itemId: me && me.id, magic: !!weapon.magic, via: "" };
 }
 
 // Virtual attack entries for Unarmed Strike. A character has ONE Unarmed Strike: when a species trait,
@@ -79,7 +79,7 @@ export function unarmedWeapons(char) {
   const rows = [main, ...all.filter(o => o.separate)];
   return rows.map((o, i) => ({
     id: "unarmed:" + (i ? o.src : "base"), name: i ? o.src : "Unarmed Strike", qty: 1, virtual: true,
-    weapon: { dice: o.dice || "1", dtype: o.dtype, kind: "Melee", props: "", ability: o.abil, magic: 0, unarmed: true, prof: true, mastery: "", cat: "Unarmed", via: o.src === "Unarmed Strike" ? "" : o.src }
+    weapon: { dice: o.dice || "1", dtype: o.dtype, kind: o.kind || "Melee", props: o.range ? "Range " + o.range : "", ability: o.abil, magic: 0, unarmed: true, prof: true, mastery: "", cat: "Unarmed", via: o.src === "Unarmed Strike" ? "" : o.src }
   }));
 }
 export const isUnarmedId = id => String(id || "").startsWith("unarmed:");

@@ -53,6 +53,7 @@ import { renderLoadoutView, renderLoadoutMenu, renderLoadoutRename, renderLoadou
 import { renderCxShop } from "./cxshop.js";
 import { layoutModal } from "./layoutedit.js";
 import { ftFilterModal } from "./features.js";
+import { renderPickModal } from "./featpicks.js";
 import { shopItemModal, shopListsModal, shopListNameModal, shopFilterModal } from "./shop.js";
 import { COPY, backupAge, storageReport } from "../storagerisk.js";
 import { trashList, daysLeft } from "../trash.js";
@@ -373,6 +374,7 @@ function renderModalInner(app) {
     case "loadout": { const r = renderLoadoutView(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutEquip": { const r = renderLoadoutEquip(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutMenu": { const r = renderLoadoutMenu(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "featPick": { const r = renderPickModal(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutRename": { const r = renderLoadoutRename(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutExport": { const r = renderLoadoutExport(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutImport": { const r = renderLoadoutImport(app, c, m); return modalShell(r.title, r.body, r.foot); }
