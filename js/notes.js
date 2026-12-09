@@ -24,7 +24,7 @@ export function clean(raw) {
     if (!n || typeof n !== "object") continue;
     const id = String(n.id || newId()); if (seen.has(id)) continue; seen.add(id);
     const cat = d.cats.includes(n.cat) ? n.cat : (n.cat && String(n.cat).trim() ? (d.cats.push(String(n.cat).trim().slice(0, 24)), String(n.cat).trim().slice(0, 24)) : GENERAL);
-    d.notes.push({ id, title: String(n.title || "").slice(0, 120), body: String(n.body || ""), html: typeof n.html === "string" ? n.html.slice(0, 600000) : "", n: +n.n > 0 ? Math.floor(+n.n) : 0, cat, pin: !!n.pin, charId: String(n.charId || ""),
+    d.notes.push({ id, title: String(n.title || "").slice(0, 120), body: String(n.body || ""), html: typeof n.html === "string" ? n.html.slice(0, 600000) : "", n: +n.n > 0 ? Math.floor(+n.n) : 0, cat, pin: !!n.pin, charId: String(n.charId || ""), camp: String(n.camp || "").slice(0, 60),
       created: +n.created || Date.now(), updated: +n.updated || +n.created || Date.now() });
   }
   d.migrated = Array.isArray(raw.migrated) ? raw.migrated.map(String) : [];
@@ -41,8 +41,8 @@ export function newer(a, b) {
 }
 export function save(data, st) { try { const { hadBadges, ...rest } = data; st.setItem(KEY, JSON.stringify(rest)); return true; } catch (e) { return false; } }
 
-export function addNote(data, cat, now = Date.now()) {
-  const n = { id: newId(), title: "", body: "", html: "", n: 0, cat: data.cats.includes(cat) ? cat : GENERAL, pin: false, charId: "", created: now, updated: now };
+export function addNote(data, cat, now = Date.now(), scope = {}) {
+  const n = { id: newId(), title: "", body: "", html: "", n: 0, cat: data.cats.includes(cat) ? cat : GENERAL, pin: false, charId: String(scope.charId || ""), camp: String(scope.camp || "").slice(0, 60), created: now, updated: now };
   data.notes.push(n); return n;
 }
 export function edit(note, fields, now = Date.now()) {
@@ -52,8 +52,12 @@ export function edit(note, fields, now = Date.now()) {
   if ("n" in fields) note.n = Math.max(0, Math.floor(+fields.n || 0));
   if ("cat" in fields) note.cat = fields.cat;
   if ("pin" in fields) note.pin = !!fields.pin;
+  if ("camp" in fields) note.camp = String(fields.camp || "").slice(0, 60);
+  if ("charId" in fields) note.charId = String(fields.charId || "");
   note.updated = now; return note;
 }
+// Campaign labels in use, for the scope switcher.
+export function campsOf(data) { return [...new Set((data.notes || []).map(n => String(n.camp || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
 export function removeNote(data, id) { data.notes = data.notes.filter(n => n.id !== id); }
 export function addCat(data, name) {
   const c = String(name || "").trim().slice(0, 24);
@@ -75,9 +79,14 @@ export function sortNotes(list, key = "updated", desc = true) {
   const val = { updated: n => n.updated, created: n => n.created, size: noteLen, title: n => titleOf(n).toLowerCase(), cat: n => n.cat.toLowerCase() }[key] || (n => n.updated);
   return list.slice().sort((a, b) => (b.pin - a.pin) || (val(a) < val(b) ? -dir : val(a) > val(b) ? dir : 0) || (b.updated - a.updated));
 }
-export function filterNotes(list, { cat = "all", q = "" } = {}) {
+export function filterNotes(list, { cat = "all", q = "", scope } = {}) {
   const s = String(q || "").trim().toLowerCase();
-  return list.filter(n => (cat === "all" || n.cat === cat) && (!s || (n.title + "\n" + n.body).toLowerCase().includes(s)));
+  const inScope = n => !scope || scope.mode === "all" || !scope.mode
+    ? true
+    : scope.mode === "char" ? n.charId === scope.charId
+    : scope.mode === "camp" ? (!!scope.camp && n.camp === scope.camp)
+    : true;
+  return list.filter(n => inScope(n) && (cat === "all" || n.cat === cat) && (!s || (n.title + "\n" + n.body).toLowerCase().includes(s)));
 }
 export function catCounts(data) { const c = { all: data.notes.length }; data.cats.forEach(k => { c[k] = 0; }); data.notes.forEach(n => { c[n.cat] = (c[n.cat] || 0) + 1; }); return c; }
 

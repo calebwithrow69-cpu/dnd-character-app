@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.1",
+    date: "2026-12-08",
+    stage: "Beta",
+    blurb: "Notes can belong to a character or a campaign.",
+    groups: [
+      { title: "Notes", items: [
+        "A scope switcher at the top of Notes: this character, a campaign, or all.",
+        "With a character open, Notes shows that character's notes first.",
+        "Give a note a campaign name to group it; new notes keep the scope you are in."
+      ] }
+    ]
+  },
   {
     v: "0.2.0",
     date: "2026-12-08",

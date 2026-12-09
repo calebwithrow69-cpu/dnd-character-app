@@ -5406,3 +5406,10 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .gl-sect:first-child .gl-sh{border-top:0}
 .gl-seemore{margin-left:auto;border:0;background:none;color:var(--amber);font:600 .72rem var(--display);letter-spacing:.04em;padding:2px 4px;cursor:pointer}
 .gl-land .gl-row:first-of-type{border-top:1px solid var(--line-soft)}
+
+/* 0.2.1 Notes scope (campaign tool P1): scope switcher + campaign field */
+.nb-scope{margin:2px 0 2px}
+.nb-scope.seg{width:100%}
+.nb-campsel{width:100%;margin-top:6px}
+.nb-head .nb-campf{flex:0 1 130px;min-width:72px}
+@media (max-width:560px){.nb-head .nb-campf{flex:1 1 80px}}

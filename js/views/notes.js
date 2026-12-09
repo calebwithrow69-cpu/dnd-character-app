@@ -7,13 +7,29 @@ import * as U from "../unlocks.js";
 import * as R from "../richdoc.js";
 import { COLORS, HIGHLIGHTS } from "../richedit.js";
 
-export const nbState = app => app.nb || (app.nb = { cat: "all", sel: null, q: "", sort: "updated", desc: true, mode: "write", data: null, adding: false, edit: null });
+export const nbState = app => app.nb || (app.nb = { cat: "all", sel: null, q: "", sort: "updated", desc: true, mode: "write", data: null, adding: false, edit: null, scope: null, campSel: "" });
 const when = ts => new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const num = n => Number(n).toLocaleString();
 
+// Effective scope: defaults to the open character's notes, else all.
+export function nbScope(app) {
+  const s = nbState(app), mode = s.scope || (app.char ? "char" : "all");
+  const camps = N.campsOf(s.data);
+  const camp = s.campSel && camps.includes(s.campSel) ? s.campSel : camps[0] || "";
+  return { mode, charId: app.char ? app.char.id : "", camp, camps };
+}
 export function nbVisible(app) {
   const s = nbState(app);
-  return N.sortNotes(N.filterNotes(s.data.notes, { cat: s.cat, q: s.q }), s.sort, s.desc);
+  return N.sortNotes(N.filterNotes(s.data.notes, { cat: s.cat, q: s.q, scope: nbScope(app) }), s.sort, s.desc);
+}
+// Scope switcher: This character / Campaign / All, with a campaign sub-select when several exist.
+export function nbScopeBar(app) {
+  const sc = nbScope(app), name = app.char ? (app.char.name || "Character") : "";
+  const seg = (mode, label) => `<button class="nb-sc${sc.mode === mode ? " on" : ""}" data-a="nbScopeSet" data-mode="${mode}" aria-pressed="${sc.mode === mode}">${esc(label)}</button>`;
+  const bar = `<div class="nb-scope seg" role="group" aria-label="Scope">${app.char ? seg("char", name.length > 14 ? name.slice(0, 13) + "…" : name) : ""}${sc.camps.length ? seg("camp", "Campaign") : ""}${seg("all", "All")}</div>`;
+  const pick = sc.mode === "camp" && sc.camps.length > 1
+    ? `<select class="nb-campsel" data-nb="campsel" aria-label="Campaign">${sc.camps.map(c => `<option${c === sc.camp ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>` : "";
+  return bar + pick;
 }
 const current = app => { const s = nbState(app); return s.data.notes.find(n => n.id === s.sel) || null; };
 
@@ -74,7 +90,7 @@ export function nbFoot(app) {
   return `${num(mine)} characters \u00b7 ${num(words)} words \u00b7 ${lv.next ? `${num(lv.left)} to level ${lv.level + 1}` : "Top level"}`;
 }
 
-const dirty = e => e && (e.draft.title !== e.base.title || e.draft.cat !== e.base.cat || (!!e.touched && e.draft.html !== e.base.html));
+const dirty = e => e && (e.draft.title !== e.base.title || e.draft.cat !== e.base.cat || e.draft.camp !== e.base.camp || (!!e.touched && e.draft.html !== e.base.html));
 export const nbDirty = dirty;
 
 const TB = [
@@ -102,6 +118,8 @@ export function nbEdit(app) {
   if (e) {
     return `<div class="nb-head"><button class="iconbtn" data-a="nbDiscard" aria-label="Discard">${ICONS.close}</button>
       <select class="nb-sel" data-nb="cat" aria-label="Category">${s.data.cats.map(c => `<option${c === e.draft.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <input class="f nb-campf" data-nb="camp" value="${esc(e.draft.camp || "")}" maxlength="60" placeholder="Campaign" aria-label="Campaign" list="nb-camps" autocomplete="off">
+      <datalist id="nb-camps">${N.campsOf(s.data).map(c => `<option>${esc(c)}</option>`).join("")}</datalist>
       <button class="btn pri nb-save" data-a="nbSaveNote" aria-label="Save note">${ICONS.check}<span>Save</span></button></div>
     ${richToolbar(s)}
     <div class="nb-canvas"><div class="nb-sheet">
@@ -131,6 +149,7 @@ export function notesBody(app) {
       <div class="nb-side">
         <div class="nb-ctl">
           <button class="btn pri block" data-a="nbNew">${ICONS.plus}<span>New note</span></button>
+          ${nbScopeBar(app)}
           ${searchBox("notes", s.q, "Search notes")}
           <div class="nb-cats" id="nb-cats">${nbCats(app)}</div>
           <div class="nb-sort"><select data-nb="sort" aria-label="Sort by">${N.SORTS.map(([k, l]) => `<option value="${k}"${s.sort === k ? " selected" : ""}>${l}</option>`).join("")}</select>

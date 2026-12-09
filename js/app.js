@@ -81,7 +81,7 @@ import * as notes from "./notes.js";
 import * as unl from "./unlocks.js";
 import { flyLetters } from "./notefx.js";
 import { downloadNotesPdf } from "./notespdf.js";
-import { nbVisible, renderNotes, nbState, nbCats, nbList, nbStats, nbFoot, nbEdit } from "./views/notes.js";
+import { nbVisible, renderNotes, nbState, nbCats, nbList, nbStats, nbFoot, nbEdit, nbScope } from "./views/notes.js";
 import { subList as scList } from "./views/subclass.js";
 import { setSpellNames } from "./ui.js";
 import { renderModal, renderRollCard } from "./views/modals.js";
@@ -1427,6 +1427,7 @@ function onInput(e) {
     const e = APP.nb && APP.nb.edit; if (!e) return;
     e.draft.title = el.value; nbRefresh({ foot: 1 }); return;
   }
+  if (ds.nb === "camp" && inNotes()) { const e = APP.nb && APP.nb.edit; if (e) e.draft.camp = el.value; return; }
   // Text on the sheet saves on every keystroke, so closing the app mid-sentence loses nothing.
   if (ds.field && APP.char && ["notes", "profsText", "languages", "classFeatureNotes", "alignment", "appearance", "backstory", "allies"].includes(ds.field)) { APP.char[ds.field] = el.value; save(); return; }
   if (ds.itemNotes != null && APP.char) { const it = APP.char.inventory[+ds.itemNotes]; if (it) { it.notes = el.value; save(); } return; }
@@ -1437,6 +1438,7 @@ function onChange(e) {
   const el = e.target, ds = el.dataset, c = APP.char;
   if (ds.nbstyle != null && inNotes()) { rich.run(el.value); return; }
   if (ds.nb === "cat" && inNotes()) { const e = APP.nb && APP.nb.edit; if (e) e.draft.cat = el.value; return; }
+  if (ds.nb === "campsel" && inNotes()) { nbState(APP).campSel = el.value; render(); return; }
   if (ds.nb === "sort" && inNotes()) { nbState(APP).sort = el.value; nbRefresh({ list: 1 }); return; }
   if (ds.spFile != null && el.files && el.files[0]) {
     const f = el.files[0], name = ds.spFile;
@@ -1684,6 +1686,7 @@ const ACTIONS = {
     if (APP.notesFrom === "sheet" && APP.char) { APP.screen = "sheet"; render(); window.scrollTo(0, 0); } else ACTIONS.goHome();
   },
   nbCat(el) { const s = nbState(APP); s.cat = el.dataset.cat; s.adding = false; nbRefresh({ cats: 1, list: 1 }); },
+  nbScopeSet(el) { const s = nbState(APP); s.scope = el.dataset.mode; if (!nbLeaveEdit()) return; render(); window.scrollTo(0, 0); },
   nbCatForm() { nbState(APP).adding = true; nbRefresh({ cats: 1 }); const i = document.querySelector('[data-nb="newcat"]'); if (i) i.focus(); },
   nbAddCat() {
     const s = nbState(APP), i = document.querySelector('[data-nb="newcat"]'), c = notes.addCat(s.data, i ? i.value : "");
@@ -1694,13 +1697,15 @@ const ACTIONS = {
   nbNew() {
     const s = nbState(APP); if (!nbLeaveEdit()) return;
     const cat = s.cat === "all" ? notes.GENERAL : s.cat;
-    s.sel = null; s.mode = "write"; s.pal = null; s.edit = { id: null, draft: { title: "", html: "", cat }, base: { title: "", html: "", cat } };
+    const sc = nbScope(APP), charId = sc.mode === "char" ? sc.charId : "", camp = sc.mode === "camp" ? sc.camp : "";
+    const draft = { title: "", html: "", cat, camp, charId };
+    s.sel = null; s.mode = "write"; s.pal = null; s.edit = { id: null, draft, base: { ...draft } };
     render(); window.scrollTo(0, 0);
     const t = document.querySelector('[data-nb="title"]'); if (t) t.focus();
   },
   nbEditStart() {
     const s = nbState(APP), n = nbCurrent(); if (!n) return;
-    const html = editHtml(n); s.pal = null; s.edit = { id: n.id, draft: { title: n.title, html, cat: n.cat }, base: { title: n.title, html, cat: n.cat } };
+    const html = editHtml(n); s.pal = null; const d = { title: n.title, html, cat: n.cat, camp: n.camp || "", charId: n.charId || "" }; s.edit = { id: n.id, draft: d, base: { ...d } };
     nbRefresh({ edit: 1, foot: 0 }); const t = document.getElementById("nb-doc"); if (t) t.focus();
   },
   nbSaveNote() {
@@ -1709,8 +1714,8 @@ const ACTIONS = {
     if (!d.title.trim() && !RD.plainText(d.html)) { toast("Note is empty"); return; }
     const before = notes.stats(s.data.notes).chars;
     let n = e.id && s.data.notes.find(x => x.id === e.id);
-    if (!n) n = notes.addNote(s.data, d.cat);
-    notes.edit(n, { title: d.title, html: d.html, body: RD.toMarkdown(d.html), n: RD.plainLen(d.html), cat: d.cat });
+    if (!n) n = notes.addNote(s.data, d.cat, Date.now(), { charId: d.charId, camp: d.camp });
+    notes.edit(n, { title: d.title, html: d.html, body: RD.toMarkdown(d.html), n: RD.plainLen(d.html), cat: d.cat, camp: d.camp });
     s.edit = null; s.sel = n.id; nbSave();
     const lv0 = notes.levelInfo(s.data, before);
     const won = nbAward(), gain = notes.stats(s.data.notes).chars - before;
