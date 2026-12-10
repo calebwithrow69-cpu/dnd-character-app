@@ -644,3 +644,7 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 - Features tab: the level track is gone; `classTableHtml` (views/features.js) draws the class table text with the current level marked. `trackHtml` (play.js) is now unused by Features.
 - Library rail: `libNav`/`libSide` (views/home.js) are the one Library nav (Home and a fixed rail beside roster/rules/notes/rulesets at >=900px while no character is open, root `#lib-side`, `body.hasside`). Campaign is disabled "Work in progress"; DM mode relabels Characters as Campaigns.
 - Library data: Artificer `picks` (Magic Item Plans, Armor Model, Strange Modifications, Tools of the Trade), effects (Armor Model weapons, Improved Armorer, Perfected Armor, Chemical Mastery, Battle Ready, Soul of Artifice), stat blocks Eldritch Cannon / Steel Defender / Reanimated Companion (library.monsters, src EFA), Reanimator sourced EFA. Standard array in `SUGGESTED_ARRAYS`.
+
+## 0.2.7-0.2.8 (session 14)
+- 0.2.7: Alchemist elixirs (`js/elixirs.js`), companion numbers (`js/views/companion.js`), pending-pick prompt at level-up.
+- 0.2.8: `js/refpdf.js` `appendReference(PDFLib, doc, char, library, campaign)` adds two-column reference pages (species, background, feats, class/subclass features to level, spell text by level, magic items) after the sheet; `buildFullPdf` (pdf.js) joins it to either sheet builder; `prefs.pdfRef === false` turns it off (no Settings switch yet). Standard fonts: Latin-1 only via `clean`. Not tested in a real browser.

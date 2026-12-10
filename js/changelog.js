@@ -2,11 +2,22 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.7";
+export const VERSION = "0.2.8";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.8",
+    date: "2026-12-10",
+    stage: "Beta",
+    blurb: "Character PDF gains reference pages.",
+    groups: [
+      { title: "PDF", items: [
+        "The PDF now ends with reference pages: species, background, feats, class and subclass features, spell text and magic items."
+      ] }
+    ]
+  },
   {
     v: "0.2.7",
     date: "2026-12-09",

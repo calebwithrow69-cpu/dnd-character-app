@@ -6,6 +6,7 @@ import { profsString, deriveCharacter, weaponNumbers, SKILLS, ABILITIES, ABILITY
 import { parseSpecies } from "./species.js";
 import { optionGroup, optionNames } from "./progression.js";
 import { dateStamp } from "./ui.js";
+import { appendReference } from "./refpdf.js";
 
 const PAGE_W = 612, PAGE_H = 792, M = 28;
 
@@ -381,9 +382,17 @@ function loadLib() {
   });
   return loading;
 }
+// Sheet pages plus (unless turned off) the reference pages, built as one document.
+export async function buildFullPdf(PDFLib, char, library, campaign, withRef = true) {
+  const bytes = library.sheetTemplate ? await buildTemplateSheetPdf(PDFLib, char, library) : await buildSheetPdf(PDFLib, char, library, campaign);
+  if (!withRef) return bytes;
+  const doc = await PDFLib.PDFDocument.load(bytes);
+  await appendReference(PDFLib, doc, char, library, campaign);
+  return await doc.save();
+}
 export async function downloadSheetPdf(app, char) {
   const PDFLib = await loadLib();
-  const bytes = app.library.sheetTemplate ? await buildTemplateSheetPdf(PDFLib, char, app.library) : await buildSheetPdf(PDFLib, char, app.library, app.campaign);
+  const bytes = await buildFullPdf(PDFLib, char, app.library, app.campaign, app.prefs && app.prefs.pdfRef !== false);
   const blob = new Blob([bytes], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
