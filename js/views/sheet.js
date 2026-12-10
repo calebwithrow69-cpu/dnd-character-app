@@ -20,6 +20,7 @@ import { concBanner } from "./character.js";
 import { deathBar } from "./deathbar.js";
 import { classicBody } from "./classic.js";
 import { hubCell, toolIco } from "./tools.js";
+import { smTab } from "./summons.js";
 import { condLine } from "../conditions.js";
 import { xpForLevel } from "../rules.js";
 import { grantsOf } from "../effects.js";
@@ -114,7 +115,7 @@ export function renderSheet(app) {
   const wide = tab === "rules" || tab === "shop" || tab === "loadouts" || tab === "spellgl" || tab === "notes";
 
   return `<div class="sheetview" data-sheet="classic">
-    ${sheetBar(app, c, d, meta)}
+    ${sheetBar(app, c, d, meta)}${smTab(app, c)}
     <main class="wrap page ${wide ? "wide" : ""}">
       ${tab === "rules" ? "" : c.dead ? `<div class="deadbar" role="status"><span><b>${esc(c.name)} has died.</b> ${c.dead.cause ? esc(c.dead.cause) : "Cause unknown."} <button class="linkbtn" data-a="editCause">${c.dead.cause ? "Edit" : "Add cause"}</button></span><button class="btn sm" data-a="reviveAsk" data-id="${esc(c.id)}" data-name="${esc(c.name)}">Revive</button></div>` : ""}
       ${page || tab === "rules" ? "" : `<i class="statsent" aria-hidden="true"></i><div class="statwrap"><section class="status statcard${app.prefs.stcompact === false ? " stfull" : ""}" aria-label="Status"><button class="stgear iconbtn" data-a="statusCfgOpen" aria-label="Status bar options">${ICONS.settings}</button>

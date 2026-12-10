@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 0.1.197: XP pace, fight results, exploring screen, initiative wheel.
+// 0.1.197: XP pace, fight results, exploring screen, initiative list.
 //   CR_LIBRARY=<unlocked library.json> node tests/dmfx.test.mjs      (or CR_PASSWORD=...)
 // Field inventory: a fully filled character shows every field; an empty one shows each write-in block as one row that opens to the full form.
 // Layout budget at phone 390, tablet 820 and laptop 1280: no sideways scroll, page height, an empty block is one short row. ASCII only.

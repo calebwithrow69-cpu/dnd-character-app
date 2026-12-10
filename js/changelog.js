@@ -2,11 +2,62 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.8";
+export const VERSION = "0.2.11";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.11",
+    date: "2026-12-10",
+    stage: "Beta",
+    blurb: "Table screen initiative is a straight list.",
+    groups: [
+      { title: "DM", items: [
+        "Initiative on the table screen is one column: side icon, name, roll.",
+        "Up now and Next are tagged. Names no longer cut off.",
+        "Next shows by default on new campaigns."
+      ] }
+    ]
+  },
+  {
+    v: "0.2.10",
+    date: "2026-12-10",
+    stage: "Beta",
+    blurb: "Clearer summons, one status button, cleaner initiative list.",
+    groups: [
+      { title: "Summons", items: [
+        "Icons and tags show what each summon is tied to and how hurt it is.",
+        "A missing stat block now says so and asks for your own numbers.",
+        "Empty fields flag themselves when an action needs them."
+      ] },
+      { title: "Sheet", items: [
+        "Phones show one Status button instead of two that did the same thing.",
+        "Hints start off on a new device. Settings turns them on."
+      ] },
+      { title: "DM", items: [
+        "Initiative is one row per creature: order, side, name, health, result."
+      ] }
+    ]
+  },
+  {
+    v: "0.2.9",
+    date: "2026-12-10",
+    stage: "Beta",
+    blurb: "Summons tracker.",
+    groups: [
+      { title: "Summons", items: [
+        "Casting a summoning spell opens a summon form: pick a stat block or type your own numbers.",
+        "Summons track hit points, take damage, heal, get temporary HP and can be dismissed with Undo.",
+        "Attacks roll from the stat block on the roll card.",
+        "Summons tied to Concentration end when you lose it. Find Familiar, Animate Dead and similar spells stay.",
+        "Phones get a Summons tab on the right edge. Laptops list them under Quick tools."
+      ] },
+      { title: "Safety", items: [
+        "app should no longer cause your device to explode dangerously if you level up past 20."
+      ] }
+    ]
+  },
   {
     v: "0.2.8",
     date: "2026-12-10",

@@ -9,7 +9,7 @@ export const HINTS = [
   { id: "quick", where: "sheet", sel: ".hubbtn", wideSel: ".hubfan", title: "More",
     body: "More lists your top tools, plus Plan, Manage and Settings. Configure picks which tools sit here.",
     wideBody: "Always open at the side: dice, conditions, rest, hit points. Configure picks which tools sit here." },
-  { id: "effects", where: "sheet", sel: ".addcond", title: "Active effects",
+  { id: "effects", where: "sheet", sel: ".condbar", title: "Active effects",
     body: "Add conditions, spell effects and drains. Tap a chip to read what it changes or to end it." },
   { id: "hotbar", where: "sheet", sel: ".hotbar-panel, .hb-slim", title: "Favorites",
     body: "Pin attacks, spells and items here. One tap uses them." },
@@ -140,7 +140,8 @@ const wideNow = () => typeof matchMedia === "function" && matchMedia("(min-width
 export function hintState() {
   try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); return s && typeof s === "object" ? s : {}; } catch (e) { return {}; }
 }
-export const hintsOn = prefs => !prefs || prefs.hints !== false;
+// Off on a new device; a device that already saw hints keeps them until switched off.
+export const hintsOn = prefs => !!prefs && (prefs.hints === true || (prefs.hints === undefined && hintsSeenCount() > 0));
 export function hintMark(id) { const s = hintState(); s[id] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* not kept */ } }
 export function hintsReset() { try { localStorage.removeItem(KEY); } catch (e) { /* nothing to clear */ } }
 export const hintsSeenCount = () => Object.keys(hintState()).length;

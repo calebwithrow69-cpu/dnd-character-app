@@ -8,6 +8,7 @@ import { renderBrowserBody, renderFilterModal, renderPrepModal, renderLoadPrevie
 import { areaSvg, areaStats, describeArea, originNote } from "../areagrid.js";
 import { PHYS } from "../phys.js";
 import { renderDmModal } from "./dmmode.js";
+import { renderSummonList, renderSummon, renderSummonAdd } from "./summons.js";
 import { statFx } from "../statfx.js";
 import { renderToolModal, renderAllTools, renderCharMore } from "./tools.js";
 import { renderStatusSheet, renderStatusCfg } from "./statussheet.js";
@@ -374,6 +375,9 @@ function renderModalInner(app) {
     case "loadout": { const r = renderLoadoutView(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutEquip": { const r = renderLoadoutEquip(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutMenu": { const r = renderLoadoutMenu(app, c, m); return modalShell(r.title, r.body, r.foot); }
+    case "summons": return renderSummonList(app, m);
+    case "summon": return renderSummon(app, m);
+    case "summonAdd": return renderSummonAdd(app, m);
     case "featPick": { const r = renderPickModal(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutRename": { const r = renderLoadoutRename(app, c, m); return modalShell(r.title, r.body, r.foot); }
     case "loadoutExport": { const r = renderLoadoutExport(app, c, m); return modalShell(r.title, r.body, r.foot); }

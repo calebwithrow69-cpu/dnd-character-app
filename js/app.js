@@ -30,6 +30,8 @@ import { renderDm, dmActions, dmListHtml } from "./views/dm.js";
 import { renderDmMode, dmUiDefault } from "./views/dmmode.js";
 import { renderDmView } from "./views/dmview.js";
 import { dmModeActions } from "./dmactions.js";
+import { summonActions } from "./summonactions.js";
+import * as sumn from "./summons.js";
 import * as dmData from "./dmmode.js";
 import { renderRulesets, rsActions } from "./views/rulesets.js";
 import { applyPatch, loadPatch } from "./dm.js";
@@ -478,7 +480,7 @@ function syncHistory() {
 function renderOnce() {
   APP.nav = navStep(APP.nav || navBlank(), navHere(APP), APP._navBack); APP._navBack = false;
   persistLevelUp();
-  dropConcFx();
+  dropConcFx(); endLapsedSummons();
   const ae = document.activeElement, fsel = focusSelector(ae);
   const caret = fsel && isTextish(ae) ? [ae.selectionStart, ae.selectionEnd] : null;
   pendingRender = false;
@@ -499,6 +501,13 @@ function renderOnce() {
 function dropConcFx() {
   const c = APP.char;
   if (c && c.spellfx && c.spellfx.some(x => x.conc && !x.other) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc || x.other); syncHp(c); save(); }
+}
+// A summon bound to a spell ends when you stop concentrating on it.
+function endLapsedSummons() {
+  const c = APP.char; if (!c || !c.summons || !c.summons.length) return;
+  const rows = sumn.endLapsed(c); if (!rows.length) return; save();
+  if (APP.modal && (APP.modal.type === "summon" || APP.modal.type === "summons")) APP.modal = null;
+  toast(rows.length > 1 ? "Summons ended" : `${rows[0].name} ended`, { action: "Undo", onAction: () => { c.summons.push(...rows); c.concentration = rows[0].spell; save(); render(); } });
 }
 function killCharacter(c, cause = "", words = "") { die(c, { cause, words }); save(); }
 // A third failed death save is death at once: the character is marked dead and saved, then the certificate (cause, last words) opens.
@@ -743,7 +752,7 @@ const PREF_TOGGLES = {
   cxfx: { get: p => p.cxfx !== false, set: (p, v) => { p.cxfx = v; } },
   concprompt: { get: p => !!p.concprompt, set: (p, v) => { p.concprompt = v; if (!v) APP.concPrompt = null; } },
   updateSplash: { get: p => p.updateSplash !== false, set: (p, v) => { p.updateSplash = v; } },
-  hints: { get: p => p.hints !== false, set: (p, v) => { p.hints = v; if (!v) clearHint(); } },
+  hints: { get: p => hintsOn(p), set: (p, v) => { p.hints = v; if (!v) clearHint(); } },
   debug: { get: p => !!p.debug, set: (p, v) => { p.debug = v; } },
   experimental: { get: p => !!p.experimental, set: (p, v) => { p.experimental = v; if (!v && APP.shopCat === "loot") APP.shopCat = "All"; } },
   gwm: { get: () => !!APP.gwm, set: (p, v) => { APP.gwm = v; } }
@@ -2961,6 +2970,7 @@ const ACTIONS = {
     const rolled = spellRoll(sp, lvl > 0 ? lvl : (sp && sp.level) || 0, how, spend);
     if (rolled) return;
     spend();
+    if (sumn.isSummonSpell(name) && ACTIONS.smCast(name, lvl > 0 ? lvl : (sp && sp.level) || 0)) return;
     if (hasFx(sp)) { openModal({ type: "applySpell", name, lvl: lvl > 0 ? lvl : sp.level || 1 }); return; }
     toast(lvl < 0 ? `Ritual cast: ${name}` : `Cast ${name}${lvl > 0 ? ` with a level ${lvl} slot` : ""}${sp && sp.conc ? " \u2014 concentrating" : ""}`);
   },
@@ -3876,6 +3886,7 @@ function bindDrag() {
 
 Object.assign(ACTIONS, layoutActions({ APP, render, savePrefs, toast }));
 Object.assign(ACTIONS, dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }));
+Object.assign(ACTIONS, summonActions({ APP, render, toast, openModal, closeModal, save }));
 Object.assign(ACTIONS, rsActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
 Object.assign(ACTIONS, dmActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
 init();

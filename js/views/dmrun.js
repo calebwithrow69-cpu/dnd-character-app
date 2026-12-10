@@ -23,17 +23,19 @@ export function runSel(cb, ui) {
   return cb.rows.find(r => r.id === ui.sel) || cur || cb.rows[0] || null;
 }
 
-function listRow(r, party, sel, turn) {
-  const pct = Math.round(100 * r.cur / r.hp), friend = dm.isFriend(r), tone = pct > 50 ? "ok" : pct > 25 ? "mid" : "low";
+function listRow(r, party, sel, turn, n) {
+  const pct = Math.round(100 * r.cur / Math.max(1, r.hp)), friend = dm.isFriend(r);
+  const side = friend ? (r.kind === "pc" ? "Party" : "Ally") : "Enemy";
+  const state = r.out ? (r.kind === "pc" ? "Out" : "Defeated") : r.cur === 0 ? "Down" : "";
+  const tags = (r.boss ? `<i class="tag">Boss</i>` : "") + (r.hid ? `<i class="tag">Hidden</i>` : "") + (state ? `<i class="tag">${state}</i>` : "");
+  const conds = r.conds.length ? `<span class="dmi-sub">${r.conds.map(c => esc(c.n)).join(" \u00b7 ")}</span>` : "";
   return `<div class="dmi${sel ? " on" : ""}${turn ? " turn" : ""}${r.out ? " out" : ""}${friend ? " friend" : " foe"}"${turn ? ` aria-current="true"` : ""}>
-    <input class="f num dmi-init" type="number" inputmode="numeric" data-dminit data-id="${esc(r.id)}" value="${r.init == null ? "" : r.init}" placeholder="--" aria-label="Initiative, ${esc(r.name)}">
+    <span class="dmi-n" aria-label="Position ${n}">${n}</span>
     <button class="dmi-main" data-a="dmSel" data-id="${esc(r.id)}" aria-pressed="${sel}">
-      <span class="dmi-pic">${portrait(r, party, friend)}</span>
-      <span class="dmi-body"><span class="dmi-name">${esc(r.name)}${r.boss ? `<i class="tag">Boss</i>` : ""}${r.hid ? `<i class="tag">Hidden</i>` : ""}${r.out || r.cur === 0 ? `<i class="tag">${r.out ? (r.kind === "pc" ? "Out" : "Defeated") : "Down"}</i>` : ""}</span>
-        <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i style="width:${pct}%;--hh:${dm.hpHueOf(pct)}"></i></span>
-        <span class="dmi-sub">${r.conds.map(c => esc(c.n)).join(" · ")}</span></span>
-      <span class="dmi-ac">${acShield(r.ac)}</span>
-      <span class="dmi-hp"><b>${r.cur}</b>/${r.hp}${r.temp ? `<em>+${r.temp}</em>` : ""}</span></button>
+      <span class="dmi-side">${side}</span>
+      <span class="dmi-body"><span class="dmi-name">${esc(r.name)}${tags}</span>${conds}</span>
+      <span class="dmi-hp" style="--hh:${dm.hpHueOf(pct)}"><b>${r.cur}</b>/${r.hp}${r.temp ? `<em>+${r.temp}</em>` : ""}</span></button>
+    <input class="f num dmi-init" type="number" inputmode="numeric" data-dminit data-id="${esc(r.id)}" value="${r.init == null ? "" : r.init}" placeholder="--" aria-label="Initiative, ${esc(r.name)}">
     <button class="iconbtn dmi-eye" data-a="dmHideRow" data-id="${esc(r.id)}" aria-pressed="${!!r.hid}" aria-label="${r.hid ? "Show" : "Hide"} ${esc(r.name)} on table">${r.hid ? ICONS.eyeoff || "H" : ICONS.eye || "S"}</button></div>`;
 }
 
@@ -148,7 +150,7 @@ export function renderDmRun(app, s) {
       <button class="btn" data-a="dmFightsOpen"><i class="bi" aria-hidden="true">${ICONS.book}</i>Saves</button>
       <button class="btn" data-a="dmScreenOpen" aria-label="Table screen options"><i class="bi" aria-hidden="true">${ICONS.eye}</i>Screen</button>
       <button class="btn ghost" data-a="dmEndCombat"><i class="bi" aria-hidden="true">${ICONS.stop}</i>${ui.confirm === "end" ? "Tap again" : "End fight"}</button></div></div>`;
-  const list = cb.rows.map(r => listRow(r, party, sel && sel.id === r.id, r.id === curId)).join("");
+  const list = cb.rows.map((r, k) => listRow(r, party, sel && sel.id === r.id, r.id === curId, k + 1)).join("");
   return `<div class="dmf">${bar}${ui.add ? addPanel(app, s) : ""}
     <div class="dmf-grid"><div class="dmf-list" role="list" aria-label="Initiative order">${list}<p class="sub2 dmf-count">${cb.rows.length - nE ? "" : ""}${nE} ${nE === 1 ? "enemy" : "enemies"} standing</p></div>
     <div class="dmf-side">${sel ? pane(app, s, sel, sel.id === curId) : `<p class="sub2 dmnone">Add creatures or players.</p>`}</div></div></div>`;

@@ -648,3 +648,16 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 ## 0.2.7-0.2.8 (session 14)
 - 0.2.7: Alchemist elixirs (`js/elixirs.js`), companion numbers (`js/views/companion.js`), pending-pick prompt at level-up.
 - 0.2.8: `js/refpdf.js` `appendReference(PDFLib, doc, char, library, campaign)` adds two-column reference pages (species, background, feats, class/subclass features to level, spell text by level, magic items) after the sheet; `buildFullPdf` (pdf.js) joins it to either sheet builder; `prefs.pdfRef === false` turns it off (no Settings switch yet). Standard fonts: Latin-1 only via `clean`. Not tested in a real browser.
+
+## 0.2.9 (session 14, summons tracker)
+- `js/summons.js` (pure, tests/summons.test.mjs): `c.summons` = DM-style rows (`makeRow`) plus `spell, slot, bound, cust`; `bound` = ends when `c.concentration` no longer equals the spell (not `conc`, which dmmode's `damage` reads for the creature itself). `SUMMON_SPELLS` lists the tracked spells; `missingStats(library)` reports stat blocks the rules lack. `js/summonactions.js` (`smList/smOpen/smDamage/smHeal/smTemp/smDismiss/smCast/smAdd`), `js/views/summons.js` (phone edge tab `.smtab`, rail list `.railsm`, modals `summons`, `summon`, `summonAdd`). `castWith` calls `smCast` for any summon spell; `endLapsedSummons` runs in `renderOnce`. Rolls reuse `statBlock` + `sbRoll` (row lookup falls back to `APP.char.summons`). Spirit/Familiar/Otherworldly Steed/Animated Object/Giant Insect/Homunculus Servant/Bigby's Hand stat blocks are missing from the library: the form falls back to a custom summon (name, HP, AC, one attack).
+
+## 0.2.10 (session 14)
+- Phones (compact card) show one Status button (`.stbtn`, opens the Status sheet, whose Effects section has Add or manage); `.addcond` is hidden there, still shown on laptop and with the full card. Hint/tour targets for effects use `.condbar`.
+- `hintsOn` (hints.js): off on a new device; on only when `prefs.hints === true` or a device that already saw hints (`dnd-hints-v1` has entries) and never chose.
+- DM initiative list (`listRow`, views/dmrun.js): position, side tag (Party / Ally / Enemy), name, HP, initiative input, eye. Portraits, AC and the HP bar were dropped from the list (they remain in the pane).
+- Summons views: `tie`/`note`/`head` helpers in views/summons.js (tags for Concentration vs Stays until dismissed, info notes, section headers with icons); `flag(id)` in summonactions.js outlines an empty required field. Missing stat blocks show a warning note with the owner's wording (`// copy-ok`).
+
+## 0.2.11 (session 14, TV initiative list)
+- The table screen initiative wheel is gone (`wheel()`, `--wr`, the arc CSS, the `.vwheel` turn animation in tvstage.js). `inner` (views/dmview.js) draws `ol.vlist` as one straight column on TV and preview: `.vk` side icon (shield friend, sword foe, plus colour), `.vn` name (wraps, no ellipsis), `.vtg` "Up now" / "Next", `.vi` roll when `T.initNums`. `runTvFx` only scrolls the up-now row into view. Narrow layouts (<820px or portrait) keep the horizontal strip. `TABLE_DEFAULT.show.next` is now true (saved campaigns keep their value). Test: tests/dmpace.test.mjs.
+- tests/dmmode.test.mjs "real SRD monsters import cleanly" fails with "cr None" (companion stat blocks without a CR, Artificer/summons); not touched here.

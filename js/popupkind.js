@@ -14,7 +14,7 @@ export const SHEET = [
   "subclass", "ac", "tile", "swap", "area", "matCost", "spCompare", "spFilter", "spList", "scribe", "spPrep", "spLoadPrev", "picker",
   "install", "storage", "trash", "customBg", "levelMenu", "cxShop", "applySpell", "stdFlow", "castFlow", "cast", "item", "itemMenu",
   "hotbarAdd", "shopItem", "jump", "phys", "sheetLayout", "spListFilter", "ftFilter", "shopFilter", "shopLists", "shopListName", "wallet",
-  "pack", "stash", "build", "buildSave", "buildRename", "buildExport", "buildImport", "loadout", "loadoutMenu", "loadoutRename", "featPick",
+  "pack", "stash", "build", "buildSave", "buildRename", "buildExport", "buildImport", "loadout", "loadoutMenu", "loadoutRename", "featPick", "summons", "summon", "summonAdd",
   "loadoutExport", "loadoutImport", "loadoutSave", "slot", "shortRest", "clsSummary", "planned", "longRest", "restDone", "conditions",
   "effect", "statFx", "combatSummary", "resource", "breakdown", "edit", "dmRow", "dmCreature", "dmSend", "dmMon", "dmCamps", "dmCampName",
   "dmPc", "dmInit", "dmQuick", "dmScreen", "dmEdit", "dmFights", "settings", "changelog", "badges", "levelUp", "whatsNew", "contentUpdate",

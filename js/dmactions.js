@@ -14,7 +14,7 @@ import { deriveCharacter } from "./rules.js";
 import { dateStamp, esc } from "./ui.js";
 
 export function dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }) {
-  const S = () => APP.dmm;
+  const S = () => APP.dmm || APP.smm;
   // Undo: a snapshot of the fight before each change (rows, round, turn). Kept in memory only, never saved.
   const UNDO = [];
   const snap = () => { const cb = S() && S().d.combat; if (!cb) return; UNDO.push(JSON.stringify({ round: cb.round, turn: cb.turn, started: cb.started, rows: cb.rows })); if (UNDO.length > 40) UNDO.shift(); if (S().ui) S().ui.undoN = UNDO.length; };
@@ -260,7 +260,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     // ---- interactive stat block
     sbRoll(el) {
-      const d = el.dataset, s = S(), u = s.ui, cb = s.d.combat, r = d.r && cb ? cb.rows.find(x => x.id === d.r) : null, m = mf.modsOf(r || { conds: [], fx: [] }), who = r ? r.name : (monsterIndex(APP).get(d.mid) || {}).name || "Creature";
+      const d = el.dataset, s = S(), u = s.ui, cb = s.d.combat, r = (d.r && cb ? cb.rows.find(x => x.id === d.r) : null) || (d.r && APP.char && (APP.char.summons || []).find(x => x.id === d.r)) || null, m = mf.modsOf(r || { conds: [], fx: [] }), who = r ? r.name : (monsterIndex(APP).get(d.mid) || {}).name || "Creature";
       const key = d.k === "atk" ? "atk" : d.k === "save" ? "save." + d.ab : d.k === "check" ? "check." + d.ab : d.k === "skill" ? "check." + (d.ab || SKILL_AB[d.l] || "str") : d.k === "init" ? "init" : "";
       if (d.k === "dmg") {
         const fx = m.dmg, f = /^(\d*d\d+)([+-]\d+)?$/.exec(String(d.d || "")), crit = !!u.lastCrit;

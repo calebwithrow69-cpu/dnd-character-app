@@ -16,7 +16,7 @@ export function renderStatusSheet(app, c, d, sfx) {
   return modalShell("Status", `<div class="stack ssheet">
     <section><h3 class="sshd">Experience</h3><button class="ssxp" data-a="openLevelMenu"><b>Level ${c.level}</b><span>${next ? `${xp.toLocaleString()} / ${next.toLocaleString()} XP` : "Max level"}</span></button></section>
     <section><h3 class="sshd">Numbers</h3><div class="ssgrid">${num(fmtMod(d.initiative), "Initiative", 'data-a="rollInit"', fxClass(sfx, "init"))}${num(d.speed, "Speed", 'data-a="openBreakdown"', fxClass(sfx, "speed"))}${num(fmtMod(d.prof), "Proficiency", "disabled")}${num(d.passivePerception, "Passive Perc.", 'data-term="Passive Perception"', fxClass(sfx, "pp"))}</div></section>
-    <section><h3 class="sshd">Effects</h3>${fx.length ? `<div class="chips">${fx.map(x => `<span class="chip">${x}</span>`).join("")}</div>` : `<p class="sub2">None active</p>`}<button class="btn sm" data-a="openConditions">Manage effects</button></section>
+    <section><h3 class="sshd">Effects</h3>${fx.length ? `<div class="chips">${fx.map(x => `<span class="chip">${x}</span>`).join("")}</div>` : `<p class="sub2">None active</p>`}<button class="btn sm pri" data-a="openConditions">Add or manage</button></section>
   </div>`, `<button class="btn" data-a="statusCfgOpen">Customize</button><button class="btn pri" data-a="closeModal">Done</button>`);
 }
 

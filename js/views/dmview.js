@@ -1,6 +1,6 @@
 // DM mode table screen: for a TV, a second window or a phone. Friendly side on the left, enemies on the right, initiative
 // order in the middle; what shows is set on the Table tab (state `d.table`). Wide screens show columns, narrow ones stack. ASCII only.
-import { esc, fxIcon } from "../ui.js";
+import { esc, fxIcon, ICONS } from "../ui.js";
 import { portraitFor } from "../portraits.js";
 import { imageFor } from "../dmimages.js";
 import * as dm from "../dmmode.js";
@@ -129,14 +129,6 @@ function breakdown(app, T) {
     <div class="vboard vexp" style="--tc:1fr"><section class="vside friend vresl" aria-label="Results"><div class="vreslist">${f.heroes.map(hero).join("") || `<p class="vnone">No heroes</p>`}</div></section></div>`;
 }
 
-// The initiative wheel: whoever acts now sits at the pointer, the ones before and after curve away above and below. The ring turns on each turn (js/tvstage.js).
-function wheel(st, T) {
-  const n = st.order.length; if (!n) return "";
-  const step = Math.min(24, 360 / n), items = st.order.map((r, i) => ({ r, p: i > n / 2 ? i - n : i })).filter(x => Math.abs(x.p) <= 4);
-  return `<div class="vwheel" data-step="${step}" data-cur="${esc(st.turnId)}" style="--st:${step}deg"><ul class="vring" aria-label="Initiative order">${items.map(({ r, p }) =>
-    `<li class="vw vo ${dm.isFriend(r) ? "friend" : "foe"}${r.id === st.turnId ? " now" : ""}${st.started && p === 1 ? " nx" : ""}" data-id="${esc(r.id)}" data-p="${p}" style="--p:${p}">${T.initNums ? `<span class="vi">${r.init == null ? "--" : r.init}</span>` : ""}<span class="vn">${esc(shownName(r))}</span></li>`).join("")}</ul></div>`;
-}
-
 // Boss mode: the boss in a big portrait that moves more wildly as its hit points fall, the long boss bar under it,
 // the party on one side and the rest of the enemies on the other. Everything about the anger is movement and scale (css vars), never a change of the picture.
 function bossBoard(app, st, T, b) {
@@ -161,13 +153,14 @@ function bossBoard(app, st, T, b) {
 function inner(app, st, T, dmx) {
   const s = app.dmm, party = s.d.party;
   const turnRow = s.d.combat.rows[s.d.combat.turn], hereNow = st.started && turnRow && !turnRow.hid ? turnRow : null;
-  const idx = st.order.findIndex(r => r.id === st.turnId), next = st.started && st.order.length > 1 ? st.order[(idx < 0 ? 0 : idx + 1) % st.order.length] : null;
-  const rowsHtml = st.order.length ? st.order.map(r => `<li class="vo ${dm.isFriend(r) ? "friend" : "foe"}${r.id === st.turnId ? " now" : ""}">${T.initNums ? `<span class="vi">${r.init == null ? "--" : r.init}</span>` : ""}<span class="vn">${esc(shownName(r))}</span></li>`).join("")
+  const nxId = st.started && st.order.length > 1 ? st.order[1].id : "";
+  const rowsHtml = st.order.length ? st.order.map(r => { const fr = dm.isFriend(r), now = r.id === st.turnId;
+    return `<li class="vo ${fr ? "friend" : "foe"}${now ? " now" : ""}" data-id="${esc(r.id)}"><i class="vk" role="img" aria-label="${fr ? "Friend" : "Enemy"}">${fr ? ICONS.shield : ICONS.sword}</i><span class="vn">${esc(shownName(r))}</span>${now ? `<em class="vtg">Up now</em>` : r.id === nxId && T.show.next ? `<em class="vtg">Next</em>` : ""}${T.initNums ? `<span class="vi">${r.init == null ? "--" : r.init}</span>` : ""}</li>`; }).join("")
     : `<li class="vo"><span class="vn">Nobody left</span></li>`;
   const side = (list, friend, title) => `<section class="vside ${friend ? "friend" : "foe"}" style="--cols:${cols(list.length)};--rows:${rowsOf(list.length)}" aria-label="${title}"><h2>${title}<span>${list.length}</span></h2>
       <div class="vgrid">${list.map(r => card(r, st, party, friend, T, dmx)).join("") || `<p class="vnone">None</p>`}</div></section>`;
   const parts = [T.show.party && "1fr", T.show.order && "minmax(16em,26%)", T.show.foes && "1fr"].filter(Boolean);
-  const mid = T.show.order ? `<section class="vmid" aria-label="Initiative order"><h2>Initiative</h2>${K ? wheel(st, T) : ""}<ol class="vlist">${rowsHtml}</ol>${T.show.next && next ? `<div class="vnext">Next <b>${esc(shownName(next))}</b></div>` : ""}</section>` : "";
+  const mid = T.show.order ? `<section class="vmid" aria-label="Initiative order"><h2>Initiative</h2><ol class="vlist">${rowsHtml}</ol></section>` : "";
   return (dmx ? "" : `<header class="vtop"><div class="vround">${T.show.round ? `Round <b>${st.round}</b>` : ""}</div><div class="vnow">${T.show.now ? (hereNow ? esc(shownName(hereNow)) : st.started ? "" : "Not started") : ""}</div></header>`) + `
     <div class="vboard" style="--tc:${parts.join(" ") || "1fr"}">
       ${T.show.party ? side(st.friends, true, "Party") : ""}${mid}${T.show.foes ? side(st.foes, false, "Enemies") : ""}

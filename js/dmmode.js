@@ -190,7 +190,7 @@ export const TABLE_OPTS = {
   size: ["s", "m", "l"], text: ["s", "m", "l", "xl"], theme: ["dark", "parchment"], accent: ["gold", "teal", "crimson", "violet"]
 };
 export const TABLE_DEFAULT = {
-  show: { party: true, foes: true, order: true, round: true, now: true, next: false }, partyHp: "numbers", foeHp: "bloodied", ac: "party", defeated: "dim",
+  show: { party: true, foes: true, order: true, round: true, now: true, next: true }, partyHp: "numbers", foeHp: "bloodied", ac: "party", defeated: "dim",
   conds: true, condRounds: true, conc: true, initNums: true, snd: true, shk: true, nums: true, size: "m", text: "m", theme: "dark", accent: "gold", blank: false, msg: { on: false, title: "", text: "" }, death: { on: true, style: "burst", xp: true, ms: 3200 }
 };
 export function cleanTable(o) {

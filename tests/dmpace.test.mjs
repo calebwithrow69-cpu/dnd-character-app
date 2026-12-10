@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 0.1.197: XP pace, fight results, exploring screen, initiative wheel.
+// 0.1.197: XP pace, fight results, exploring screen, initiative list.
 //   CR_LIBRARY=<unlocked library.json> node tests/dmfx.test.mjs      (or CR_PASSWORD=...)
 // Field inventory: a fully filled character shows every field; an empty one shows each write-in block as one row that opens to the full form.
 // Layout budget at phone 390, tablet 820 and laptop 1280: no sideways scroll, page height, an empty block is one short row. ASCII only.
@@ -66,7 +66,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => /Exploring/.test(document.querySelector(".vstage").textContent) && document.querySelectorAll(".vexp .vcard").length === 3), w + " no fight shows the party exploring");
   await pg.screenshot({ path: "/tmp/pace-explore-" + w + ".png" });
-  // a fight, the wheel, a turn change
+  // a fight, the initiative list, a turn change
   await pg.evaluate(async () => {
     const dm = await import("/js/dmmode.js"); const s = APP.dmm; s.d.opts.xpMode = "slow";
     const cb = dm.startFight(s.d, { rng: () => .5 }); cb.rows.filter(r => r.kind === "pc").forEach((r, i) => { r.init = 18 - i * 4; });
@@ -74,13 +74,13 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
     dm.sortRows(cb); cb.started = true; window.CR.render();
   });
   await pg.waitForTimeout(500);
-  const wh = await pg.evaluate(() => { const w = document.querySelector(".vwheel"); return w ? { n: w.querySelectorAll(".vw").length, now: w.querySelectorAll(".vw.now").length, nx: w.querySelectorAll(".vw.nx").length, mid: Math.round(w.querySelector(".vw.now").getBoundingClientRect().top) } : null; });
-  if (w >= 1000) ok(wh && wh.n >= 5 && wh.now === 1 && wh.nx === 1, w + " wheel shows current and next", JSON.stringify(wh));
-  await pg.screenshot({ path: "/tmp/pace-wheel-" + w + ".png" });
+  const wh = await pg.evaluate(() => { const l = document.querySelector(".vstage .vmid ol.vlist"); if (!l) return null; const li = [...l.querySelectorAll(".vo")]; const x = li.map(e => Math.round(e.getBoundingClientRect().left)); return { n: li.length, now: l.querySelectorAll(".vo.now").length, tags: [...l.querySelectorAll(".vtg")].map(e => e.textContent), icons: l.querySelectorAll(".vo .vk svg").length, nums: l.querySelectorAll(".vo .vi").length, aligned: Math.max(...x) - Math.min(...x) <= 2, shown: getComputedStyle(l).display }; });
+  if (w >= 1000) ok(wh && wh.n >= 5 && wh.now === 1 && wh.tags.join() === "Up now,Next" && wh.icons === wh.n && wh.aligned && wh.shown !== "none", w + " initiative is a straight list with up now and next", JSON.stringify(wh));
+  await pg.screenshot({ path: "/tmp/pace-list-" + w + ".png" });
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); dm.nextTurn(APP.dmm.d.combat); window.CR.render(); });
   await pg.waitForTimeout(150);
-  const spin = await pg.evaluate(() => { const w = document.querySelector(".vwheel"); return w ? w.style.getPropertyValue("--wr") : "none"; });
-  if (w >= 1000) ok(spin === "0deg" || spin === "", w + " wheel animates to the pointer", spin);
+  const up = await pg.evaluate(() => { const l = document.querySelector(".vstage .vmid ol.vlist"); return l ? l.querySelector(".vo.now").dataset.id === APP.dmm.d.combat.rows[APP.dmm.d.combat.turn].id : false; });
+  if (w >= 1000) ok(up, w + " list follows the turn");
   await pg.waitForTimeout(800);
   // end the fight: the screen shows the results at the paced XP
   await pg.evaluate(async () => { const s = APP.dmm, cb = s.d.combat; cb.rows.filter(r => r.kind === "mon").forEach(r => { r.out = true; r.cur = 0; }); const pc = cb.rows.find(r => r.kind === "pc"); pc.cur = Math.max(0, pc.cur - 7); APP.screen = "dmmode"; window.CR.render(); });

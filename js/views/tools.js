@@ -1,5 +1,6 @@
 // Classic sheet Tools: a grid of small apps. Each tile opens a tool (a modal) or runs a sheet action. ASCII only.
 import { esc, modalShell, sheetRow, sheetShell, sheetFold } from "../ui.js";
+import { smRail } from "./summons.js";
 import { rollsTab } from "./stats.js";
 import { condNotes } from "../conditions.js";
 
@@ -75,7 +76,7 @@ export function hubCell(app) {
   const open = !!app.hubOpen, tools = quickIds(app.prefs).map(id => TOOLS.find(t => t[0] === id)), slots = HUB_SLOTS[tools.length];
   const fan = `<div class="hubfan${open ? " is-open" : ""}${app.prefs.railQuick === false ? " rail-off" : ""}" role="menu" aria-label="Quick tools"><button class="hubhd" data-a="railQuick" aria-expanded="${app.prefs.railQuick !== false}"><span>Quick tools</span><i aria-hidden="true"></i></button>${tools.map(([id, label, icon, how, q], i) =>
     `<button class="hubopt" role="menuitem" data-a="hubGo" data-id="${id}" style="--x:${HUB_XY[slots[i]][0]}px;--y:${HUB_XY[slots[i]][1]}px;--d:${i * 30}ms"><span class="ho-ic">${ico(icon)}</span><span class="ho-l">${esc(q || label)}</span></button>`).join("")}<button class="hubopt hubmore" role="menuitem" data-a="toolsAll" style="--x:0px;--y:-232px;--d:${tools.length * 30}ms"><span class="ho-ic">${ico("list")}</span><span class="ho-l">More...</span></button></div>`;
-  return `<div class="hubcell">${open ? `<div class="hubscrim" data-a="hubClose"></div>` : ""}<div class="hubanchor">${fan}<button class="hubbtn ${open ? "open" : ""}" data-a="moreOpen" aria-haspopup="dialog" aria-label="More">${MORE_ICON}<span class="hb-t">More</span></button></div></div>`;
+  return `<div class="hubcell">${open ? `<div class="hubscrim" data-a="hubClose"></div>` : ""}<div class="hubanchor">${fan}${smRail(app)}<button class="hubbtn ${open ? "open" : ""}" data-a="moreOpen" aria-haspopup="dialog" aria-label="More">${MORE_ICON}<span class="hb-t">More</span></button></div></div>`;
 }
 
 // [id, label, icon, how]: how = {modal} opens a tool, {a, ...attrs} runs an action.
