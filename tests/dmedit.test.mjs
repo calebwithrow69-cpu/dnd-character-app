@@ -85,7 +85,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(cm && cm.hp === 150 && cm.ac === 17 && /custom/.test(cm.name) && cm.id.startsWith("u-"), w + " saved as new monster " + (cm && cm.name));
   ok(cm && /Attack Roll: \+9/.test(cm.actions.map(a => a.d).join(" ")), w + " attack bonus baked in: " + (cm && (cm.actions.find(a => /Attack Roll/.test(a.d)) || {}).d.slice(0, 60)));
   ok(await pg.evaluate(() => APP.library.monsters.find(m => m.id === "troll").hp) === 84 || await pg.evaluate(() => APP.library.monsters.find(m => m.id === "troll").hp) < 150, w + " library Troll untouched");
-  await pg.evaluate(() => { APP.dmm.ui.csub = "bestiary"; APP.dmm.ui.q = "troll"; APP.dmm.ui.src = "mine"; window.CR.render(); }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { APP.dmm.ui.tab = "bestiary"; APP.dmm.ui.q = "troll"; APP.dmm.ui.src = "mine"; window.CR.render(); }); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => /custom/.test(document.body.innerText)), w + " custom monster listed under Mine");
   await pg.evaluate(id => { const cb = APP.dmm.d.combat; cb.rows.push(window.__dmx = null); }, 0).catch(() => {});
   // calm option

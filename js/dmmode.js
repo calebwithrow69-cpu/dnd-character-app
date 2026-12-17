@@ -245,7 +245,7 @@ export function loadFight(d, id) {
   cb.id = uid(); cb.over = false; cb.paid = false; d.combat = cb; return true;
 }
 export const deleteFight = (d, id) => { d.fights = d.fights.filter(f => f.id !== id); };
-export function blank() { return { v: 1, fights: [], party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], combat: null }; }
+export function blank() { return { v: 1, fights: [], party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], marks: {}, combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -268,6 +268,7 @@ export function clean(o) {
   if (o.pcfx && typeof o.pcfx === "object") Object.keys(o.pcfx).slice(0, 40).forEach(k => { const f = cleanFx(o.pcfx[k]).filter(x => x.t === "res" || x.t === "vuln" || x.t === "imm"); if (f.length) out.pcfx[txt(k, 24)] = f; });
   out.opts = { calm: !!(o.opts && o.opts.calm), pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
   out.fights = (Array.isArray(o.fights) ? o.fights : []).map(cleanFight).filter(Boolean).slice(0, MAX_FIGHTS);
+  out.marks = cleanMarks(o.marks);
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, 80).map(makeRow);
@@ -275,6 +276,24 @@ export function clean(o) {
   }
   return out;
 }
+// The DM's pins, tags and session notes on creatures, keyed by bestiary id. An entry with nothing in it is dropped.
+export const MAX_MARKS = 1000;
+export function cleanMark(m) {
+  if (!m || typeof m !== "object") return null;
+  const tags = [...new Set((Array.isArray(m.tags) ? m.tags : []).map(t => txt(t, 24)).filter(Boolean))].slice(0, 12);
+  const out = { pin: !!m.pin, tags, note: txt(m.note, 600) };
+  return out.pin || tags.length || out.note ? out : null;
+}
+function cleanMarks(o) {
+  const out = {}; if (!o || typeof o !== "object") return out;
+  Object.keys(o).slice(0, MAX_MARKS).forEach(k => { const m = cleanMark(o[k]); if (m) out[txt(k, 64)] = m; });
+  return out;
+}
+export function editMark(d, id, change) {
+  const next = cleanMark({ pin: false, tags: [], note: "", ...d.marks[id], ...change });
+  if (next) d.marks[id] = next; else delete d.marks[id];
+}
+
 // ---------------------------------------------------------------- campaigns
 // Several campaigns, each its own record. The first one ("main") keeps the old key, so nothing needs migrating;
 // the others live under `dnd-dm-mode-v1#<id>`. The index says which one is open (both DM windows follow it).
@@ -326,7 +345,7 @@ export function campaignGlance(c, store = ST()) { const d = load(store, c.id); r
 // Backups carry every campaign's party and creatures.
 export function exportAll(store = ST()) {
   const ix = readIndex(store);
-  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures }; }).filter(c => Object.keys(c.party).length || c.creatures.length);
+  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs }; }).filter(c => Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length);
 }
 export function mergeAll(list, store = ST()) {
   if (!Array.isArray(list)) return 0; let n = 0;
@@ -343,6 +362,8 @@ export function mergeImport(d, o) {
   const x = clean(o);
   Object.values(x.party).forEach(c => { const mine = d.party[c.id]; if (!mine || mine.at < c.at) d.party[c.id] = c; });
   x.creatures.forEach(c => { if (!d.creatures.some(m => m.id === c.id)) d.creatures.push(c); });
+  Object.keys(x.marks).forEach(k => { if (!d.marks[k]) d.marks[k] = x.marks[k]; });
+  x.encs.forEach(e => { if (d.encs.length < MAX_ENCS && !d.encs.some(y => y.id === e.id || y.name.toLowerCase() === e.name.toLowerCase())) d.encs.push(e); });
   return d;
 }
 

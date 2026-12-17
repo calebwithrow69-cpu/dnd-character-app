@@ -2,11 +2,25 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.11";
+export const VERSION = "0.2.12";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + 1 player";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.12",
+    date: "2026-12-16",
+    stage: "Beta",
+    blurb: "DM mode has a Bestiary tab.",
+    groups: [
+      { title: "DM", items: [
+        "Bestiary tab: filter by CR, type, size, book, tag and traits. Sort by CR, name, HP or AC.",
+        "Encounter bar: build, save and load encounters, or draw a random group that fits the party.",
+        "Pin creatures, add habitats, tags and session notes.",
+        "Add one creature or a whole encounter to a running fight."
+      ] }
+    ]
+  },
   {
     v: "0.2.11",
     date: "2026-12-10",

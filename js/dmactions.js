@@ -5,6 +5,8 @@ import { loadImages, saveImage, removeImage } from "./dmimages.js";
 import { groupKey, normType } from "./tvfx.js";
 import { dmUiDefault, setConfirm, monsterIndex, rewardPlan, rewardTable, rewardEach } from "./views/dmmode.js";
 import { runSel, RES_STEPS, resOf } from "./views/dmrun.js";
+import { found, bestUi, wide } from "./views/bestiary.js";
+import { sample, buildGroup } from "./bestiary.js";
 import { parseAction } from "./dmattacks.js";
 import * as mf from "./monfx.js";
 import { SKILL_AB } from "./views/statblock.js";
@@ -393,8 +395,9 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       if (f === "init") { const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === el.dataset.id); if (!r) return; const v = parseInt(el.value, 10); r.init = Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null; dm.sortRows(cb); redraw(); }
       else if (f === "encn") { s.d.enc.n = Math.max(1, Math.min(12, parseInt(el.value, 10) || 1)); redraw(); }
       else if (f === "enclv") { s.d.enc.lv = Math.max(1, Math.min(20, parseInt(el.value, 10) || 1)); redraw(); }
-      else if (f === "mcr") { s.ui.mcr = el.value; s.ui.limit = 40; render(); }
-      else if (f === "mtype") { s.ui.mtype = el.value; s.ui.limit = 40; render(); }
+      else if (f === "b-load") { if (el.value && dm.loadEncounter(s.d, el.value)) { redraw(); toast("Encounter loaded"); } }
+      else if (f === "b-note") { dm.editMark(s.d, el.dataset.id, { note: el.value }); persist(); }
+      else if (f.startsWith("b-")) { s.ui[f.slice(2)] = el.value; s.ui.limit = 40; render(); }
       else if (f === "rwxp" || f === "rwgp") rwLive(el, false);
       else if (f === "cr") { const xp = document.getElementById("dc-xp"); if (xp && el.value) xp.value = dm.crXp(el.value); }
     },
@@ -406,7 +409,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmPickAddId(el) { addPickById(el.dataset.id); },
     dmPickQty(el) { const p = S().d.enc.picks, x = findPick(el); if (!x) return; x.qty += Number(el.dataset.v); if (x.qty < 1) p.splice(p.indexOf(x), 1); x.qty = Math.min(99, x.qty); redraw(); },
     dmEncClear() { S().d.enc.picks = []; redraw(); },
-    dmEncToCombat() { const s = S(); dm.addEncounterToCombat(s.d); dm.sortRows(s.d.combat); s.ui.tab = "combat"; s.ui.csub = "run"; redraw(); },
+    dmEncToCombat() { const s = S(); dm.addEncounterToCombat(s.d); dm.rollNew(s.d.combat); s.ui.tab = "combat"; s.ui.csub = "run"; redraw(); },
     dmCreatureNew() { openModal({ type: "dmCreature", id: "" }); },
     dmCreatureEdit(el) { openModal({ type: "dmCreature", id: el.dataset.id }); },
     dmCreatureSave(el) {
@@ -446,7 +449,33 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmAlly() { const r = row(); if (!r) return; r.ally = !r.ally; refreshRow(); },
 
     // ---- bestiary
-    dmSrc(el) { const u = S().ui; u.src = el.dataset.v; u.limit = 40; render(); },
+    dmBView(el) { const u = S().ui; u.view = el.dataset.v; u.limit = 40; render(); },
+    dmBFilters() { const u = S().ui; u.filters = !u.filters; render(); },
+    dmBDeep() { const u = S().ui; u.deep = !u.deep; u.limit = 40; render(); },
+    dmBTrait(el) { const u = S().ui, v = el.dataset.v; u.traits = u.traits.includes(v) ? u.traits.filter(x => x !== v) : [...u.traits, v]; u.limit = 40; render(); },
+    dmBReset() { const u = S().ui, b = bestUi(); ["crMin", "crMax", "mtype", "size", "src", "tag", "traits"].forEach(k => { u[k] = b[k]; }); u.q = ""; u.limit = 40; render(); },
+    dmBDir() { const u = S().ui; u.desc = !u.desc; render(); },
+    dmBOpen(el) { if (!wide()) { actions.dmMonOpen(el); return; } const u = S().ui; u.bsel = el.dataset.id; u.lastCrit = false; render(); const p = document.querySelector(".bst-pane"); if (p) p.scrollTop = 0; },
+    dmBPin(el) { const d = S().d, id = el.dataset.id; dm.editMark(d, id, { pin: !(d.marks[id] && d.marks[id].pin) }); redraw(); },
+    dmBTag(el) { const d = S().d, id = el.dataset.id, t = el.dataset.v, have = (d.marks[id] && d.marks[id].tags) || []; dm.editMark(d, id, { tags: have.includes(t) ? have.filter(x => x !== t) : [...have, t] }); redraw(); },
+    dmBTagNew(el) {
+      const box = document.getElementById("dm-newtag"), t = String((box && box.value) || "").trim(), id = (el.dataset && el.dataset.id) || (APP.modal && APP.modal.type === "dmMon" ? APP.modal.id : S().ui.bsel);
+      if (!t || !id) return; const d = S().d; dm.editMark(d, id, { tags: [...((d.marks[id] && d.marks[id].tags) || []), t] }); redraw();
+    },
+    dmBDraw() { const s = S(); s.ui.draw = sample(found(APP, s), 3).map(m => m.id); render(); },
+    dmBDrawClear() { S().ui.draw = []; render(); },
+    dmBDiff(el) { S().ui.diff = el.dataset.v; render(); },
+    // Replaces the encounter list with a random group drawn from what the filters show.
+    dmBBuild() {
+      const s = S(), d = s.d, group = buildGroup(found(APP, s), dm.encounterLevels(d), s.ui.diff, Math.random, { water: s.ui.traits.includes("swim") || s.ui.tag === "Underwater" });
+      if (!group.length) { toast("No creature fits the budget"); return; }
+      if (d.enc.picks.length && !ask("bbuild")) { toast("Tap again to replace the encounter"); return; }
+      d.enc.picks = []; group.forEach(g => { const c = creatureFor(g.id); if (c) dm.addPick(d, c, g.qty); }); redraw();
+    },
+    dmBFight(el) {
+      const c = creatureFor(el.dataset.id); if (!c || !S().d.combat) return;
+      snap(); dm.addCreatures(S().d.combat, c, 1); dm.rollNew(S().d.combat); redraw(); toast(c.name + " added to fight");
+    },
     dmMore() { S().ui.limit += 40; render(); },
     dmMonOpen(el) {
       if (APP.modal && ["dmRow", "dmCreature"].includes(APP.modal.type)) { APP._under = APP.modal; APP._underScroll = document.querySelector(".modal-body")?.scrollTop || 0; }

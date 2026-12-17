@@ -52,7 +52,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   });
   await pg.waitForTimeout(400);
   const tabs = await pg.evaluate(() => [...document.querySelectorAll(".dmview nav.tabs button")].map(b => b.textContent.trim()));
-  ok(tabs.join() === "Combat,Party", w + " tabs " + tabs.join());
+  ok(tabs.join() === "Combat,Bestiary,Party", w + " tabs " + tabs.join());
   ok(await pg.evaluate(() => !!document.querySelector(".dmf-bar") && document.querySelectorAll(".dmi").length === 2), w + " fight list");
   ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmname").value)), w + " enemy pane open");
   await pg.fill("#dm-wamt", "5"); await syn("dmWDamage"); await pg.waitForTimeout(200);
@@ -110,7 +110,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await syn("dmScreenOpen", {}); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => !!document.querySelector('[data-a="dmViewWindow"]')), w + " Screen button opens screen controls");
   await syn("dmTab", { v: "bestiary" }); await pg.waitForTimeout(300);
-  ok(await pg.evaluate(() => APP.dmm.ui.tab === "combat" && APP.dmm.ui.csub === "bestiary"), w + " old bestiary tab id maps to Combat > Bestiary");
+  ok(await pg.evaluate(() => APP.dmm.ui.tab === "bestiary"), w + " bestiary tab opens");
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), w + " no sideways scroll");
   await ctx.close();
 }

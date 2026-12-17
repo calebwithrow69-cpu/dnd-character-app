@@ -661,3 +661,6 @@ One standard for every control; the BUTTON LAW block at the end of `css/styles.c
 ## 0.2.11 (session 14, TV initiative list)
 - The table screen initiative wheel is gone (`wheel()`, `--wr`, the arc CSS, the `.vwheel` turn animation in tvstage.js). `inner` (views/dmview.js) draws `ol.vlist` as one straight column on TV and preview: `.vk` side icon (shield friend, sword foe, plus colour), `.vn` name (wraps, no ellipsis), `.vtg` "Up now" / "Next", `.vi` roll when `T.initNums`. `runTvFx` only scrolls the up-now row into view. Narrow layouts (<820px or portrait) keep the horizontal strip. `TABLE_DEFAULT.show.next` is now true (saved campaigns keep their value). Test: tests/dmpace.test.mjs.
 - tests/dmmode.test.mjs "real SRD monsters import cleanly" fails with "cr None" (companion stat blocks without a CR, Artificer/summons); not touched here.
+
+## 0.2.12 DM Bestiary tab
+- `DM_TABS` = combat, bestiary, party. `js/bestiary.js` (pure: filters, sort, traits read from stat blocks, buildGroup, cautions; tests/bestiary.test.mjs), `js/views/bestiary.js` (tab; stat block pane at >=1100px, window below; `markBox`). Pins, tags and notes live in `d.marks` per campaign and travel in backups with saved encounters. State is `APP.dmm.ui` (`bestUi()`), filter fields are `data-dmf="b-*"`. The library has no habitat data: habitats are the DM's own tags, never book text.

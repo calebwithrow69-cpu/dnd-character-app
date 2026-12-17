@@ -7,17 +7,18 @@ import { statBlock } from "./statblock.js";
 import { renderDmRun, resChips } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
+import { renderBestiary, bestUi, markBox } from "./bestiary.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey, DTYPES, DTYPE_LIST } from "../tvfx.js";
 import { portrait } from "./dmview.js";
 
-export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", mcr: "all", mtype: "", src: "all", limit: 40, cview: "work", add: false, qty: {}, pcOff: [] });
+export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", ...bestUi(), limit: 40, cview: "work", add: false, qty: {}, pcOff: [] });
 const PEOPLE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2 .6 3.3 2.4 3.6 6"/></svg>`;
 const TV = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`;
-export const DM_TABS = [["combat", "Combat", ICONS.sword], ["party", "Party", PEOPLE]];
+export const DM_TABS = [["combat", "Combat", ICONS.sword], ["bestiary", "Bestiary", ICONS.book], ["party", "Party", PEOPLE]];
 // Combat sub-tabs. Run is the live workspace; the others were top-level tabs before.
-export const COMBAT_SUBS = [["run", "Fight"], ["bestiary", "Bestiary"], ["xp", "XP results"]];
-const OLD_TAB = { bestiary: "bestiary", encounters: "run", rewards: "xp" };
+export const COMBAT_SUBS = [["run", "Fight"], ["xp", "XP results"]];
+const OLD_TAB = { encounters: "run", rewards: "xp" };
 const AB_LABEL = { str: "Str", dex: "Dex", con: "Con", int: "Int", wis: "Wis", cha: "Cha" };
 const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
 const fmt = n => Number(n).toLocaleString("en-US");
@@ -43,12 +44,13 @@ export function monsterIndex(app) {
   const mine = (app.dmm && app.dmm.d.mons) || [];
   return mine.length ? { get: id => mine.find(m => m.id === id) || monCache.byId.get(id) } : monCache.byId;
 }
-// A monster or a creature-book entry, in one shape for the list.
+// A monster or a creature-book entry, in one shape for the list. `block` is the full stat block when there is one.
 export function bestiary(app) {
-  const s = app.dmm, out = [];
-  if (s.ui.src !== "srd") s.d.creatures.forEach(c => out.push({ id: c.id, name: c.name, type: "", cr: c.cr, xp: c.xp, hp: c.hp, ac: c.ac, mine: true }));
-  if (s.ui.src !== "srd") (s.d.mons || []).forEach(m => out.push({ id: "m:" + m.id, name: m.name, type: m.type || "", size: m.size, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, mine: true }));
-  if (s.ui.src !== "mine") ((app.library && app.library.monsters) || []).forEach(m => out.push({ id: "m:" + m.id, name: m.name, type: m.type, size: m.size, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, mine: false }));
+  const s = app.dmm, out = [], lib = (app.library && app.library.monsters) || [];
+  const full = m => ({ id: "m:" + m.id, name: m.name, type: m.type || "", size: m.size || "", cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, block: m });
+  s.d.creatures.forEach(c => { const block = c.mid ? lib.find(m => m.id === c.mid) : null; out.push({ id: c.id, name: c.name, type: block ? block.type : "", size: block ? block.size : "", cr: c.cr, xp: c.xp, hp: c.hp, ac: c.ac, block, book: "Mine", mine: true }); });
+  (s.d.mons || []).forEach(m => out.push({ ...full(m), book: "Mine", mine: true }));
+  lib.forEach(m => out.push({ ...full(m), book: m.src || "SRD", mine: false }));
   return out;
 }
 
@@ -60,7 +62,7 @@ export function renderDmMode(app) {
   if (!DM_TABS.some(t => t[0] === ui.tab)) ui.tab = "combat";
   if (!COMBAT_SUBS.some(t => t[0] === ui.csub)) ui.csub = "run";
   if (ui.csub === "xp" && !d.combat) ui.csub = "run";
-  const body = { party: partyTab, combat: combatTab }[ui.tab](app, s);
+  const body = { party: partyTab, combat: combatTab, bestiary: renderBestiary }[ui.tab](app, s);
   const cards = Object.values(d.party), avg = cards.length ? Math.round(cards.reduce((a, c) => a + c.level, 0) / cards.length * 10) / 10 : null;
   const xp = dm.encounterXp(d);
   return `<div class="sheetview dmview">
@@ -114,30 +116,9 @@ function card(c, s) {
 // ------------------------------------------------------------------ 2. combat
 function combatTab(app, s) {
   const ui = s.ui, cb = s.d.combat;
-  if (ui.csub === "bestiary") return `<div class="dmph"><h2>Bestiary</h2><button class="btn sm" data-a="dmCsub" data-v="run">Back</button></div>${bestiaryTab(app, s)}`;
   if (ui.csub === "xp") return `<div class="dmph"><h2>XP results</h2><div class="btnrow"><button class="btn sm" data-a="dmCsub" data-v="run">Back to fight</button><button class="btn sm danger" data-a="dmCloseFight">${sure("closefight", "Close fight", "Tap again")}</button></div></div>${rewardsTab(app, s)}`;
   if (!cb) return `<div class="dmph"><h2>New fight</h2><button class="btn sm" data-a="dmScreenOpen" aria-label="Table screen options">Screen</button></div>${renderDmSetup(app, s)}`;
   return renderDmRun(app, s);
-}
-
-// ------------------------------------------------------------------ 3. bestiary
-function bestiaryTab(app, s) {
-  const ui = s.ui, all = bestiary(app), types = dm.monsterTypes(all);
-  const found = dm.searchMonsters(all, { q: ui.q, cr: ui.mcr, type: ui.mtype }), shown = found.slice(0, ui.limit);
-  const lib = ((app.library && app.library.monsters) || []).length;
-  return `<div class="panel"><div class="panel-body stack">
-      <div class="search">${ICONS.search}<input class="f" type="search" id="dm-q" value="${esc(ui.q)}" placeholder="Search creatures" autocomplete="off"></div>
-      <div class="grid2"><label class="field"><span class="lab">Challenge</span><select class="f" data-dmf="mcr">${dm.CR_BANDS.map(b => `<option value="${b[0]}"${ui.mcr === b[0] ? " selected" : ""}>${b[1]}</option>`).join("")}</select></label>
-        <label class="field"><span class="lab">Type</span><select class="f" data-dmf="mtype"><option value="">Any type</option>${types.map(t => `<option value="${esc(t)}"${ui.mtype === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label></div>
-      <div class="seg" role="group" aria-label="Source">${[["all", "All"], ["srd", "SRD"], ["mine", "Mine"]].map(([k, l]) => `<button data-a="dmSrc" data-v="${k}" aria-pressed="${ui.src === k}">${l}</button>`).join("")}</div>
-    </div></div>
-    <div class="panel"><div class="panel-head"><h2>${found.length} ${found.length === 1 ? "creature" : "creatures"}</h2><button class="btn sm" data-a="dmCreatureNew">New</button></div><div class="panel-body flush">
-      ${shown.length ? shown.map(m => `<div class="rowline dmmrow"><button class="nm dmcname" data-a="dmMonOpen" data-id="${esc(m.id)}"><span>${esc(m.name)}${m.mine ? `<i class="tag">Mine</i>` : ""}</span>
-          <span class="sub2">CR ${esc(m.cr || "?")}${m.type ? " · " + esc(m.type) : ""} · ${fmt(m.xp)} XP · AC ${m.ac} · HP ${m.hp}</span></button>
-        <button class="btn sm" data-a="dmPickAddId" data-id="${esc(m.id)}" aria-label="Add ${esc(m.name)} to encounter">Add</button></div>`).join("")
-      : `<p class="sub2" style="padding:12px 16px">${!lib && ui.src !== "mine" ? "The bestiary comes with the rules." : "No matches."}</p>`}
-    </div></div>
-    ${found.length > shown.length ? `<button class="btn block" data-a="dmMore">Show more (${found.length - shown.length})</button>` : ""}`;
 }
 
 // ------------------------------------------------------------------ 5. rewards
@@ -366,5 +347,5 @@ function monModal(app, s, m) {
   if (!mon) return modalShell(name, book ? `<p class="sub2">CR ${esc(book.cr || "?")} · ${fmt(book.xp)} XP · AC ${book.ac} · HP ${book.hp}</p>${book.note ? `<p>${esc(book.note)}</p>` : ""}` : `<p class="sub2">Not in the bestiary.</p>`, foot);
   const cb = s.d.combat, row = m.rowId && cb ? cb.rows.find(x => x.id === m.rowId) : null;
   const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn" data-a="dmEditOpen" data-id="${esc(row.id)}">Edit stats</button><button class="btn pri" data-a="closeModal">Done</button>` : foot;
-  return modalShell(row ? row.name : name, statBlock(app, s, mon, row), foot2, "monmodal");
+  return modalShell(row ? row.name : name, (row ? "" : markBox(s, book ? book.id : "m:" + mon.id)) + statBlock(app, s, mon, row), foot2, "monmodal");
 }
