@@ -43,4 +43,18 @@ t("trash keeps at most 8, newest", () => { const ls = mem(), n = 1e12; for (let 
 t("deleting the same character twice keeps one entry", () => { const ls = mem(), n = 1e12; trashAdd(ch("a"), ls, n); trashAdd(ch("a"), ls, n + 5); eq(trashList(ls, n + 6).length, 1); });
 t("quota pressure drops the oldest instead of losing the new one", () => { const ls = mem(900), n = 1e12, big = id => ({ id, name: "x".repeat(300), level: 1 }); trashAdd(big("a"), ls, n); trashAdd(big("b"), ls, n + 1); trashAdd(big("c"), ls, n + 2); const l = trashList(ls, n + 3); if (!l.length || l[0].char.id !== "c") throw new Error(JSON.stringify(l.map(e => e.char.id))); });
 t("garbage in trash storage is ignored", () => { for (const bad of ["{", "null", '"x"', "[1,2]", '[{"at":"x","char":{}}]', '[{"at":1,"char":null}]']) { const ls = mem(); ls.setItem("dnd-trash-v1", bad); eq(trashList(ls, 5).length, 0, bad); eq(trashAdd(ch("a"), ls, 5), true, bad); } });
+// Opening a character rebuilds it through normalize: nothing the player set may be lost on the way.
+globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {}, removeItem() {} };
+const { normalize } = await import("../js/store.js");
+const old = JSON.parse((await import("fs")).readFileSync("data/seed-gandork.json", "utf8"));
+t("Heroic Inspiration survives reopening; an old save without it opens with none", () => { eq(normalize({ ...old, inspiration: true }, null).inspiration, true); eq(normalize(old, null).inspiration, false); eq(normalize({ ...old, inspiration: "yes" }, null).inspiration, false); });
+t("favorites keep attacks with no item (Unarmed Strike) and still drop items that are gone", () => {
+  const c = normalize({ ...old, inventory: [{ id: "a1", name: "Club", weapon: { dice: "1d4" } }], hotbar: [{ kind: "attack", id: "unarmed:base" }, { kind: "attack", id: "unarmed:Lightning Launcher" }, { kind: "attack", id: "a1" }, { kind: "attack", id: "gone" }, { kind: "item", id: "unarmed:base" }] }, null);
+  eq(c.hotbar.map(h => h.kind + ":" + h.id).join(), "attack:unarmed:base,attack:unarmed:Lightning Launcher,attack:a1");
+  eq(JSON.stringify(normalize(JSON.parse(JSON.stringify(c)), null).hotbar), JSON.stringify(c.hotbar), "second pass");
+});
+t("an old character opens with the same content as before", () => {
+  const n = normalize(old, null);
+  eq(n.name, old.name); eq(n.level, old.level); eq(n.hp.cur, old.hp.cur); eq(n.spellcasting.spells.length, old.spellcasting.spells.length); eq(JSON.stringify(n.abilities), JSON.stringify({ str: 8, dex: 15, con: 16, int: 8, wis: 20, cha: 8 }));
+});
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

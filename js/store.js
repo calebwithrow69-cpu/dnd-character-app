@@ -113,12 +113,14 @@ export function normalize(c, library) {
   out.masteries = c.masteries || [];
   out.choices = c.choices || {};
   out.lineageGranted = c.lineageGranted || [];
+  out.inspiration = c.inspiration === true; // Heroic Inspiration held; older saves have no field
   // spells renamed to their full book names (0.1.206): saved names follow
   out.spellcasting.spells = out.spellcasting.spells.map(x => spellName(x.name) === x.name ? x : { ...x, name: spellName(x.name) });
   out.hotbar = Array.isArray(c.hotbar) ? c.hotbar.map(h => h && h.kind === "spell" && typeof h.name === "string" ? { ...h, name: spellName(h.name) } : h) : [];
   // drop hotbar entries whose target is gone
   out.hotbar = out.hotbar.filter(h => h && (
     h.kind === "spell" ? out.spellcasting.spells.some(s => s.name === h.name)
+    : h.kind === "attack" && String(h.id || "").startsWith("unarmed:") ? true // Unarmed Strike, Lightning Launcher: attacks with no item behind them
     : (h.kind === "attack" || h.kind === "item") ? out.inventory.some(i => i.id === h.id)
     : h.kind === "ability" ? true : false));
   out.featMarks = (Array.isArray(c.featMarks) ? c.featMarks : []).filter((k, i, a) => typeof k === "string" && k.length < 160 && a.indexOf(k) === i).slice(0, 200);
