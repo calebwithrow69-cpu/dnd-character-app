@@ -1,7 +1,7 @@
 // UI copy lint: finds visible strings in the app code that read like chatbot or tutorial text.
 //   node tools/copy-lint.mjs            prints findings (exit 1 if there are more than the allowed baseline)
 //   node tools/copy-lint.mjs --all      prints every string checked
-// The rules and the definition are in docs/ (see CLAUDE.md "UI copy"). Book text lives in the rules file, not here.
+// The rules and the definition are in CLAUDE.md, section 5. Book text lives in the rules file, not here.
 import fs from "node:fs";
 const files = ["js/app.js", "js/ui.js", "js/combat.js", "js/dmactions.js", ...fs.readdirSync("js/views").map(f => "js/views/" + f)];
 
