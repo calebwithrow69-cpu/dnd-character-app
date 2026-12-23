@@ -196,6 +196,11 @@ export function renderLevelUp(app) {
     `<button class="btn pri" data-a="closeModal">Keep writing</button>`);
 }
 
+export function renderNoteLink() {
+  return modalShell("Add link", `<form data-form="nbLink"><div class="field"><label for="f-nblink">Link address</label><input class="f" id="f-nblink" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://"></div></form>`,
+    `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="nbLinkGo">Add link</button>`);
+}
+
 export function renderDiscard(app) {
   const e = nbState(app).edit || {}, name = (e.draft && e.draft.title.trim()) || "this note";
   return modalShell("Discard?", `<p>${e.id ? `Changes to <b>${esc(name)}</b> are lost.` : `<b>${esc(name)}</b> is not saved.`}</p>`,

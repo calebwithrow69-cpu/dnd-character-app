@@ -50,6 +50,7 @@ Where each rule came from: **[C]** Caleb decided it, with the date if he was ask
 5. **One set of buttons**, defined in the BUTTON LAW block of `css/styles.css` and nowhere else. [T]
    - Height: 44 px for touch, 32 px for a mouse. Small: 36 and 28.
    - Kinds: `.btn` plus `pri`, `danger` or `ghost`. Icons are `.iconbtn`. Choices are `.optcard`, `.chipbtn` or `.seg button`.
+   - Dropdowns share one look, set in the same block. The note toolbar keeps a compact one.
    - Hover changes the border only. Nothing lifts or shines.
 6. **Two kinds of window:** a sheet for choosing or doing, a small centered dialog for a question. List each new one in `js/popupkind.js`. Never use the browser's own pop-ups. [T]
 7. **The same bottom bar on every phone screen:** Character, Notes, Glossary, More. New phone features go in More or a row's menu. [C]
@@ -114,9 +115,5 @@ The app sounds like a system, not an AI. Test: delete the sentence. If the scree
 
 Remove a line when it is fixed.
 
-- Cinzel is used on buttons, labels and numbers, not only titles (4.1).
-- Level-up and creation block extra picks instead of warning (3.1).
-- Start combat asks first, though it costs nothing (3.2). Replacing equipped gear and removing an effect also ask; both could use Undo.
-- The Notes link button opens the browser's pop-up (4.6).
-- Some controls are too small, some text is low contrast, and a few controls have no screen reader name (4.4, 4.5).
-- Dropdowns come in two styles (3.9).
+- The TV screen still uses Cinzel for numbers and tags (4.1).
+- Level-up and creation block extra picks instead of warning (3.1). Caleb has not decided whether to keep the block: ask before changing it.

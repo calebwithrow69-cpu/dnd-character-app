@@ -2,11 +2,33 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.13";
+export const VERSION = "0.2.14";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.14",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "Plainer buttons and numbers. Undo replaces some questions.",
+    groups: [
+      { title: "Screens", items: [
+        "The carved font is for titles only. Buttons, lists and numbers use the text font.",
+        "Dropdowns look the same everywhere.",
+        "Larger tap areas for proficiency dots, counters and small links.",
+        "Spell level emblems are darker on light themes."
+      ] },
+      { title: "Play", items: [
+        "Start combat starts at once.",
+        "Removing an effect shows Undo.",
+        "Equipping over a worn item swaps it and shows Undo."
+      ] },
+      { title: "Notes", items: [
+        "Links are added in an app window."
+      ] }
+    ]
+  },
   {
     v: "0.2.13",
     date: "2026-12-22",

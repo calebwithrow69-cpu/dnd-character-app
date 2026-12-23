@@ -18,6 +18,6 @@ export const SHEET = [
   "loadoutExport", "loadoutImport", "loadoutSave", "slot", "shortRest", "clsSummary", "planned", "longRest", "restDone", "conditions",
   "effect", "statFx", "combatSummary", "resource", "breakdown", "edit", "dmRow", "dmCreature", "dmSend", "dmMon", "dmCamps", "dmCampName",
   "dmPc", "dmInit", "dmQuick", "dmScreen", "dmEdit", "dmFights", "settings", "changelog", "badges", "levelUp", "whatsNew", "contentUpdate",
-  "hp", "slots"
+  "hp", "slots", "nbLink"
 ];
 export const popupKind = type => DIALOG.includes(type) ? "dialog" : "sheet";

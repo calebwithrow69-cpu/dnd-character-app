@@ -63,8 +63,29 @@ function toggleChecklist() {
 }
 
 // Insert a link on the remembered selection; with nothing selected the address is the text.
+export function linkUrl(url) {
+  return /^(https?:\/\/|mailto:)/i.test(url.trim()) ? url.trim() : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(url.trim()) ? "https://" + url.trim() : "";
+}
+// The selection as text positions: a window redraws the page, so a stored range would point at old nodes.
+export function mark() {
+  const p = page(); if (!p || !saved || !inPage(saved.startContainer)) return null;
+  const upTo = (n, o) => { const r = document.createRange(); r.selectNodeContents(p); r.setEnd(n, o); return r.toString().length; };
+  return [upTo(saved.startContainer, saved.startOffset), upTo(saved.endContainer, saved.endOffset)];
+}
+export function goTo(at) {
+  const p = page(); if (!p || !at) return;
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), r = document.createRange(); let seen = 0, a = false, b = false;
+  r.selectNodeContents(p); r.collapse(false);
+  for (let t; (t = w.nextNode()) && !b;) {
+    const end = seen + t.length;
+    if (!a && (at[0] < end || (at[0] === at[1] && at[0] === end))) { r.setStart(t, at[0] - seen); a = true; }
+    if (a && at[1] <= end) { r.setEnd(t, at[1] - seen); b = true; }
+    seen = end;
+  }
+  p.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); saved = r.cloneRange();
+}
 export function link(url) {
-  const u = /^(https?:\/\/|mailto:)/i.test(url.trim()) ? url.trim() : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(url.trim()) ? "https://" + url.trim() : "";
+  const u = linkUrl(url);
   if (!u) return false;
   if (!restore()) return false;
   const sel = getSelection();

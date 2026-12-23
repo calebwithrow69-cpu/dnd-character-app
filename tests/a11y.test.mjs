@@ -2,7 +2,7 @@
 // Spec 28: automated tap-size, name and contrast check across the main screens (phone 390 and 360, laptop 1280).
 //   CR_PASSWORD=<group password> node tests/a11y.test.mjs            compare with tests/a11y-baseline.json
 //   A11Y_WRITE=1 CR_PASSWORD=... node tests/a11y.test.mjs            record the current counts as the baseline
-// Rules per screen: tap (visible control under 44 px on a side, 32 px on the laptop where the compact size applies; hard fail under 24), name (control with no accessible name),
+// Rules per screen: tap (visible control under the small button size on a side: 36 px on touch, 28 px on the laptop, as in CLAUDE.md 4.5; tiny = under 24; a rules word inside a sentence is exempt), name (control with no accessible name),
 // contrast (text under 4.5:1, 3:1 for large text; text on a gradient or image is skipped and counted). A count above the
 // baseline fails; a lower count asks for a new baseline. ASCII only.
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, statSync } from "node:fs";
@@ -44,7 +44,7 @@ const SCAN = () => {
   const ctl = [...document.querySelectorAll("button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea")].filter(vis);
   for (const el of ctl) {
     const r = el.getBoundingClientRect();
-    if (Math.min(r.width, r.height) < (innerWidth >= 1100 ? 32 : 44) && !(el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") && el.closest("label").getBoundingClientRect().height >= 44)) out.tap.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
+    if (!el.matches(".term") && Math.min(r.width, r.height) < (innerWidth >= 1100 ? 28 : 36) && !(el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") && el.closest("label").getBoundingClientRect().height >= 44)) out.tap.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
     const nm = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title") || el.innerText || el.value || el.getAttribute("placeholder") || (el.labels && el.labels[0] && el.labels[0].innerText) || "").trim();
     if (!nm) out.name.push(label(el));
   }
@@ -74,7 +74,7 @@ const SCREENS = [
   ["home", "APP.screen==='home'", null],
   ["play", null, "classicSub|sub=play"], ["sheet", null, "classicSub|sub=sheet"], ["features", null, "classicSub|sub=features"],
   ["spells", null, "classicSub|sub=spells"], ["gear", null, "classicSub|sub=gear"],
-  ["spellglossary", null, "openGlossary"], ["shop", null, "openShop"], ["settings", null, "openPage|tab=settings"]
+  ["spellglossary", null, "openGlossary"], ["shop", null, "openShop"], ["settings", null, "sheetTab|tab=settings"]
 ];
 const res = {};
 for (const [vn, w, h] of VIEWS) {

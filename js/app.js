@@ -1194,8 +1194,6 @@ function onClick(e) {
 }
 // Destructive actions that ask first: each returns what to name, or null to go ahead.
 const GUARD = {
-  effectDrop: el => ({ what: "effect", name: el.dataset.name || "this effect", note: el.dataset.kind === "custom" || el.dataset.kind === "spellfx" ? "The numbers it changed go back." : el.dataset.kind === "exh" ? "All exhaustion levels clear." : "It comes off your sheet." }),
-  customRemove: el => { const x = (APP.char.custom || []).find(y => y.id === el.dataset.id); return x && { what: "bonus", name: x.label || "Custom bonus", note: "The numbers it changed go back." }; },
   debugClear: () => ({ what: "debug", name: "debug changes", note: "AC, speed and other numbers return to the rules." }),
   deleteResource: () => { const r = APP.char.resources[APP.modal && APP.modal.i]; return r && { what: "counter", name: r.name || "this counter", note: "Its uses are lost." }; },
   dropFormula: el => ({ what: "formula", name: el.dataset.f, note: "" }),
@@ -1218,6 +1216,7 @@ function onSubmit(e) {
   if (!form) return;
   e.preventDefault();
   if (form.dataset.form === "customRoll") ACTIONS.customRoll();
+  if (form.dataset.form === "nbLink") ACTIONS.nbLinkGo();
   if (form.dataset.form === "unlock") tryUnlock(document.getElementById("f-pass").value);
 }
 
@@ -1774,7 +1773,12 @@ const ACTIONS = {
   nbCmd(el) { rich.run(el.dataset.c); },
   nbPalette(el) { const s = nbState(APP); s.pal = s.pal === el.dataset.k ? null : el.dataset.k; nbPalRefresh(); },
   nbSwatch(el) { const s = nbState(APP); s.pal = null; nbPalRefresh(); rich.run(el.dataset.k, el.dataset.v); },
-  nbLinkOpen() { const s = nbState(APP); s.pal = null; nbPalRefresh(); const u = window.prompt("Link address", "https://"); if (u && !rich.link(u)) toast("Link needs http or https"); },
+  nbLinkOpen() { const s = nbState(APP); s.pal = null; nbPalRefresh(); const at = rich.mark(); openModal({ type: "nbLink", at }); setTimeout(() => { const f = document.getElementById("f-nblink"); if (f) f.focus(); }, 60); },
+  nbLinkGo() {
+    const f = document.getElementById("f-nblink"), u = f ? f.value.trim() : "", at = APP.modal && APP.modal.at;
+    if (!rich.linkUrl(u)) { toast("Not a web address. Use https://"); if (f) f.focus(); return; }
+    closeModal(); rich.goTo(at); rich.link(u);
+  },
   nbDelete(el) { const s = nbState(APP); notes.removeNote(s.data, el.dataset.id); s.sel = null; s.edit = null; nbSave(); render(); },
   async nbPdf(el) {
     const n = nbState(APP).data.notes.find(x => x.id === el.dataset.id); if (!n) return;
@@ -1865,15 +1869,14 @@ const ACTIONS = {
     const lab = (l && l.value.trim()) || "Custom"; c.custom.push({ id: store.newId(), t: t.value, v: n, label: lab });
     syncHp(c); saveAndRender(); toast(lab + " added");
   },
-  customRemove(el) { const c = APP.char; c.custom = (c.custom || []).filter(x => x.id !== el.dataset.id); syncHp(c); saveAndRender(); },
+  customRemove(el) {
+    const c = APP.char, x = (c.custom || []).find(y => y.id === el.dataset.id); if (!x) return;
+    const back = effectSnap(c); c.custom = c.custom.filter(y => y !== x); syncHp(c); saveAndRender(); back(x.label || "Custom bonus");
+  },
   classicSub(el) { APP.classicSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   charSub(el) { APP.charSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   turnPip(el) { const s = APP.turn.spent, k = el.dataset.k; if (s[k]) { delete s[k]; if (k === "Action") APP.turn.attacks = 0; } else s[k] = true; render(); },
-  combatStart() {
-    APP._ask = { title: "Start combat?", body: "Round 1 begins. Actions are tracked and effect timers run.", yes: "Start combat", no: "Not yet", run: () => ACTIONS.combatBegin() };
-    openModal({ type: "confirmAsk" });
-  },
-  combatBegin() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
+  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
   turnNext() {
     APP.turn.round += 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
     const ended = APP.char ? tick(APP.char, 1) : []; if (APP.char) save();
@@ -2872,14 +2875,14 @@ const ACTIONS = {
   },
   effectOpen(el) { openModal({ type: "effect", kind: el.dataset.kind, id: el.dataset.id }); },
   effectDrop(el) {
-    const c = APP.char, k = el.dataset.kind, id = el.dataset.id;
+    const c = APP.char, k = el.dataset.kind, id = el.dataset.id, back = effectSnap(c);
     if (k === "cond") c.conditions = c.conditions.filter(x => x !== id);
     else if (k === "exh") c.exhaustion = 0;
     else if (k === "active") c.active = (c.active || []).filter(a => a.id !== id);
     else if (k === "conc") c.concentration = null;
     else if (k === "spellfx") { ACTIONS.spellfxEnd({ dataset: { id } }); closeModal(); return; }
     else if (k === "custom") { c.custom = (c.custom || []).filter(x => x.id !== id); syncHp(c); }
-    closeModal(); saveAndRender();
+    closeModal(); saveAndRender(); back(el.dataset.name || "Effect");
   },
   exhStep(el) { APP.char.exhaustion = Math.max(0, Math.min(6, APP.char.exhaustion + +el.dataset.n)); saveAndRender(); },
   encToggle() { APP.char.encumbrance = !APP.char.encumbrance; saveAndRender(); },
@@ -2986,9 +2989,10 @@ const ACTIONS = {
   },
   spellfxEnd(el) {
     const c = APP.char, x = (c.spellfx || []).find(y => y.id === el.dataset.id); if (!x) return;
+    const back = effectSnap(c);
     c.spellfx = c.spellfx.filter(y => y.id !== x.id);
     if (x.conc && !x.other && c.concentration === x.name.replace(/ \(level \d+\)$/, "")) c.concentration = null;
-    syncHp(c); saveAndRender();
+    syncHp(c); saveAndRender(); back(x.name);
   },
   applyBy(el) { if (APP.modal) { APP.modal.by = el.dataset.v; render(); } },
   castCantrip(el) { openCastFlow(el.dataset.name, 0); },
@@ -3598,23 +3602,30 @@ function addPicked(kind, name, custom) {
   render();
 }
 
+// Removing an effect needs no question: take a snapshot first, then show "<name> removed" with Undo.
+const EFFECT_KEYS = ["conditions", "exhaustion", "active", "concentration", "spellfx", "custom"];
+function effectSnap(c) {
+  const was = JSON.stringify(Object.fromEntries(EFFECT_KEYS.map(k => [k, c[k]]))), hp = c.hp.cur, temp = c.hp.temp;
+  return name => {
+    const lost = hp - c.hp.cur, lostTemp = (temp || 0) - (c.hp.temp || 0); // current HP that went with a lower maximum
+    toast(`${name} removed`, { action: "Undo", onAction: () => {
+      const old = JSON.parse(was); EFFECT_KEYS.forEach(k => { if (old[k] === undefined) delete c[k]; else c[k] = old[k]; });
+      syncHp(c); if (lost > 0) c.hp.cur = Math.min(c.hp.max, c.hp.cur + lost); if (lostTemp > 0) c.hp.temp = (c.hp.temp || 0) + lostTemp;
+      store.saveCharacter(c); render();
+    } });
+  };
+}
+
 function toggleIn(list, v) { const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); }
 
-function equip(id, slot, from, confirmed) {
+function equip(id, slot, from) {
   const c = APP.char, it = itemById(c, id);
   const r = fits(it, slot, c);
   if (r !== true) { toast(r); return; }
   if (qtyOf(it) === 0) { toast(`No ${it.name} left`); return; }
   const eq = c.equipment;
   if (eq[slot] === id) { APP.selItem = null; render(); return; }
-  // One item per slot: a different item bounces unless the player confirms the replacement.
-  const holder = eq[slot] && eq[slot] !== id ? itemById(c, eq[slot]) : null;
-  if (holder && !confirmed && !from) {
-    const sl = (SLOTS.find(x => x.key === slot) || {}).label || slot;
-    APP.selItem = null;
-    APP._ask = { title: `${sl} is full`, body: `${holder.name} is equipped. Replace it with ${it.name}?`, yes: "Replace", no: "Keep " + holder.name, run: () => equip(id, slot, from, true) };
-    openModal({ type: "confirmAsk" }); return;
-  }
+  const was = { eq: { ...eq }, shield: c.ac.shield }; // one item per slot: the old one goes back to the bag, with Undo
   // A stack (qty 2 daggers) can fill several slots, one copy each. With no spare copy left, or when
   // dragging out of a slot, equipping moves the item instead.
   const used = slotsOf(c, id), spare = qtyOf(it) > used.length;
@@ -3630,8 +3641,9 @@ function equip(id, slot, from, confirmed) {
   if (wearKind(it) === "shield") c.ac.shield = false;
   APP.selItem = null;
   save(); render();
-  if (it.attune && !it.attuned) toast(`${it.name} needs attunement`);
-  else if (bumped) toast(`Swapped out ${bumped.name}`);
+  const attune = it.attune && !it.attuned ? `${it.name} needs attunement` : "";
+  if (bumped) toast(attune || `Swapped out ${bumped.name}`, { action: "Undo", onAction: () => { c.equipment = was.eq; c.ac.shield = was.shield; if (APP.char === c) recheckEquipped(); store.saveCharacter(c); render(); } });
+  else if (attune) toast(attune);
   flashSlot(slot);
 }
 function flashSlot(key) {

@@ -43,7 +43,7 @@ import { COST_LABEL, isSustained } from "../combat.js";
 import { wieldedId } from "../play.js";
 import { weaponNumbers } from "../rules.js";
 import { renderSubclassPage } from "./subclass.js";
-import { renderBadges, renderLevelUp, renderDiscard } from "./notes.js";
+import { renderBadges, renderLevelUp, renderDiscard, renderNoteLink } from "./notes.js";
 import { renderContentUpdate } from "./contentupdate.js";
 import { applyDeltas, netCp, fmtNet, COIN_INFO } from "../equipment.js";
 import { packBody, packAddBody, isPack } from "./packview.js";
@@ -600,6 +600,7 @@ function renderModalInner(app) {
     case "badges": return renderBadges(app);
     case "levelUp": return renderLevelUp(app);
     case "nbDiscard": return renderDiscard(app);
+    case "nbLink": return renderNoteLink();
     case "whatsNew": return renderWhatsNew(app);
     case "contentUpdate":
       return renderContentUpdate(app);

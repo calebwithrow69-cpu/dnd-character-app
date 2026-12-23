@@ -12,12 +12,13 @@ const check = (name, bad) => { assert.deepEqual(bad, [], name + ": " + bad.slice
 
 check("JS is ASCII only", js.filter(f => /[^\x00-\x7f]/.test(src[f])));
 // The notes link box still uses window.prompt (it must keep the text selection); see PRIORITY-QUEUE C1.
-check("no browser confirm or alert", js.filter(f => /window\.(confirm|alert)\(|[^.\w](confirm|alert)\(/.test(src[f].replace(/\/\/.*/g, ""))));
+check("no browser confirm, alert or prompt", js.filter(f => /window\.(confirm|alert|prompt)\(|[^.\w](confirm|alert|prompt)\(/.test(src[f].replace(/\/\/.*/g, ""))));
 check("every module, style and sound is cached offline", [...js, "css/styles.css", ...list("assets/sfx/", /./)].filter(f => !sw.includes(`"${f}"`)));
 check("one motion check (js/motion.js)", js.filter(f => f !== "js/motion.js" && src[f].includes("prefers-reduced-motion")));
 
 const defined = new Set([...(css + all + read("index.html")).matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map(m => m[1]));
 check("no undefined CSS variable without a fallback", [...new Set([...css.matchAll(/var\((--[\w-]+)\)/g)].map(m => m[1]))].filter(v => !defined.has(v)));
+check("the title font stays off buttons and tabs", [...css.matchAll(/([^{}]*)\{([^{}]*var\(--display\)[^{}]*)\}/g)].map(m => m[1].trim()).filter(x => /\.btn|\bbutton\b|\.seg\b|chipbtn|select/.test(x)));
 check("hover never lifts", [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^{}]*)\}/g)].filter(m => /translateY\(-|scale\(1\.\d/.test(m[2])).map(m => m[1].trim()));
 
 // Settings: one home per setting, a working switch behind each, and every saved key on screen.
