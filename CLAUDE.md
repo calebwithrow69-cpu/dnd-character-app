@@ -25,6 +25,7 @@ Where each rule came from: **[C]** Caleb decided it, with the date if he was ask
 ## 3. How the app behaves
 
 1. **Rule breaks: warn, never block.** Say which D&D rule is broken, then let the player go on. [C 2026-12-23]
+   - Exception: character creation and level-up. Picks there are limited to what the rules give, so a character cannot be built wrong. [C 2026-12-23]
 2. **Ask "Are you sure?" only when something is costly or cannot be undone.** [C 2026-12-23]
    - Cannot be undone: deleting a character, a level-up, an HP roll.
    - Costly: spell slots, limited uses, a long rest.
@@ -116,4 +117,3 @@ The app sounds like a system, not an AI. Test: delete the sentence. If the scree
 Remove a line when it is fixed.
 
 - The TV screen still uses Cinzel for numbers and tags (4.1).
-- Level-up and creation block extra picks instead of warning (3.1). Caleb has not decided whether to keep the block: ask before changing it.
