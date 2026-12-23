@@ -73,11 +73,13 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   });
   await pg.waitForTimeout(300);
   if (w >= 900) {
+    await syn("dmGrp", { v: "sb" }); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => !!document.querySelector(".dmpane .sbpage") && /Adult Red Dragon|Ember/.test(document.querySelector(".sbpage h2").textContent) && document.querySelectorAll(".sbpage .sbr").length > 15), w + " tapping a monster shows its stat block with rollable numbers", await pg.evaluate(() => JSON.stringify({ pane: !!document.querySelector(".dmpane"), sb: !!document.querySelector(".sbpage"), h2: (document.querySelector(".sbpage h2") || {}).textContent, n: document.querySelectorAll(".sbpage .sbr").length, grp: APP.dmm.ui.grp })));
     await pg.screenshot({ path: "/tmp/mon-block-" + w + ".png" }); await (await pg.$(".sbpage")).screenshot({ path: "/tmp/mon-page-" + w + ".png" });
   } else {
     await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[0].id) }); await pg.waitForTimeout(300);
-    ok(await pg.evaluate(() => !!document.querySelector(".modal .sbpage") && !!document.querySelector('.modal [data-a="dmQuickOpen"]')), w + " phone: tap opens the stat block window");
+    ok(await pg.evaluate(() => !!document.querySelector(".modal .dmact [data-a=dmRollAtk]")), w + " phone: tap opens the creature with its attacks"); await syn("dmGrp", { v: "sb" }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => !!document.querySelector(".modal .sbpage")), w + " phone: stat block tab");
     await pg.screenshot({ path: "/tmp/mon-block-" + w + ".png" }); await (await pg.$(".modal .sbpage")).screenshot({ path: "/tmp/mon-page-" + w + ".png" });
     await syn("closeModal"); await pg.waitForTimeout(200);
     await pg.evaluate(() => { APP.dmm.ui.grp = "sb"; window.CR.render(); });
@@ -105,7 +107,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
     await pg.evaluate(() => { APP.dmm.ui.dtype = "cold"; window.CR.render(); document.getElementById("dm-wamt").value = "30"; }); await syn("dmWDamage"); await pg.waitForTimeout(150);
     ok(await pg.evaluate(h => APP.dmm.d.combat.rows[0].cur === h - 30, hp0), w + " cold damage goes through in full");
     await syn("dmTypeToggle"); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => !!document.querySelector(".dmdt .rb.i") && !!document.querySelector(".dmtypes .rb.i")), w + " damage types are marked immune");
+    ok(await pg.evaluate(() => !!document.querySelector(".dmdt .rb.i")), w + " damage types are marked immune");
     // effects group: custom effect form and condition immunity
     await syn("dmGrp", { v: "fx" }); await pg.waitForTimeout(150);
     await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"), cb = APP.dmm.d.combat, u = APP.library.monsters.find(x => (x.ci || []).includes("Poisoned")); const r = dm.makeRow({ name: "Husk", hp: u.hp, ac: u.ac, mid: u.id, init: 3 }); cb.rows.push(r); APP.dmm.ui.sel = r.id; window.CR.render(); });

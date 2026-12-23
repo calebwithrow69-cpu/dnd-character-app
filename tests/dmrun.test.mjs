@@ -55,6 +55,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(tabs.join() === "Combat,Bestiary,Party", w + " tabs " + tabs.join());
   ok(await pg.evaluate(() => !!document.querySelector(".dmf-bar") && document.querySelectorAll(".dmi").length === 2), w + " fight list");
   ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmname").value)), w + " enemy pane open");
+  if (w < 900) { await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[0].id) }); await pg.waitForTimeout(250); ok(await pg.locator(".modal .dmpane").count() === 1 && await pg.locator("#dm-wamt").count() === 1, w + " phone: tap opens the creature window"); }
   await pg.fill("#dm-wamt", "5"); await syn("dmWDamage"); await pg.waitForTimeout(200);
   const hp1 = await pg.evaluate(() => APP.dmm.d.combat.rows[0]);
   ok(hp1.cur === hp1.hp - 5, w + " damage applied " + hp1.cur + "/" + hp1.hp);
@@ -104,6 +105,14 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   const tiers = await pg.evaluate(async () => { const v = await import("/js/views/dmview.js"); return [[90, "ok"], [50, "bloodied"], [30, "bloodied"], [15, "bloodied"], [5, "bloodied"], [0, "down"]].map(([p, st]) => v.bloodTier(st, p)).join(""); });
   ok(tiers === "012344", w + " bloodied tiers " + tiers);
   await pg.screenshot({ path: "/tmp/dmrun-" + w + ".png", fullPage: false });
+  // Next turn opens the creature whose turn it is, on Attacks.
+  await syn("dmGrp", { v: "edit" }); await syn("dmNext"); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => { const cb = APP.dmm.d.combat; return document.querySelector(".dmname").value === cb.rows[cb.turn].name; }), w + " Next turn opens the new creature");
+  ok(await pg.evaluate(() => [...document.querySelectorAll(".dmpane button, .dmpane input")].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= 0 && r.right <= document.documentElement.clientWidth); })), w + " no control runs off the edge");
+  // Everything that is on a creature sits in one tab.
+  await syn("dmGrp", { v: "fx" }); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => ["dmConc", "dmCond", "dmFxPreset", "dmResToggle"].every(a => document.querySelector('.dmbody [data-a="' + a + '"]'))), w + " conditions, concentration, effects and resistances share a tab");
+  await syn("closeModal"); await pg.waitForTimeout(150);
   await syn("dmTab", { v: "party" }); await pg.waitForTimeout(200); await syn("dmPcOpen"); await pg.waitForTimeout(300);
   await pg.fill("#pc-name", "Theo"); await pg.fill("#pc-hp", "27"); await pg.fill("#pc-ac", "15"); await syn("dmPcSave"); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => Object.values(APP.dmm.d.party).some(c => c.name === "Theo" && c.hp === 27 && c.ac === 15)), w + " manual character saved to party");

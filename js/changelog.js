@@ -2,11 +2,29 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.15";
+export const VERSION = "0.2.16";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.16",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "DM fight screen: attacks first, conditions in one place.",
+    groups: [
+      { title: "DM fight screen", items: [
+        "Next turn opens the new creature with its attacks ready to roll.",
+        "Conditions holds conditions, concentration, effects and resistances.",
+        "Edit holds stats, names, duplicate and the TV options.",
+        "Damage is the main button. Full names fit in the initiative list.",
+        "Phones open one window per creature, with arrows and Next turn."
+      ] },
+      { title: "Party", items: [
+        "The Initiative field on a player is now named Initiative bonus."
+      ] }
+    ]
+  },
   {
     v: "0.2.15",
     date: "2026-12-23",

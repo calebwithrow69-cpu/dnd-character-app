@@ -78,12 +78,14 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(new Set(tops.map(x => x.split("/")[0])).size === 1, w + " summary line stays put across tabs (" + tops.join(" ") + ")");
   // HP steppers
   await pg.evaluate(() => { const g = APP.dmm.d.combat.rows.find(r => r.name.startsWith("Ogre")); APP.dmm.ui.sel = g.id; window.CR.render(); });
+  if (w < 900) { await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.ui.sel) }); await pg.waitForTimeout(300); }
   const before = await pg.evaluate(() => APP.dmm.d.combat.rows.find(r => r.id === APP.dmm.ui.sel).cur);
   await tap('[data-a="dmAmt"][data-n="5"]'); await tap('[data-a="dmAmt"][data-n="10"]'); await tap('[data-a="dmAmt"][data-n="-1"]'); await tap('[data-a="dmWDamage"]');
   const after = await pg.evaluate(() => APP.dmm.d.combat.rows.find(r => r.id === APP.dmm.ui.sel).cur);
   ok(before - after === 14, w + " +5 +10 -1 then Damage = 14 (" + before + " -> " + after + ")");
   // duplicate
-  await tap('[data-a="dmGrp"][data-v="tools"]'); const n0 = await pg.locator(".dmi").count(); await tap('[data-a="dmDup"]'); ok(await pg.locator(".dmi").count() === n0 + 1, w + " Duplicate adds one");
+  await tap('[data-a="dmGrp"][data-v="edit"]'); const n0 = await pg.locator(".dmi").count(); await tap('[data-a="dmDup"]'); ok(await pg.locator(".dmi").count() === n0 + 1, w + " Duplicate adds one");
+  if (w < 900) { await syn("closeModal"); await pg.waitForTimeout(200); }
   // late player
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const c = dm.sanitizeCard({ name: "Dara", cls: "Rogue", level: 3, hp: 20, ac: 15, init: 5 }); APP.dmm.d.party[c.id] = c; dm.save(APP.dmm.d); window.CR.render(); });
   await tap('.dmf-btns [data-a="dmAddToggle"]'); await tap('[data-a="dmLateParty"]'); await pg.waitForTimeout(300);
@@ -91,6 +93,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await pg.locator('.modal [data-dminit]:placeholder-shown').first().fill("17"); await tap('.modal [data-a="dmInitDone"]');
   ok(await pg.evaluate(() => APP.dmm.d.combat.rows.some(r => r.name === "Dara" && r.init === 17)), w + " Dara has 17");
   // roll initiative button
+  if (w < 900) await tap('[data-a="dmMoreToggle"]');
   await tap('[data-a="dmRollInit"]'); await pg.waitForTimeout(300); ok(await pg.locator('.modal [data-dminit]').count() === 4, w + " Roll initiative opens the sheet"); await tap('.modal [data-a="dmInitDone"]');
   await pg.screenshot({ path: `/tmp/dmui-fight-${w}.png`, fullPage: true });
   // TV

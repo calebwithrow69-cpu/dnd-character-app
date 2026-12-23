@@ -4,7 +4,7 @@ import { esc, topbar, modalShell, ICONS } from "../ui.js";
 import { XP_TABLE } from "../rules.js";
 import * as dm from "../dmmode.js";
 import { statBlock } from "./statblock.js";
-import { renderDmRun, resChips } from "./dmrun.js";
+import { renderDmRun, resChips, pane } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
 import { renderBestiary, bestUi, markBox } from "./bestiary.js";
@@ -68,7 +68,7 @@ export function renderDmMode(app) {
   return `<div class="sheetview dmview">
     ${topbar(dm.readIndex().list.find(x => x.id === dm.activeId()).name, "Dungeon Master", { back: "goHome", backLabel: "Main menu", actions: [{ a: "dmCampOpen", label: "Campaigns", icon: "book" }] })}
     <main class="wrap page wide dmmode">
-      <p class="dmsum2" aria-label="Table">${cards.length ? `<span><b>${cards.length}</b> ${cards.length === 1 ? "player" : "players"}</span><span>Level <b>${avg}</b></span>` : `<span>No players yet</span>`}${d.combat ? `<span>Round <b>${d.combat.round}</b></span>` : ""}${xp ? `<span><b>${fmt(xp)}</b> XP</span>` : ""}</p>
+      <p class="dmsum2" aria-label="Table">${cards.length ? `<span><b>${cards.length}</b> ${cards.length === 1 ? "player" : "players"}</span><span>Level <b>${avg}</b></span>` : `<span>No players yet</span>`}${xp ? `<span><b>${fmt(xp)}</b> XP</span>` : ""}</p>
       ${ui.msg ? `<p class="small dmmsg" role="status">${esc(ui.msg)}</p>` : ""}
       ${body}
     </main>
@@ -215,7 +215,7 @@ function pcModal(app, s, m) {
       <p class="sub2" id="pc-guess" aria-live="polite"></p>
       <details class="dmadv"${old && old.abil ? " open" : ""}><summary>Advanced entry</summary><div class="stack">
         <div class="grid3">${ab.map(([k, l]) => f("pc-" + k, l, k === "con" ? "13" : "10", A[k] != null ? A[k] : "")).join("")}</div>
-        <div class="grid3">${f("pc-sp", "Speed", "30", v("speed"))}${f("pc-init", "Initiative", "Dex mod", v("init"))}${f("pc-pp", "Passive Perception", "Wis mod + 10", v("pp"))}</div>
+        <div class="grid3">${f("pc-sp", "Speed", "30", v("speed"))}${f("pc-init", "Initiative bonus", "Dex mod", v("init"))}${f("pc-pp", "Passive Perception", "Wis mod + 10", v("pp"))}</div>
         <div class="grid3">${f("pc-dc", "Spell DC", "", v("dc"))}</div></div></details>
       <div class="btnrow"><button class="btn pri" data-a="dmPcSave">${old ? "Save" : "Add"}</button></div></div>`);
 }
@@ -261,22 +261,11 @@ function editModal(app, s, m) {
       ${mon ? `<p class="sub2">Applies to this creature in this fight only.</p>` : ""}</div>`,
     `<button class="btn" data-a="closeModal">Cancel</button>${mon ? `<button class="btn" data-a="dmEditNew">Save as new monster</button>` : ""}<button class="btn pri" data-a="dmEditSave">Apply</button>`);
 }
-// Quick edit: tap anyone in the fight. Health, temp HP, hide, undo; every press is saved at once so the table screen follows.
+// Phones: the creature pane in a window. The arrows step through the initiative order, Next turn moves on and opens the next creature.
 function quickModal(app, s, m) {
   const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === m.id); if (!r) return "";
-  const pct = Math.round(100 * r.cur / r.hp), ui = s.ui;
-  return modalShell(r.name, `<div class="stack dmq">
-      <div class="dmhpbig"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp} temp` : ""}</span></div>
-      <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i style="width:${pct}%;--hh:${dm.hpHueOf(pct)}"></i></span>
-      <div class="dmamt"><button class="iconbtn" data-a="dmAmt" data-n="-1" aria-label="Minus 1">${ICONS.minus}</button>
-        <input class="f num" id="dm-amt" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Amount">
-        ${[1, 5, 10, 20].map(n => `<button class="gloss-chip" data-a="dmAmt" data-n="${n}">+${n}</button>`).join("")}<button class="gloss-chip" data-a="dmAmt" data-n="0">Clear</button></div>
-      <div class="dmgo2"><button class="btn danger" data-a="dmDamage">Damage</button><button class="btn pri" data-a="dmHeal">Heal</button><button class="btn sm" data-a="dmTemp">Temp HP</button></div>
-      ${r.kind === "pc" ? "" : `<div class="dmdt" role="group" aria-label="Damage type">${DTYPE_LIST.map(k => `<button class="chip chipbtn" data-a="dmDtype" data-v="${k}" aria-pressed="${ui.dtype === k}" style="--c:${DTYPES[k].c}">${DTYPES[k].label}</button>`).join("")}</div>`}
-      <div class="btnrow"><button class="btn sm" data-a="dmHideRow" data-id="${esc(r.id)}" aria-pressed="${!!r.hid}">${r.hid ? "Hidden from table" : "Hide from table"}</button>
-        <button class="btn sm${r.out ? " pri" : ""}" data-a="dmOut" aria-pressed="${r.out}">${r.out ? "Out" : "Mark out"}</button>
-        <button class="btn sm" data-a="dmRowOpen" data-id="${esc(r.id)}">Conditions and details</button></div>
-    </div>`, `<button class="btn" data-a="dmEditOpen" data-id="${esc(r.id)}">Edit stats</button><button class="btn" data-a="dmUndo"${ui.undoN ? "" : " disabled"}>Undo${ui.undoN ? " (" + ui.undoN + ")" : ""}</button><button class="btn pri" data-a="closeModal">Done</button>`);
+  return modalShell(r.name, `<div class="dmq">${pane(app, s, r, cb.started && cb.rows[cb.turn] === r)}</div>`,
+    `<button class="iconbtn" data-a="dmStep" data-n="-1" aria-label="Previous creature">${ICONS.back}</button><button class="iconbtn dmfwd" data-a="dmStep" data-n="1" aria-label="Next creature">${ICONS.back}</button><button class="btn" data-a="dmUndo"${s.ui.undoN ? "" : " disabled"}>Undo</button><button class="btn pri" data-a="dmNext">${cb.started ? "Next turn" : "Start"}</button>`);
 }
 // Initiative sheet: every hero with a number box; each number goes to the fight (and the table screen) as it is typed.
 function initModal(s) {
@@ -305,24 +294,12 @@ function sendModal(m) {
 }
 function rowModal(s, m) {
   const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === m.id); if (!r) return "";
-  const has = n => r.conds.find(c => c.n === n);
   return modalShell(r.name, `<div class="stack">
-      <div class="dmhpbig"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp} temp` : ""}</span></div>
-      <label class="field"><span class="lab">Amount</span><input class="f num" id="dm-amt" type="number" inputmode="numeric" min="0" placeholder="0"></label>
-      <div class="btnrow"><button class="btn danger" data-a="dmDamage">Damage</button><button class="btn" data-a="dmHeal">Heal</button><button class="btn" data-a="dmTemp">Temp HP</button></div>
-      <p class="lab" style="margin-top:6px">Conditions</p>
-      <label class="field"><span class="lab">Rounds (blank until removed)</span><input class="f num" id="dm-rounds" type="number" inputmode="numeric" min="1" max="99"></label>
-      <div class="dmchips">${dm.CONDITIONS.map(n => { const c = has(n); return `<button class="chip chipbtn" data-a="dmCond" data-n="${n}" aria-pressed="${!!c}">${n}${c && c.r != null ? " " + c.r : ""}</button>`; }).join("")}</div>
-      <div class="btnrow"><button class="btn${r.conc ? " pri" : ""}" data-a="dmConc" aria-pressed="${r.conc}">Concentrating</button><button class="btn${r.out ? " pri" : ""}" data-a="dmOut" aria-pressed="${r.out}">${r.kind === "pc" ? "Out of fight" : "Defeated"}</button>${r.kind === "pc" ? "" : `<button class="btn${r.ally ? " pri" : ""}" data-a="dmAlly" aria-pressed="${!!r.ally}">Ally</button>`}<button class="btn${r.hid ? " pri" : ""}" data-a="dmRowHide" aria-pressed="${!!r.hid}">Hide from table</button></div>
-      ${r.mid ? `<button class="btn" data-a="dmMonOpen" data-id="m:${esc(r.mid)}">Stat block</button>` : ""}
-      <p class="lab" style="margin-top:6px">Details</p>
-      <div class="grid3"><label class="field"><span class="lab">Name</span><input class="f" id="dm-rn" maxlength="60" value="${esc(r.name)}"></label>
-        <label class="field"><span class="lab">AC</span><input class="f num" id="dm-ra" type="number" inputmode="numeric" value="${r.ac}"></label>
-        <label class="field"><span class="lab">Max HP</span><input class="f num" id="dm-rh" type="number" inputmode="numeric" value="${r.hp}"></label></div>
+      <div class="grid2"><label class="field"><span class="lab">Name</span><input class="f" id="dm-rn" maxlength="60" value="${esc(r.name)}"></label>
+        <label class="field"><span class="lab">Name on the TV</span><input class="f" id="dm-ral" maxlength="40" value="${esc(r.alias)}" placeholder="${esc(r.name)}" autocomplete="off"></label></div>
       <label class="field"><span class="lab">Initiative</span><input class="f num" id="dm-ri" type="number" inputmode="numeric" value="${r.init == null ? "" : r.init}" placeholder="--"></label>
-      <label class="field"><span class="lab">Table name</span><input class="f" id="dm-ral" maxlength="40" value="${esc(r.alias)}" placeholder="${esc(r.name)}" autocomplete="off"></label>
       <label class="field"><span class="lab">Note</span><input class="f" id="dm-rt" maxlength="200" value="${esc(r.note)}"></label>
-    </div>`, `<button class="btn danger" data-a="dmRowRemove">${sure("row", "Remove")}</button><button class="btn" data-a="dmRowSave">Save details</button><button class="btn pri" data-a="closeModal">Done</button>`);
+    </div>`, `<button class="btn danger" data-a="dmRowRemove">${sure("row", "Remove")}</button><button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="dmRowSave">Save</button>`);
 }
 function creatureModal(s, m) {
   const c = m.id ? s.d.creatures.find(x => x.id === m.id) : null, v = c || { name: "", cr: "", xp: "", hp: "", ac: "", init: 0, note: "" };

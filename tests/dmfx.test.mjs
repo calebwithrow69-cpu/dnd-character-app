@@ -72,8 +72,8 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   ok(await pg.evaluate(b => APP.dmm.d.combat.rows[1].cur === b, before), w + " undo restores HP");
   // quick edit modal
   await syn("dmQuickOpen", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[1].id) }); await pg.waitForTimeout(250);
-  ok(await pg.evaluate(() => !!document.querySelector(".modal .dmq #dm-amt") && !!document.querySelector('.modal [data-a="dmUndo"]')), w + " quick edit modal");
-  await pg.evaluate(() => { document.getElementById("dm-amt").value = "5"; }); await syn("dmTemp"); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => !!document.querySelector(".modal .dmq #dm-wamt") && !!document.querySelector('.modal [data-a="dmUndo"]')), w + " quick edit modal");
+  await pg.evaluate(() => { document.getElementById("dm-wamt").value = "5"; }); await syn("dmWTemp"); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => APP.dmm.d.combat.rows[1].temp === 5), w + " temp HP from quick edit");
   await syn("closeModal"); await pg.waitForTimeout(150);
   // screen modal replaces the TV tab
