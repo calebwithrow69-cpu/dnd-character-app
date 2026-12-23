@@ -37,7 +37,7 @@ const LABEL = { high: "High risk", medium: "Medium risk", low: "Lower risk" };
 export function assess(info, state = {}) {
   const persisted = !!state.persisted, d = info;
   const where = d.standalone ? "installed app" : "browser tab";
-  const line = `${d.device} · ${d.browser} · ${where}`;
+  const line = `${d.device} \u00b7 ${d.browser} \u00b7 ${where}`;
   const out = { info: d, level: "medium", label: "", line, headline: "", why: [], steps: [], short: "", erase: ERASERS.slice(), persisted };
 
   if (d.memory) {

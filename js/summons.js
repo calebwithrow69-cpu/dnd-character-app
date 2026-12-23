@@ -4,7 +4,7 @@
 //   mid   = library stat block id, or "" for a custom one (cust = { size, speed, atk: [{n, b, d, t}] }).
 import { makeRow, damage, heal, setTemp } from "./dmmode.js";
 
-const key = n => String(n || "").toLowerCase().replace(/[‘’'`]/g, "");
+const key = n => String(n || "").toLowerCase().replace(/[\u2018\u2019'`]/g, "");
 // Spells that bring a creature with its own hit points. opts = library stat blocks that fit; stat = the book stat block the spell names;
 // ac/hp = numbers the spell text itself gives; hpFrom = a rule written as "equal to your Hit Point maximum" (max) or half of it (half).
 export const SUMMON_SPELLS = {

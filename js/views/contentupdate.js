@@ -9,7 +9,7 @@ export const cuPendingCount = app => { const u = pendingUpdate(app.library, seen
 export const cuState = app => app.cu || (app.cu = { open: "", items: new Set() });
 
 const runs = rs => rs.map(r => (r.mark === "skip" ? `<span class="cu-skip">${esc(r.s)}</span>` : r.mark ? `<${r.mark}>${esc(r.s)}</${r.mark}>` : esc(r.s))).join("").replace(/\n/g, "<br>");
-const badge = e => (e && EFFECT[e] ? `<span class="cu-eff ${e}"><i aria-hidden="true">${e === "buff" ? "▲" : e === "nerf" ? "▼" : e === "mixed" ? "◆" : "●"}</i>${EFFECT[e]}</span>` : "");
+const badge = e => (e && EFFECT[e] ? `<span class="cu-eff ${e}"><i aria-hidden="true">${e === "buff" ? "\u25b2" : e === "nerf" ? "\u25bc" : e === "mixed" ? "\u25c6" : "\u25cf"}</i>${EFFECT[e]}</span>` : "");
 
 function pair(ch) {
   if (isLong(ch.before) || isLong(ch.after)) {
@@ -20,7 +20,7 @@ function pair(ch) {
 }
 
 function metaOf(it, e) {
-  if (it.kind === "spells") return [e.level ? `Level ${e.level}` : "Cantrip", e.school, e.time, e.range].filter(Boolean).join(" · ");
+  if (it.kind === "spells") return [e.level ? `Level ${e.level}` : "Cantrip", e.school, e.time, e.range].filter(Boolean).join(" \u00b7 ");
   if (it.kind === "feats") return e.type || "";
   return e.type || e.source || "";
 }

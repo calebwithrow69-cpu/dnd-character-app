@@ -42,7 +42,7 @@ export function fxLabel(key) {
   return key;
 }
 export const fxUnit = key => UNIT[key] || "";
-const sg = n => (n > 0 ? "+" : "−") + Math.abs(n);
+const sg = n => (n > 0 ? "+" : "\u2212") + Math.abs(n);
 export const fxSigned = (v, key) => sg(v) + fxUnit(key);
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));

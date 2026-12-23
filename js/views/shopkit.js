@@ -20,7 +20,7 @@ const AISLE_ORDER = ["Simple Melee", "Simple Ranged", "Martial Melee", "Martial 
 function acText(name) {
   if (name === "Shield") return "+2 AC";
   const a = ARMOR[name]; if (!a) return "";
-  return `AC ${a.base}${a.dexCap == null ? " + Dex" : a.dexCap ? ` + Dex (max ${a.dexCap})` : ""}${a.str ? ` · Str ${a.str}` : ""}${a.stealth ? " · Stealth disadvantage" : ""}`;
+  return `AC ${a.base}${a.dexCap == null ? " + Dex" : a.dexCap ? ` + Dex (max ${a.dexCap})` : ""}${a.str ? ` \u00b7 Str ${a.str}` : ""}${a.stealth ? " \u00b7 Stealth disadvantage" : ""}`;
 }
 
 // Adds group (shelf), aisle (sub-shelf), icon, tone and the stat line to a stock row.
@@ -85,7 +85,7 @@ export function shopRow(r, o) {
 export function shopList(rows, { cat = "All", q = "", flat = false, row, limit = 300, empty = "Nothing matches.", sticky = true }) {
   if (!rows.length) return `<div class="shop-empty">${ICONS.search}<span>${esc(empty)}</span></div>`;
   const shown = rows.slice(0, limit);
-  const capOf = r => r.aisle === r.group ? r.group : `${r.group} · ${r.aisle}`;
+  const capOf = r => r.aisle === r.group ? r.group : `${r.group} \u00b7 ${r.aisle}`;
   let html = "";
   if (q || flat) html = kGroup("Results", rows.length) + shown.map(r => row(r, capOf(r))).join("");
   else {

@@ -9,7 +9,7 @@ export const GROUP_ID = "group";
 export const SRD_ID = "srd";
 
 // ---- books: "PHB'24 p87" and "Phb'24" are the same book
-export const bookName = e => String((e && e.source) || "").replace(/\s+p\.?\s?\d[\d–-]*\s*$/i, "").replace(/\s+/g, " ").trim() || "Unlabelled";
+export const bookName = e => String((e && e.source) || "").replace(/\s+p\.?\s?\d[\d\u2013-]*\s*$/i, "").replace(/\s+/g, " ").trim() || "Unlabelled";
 // Full titles for the source codes used in the rules (the 5e.tools codes). Unknown codes show as written.
 export const BOOK_TITLES = {
   "phb'24": "Player's Handbook (2024)", "mpmm": "Mordenkainen Presents: Monsters of the Multiverse",

@@ -16,7 +16,7 @@ export function phoneLaunch(app) {
   let qr = "";
   try { if (!i.ios && !i.android) qr = `<div class="qrbox">${qrSvg(url)}</div>`; } catch (e) { qr = ""; }
   return `<div class="phonelaunch">
-    ${qr ? `<div class="qrwrap">${qr}<p class="sub2">Point your phone camera at this, open the link, then use “${i.ios ? "Add to Home Screen" : "Install"}”.</p></div>` : ""}
+    ${qr ? `<div class="qrwrap">${qr}<p class="sub2">Point your phone camera at this, open the link, then use \u201c${i.ios ? "Add to Home Screen" : "Install"}\u201d.</p></div>` : ""}
     <div class="stack" style="flex:1;min-width:0">
       <p class="small">Open this on your phone: scan the code${qr ? "" : " on a computer"}, or copy the link and text it to yourself.</p>
       <div class="field"><input class="f" readonly value="${esc(url)}" data-copy-src aria-label="App link" onclick="this.select()"></div>
@@ -68,22 +68,22 @@ export function installBody(i = installInfo()) {
   let body;
   if (i.inApp) {
     body = `<p>You opened this inside another app (like Facebook or Messenger), which can't install it.</p>
-      <ol><li>Tap the <b>⋯</b> or <b>share</b> menu in this screen.</li>
+      <ol><li>Tap the <b>\u22ef</b> or <b>share</b> menu in this screen.</li>
       <li>Choose <b>Open in ${i.ios ? "Safari" : "Chrome"}</b>, then come back to this box.</li></ol>`;
   } else if (i.canPrompt) {
     body = `<p>Add The Sheet to your ${i.desktop ? "desktop and Start menu" : "home screen"} like a normal app.</p>
       <div class="btnrow"><button class="btn pri" data-a="installApp">Install The Sheet</button></div>`;
   } else if (i.ios) {
-    body = `<p>iPhones only allow this by hand — it takes 10 seconds:</p>
+    body = `<p>iPhones only allow this by hand \u2014 it takes 10 seconds:</p>
       <ol><li>Tap the <b>Share</b> button (square with an arrow${/CriOS/.test(navigator.userAgent) ? ", top right" : ", bottom of Safari"}).</li>
       <li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
       <li>Open The Sheet from the new icon from now on.</li></ol>`;
   } else if (i.android) {
-    body = `<ol><li>Tap the <b>⋮</b> menu at the top right of ${esc(i.browser)}.</li>
+    body = `<ol><li>Tap the <b>\u22ee</b> menu at the top right of ${esc(i.browser)}.</li>
       <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`;
   } else {
     const why = i.browser === "Opera" || i.browser === "Firefox" ? `${i.browser} can't install web apps, so here's the next best thing.`
-      : i.browser === "Safari" ? "Or in Safari use File → Add to Dock." : "If your browser shows an install icon in the address bar, that works too.";
+      : i.browser === "Safari" ? "Or in Safari use File \u2192 Add to Dock." : "If your browser shows an install icon in the address bar, that works too.";
     body = `<p>Get a desktop icon that opens The Sheet with a double-click. ${esc(why)}</p>
       <div class="btnrow"><button class="btn pri" data-a="downloadShortcut">Download desktop shortcut</button></div>
       <p class="small muted" style="margin-top:6px">Move the downloaded file to your Desktop. It opens in your normal browser.</p>`;
@@ -93,7 +93,7 @@ export function installBody(i = installInfo()) {
 
 export function installCard(app, { inSettings = false } = {}) {
   const i = installInfo();
-  if (i.standalone) return inSettings ? `<p class="small">Installed. Open it from its icon any time — it works with no internet.</p>` : "";
+  if (i.standalone) return inSettings ? `<p class="small">Installed. Open it from its icon any time \u2014 it works with no internet.</p>` : "";
   if (!inSettings && app.installDismissed) return "";
   const after = `<p class="small muted" style="margin-top:8px">Then it's one tap to open, and it works with no internet. Your characters stay on this device only.</p>`;
   const body = installBody(i);

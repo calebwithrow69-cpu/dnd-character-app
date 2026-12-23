@@ -25,7 +25,7 @@ export const ALL_TOOLS = [...TOOLS.artisan, ...TOOLS.other, ...TOOLS.gaming, ...
 
 const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 const ABIL = "Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma";
-const norm = s => String(s || "").replace(/[’‘]/g, "'").trim();
+const norm = s => String(s || "").replace(/[\u2019\u2018]/g, "'").trim();
 const splitOr = s => norm(s).replace(/\.$/, "").split(/\s*,\s*(?:or\s+)?|\s+or\s+/).map(x => x.trim()).filter(Boolean);
 const titleCase = s => s.replace(/(^|[\s(-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 
@@ -51,8 +51,8 @@ function toolListFor(phrase) {
 
 // ---- option tables ("Choose a lineage from the Elven Lineages table")
 const TABLE_ROW = /\S {2,}\S/;
-const COLON_ROW = /^([A-Z][\w'’ ()-]{0,40}?):\s+(.+)$/;
-const LEAD_ROW = /^([A-Z][\w'’ -]{0,40}?(?: \([^)]{1,30}\))?)\.\s+(.+)$/;
+const COLON_ROW = /^([A-Z][\w'\u2019 ()-]{0,40}?):\s+(.+)$/;
+const LEAD_ROW = /^([A-Z][\w'\u2019 -]{0,40}?(?: \([^)]{1,30}\))?)\.\s+(.+)$/;
 
 function readOptionLines(allLines, start, loose) {
   // blank lines between rows don't matter; keep original indexes for marking
@@ -122,7 +122,7 @@ export function readChoices(text, ctx, L, C) {
     for (const s of sentences) {
       let m;
       // Options from a list or table ("Choose a lineage from the Elven Lineages table")
-      if (/(?:^|[.;:—]\s*)Choose (?:a|an|one|that|the kind|your)\b/.test(s) && !/creature|ally|target|each time|every time|option below|options below|shape|until you finish|level \d spell/i.test(s)) {
+      if (/(?:^|[.;:\u2014]\s*)Choose (?:a|an|one|that|the kind|your)\b/.test(s) && !/creature|ally|target|each time|every time|option below|options below|shape|until you finish|level \d spell/i.test(s)) {
         const inl = /[:;]\s*([^.:;]+?,[^.:;]*\bor\b[^.:;]+?|[A-Z][^.:;,]{0,30} or [A-Z][^.:;]{0,30}?)\.?$/.exec(s);
         const inlineList = inl ? splitOr(inl[1]) : [];
         let options;
@@ -134,7 +134,7 @@ export function readChoices(text, ctx, L, C) {
           });
         } else {
           let k = li + 1;
-          const tbl = /from the ([\w'’ ]+?) table/i.exec(s);
+          const tbl = /from the ([\w'\u2019 ]+?) table/i.exec(s);
           if (tbl) {
             const name = norm(tbl[1]).toLowerCase();
             const at = lines.findIndex((l, x) => x > li && norm(l).toLowerCase().startsWith(name));
@@ -359,7 +359,7 @@ export function optionsFor(def, app, d, char) {
     return [...L.spells, ...(C?.homebrew?.spells || [])]
       .filter(s => s.level === def.level && parseList(s.classes).includes(list) && (!allow || allow.has(s.name)))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map(s => ({ v: s.name, label: s.name, sub: [s.school, s.time].filter(Boolean).join(" · "), term: "spell:" + s.name }));
+      .map(s => ({ v: s.name, label: s.name, sub: [s.school, s.time].filter(Boolean).join(" \u00b7 "), term: "spell:" + s.name }));
   }
   if (def.kind === "skilltool") return [...skillOpts(), ...toolOpts(ALL_TOOLS).map(o => ({ ...o, sub: "Tool" }))];
   return [];

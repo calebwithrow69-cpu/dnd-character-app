@@ -6,7 +6,7 @@ import { prng } from "./phys.js";
 import { CULTURES, SPECIES_CULTURE, FALLBACK } from "./namedata.js";
 
 const DEFAULT_VARIANT = { Duergar: "gray", Eladrin: "high", Azurite: "high" };
-const cap = s => s.replace(/(^|[\s\-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+const cap = s => s.replace(/(^|[\s\-])([a-z\u00e0-\u00ff])/g, (m, a, b) => a + b.toUpperCase());
 const pick = (l, r) => l[Math.floor(r() * l.length)];
 function weighted(list, r) {
   const total = list.reduce((t, x) => t + (x[1] || 1), 0); let n = r() * total;

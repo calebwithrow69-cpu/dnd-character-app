@@ -16,7 +16,7 @@ export function emblemSvg(level) {
 }
 export function spellIcon(sp, extra = "") {
   const lv = sp && sp.level ? sp.level : 0;
-  return `<span class="spi sch-${schoolKey(sp && sp.school)} ${lv ? "" : "cant"} ${extra}" title="${esc((sp && sp.school) || "")}${lv ? " · level " + lv : " · cantrip"}" aria-hidden="true">${emblemSvg(lv)}${lv ? `<b>${NUMERAL[lv]}</b>` : ""}</span>`;
+  return `<span class="spi sch-${schoolKey(sp && sp.school)} ${lv ? "" : "cant"} ${extra}" title="${esc((sp && sp.school) || "")}${lv ? " \u00b7 level " + lv : " \u00b7 cantrip"}" aria-hidden="true">${emblemSvg(lv)}${lv ? `<b>${NUMERAL[lv]}</b>` : ""}</span>`;
 }
 // A neutral emblem for slot levels (no school).
 export function levelEmblem(level, extra = "") { return spellIcon({ level, school: "" }, "plain " + extra); }

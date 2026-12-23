@@ -26,13 +26,13 @@ export function stashBody(app, c, it) {
   const comps = u.comps.map(cp => {
     const rows = list.filter(s => s.comp === cp.id).map(s => {
       const q = qtyOf(s.item), w = unitWeight(s.item);
-      return `<div class="st-row"><span class="st-nm"><b>${esc(s.item.name)}</b>${q > 1 ? ` <i>×${q}</i>` : ""}</span><span class="w">${w == null ? "–" : fmtLb(w * q)}</span>
+      return `<div class="st-row"><span class="st-nm"><b>${esc(s.item.name)}</b>${q > 1 ? ` <i>\u00d7${q}</i>` : ""}</span><span class="w">${w == null ? "\u2013" : fmtLb(w * q)}</span>
         <span class="btnrow">${q > 1 ? `<button class="btn sm" data-a="stashTake" data-id="${esc(it.id)}" data-sid="${esc(s.id)}" data-n="1">Take 1</button>` : ""}<button class="btn sm" data-a="stashTake" data-id="${esc(it.id)}" data-sid="${esc(s.id)}" data-n="all">Take out</button></span></div>`;
     }).join("");
     return `<section class="st-comp"><div class="st-ch"><b>${esc(cp.label)}</b>${cp.hint ? `<small>${esc(cp.hint)}</small>` : ""}<span>${esc(unitLabel(cp, cp.used))}</span></div>${gauge(cp)}${rows || `<p class="st-empty">Empty</p>`}</section>`;
   }).join("");
   return `<div class="stash st-${u.kind.id}"><div class="st-hero"><span class="st-art">${ART[u.kind.id] || ""}</span>
-      <div><b>${esc(u.kind.label)}</b><span>${u.count} item${u.count === 1 ? "" : "s"} · ${fmtLb(u.lb)}${u.unknown ? " +" : ""} inside</span><span>Carried weight: ${fmtLb(unitWeight(it) ?? 0)}</span></div></div>
+      <div><b>${esc(u.kind.label)}</b><span>${u.count} item${u.count === 1 ? "" : "s"} \u00b7 ${fmtLb(u.lb)}${u.unknown ? " +" : ""} inside</span><span>Carried weight: ${fmtLb(unitWeight(it) ?? 0)}</span></div></div>
     ${comps}
     ${u.kind.destroys ? `<p class="st-warn">${esc(u.kind.destroys)}</p>` : ""}
     <div class="btnrow st-act">${list.length ? `<button class="btn sm" data-a="stashTakeAll" data-id="${esc(it.id)}">Take all out</button>` : ""}<button class="btn sm pri" data-a="stashAdd" data-id="${esc(it.id)}">Put in</button></div></div>`;

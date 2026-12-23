@@ -20,7 +20,7 @@ const num = s => +String(s).replace(/,/g, "");
 export function heightRange(sp, size) {
   const facts = (sp && sp.facts) || [];
   const txt = facts.filter(f => /^size$/i.test(f.k)).map(f => f.v).join(" ");
-  const parts = [...txt.matchAll(/(Small|Medium)?[^()]*?\(about\s+(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*feet/gi)];
+  const parts = [...txt.matchAll(/(Small|Medium)?[^()]*?\(about\s+(\d+(?:\.\d+)?)\s*[-\u2013]\s*(\d+(?:\.\d+)?)\s*feet/gi)];
   const want = /small/i.test(size || "") ? "small" : "medium";
   let m = parts.find(p => (p[1] || "").toLowerCase() === want) || parts.find(p => !p[1]) || parts[0];
   if (m && parts.length > 1 && (m[1] || "").toLowerCase() !== want) { const q = parts.find(p => (p[1] || "").toLowerCase() === want); if (q) m = q; }

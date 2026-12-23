@@ -97,8 +97,8 @@ function partyTab(app, s) {
 function card(c, s) {
   const pct = Math.round(100 * c.cur / c.hp);
   return `<article class="panel dmcard${c.dead ? " dead" : ""}" aria-label="${esc(c.name)}">
-    <div class="panel-head"><div><h2>${esc(c.name)}</h2><div class="sub2">Level ${c.level} ${esc(c.cls)}${c.sub ? ", " + esc(c.sub) : ""}${c.species ? " · " + esc(c.species) : ""}</div></div>
-      <span class="sub2${stale(c.at) ? " stale" : ""}">${c.dead ? "Dead · " : ""}${ago(c.at)}</span></div>
+    <div class="panel-head"><div><h2>${esc(c.name)}</h2><div class="sub2">Level ${c.level} ${esc(c.cls)}${c.sub ? ", " + esc(c.sub) : ""}${c.species ? " \u00b7 " + esc(c.species) : ""}</div></div>
+      <span class="sub2${stale(c.at) ? " stale" : ""}">${c.dead ? "Dead \u00b7 " : ""}${ago(c.at)}</span></div>
     <div class="panel-body">
       <div class="dmstats"><div><span>AC</span><b>${c.ac}</b></div><div><span>HP</span><b>${c.cur}/${c.hp}${c.temp ? `<i>+${c.temp}</i>` : ""}</b></div>
         <div><span>Speed</span><b>${c.speed}</b></div><div><span>Init</span><b>${sgn(c.init)}</b></div>
@@ -137,8 +137,8 @@ export function rewardTable(p, d) {
 export function rewardEach(p, s) {
   const ask = s.ui.confirm === "rwapply";
   return `<div class="panel-head"><h2>Each character</h2><span class="btnrow"><button class="btn sm" data-a="dmRwCopy">Copy summary</button>${p.paid ? `<span class="chip dmchip">XP applied</span>` : `<button class="btn sm pri" data-a="dmRwApply"${p.people.some(x => x.known) ? "" : " disabled"}>${ask ? "Tap again" : "Apply to party"}</button>`}</span></div><div class="panel-body flush">
-      <div class="rowline"><span class="nm">Per character<span class="sub2">${p.xp.left || p.gp.left ? `Left over: ${fmt(p.xp.left)} XP, ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.xp.each)} XP · ${fmt(p.gp.each)} gp</b></div>
-      ${p.people.map(({ c, known, up, paid }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " · XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(c.xp + (paid ? 0 : p.xp.each)) + " XP" : ""}</span>`}</div>`).join("")}
+      <div class="rowline"><span class="nm">Per character<span class="sub2">${p.xp.left || p.gp.left ? `Left over: ${fmt(p.xp.left)} XP, ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.xp.each)} XP \u00b7 ${fmt(p.gp.each)} gp</b></div>
+      ${p.people.map(({ c, known, up, paid }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " \u00b7 XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(c.xp + (paid ? 0 : p.xp.each)) + " XP" : ""}</span>`}</div>`).join("")}
     </div>`;
 }
 function rewardsTab(app, s) {
@@ -344,7 +344,7 @@ function monModal(app, s, m) {
   const mon = monsterIndex(app).get(id.startsWith("m:") ? id.slice(2) : book && book.mid);
   const name = mon ? mon.name : book ? book.name : "Creature";
   const foot = `<button class="btn" data-a="dmMonEnc">To encounter</button><button class="btn" data-a="dmMonCombat">To combat</button>${book ? "" : `<button class="btn pri" data-a="dmMonCopy">Copy to book</button>`}`;
-  if (!mon) return modalShell(name, book ? `<p class="sub2">CR ${esc(book.cr || "?")} · ${fmt(book.xp)} XP · AC ${book.ac} · HP ${book.hp}</p>${book.note ? `<p>${esc(book.note)}</p>` : ""}` : `<p class="sub2">Not in the bestiary.</p>`, foot);
+  if (!mon) return modalShell(name, book ? `<p class="sub2">CR ${esc(book.cr || "?")} \u00b7 ${fmt(book.xp)} XP \u00b7 AC ${book.ac} \u00b7 HP ${book.hp}</p>${book.note ? `<p>${esc(book.note)}</p>` : ""}` : `<p class="sub2">Not in the bestiary.</p>`, foot);
   const cb = s.d.combat, row = m.rowId && cb ? cb.rows.find(x => x.id === m.rowId) : null;
   const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn" data-a="dmEditOpen" data-id="${esc(row.id)}">Edit stats</button><button class="btn pri" data-a="closeModal">Done</button>` : foot;
   return modalShell(row ? row.name : name, (row ? "" : markBox(s, book ? book.id : "m:" + mon.id)) + statBlock(app, s, mon, row), foot2, "monmodal");

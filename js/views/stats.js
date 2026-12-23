@@ -89,7 +89,7 @@ export function rollsTab(app, c, d) {
     <section class="panel rl-tray"><div class="panel-body">
       <div class="st-dice" role="group" aria-label="Dice tray">${tiles}</div>
       <div class="rl-formula" aria-live="polite">${empty ? "No dice" : esc(text.replace(/\+/g, " + ").replace(/-/g, " - "))}</div>
-      <div class="rl-ctl"><span class="stepper" role="group" aria-label="Modifier"><button data-a="trayMod" data-n="-1" aria-label="Lower modifier">−</button><b>${fmtMod(tray.mod || 0)}</b><button data-a="trayMod" data-n="1" aria-label="Raise modifier">+</button></span>
+      <div class="rl-ctl"><span class="stepper" role="group" aria-label="Modifier"><button data-a="trayMod" data-n="-1" aria-label="Lower modifier">\u2212</button><b>${fmtMod(tray.mod || 0)}</b><button data-a="trayMod" data-n="1" aria-label="Raise modifier">+</button></span>
         <button class="btn sm" data-a="trayClear" ${empty && !tray.mod ? "disabled" : ""}>Clear</button>
         <button class="btn sm" data-a="saveFormula" ${empty ? "disabled" : ""}>Save formula</button></div>
       <button class="btn pri block rl-go" data-a="trayRoll" ${empty ? "disabled" : ""}>Roll</button>

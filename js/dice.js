@@ -37,7 +37,7 @@ export function rollFormula(formula, { doubleDice = false } = {}) {
 }
 
 // A d20 test rolls two dice so the card can show advantage and
-// disadvantage too — players pick whichever applies.
+// disadvantage too - players pick whichever applies.
 export function rollD20(mod = 0) {
   const a = rollDie(20), b = rollDie(20);
   return {
@@ -53,15 +53,15 @@ export function describeGroups(r) {
   if (!r) return "";
   const parts = r.groups.map(g => {
     const shown = g.rolls.map((v, i) => (g.keptIdx.has(i) ? v : `<s>${v}</s>`));
-    return (g.sign < 0 ? "− " : "") + `[${shown.join(", ")}]`;
+    return (g.sign < 0 ? "\u2212 " : "") + `[${shown.join(", ")}]`;
   });
-  if (r.mod) parts.push((r.mod > 0 ? "+ " : "− ") + Math.abs(r.mod));
+  if (r.mod) parts.push((r.mod > 0 ? "+ " : "\u2212 ") + Math.abs(r.mod));
   return parts.join(" ");
 }
 
 // --- Hidden slot machine. Play money only.
 const LS_CREDITS = "dnd-slots-credits-v1";
-const SYMBOLS = ["🗡️", "🛡️", "🔥", "🌙", "⭐", "💀", "🍀"];
+const SYMBOLS = ["\ud83d\udde1\ufe0f", "\ud83d\udee1\ufe0f", "\ud83d\udd25", "\ud83c\udf19", "\u2b50", "\ud83d\udc80", "\ud83c\udf40"];
 
 export function getCredits() {
   try { return parseInt(localStorage.getItem(LS_CREDITS) || "100", 10); } catch (e) { return 100; }
@@ -74,7 +74,7 @@ export function spin(bet = 5) {
   const reels = [0, 1, 2].map(() => SYMBOLS[rollDie(SYMBOLS.length) - 1]);
   let winnings = 0;
   const [a, b, c] = reels;
-  if (a === b && b === c) winnings = a === "🍀" ? 100 : a === "⭐" ? 50 : a === "💀" ? 0 : 30;
+  if (a === b && b === c) winnings = a === "\ud83c\udf40" ? 100 : a === "\u2b50" ? 50 : a === "\ud83d\udc80" ? 0 : 30;
   else if (a === b || b === c || a === c) winnings = bet * 2;
   credits = credits - bet + winnings;
   setCredits(credits);
@@ -97,7 +97,7 @@ export function applyDieRules(r, rules) {
         if (next === cur) return;
         g.rolls[i] = next;
         if (g.keptIdx.has(i)) { const k = g.kept.indexOf(cur); if (k >= 0) g.kept[k] = next; r.total += next - cur; }
-        notes.push(`${cur}→${next}`);
+        notes.push(`${cur}\u2192${next}`);
       });
     });
   });

@@ -6,7 +6,7 @@ export const rsUiDefault = () => ({ edit: null, tab: "books", kind: "classes", q
 const LIMIT = 120;
 
 function summary(rs, L) {
-  return countAllowed(rs, L).filter(r => r[2]).map(([label, on, all]) => `${on} of ${all} ${label.toLowerCase()}`).join(" · ");
+  return countAllowed(rs, L).filter(r => r[2]).map(([label, on, all]) => `${on} of ${all} ${label.toLowerCase()}`).join(" \u00b7 ");
 }
 
 export function renderRulesets(app) {
@@ -71,7 +71,7 @@ function editor(app, ui, L) {
       <div class="seg" role="group" aria-label="Show" style="margin:8px 0">${[["all", "All"], ["on", "On"], ["off", "Off"], ["set", "Set by hand"]].map(([v, l]) => `<button data-a="rsFilter" data-v="${v}" aria-pressed="${ui.filter === v}">${l}</button>`).join("")}</div>
       <div class="panel"><div class="panel-body flush">${rows.slice(0, LIMIT).map(e => {
         const on = allowed(rs, ui.kind, e), by = allowedBy(rs, ui.kind, e);
-        return `<div class="rowline"><span class="nm" style="flex-direction:column;align-items:flex-start;gap:0"><span>${esc(e.name)}${ui.kind === "subclasses" ? ` <span class="sub2">${esc(e.cls)}</span>` : ""}</span><span class="sub2">${esc(bookName(e))}${by === "entry" ? " · set by hand" : ""}</span></span>
+        return `<div class="rowline"><span class="nm" style="flex-direction:column;align-items:flex-start;gap:0"><span>${esc(e.name)}${ui.kind === "subclasses" ? ` <span class="sub2">${esc(e.cls)}</span>` : ""}</span><span class="sub2">${esc(bookName(e))}${by === "entry" ? " \u00b7 set by hand" : ""}</span></span>
           <button class="btn sm ${on ? "pri" : ""}" data-a="rsEntry" data-kind="${ui.kind}" data-key="${esc(entryKey(ui.kind, e))}" aria-pressed="${on}" ${dis}>${on ? "On" : "Off"}</button></div>`;
       }).join("") || `<p class="muted small" style="padding:12px 0">Nothing matches.</p>`}
       ${rows.length > LIMIT ? `<p class="sub2" style="padding:8px 0">Showing ${LIMIT} of ${rows.length}. Search to narrow it down.</p>` : ""}</div></div>

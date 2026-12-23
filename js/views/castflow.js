@@ -34,7 +34,7 @@ export function castSteps(sp, info, si, c, lvl) {
   if (fx) {
     const dice = castDice(fx.dice, info, { charLevel: c.level, slotLevel, spellLevel: sp.level });
     const mod = (fx.flat || 0) + (fx.addMod && si ? si.mod : 0);
-    out.push({ t: info.heal ? "heal" : "dmg", k: info.heal ? "Healing" : "Damage", v: dice + (mod ? (mod > 0 ? "+" : "−") + Math.abs(mod) : ""), s: info.damage ? info.damage.type : "" });
+    out.push({ t: info.heal ? "heal" : "dmg", k: info.heal ? "Healing" : "Damage", v: dice + (mod ? (mod > 0 ? "+" : "\u2212") + Math.abs(mod) : ""), s: info.damage ? info.damage.type : "" });
     if (info.save && info.damage) out.push({ t: "half", k: "Target saves", v: info.half ? "Half" : "None", s: info.half ? "Half damage" : "No damage" });
   }
   return out;
@@ -62,7 +62,7 @@ export function renderCastFlow(app, c, m) {
   const warn = sp.conc && c.concentration && c.concentration !== sp.name ? `<p class="cfwarn">Ends your concentration on ${esc(c.concentration)}</p>` : "";
   const left = lvl > 0 ? ((slots.find(s => s.level === lvl) || {}).left || 0) : 1;
   const facts = [["Time", sp.time], ["Range", sp.range], ["Duration", (sp.conc ? "Concentration, " : "") + sp.dur], ["Components", sp.comp]].filter(x => x[1]);
-  const body = `<div class="cfhead">${spellIcon(sp, "big")}<div><h3>${esc(sp.name)}</h3><p class="sub2">${esc(ORD[sp.level] || "")} · ${esc(sp.school || "")}${sp.ritual ? " · Ritual" : ""}</p></div></div>
+  const body = `<div class="cfhead">${spellIcon(sp, "big")}<div><h3>${esc(sp.name)}</h3><p class="sub2">${esc(ORD[sp.level] || "")} \u00b7 ${esc(sp.school || "")}${sp.ritual ? " \u00b7 Ritual" : ""}</p></div></div>
     <dl class="cffacts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     <div class="cftext">${formatText(sp.text)}</div>
     ${picker}${warn}${hampered.length ? `<p class="cfwarn">Untrained in ${esc(hampered.join(", "))}: no spellcasting</p>` : ""}${slotUsed ? `<p class="cfwarn">Already used a slot on ${esc(slotUsed)} this turn</p>` : ""}${compNote ? `<p class="cfwarn ${compNote.kind === "free" ? "cfok" : ""}">${esc(compNote.text)}</p>` : ""}

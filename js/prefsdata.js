@@ -1,13 +1,12 @@
 // Settings data: which preference keys belong to which Settings section, and the
 // export/import of a settings file. Pure, no DOM. ASCII only.
 export const SECTION_KEYS = {
-  appearance: ["theme", "size", "corners", "density"],
-  custom: ["accent", "font", "skin", "bg", "frame", "stcompact"],
+  appearance: ["theme", "size", "corners", "density", "contrast", "bigtap"],
+  custom: ["accent", "font", "skin", "bg", "frame"],
   feel: ["sfx", "vol", "haptics"],
-  sheet: ["startTab", "width", "showxp", "showquick", "swipetabs"],
-  play: ["wake", "keys", "turns", "concprompt"],
-  anim: ["motion", "rollfx", "rollquick", "fxhp", "fxdeath", "fxlevel", "fxnote", "vignette", "cxfx"],
-  access: ["contrast", "bigtap"],
+  sheet: ["startTab", "width", "swipetabs", "stcompact", "showxp", "showquick"],
+  play: ["turns", "rollquick", "concprompt", "keys", "wake"],
+  anim: ["motion", "rollfx", "fxhp", "fxdeath", "fxlevel", "fxnote", "vignette", "cxfx"],
   data: ["backupDays"],
   experimental: ["experimental", "restRations"],
   about: ["updateSplash", "hints"]
@@ -17,7 +16,7 @@ const CHOICES = {
   theme: ["auto", "dark", "light"], accent: ["oxblood", "teal", "violet", "gold", "blue", "green", "silver", "rose", "copper", "jade", "plum", "ice", "rust", "neon", "platinum"],
   skin: ["none", "midnight", "forest", "ember", "sepia", "obsidian", "dawn"], bg: ["none", "grain", "graph", "dots", "stone", "stars", "vellum", "runes", "aurora"], frame: ["none", "gilt"],
   size: ["small", "normal", "large", "xl"], font: ["tome", "plain", "serif", "mono", "round", "script", "fantasy"], corners: ["sharp", "soft", "round"],
-  density: ["compact", "normal", "roomy"], sfx: ["on", "off"], haptics: ["on", "off"], startTab: ["stats", "rules"],
+  density: ["compact", "normal", "roomy"], sfx: ["on", "events", "off"], haptics: ["on", "off"], startTab: ["stats", "rules"],
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
   backupDays: ["0", "7", "14", "30"], restRations: ["0", "1", "2", "3", "4"]
 };

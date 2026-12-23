@@ -61,7 +61,7 @@ export function renderUnlock(app) {
       <div class="field"><label for="f-pass">Group password</label>
         <input class="f" id="f-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" required></div>
       ${app.unlockError ? `<p class="small" style="color:var(--red)">${esc(app.unlockError)}</p>` : ""}
-      <button class="btn pri block" type="submit" ${app.unlocking ? "disabled" : ""}>${app.unlocking ? "Unlocking…" : "Unlock"}</button>
+      <button class="btn pri block" type="submit" ${app.unlocking ? "disabled" : ""}>${app.unlocking ? "Unlocking\u2026" : "Unlock"}</button>
       <p class="sub2">Don't know it? Ask your DM.</p>
     </div></form>
   </main>`;

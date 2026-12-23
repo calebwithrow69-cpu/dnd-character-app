@@ -1,4 +1,4 @@
-// Starting equipment packages ("Choose A or B: (A) …, 8 GP; or (B) 50 GP"),
+// Starting equipment packages ("Choose A or B: (A) ..., 8 GP; or (B) 50 GP"),
 // prices, and paying with coins. Pure functions.
 
 // 2024 Player's Handbook prices in gold pieces (weapons and armor aren't priced in the rules file).
@@ -15,7 +15,7 @@ export const ARMOR_PRICES = {
   "Splint Armor": 200, "Plate Armor": 1500, "Shield": 10
 };
 
-const norm = s => String(s || "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+const norm = s => String(s || "").replace(/[\u2019\u2018]/g, "'").replace(/\s+/g, " ").trim();
 
 // -> [{ key: "A", items: [{ name, qty, note }], gp }]
 export function parseEquipment(text) {
@@ -126,7 +126,7 @@ export function fmtPrice(gp) {
 export function shopStock(L, C, weapons, items, armorNames) {
   const allow = C?.enabled?.items ? new Set(C.enabled.items) : null;
   const out = [];
-  for (const w of weapons) if (WEAPON_PRICES[w.name] != null || w.price != null) out.push({ name: w.name, gp: w.price ?? WEAPON_PRICES[w.name], cat: "Weapons", sub: [w.dice, w.dtype, w.props].filter(Boolean).join(" · ") });
+  for (const w of weapons) if (WEAPON_PRICES[w.name] != null || w.price != null) out.push({ name: w.name, gp: w.price ?? WEAPON_PRICES[w.name], cat: "Weapons", sub: [w.dice, w.dtype, w.props].filter(Boolean).join(" \u00b7 ") });
   for (const a of armorNames) if (ARMOR_PRICES[a] != null) out.push({ name: a, gp: ARMOR_PRICES[a], cat: "Armor", sub: "" });
   out.push({ name: "Shield", gp: ARMOR_PRICES.Shield, cat: "Armor", sub: "+2 AC" });
   for (const it of items) {

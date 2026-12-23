@@ -51,7 +51,7 @@ export const FREE = {
   bg: [["none", "None"]],
   other: [["none", "Plain frames"]]
 };
-export const KINDS = [["accent", "Accent colours"], ["font", "Fonts"], ["skin", "Themes"], ["bg", "Backgrounds"], ["other", "Other"]];
+export const KINDS = [["accent", "Accent colors"], ["font", "Fonts"], ["skin", "Themes"], ["bg", "Backgrounds"], ["other", "Other"]];
 export const MODE = { midnight: "dark", forest: "dark", ember: "dark", obsidian: "dark", sepia: "light", dawn: "light" };
 
 export const find = (kind, id) => UNLOCKS.find(u => u.kind === kind && u.id === id) || null;

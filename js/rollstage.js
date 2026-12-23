@@ -3,13 +3,13 @@
 // each get their own effect (particles, flash, shake, cracking glass). Tap, Esc or
 // Space skips ahead, then closes. The roll card underneath keeps the result.
 // ASCII only in this file: use \u escapes for symbols.
+import { reducedMotion as reduced } from "./motion.js";
 import { sfx, buzz } from "./sfx.js";
 import { setCanvas, fit as fxFit, clear as clearParts, burst20, burst1, cracks as drawCracks, shake, bannerText } from "./rollfx.js";
 
 let root = null, run = 0, pending = null, closeT = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rnd = n => 1 + Math.floor(Math.random() * n);
-const reduced = () => document.documentElement.getAttribute("data-motion") === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = s => root.querySelector(s);
 
 const DIE = '<div class="rs-die"><i class="rs-ring"></i><div class="rs-dw"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="rs-pg" points="50,4 90,27 90,73 50,96 10,73 10,27"/><polygon class="rs-ln" points="50,24 78,68 22,68"/><path class="rs-ln" d="M50 24L10 27M50 24L90 27M50 24L50 4M78 68L90 27M78 68L90 73M78 68L50 96M22 68L10 27M22 68L10 73M22 68L50 96"/></svg><b class="rs-num"></b></div></div>';

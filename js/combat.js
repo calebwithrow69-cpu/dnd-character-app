@@ -15,7 +15,7 @@ const DOWN = ["Incapacitated", "Stunned", "Paralyzed", "Unconscious", "Petrified
 
 // Which kind of action a block of rules text uses: the earliest mention wins.
 export function costOfText(text) {
-  const t = String(text || "").replace(/’/g, "'");
+  const t = String(text || "").replace(/\u2019/g, "'");
   if (classifyText(t).kind !== "active") return "Passive";
   // Grants an extra action rather than costing one (Action Surge): takes no action of its own.
   if (/\b(?:take|get|have) (?:one |an )?additional action\b/i.test(t)) return "Other";

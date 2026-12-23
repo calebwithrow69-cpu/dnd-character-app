@@ -26,7 +26,7 @@ export const chapterId = d => CHAPTERS[d.chapter] ? CHAPTERS[d.chapter].id : CHA
 const NOTE = "Trait: always on. Ability: you use it. Tags are this app's reading; the text is the book's.";
 
 
-// ---- one choice (skill, feat, lineage, spell\u2026)
+// ---- one choice (skill, feat, lineage, spell...)
 function choiceDetail(app, o) {
   if (o.detail) return formatText(o.detail);
   if (!o.term) return "";
@@ -336,7 +336,7 @@ function abilitiesBody(app, d) {
         const swapping = app._cxSwap;
         const swapSel = swapping === a;
         return `<div class="abil ${isPrime ? "cx-prime" : ""} ${swapSel ? "picked" : ""} ${unrolled ? "cx-unrolled" : ""}" style="--i:${i}">
-        ${unrolled ? `<button class="abil-roll" data-a="rollOne" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]}"><span class="an">${ABILITY_LABEL[a]}</span><span class="roll-cue">\ud83c\udfb2</span><span class="as">—</span></button>`
+        ${unrolled ? `<button class="abil-roll" data-a="rollOne" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]}"><span class="an">${ABILITY_LABEL[a]}</span><span class="roll-cue">\ud83c\udfb2</span><span class="as">\u2014</span></button>`
         : `<label><span class="an">${ABILITY_LABEL[a]}${isPrime ? ' <i title="Primary ability for ' + esc(cls.name) + '">&#9733;</i>' : ""}</span>
         ${d.rolls && d.rolls[a] != null ? `<span class="am">${d.base[a]}</span>` : `<input type="number" inputmode="numeric" min="3" max="20" data-draft-ability="${a}" value="${d.base[a]}" aria-label="${ABILITY_LABEL[a]} base score">`}
         <span class="as" data-final="${a}">${fin[a] !== d.base[a] ? "\u2192 " + fin[a] + " " : ""}(${fmtMod(abilityMod(fin[a]))})</span></label>

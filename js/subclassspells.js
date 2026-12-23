@@ -6,7 +6,7 @@ import { spellName } from "./spellnames.js";
 // A table row: class level, then the spells (separated by | / : tab, or a run of spaces; "3rd level:" too).
 const ROW = /^\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s+level)?\s*(?:\||\t|\/|:|\s{2,}|\s)\s*(.+?)\s*$/i;
 const CELL = /\t|\s{2,}|\s*\|\s*/;
-const norm = s => String(s || "").toLowerCase().replace(/[’`]/g, "'").replace(/\*/g, "").replace(/[^a-z0-9' \/]/g, " ").replace(/\s+/g, " ").trim();
+const norm = s => String(s || "").toLowerCase().replace(/[\u2019`]/g, "'").replace(/\*/g, "").replace(/[^a-z0-9' \/]/g, " ").replace(/\s+/g, " ").trim();
 function dist(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 3;
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -19,7 +19,7 @@ function dist(a, b) {
 }
 // Find a spell in the rules by name: exact (case/punctuation blind), then within two typos.
 export function findSpellName(L, raw) {
-  const want = norm(spellName(String(raw || "").trim().replace(/[’`]/g, "'"))); if (!want) return null;
+  const want = norm(spellName(String(raw || "").trim().replace(/[\u2019`]/g, "'"))); if (!want) return null;
   const list = L.spells || [];
   const hit = list.find(s => norm(s.name) === want);
   if (hit) return hit.name;

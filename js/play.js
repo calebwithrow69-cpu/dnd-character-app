@@ -100,6 +100,26 @@ function subOf(app, c, d, e) {
 
 const USABLE_ITEM = it => { const cat = itemCategory(it); return cat === "potion" || cat === "scroll" || /\bwand\b/i.test(it.name || ""); };
 
+// Favorites: how a Play entry is stored in c.hotbar, or null when it cannot be a favorite.
+export function favRef(e) {
+  if (!e) return null;
+  if (e.type === "attack") return /^w:/.test(e.id) ? { kind: "attack", ref: e.weaponId || e.id.slice(2) } : null;
+  if (e.type === "spell") return { kind: "spell", ref: e.name };
+  if (e.type === "item") return /^i:/.test(e.id) ? { kind: "item", ref: e.id.slice(2) } : null;
+  return e.type === "feature" && !/^ft:/.test(e.id) ? { kind: "ability", ref: e.name } : null;
+}
+// Place in the favorites list (the player's own order), or -1.
+export function favIndex(c, e) {
+  const f = favRef(e);
+  return f ? (c.hotbar || []).findIndex(h => h.kind === f.kind && (h.id || h.name) === f.ref) : -1;
+}
+// Attack bonus of an entry that costs nothing to repeat (weapon, unarmed, cantrip), else null.
+export function hitOf(e) {
+  if (!(e.type === "attack" || (e.type === "spell" && !e.level))) return null;
+  const m = /^([+\-\u2212]\d+) (?:to hit|(?:\w+ )*spell attack)/.exec(e.sub || "");
+  return m ? parseInt(m[1].replace("\u2212", "-"), 10) : null;
+}
+
 export function playEntries(app, c, d) {
   ensureLuck(c);
   const turn = app.turn, wid = wieldedId(c), out = [];

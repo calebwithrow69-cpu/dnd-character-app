@@ -65,7 +65,7 @@ export function setSpellNames(names) {
   SPELL_RE = pats.length ? new RegExp(`\\b(?:${pats.join("|")})\\b`, "g") : null;
 }
 
-// Rules text: paragraphs on blank lines, bold lead-ins ("Darkvision. You…"
+// Rules text: paragraphs on blank lines, bold lead-ins ("Darkvision. You..."
 // or "Speed: 30 feet"), and the first mention of each glossary term turned
 // into a tap/hover definition.
 
@@ -104,7 +104,7 @@ function tableHtml(t) {
   return `<div class="rtabwrap"><table class="rtab"><caption>${esc(t.title)}</caption><thead>${row(t.head, "th")}</thead><tbody>${t.rows.map(r => row(r, "td")).join("")}</tbody></table></div>`;
 }
 
-// Rules text: paragraphs on blank lines, bold lead-ins ("Darkvision. You…"
+// Rules text: paragraphs on blank lines, bold lead-ins ("Darkvision. You..."
 // or "Speed: 30 feet"), tables drawn as tables, and the first mention of each
 // glossary term turned into a tap/hover definition.
 export function formatText(text, { terms = true, areas = false } = {}) {
@@ -115,7 +115,7 @@ export function formatText(text, { terms = true, areas = false } = {}) {
     if (seg.t === "table") return tableHtml(seg);
     let lead = "", body = seg.s;
     // Title Case lead-ins only ("Hop Up.", "Creature Type:"), never an ordinary sentence.
-    const m = si === 0 ? /^([A-Z][\w'’()-]*(?: (?:[A-Z0-9][\w'’()-]*|of|the|and|or|to|in|a|an|with|for|on|at)){0,6})([.:])\s+(?=\S)/.exec(seg.s) : null;
+    const m = si === 0 ? /^([A-Z][\w'\u2019()-]*(?: (?:[A-Z0-9][\w'\u2019()-]*|of|the|and|or|to|in|a|an|with|for|on|at)){0,6})([.:])\s+(?=\S)/.exec(seg.s) : null;
     if (m) { lead = m[1] + m[2]; body = seg.s.slice(m[0].length); }
     const fmt = x => { let e = esc(x).replace(/\n/g, "<br>"); if (areas) e = highlightAreas(e); return terms ? linkTerms(e, seen) : e; };
     return `<p>${lead ? `<b class="lead">${esc(lead)}</b> ` : ""}${fmt(body)}</p>`;
@@ -310,11 +310,11 @@ const FXI = {
 export const fxIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true" class="cicon">${FXI[k] || FXI.custom}</svg>`;
 
 // Bookmark-style toggle for the hotbar: outline when off, filled with a pop when on.
-const BM_ICON = '<svg class="bmi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1 1 0 011 1V21l-6-4.2L6 21V4.5a1 1 0 011-1z"/></svg>';
+const BM_ICON = '<svg class="bmi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg>';
 export function hotbarToggle(c, kind, ref, name, withLabel) {
   const key = kind + ":" + ref, on = (c.hotbar || []).some(h => h.kind + ":" + (h.id || h.name) === key);
   const data = (kind === "spell" || kind === "ability") ? `data-name="${esc(ref)}"` : `data-id="${esc(ref)}"`;
-  return `<button class="${withLabel ? "btn sm" : "iconbtn"} bm ${on ? "on" : ""}" data-a="toggleHotbar" data-kind="${kind}" ${data} data-pop="bm:${esc(key)}" aria-pressed="${on}" aria-label="${on ? "Remove " : "Add "}${esc(name)}${on ? " from" : " to"} hotbar" title="${on ? "On your hotbar (tap to remove)" : "Add to hotbar"}">${BM_ICON}${withLabel ? `<span>${on ? "On hotbar" : "Add"}</span>` : ""}</button>`;
+  return `<button class="${withLabel ? "btn sm" : "iconbtn"} bm ${on ? "on" : ""}" data-a="toggleHotbar" data-kind="${kind}" ${data} data-pop="bm:${esc(key)}" aria-pressed="${on}" aria-label="${on ? "Remove " : "Add "}${esc(name)}${on ? " from" : " to"} favorites" title="${on ? "Remove from favorites" : "Add to favorites"}">${BM_ICON}${withLabel ? `<span>${on ? "Favorite" : "Add"}</span>` : ""}</button>`;
 }
 
 
@@ -325,5 +325,5 @@ export const recBadge = (text = "Recommended", full = "") => `<span class="recba
 // Tab banner: the one "extra system lives here" strip at the top of Gear, Spells and Sheet.
 // Same markup as the Shop banner; only the action, icon and title change.
 export function tabBanner(action, icon, title) {
-  return `<button class="shopban amb press" data-a="${action}"><span class="sb-ic">${icon}</span><span class="sb-t"><b>${title}</b><i>Tap to open<span class="sb-go" aria-hidden="true">\u203a</span></i></span></button>`; // copy-ok: owner's wording
+  return `<button class="shopban press" data-a="${action}"><span class="sb-ic">${icon}</span><span class="sb-t"><b>${title}</b></span><span class="sb-go" aria-hidden="true">\u203a</span></button>`;
 }

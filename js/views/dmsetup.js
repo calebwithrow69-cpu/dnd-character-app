@@ -17,7 +17,7 @@ export function finder(app, s, mode) {
   const shown = found.slice(0, ui.limit > 40 ? ui.limit : 8);
   const lib = ((app.library && app.library.monsters) || []).length;
   const rows = shown.map(m => `<div class="dmfr"><button class="dmfr-n" data-a="dmMonOpen" data-id="${esc(m.id)}"><b>${esc(m.name)}${m.mine ? `<i class="tag">Mine</i>` : ""}</b>
-      <span>CR ${esc(m.cr || "?")} · AC ${m.ac} · HP ${m.hp}</span></button>
+      <span>CR ${esc(m.cr || "?")} \u00b7 AC ${m.ac} \u00b7 HP ${m.hp}</span></button>
       <span class="dmstep" role="group" aria-label="Number of ${esc(m.name)}"><button class="iconbtn" data-a="dmQty" data-id="${esc(m.id)}" data-v="-1" aria-label="Fewer ${esc(m.name)}">${ICONS.minus}</button><b>${qtyOf(ui, m.id)}</b><button class="iconbtn" data-a="dmQty" data-id="${esc(m.id)}" data-v="1" aria-label="More ${esc(m.name)}">${ICONS.plus}</button></span>
       <button class="btn sm pri" data-a="${mode === "fight" ? "dmFightAdd" : "dmPickAddQty"}" data-id="${esc(m.id)}">Add</button></div>`).join("");
   return `<div class="dmfind"><div class="search">${ICONS.search}<input class="f" type="search" id="dm-q" value="${esc(ui.q)}" placeholder="Search creatures" autocomplete="off" aria-label="Search creatures"></div>
@@ -34,14 +34,14 @@ export function finder(app, s, mode) {
 function partyStrip(s) {
   const cards = Object.values(s.d.party).sort((a, b) => a.name.localeCompare(b.name)), off = s.ui.pcOff || [];
   const chips = cards.map(c => { const on = !off.includes(c.id) && !c.dead, r = { kind: "pc", name: c.name, card: c.id, conds: [] };
-    return `<button class="dmpc${on ? " on" : ""}" data-a="dmPcToggle" data-id="${esc(c.id)}" aria-pressed="${on}" ${c.dead ? "disabled" : ""}><span class="dmpc-pic">${portrait(r, s.d.party, true)}</span><b>${esc(c.name)}</b><span>Lv ${c.level} · AC ${c.ac}</span></button>`; }).join("");
+    return `<button class="dmpc${on ? " on" : ""}" data-a="dmPcToggle" data-id="${esc(c.id)}" aria-pressed="${on}" ${c.dead ? "disabled" : ""}><span class="dmpc-pic">${portrait(r, s.d.party, true)}</span><b>${esc(c.name)}</b><span>Lv ${c.level} \u00b7 AC ${c.ac}</span></button>`; }).join("");
   return `<div class="dmpcs">${chips || `<p class="sub2 dmnone">No players yet.</p>`}<button class="dmpc add" data-a="dmPcOpen"><span class="dmpc-pic">${ICONS.plus}</span><b>Add player</b><span>Name, HP, AC</span></button></div>`;
 }
 
 function pickRow(p, c) {
   const id = esc(p.cid), bs = p.boss ? ` data-boss="1"` : "", img = imageFor(groupKey({ kind: "mon", name: c.name, mid: c.mid, grp: p.grp }));
   const step = p.boss ? "" : `<span class="dmstep"><button class="iconbtn" data-a="dmPickQty" data-id="${id}"${bs} data-v="-1" aria-label="Fewer ${esc(c.name)}">${ICONS.minus}</button><b>${p.qty}</b><button class="iconbtn" data-a="dmPickQty" data-id="${id}"${bs} data-v="1" aria-label="More ${esc(c.name)}">${ICONS.plus}</button></span>`;
-  return `<div class="dmfr${p.boss ? " dmbossrow" : ""}"><button class="dmfr-n" data-a="dmMonOpen" data-id="${id}"><b>${p.boss ? `<i class="tag boss">Boss</i> ` : ""}${esc(c.name)}</b><span>${c.cr ? "CR " + esc(c.cr) + " · " : ""}AC ${c.ac} · HP ${c.hp}</span></button>
+  return `<div class="dmfr${p.boss ? " dmbossrow" : ""}"><button class="dmfr-n" data-a="dmMonOpen" data-id="${id}"><b>${p.boss ? `<i class="tag boss">Boss</i> ` : ""}${esc(c.name)}</b><span>${c.cr ? "CR " + esc(c.cr) + " \u00b7 " : ""}AC ${c.ac} \u00b7 HP ${c.hp}</span></button>
       <button class="btn sm ghost" data-a="dmPickImg" data-id="${id}"${bs} aria-label="Image for ${esc(c.name)}">${img ? "Image" : "Add image"}</button>
       <button class="btn sm${p.boss ? " pri" : ""}" data-a="dmPickBoss" data-id="${id}"${bs}>${p.boss ? "Make regular" : "Make boss"}</button>
       <button class="btn sm" data-a="dmPickHid" data-id="${id}"${bs} aria-pressed="${!!p.hid}">${p.hid ? "Hidden" : "Hide"}</button>${step}
@@ -58,12 +58,12 @@ export function renderDmSetup(app, s) {
   const d = s.d, ui = s.ui, off = ui.pcOff || [];
   const nP = Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).length, nE = d.enc.picks.reduce((n, p) => n + p.qty, 0);
   const levels = dm.encounterLevels(d), xp = dm.encounterXp(d), r = dm.rate(levels, xp), top = dm.partyBudget(levels, "high") || 1;
-  const saved = (d.encs || []).map(x => `<div class="dmfr"><span class="dmfr-n"><b>${esc(x.name)}</b><span>${x.picks.reduce((n, p) => n + p.qty, 0)} creatures${x.picks.some(p => p.boss) ? " · boss" : ""}</span></span>
+  const saved = (d.encs || []).map(x => `<div class="dmfr"><span class="dmfr-n"><b>${esc(x.name)}</b><span>${x.picks.reduce((n, p) => n + p.qty, 0)} creatures${x.picks.some(p => p.boss) ? " \u00b7 boss" : ""}</span></span>
       <button class="btn sm pri" data-a="dmEncLoad" data-id="${esc(x.id)}">Load</button><button class="btn sm ghost" data-a="dmEncDel" data-id="${esc(x.id)}">${ui.confirm === "enc:" + x.id ? "Sure?" : "Delete"}</button></div>`).join("");
   return `<div class="dmsetup">
     <section class="panel"><div class="panel-head"><h2>Players</h2><span class="sub2">${nP} in this fight</span></div><div class="panel-body">${partyStrip(s)}</div></section>
     <section class="panel"><div class="panel-head"><h2>Enemies</h2>
-      <span class="chip dmrate ${r.tier}" title="Encounter budget">${xp ? esc(r.label) + " · " + fmt(xp) + " XP" : "Empty"}</span></div><div class="panel-body stack">
+      <span class="chip dmrate ${r.tier}" title="Encounter budget">${xp ? esc(r.label) + " \u00b7 " + fmt(xp) + " XP" : "Empty"}</span></div><div class="panel-body stack">
       ${finder(app, s, "setup")}
       <div class="dmbudget" role="img" aria-label="${xp} XP of ${top} high budget"><i class="fill ${r.tier}" style="width:${Math.min(100, Math.round(100 * xp / top))}%"></i></div>
       <div class="dmpicked">${picked(app, s)}</div></div></section>
@@ -71,5 +71,6 @@ export function renderDmSetup(app, s) {
       <div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save current</button></div>
       ${saved || `<p class="sub2">None saved.</p>`}
       <div class="btnrow"><button class="btn sm" data-a="dmFightsOpen">Saved fights</button><button class="btn sm ghost" data-a="dmEncClear">Clear enemies</button><button class="btn sm ghost" data-a="dmOpen">Homebrew editor</button><button class="btn sm ghost" data-a="dmTab" data-v="bestiary">Bestiary</button></div></div></details>
-    <div class="dmgo"><span class="seg dmxp" role="group" aria-label="XP pace">${dm.XP_MODES.map(([v, l]) => `<button data-a="dmXpMode" data-v="${v}" aria-pressed="${((d.opts && d.opts.xpMode) || "normal") === v}">${l} XP</button>`).join("")}</span><button class="chip chipbtn" data-a="dmPcInit" aria-pressed="${!!(d.opts && d.opts.pcInit)}">Roll players' initiative</button><button class="btn pri" data-a="dmStartFight" ${nP + nE ? "" : "disabled"}>Start fight${nP + nE ? ` · ${nP} ${nP === 1 ? "player" : "players"}, ${nE} ${nE === 1 ? "enemy" : "enemies"}` : ""}</button></div></div>`;
+    <div class="dmopts"><span class="seg dmxp" role="group" aria-label="XP pace">${dm.XP_MODES.map(([v, l]) => `<button data-a="dmXpMode" data-v="${v}" aria-pressed="${((d.opts && d.opts.xpMode) || "normal") === v}">${l} XP</button>`).join("")}</span><button class="chip chipbtn" data-a="dmPcInit" aria-pressed="${!!(d.opts && d.opts.pcInit)}">Roll players' initiative</button></div>
+    <div class="dmgo"><button class="btn pri" data-a="dmStartFight" ${nP + nE ? "" : "disabled"}>Start fight${nP + nE ? ` \u00b7 ${nP} ${nP === 1 ? "player" : "players"}, ${nE} ${nE === 1 ? "enemy" : "enemies"}` : ""}</button></div></div>`;
 }

@@ -35,7 +35,7 @@ export function deathBar(app, c) {
     const dice = rolls.map((r, i) => die(step === "tumble" ? "?" : r, `${step === "tumble" ? "tumble" : ""} ${step !== "tumble" && rolls.length > 1 ? (i === keep ? "win" : "lose") : ""} ${step !== "tumble" && s.nat === 20 && i === keep ? "gold" : ""} ${step === "rise" ? "fly" : ""}`)).join("");
     const kind = s.res || (s.nat != null ? (s.nat === 20 ? "nat20" : s.nat === 1 ? "nat1" : s.nat + (s.bonus || 0) >= 10 ? "pass" : "fail") : "");
     const label = { nat20: "Natural 20", nat1: "Natural 1", pass: "Pass", fail: "Fail" }[kind] || "";
-    const sum = s.nat != null && s.bonus ? `${s.nat} ${s.bonus > 0 ? "+" : "−"} ${Math.abs(s.bonus)} = ${s.nat + s.bonus}` : s.nat != null ? String(s.nat) : "";
+    const sum = s.nat != null && s.bonus ? `${s.nat} ${s.bonus > 0 ? "+" : "\u2212"} ${Math.abs(s.bonus)} = ${s.nat + s.bonus}` : s.nat != null ? String(s.nat) : "";
     mid = `<div class="dpair">${dice}</div>${step === "tumble" ? "" : `<span class="dres ${kind}">${esc(label)}</span><span class="dsum">${esc(sum)}</span>`}`;
   }
   const bonus = [...m.parts.map(p => `${esc(p[0])} ${typeof p[1] === "number" && p[1] > 0 ? "+" : ""}${esc(p[1])}`)];

@@ -52,7 +52,7 @@ export function applyFeat(c, feat, level, pickAb) {
   if (inc && pickAb && inc.options.includes(pickAb)) {
     const from = c.abilities[pickAb], to = Math.min(inc.cap, from + 1);
     c.abilities = { ...c.abilities, [pickAb]: to };
-    log.push(`${ABILITY_LABEL[pickAb]} ${from}→${to}`);
+    log.push(`${ABILITY_LABEL[pickAb]} ${from}\u2192${to}`);
     if (inc.saveProf && !(c.saveProf || []).includes(pickAb)) { c.saveProf = [...(c.saveProf || []), pickAb]; log.push(`${ABILITY_LABEL[pickAb]} saving throws`); }
   }
   return { log, hp: 0 }; // hit point bonuses come from the feat's effects now (js/effects.js)

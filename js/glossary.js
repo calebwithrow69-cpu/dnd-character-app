@@ -28,21 +28,21 @@ export function buildEntries(src, book = e => String((e && e.source) || "")) {
   const out = [];
   const add = e => { e.id = entryId(e.kind, e.name, e.from, e.lv); e.src = e.src || ""; if (!String(e.name || "").trim()) e.name = e.from ? `${e.from} (no name)` : "(no name)"; out.push(e); };
 
-  for (const c of src.classes || []) add({ kind: "class", cat: "class", name: c.name, meta: [c.hd ? `d${String(c.hd).replace(/^d/i, "")}` : "", c.primary || ""].filter(Boolean).join(" · "), src: book(c) });
+  for (const c of src.classes || []) add({ kind: "class", cat: "class", name: c.name, meta: [c.hd ? `d${String(c.hd).replace(/^d/i, "")}` : "", c.primary || ""].filter(Boolean).join(" \u00b7 "), src: book(c) });
   for (const sc of src.subclasses || []) add({ kind: "subclass", cat: "subclass", name: sc.name, from: sc.cls, meta: sc.cls, classes: [sc.cls], src: book(sc) });
   for (const s of src.species || []) add({ kind: "species", cat: "species", name: s.name, meta: "", src: book(s) });
   for (const b of src.backgrounds || []) add({ kind: "background", cat: "background", name: b.name, meta: b.feat || "", src: book(b) });
   for (const f of src.feats || []) add({ kind: "feat", cat: "feat", name: f.name, meta: typeHead(f.type), type: typeHead(f.type), src: book(f) });
   for (const s of src.spells || []) add({ kind: "spell", cat: "spell", name: s.name, lv: s.level || 0, school: s.school || "", classes: s.classes || [],
-    meta: `${s.level ? "Lv " + s.level : "Cantrip"} · ${s.school || ""}${s.conc ? " · C" : ""}${s.ritual ? " · R" : ""}`, src: book(s) });
+    meta: `${s.level ? "Lv " + s.level : "Cantrip"} \u00b7 ${s.school || ""}${s.conc ? " \u00b7 C" : ""}${s.ritual ? " \u00b7 R" : ""}`, src: book(s) });
   for (const i of src.items || []) add({ kind: "libItem", cat: "item", name: i.name, meta: i.type || "", type: typeHead(i.type), armor: armorClass(i), src: book(i) });
   for (const w of src.weapons || []) add({ kind: "libWeapon", cat: "weapon", name: w.name, meta: [w.cat, w.kind].filter(Boolean).join(" "), type: w.cat || "", type2: w.kind || "", src: book(w) });
 
   // class and subclass features
   for (const c of src.classes || []) for (const f of c.features || [])
-    add({ kind: "classFeature", cat: "feature", name: f.name, from: c.name, lv: f.lv, meta: `${c.name} · Lv ${f.lv}`, classes: [c.name], src: "" });
+    add({ kind: "classFeature", cat: "feature", name: f.name, from: c.name, lv: f.lv, meta: `${c.name} \u00b7 Lv ${f.lv}`, classes: [c.name], src: "" });
   for (const sc of src.subclasses || []) for (const f of sc.features || [])
-    add({ kind: "subclassFeature", cat: "feature", name: f.name, from: sc.name, lv: f.lv, meta: `${sc.name} · Lv ${f.lv}`, classes: [sc.cls], src: "" });
+    add({ kind: "subclassFeature", cat: "feature", name: f.name, from: sc.name, lv: f.lv, meta: `${sc.name} \u00b7 Lv ${f.lv}`, classes: [sc.cls], src: "" });
 
   // rules: the book's glossary first, then the SRD list, then the app's short terms
   const seen = new Set();

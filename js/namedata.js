@@ -56,7 +56,7 @@ export const CULTURES = {
       family: { any: [{ join: [L("Under Good Tea Brush Green High Hill Thorn Bram Apple Tall Honey Clover"), L("hill bottle barrel ble foot bury wick leaf bough burrow")] }, L("Brushgather Goodbarrel Greenbottle Highhill Tealeaf Thorngage Underbough Hilltopple Appleby Briarbush")] },
       nick: P("Quickfoot|Lightfinger|Honeytongue|Bigheart|Two-Pies|the Lucky|Softstep|Merrywhistle")
     },
-    templates: [["{given} {family}", 6], ["{given} {family} “{nick}”", 1], ["{given}", 1]]
+    templates: [["{given} {family}", 6], ["{given} {family} \u201c{nick}\u201d", 1], ["{given}", 1]]
   },
   gnome: {
     parts: {

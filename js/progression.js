@@ -1,6 +1,6 @@
 // Class progression: what a class gains at each level, read from the
-// class tables and feature lists in library.json (levels 1–10 from the
-// sourcebook import, 11–20 from SRD 5.2). If a table row is missing, the
+// class tables and feature lists in library.json (levels 1-10 from the
+// sourcebook import, 11-20 from SRD 5.2). If a table row is missing, the
 // 2024 ability-score levels below are used and spell counts are left open.
 
 import { parseList, slotRows, SKILLS } from "./rules.js";
@@ -23,7 +23,7 @@ const TABLE_TAIL = {
 };
 const FIXED_MASTERY = { Paladin: 2, Ranger: 2, Rogue: 2 };
 
-const num = v => (v == null || v === "—" || v === "-" ? 0 : (parseInt(String(v).replace(/[^\d]/g, ""), 10) || 0));
+const num = v => (v == null || v === "\u2014" || v === "-" ? 0 : (parseInt(String(v).replace(/[^\d]/g, ""), 10) || 0));
 
 // Which weapons a class may take Weapon Mastery on (2024 Player's Handbook class text).
 export function masteryOk(cls, w) {

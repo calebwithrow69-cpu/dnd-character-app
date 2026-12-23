@@ -106,7 +106,7 @@ export function libNav(app, active) {
   const item = (ico, label, attrs, extra = "", on = false, dis = false) => `<button class="hm-ni press${on ? " on" : ""}${dis ? " dis" : ""}" ${attrs}${on ? ' aria-current="page"' : ""}${dis ? " disabled" : ""}>${ic(ico, 20)}<span>${label}</span>${extra}</button>`;
   return `<nav class="hparts hm-nav" aria-label="Library">
     ${item(isDm ? "dm" : "user", isDm ? "Campaigns" : "Characters", 'data-a="libGo" data-v="home"', `<em>${n}</em>`, active === "home")}
-    ${item("dm", "Campaign", "", '<i class="hm-new">Work in progress</i>', false, true)}
+    ${item("dm", "Campaign", "", '<i class="hm-new">Soon</i>', false, true)}
     ${item("book", "Glossary", 'data-a="libGo" data-v="rules"', "", active === "rules")}
     ${item("notes", "Notes", 'data-a="libGo" data-v="notes"', "", active === "notes")}
     ${item("sliders", "Rulesets", 'data-a="rsOpen"', "", active === "rulesets")}

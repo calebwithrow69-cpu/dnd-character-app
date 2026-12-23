@@ -266,7 +266,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const key = d.k === "atk" ? "atk" : d.k === "save" ? "save." + d.ab : d.k === "check" ? "check." + d.ab : d.k === "skill" ? "check." + (d.ab || SKILL_AB[d.l] || "str") : d.k === "init" ? "init" : "";
       if (d.k === "dmg") {
         const fx = m.dmg, f = /^(\d*d\d+)([+-]\d+)?$/.exec(String(d.d || "")), crit = !!u.lastCrit;
-        dmRoll({ title: `${who}: ${d.n || "Attack"}`, sub: (d.t || "") + (fx ? ` · effects ${fx > 0 ? "+" : "-"}${Math.abs(fx)}` : ""), crit, dmg: { dice: f ? f[1] : String(d.d || ""), mod: (f && f[2] ? parseInt(f[2], 10) : 0) + fx, type: d.t || "", label: "Damage" }, notes: crit ? "Critical hit: dice doubled" : "" },
+        dmRoll({ title: `${who}: ${d.n || "Attack"}`, sub: (d.t || "") + (fx ? ` \u00b7 effects ${fx > 0 ? "+" : "-"}${Math.abs(fx)}` : ""), crit, dmg: { dice: f ? f[1] : String(d.d || ""), mod: (f && f[2] ? parseInt(f[2], 10) : 0) + fx, type: d.t || "", label: "Damage" }, notes: crit ? "Critical hit: dice doubled" : "" },
           () => { u.lastCrit = false; });
         return;
       }

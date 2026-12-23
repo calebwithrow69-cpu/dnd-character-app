@@ -16,7 +16,7 @@ function pips(t) {
 
 function row(e, c, st) {
   const marked = (c.featMarks || []).includes(e.key);
-  const meta = [e.parent || e.label, e.lv ? "Lv " + e.lv : "", e.limited && !e.track ? e.usage : ""].filter(Boolean).join(" · ");
+  const meta = [e.parent || e.label, e.lv ? "Lv " + e.lv : "", e.limited && !e.track ? e.usage : ""].filter(Boolean).join(" \u00b7 ");
   const chip = `<span class="ft-use u-${e.use.toLowerCase()}">${esc(USE_LABEL[e.use] || e.use)}</span>`;
   const status = `${e.isNew ? `<span class="ft-new" aria-label="New this level">New</span>` : ""}${e.track ? pips(e.track) : ""}${chip}`;
   return kRow({ glyph: e.name[0], tone: e.src === "class" ? "amber" : e.src === "subclass" ? "blue" : e.src === "feat" ? "feat" : "green", title: e.name, cap: meta,
@@ -40,7 +40,7 @@ function pane(app, c) {
   return `<aside class="ft-pane"><h3>${esc(e.name)}</h3><div class="ft-chips"><span class="ft-use u-${e.use.toLowerCase()}">${esc(USE_LABEL[e.use] || e.use)}</span><span class="ft-use">${esc(e.parent || e.label)}</span>${e.lv ? `<span class="ft-use">Level ${e.lv}</span>` : ""}${e.limited ? `<span class="ft-use">${esc(e.usage)}</span>` : ""}${e.track ? pips(e.track) : ""}</div>
     <div class="ft-text">${body}</div>
     <div class="btnrow"><button class="btn sm" data-a="ftMark" data-key="${esc(e.key)}" aria-pressed="${marked}">${marked ? "Remove bookmark" : "Bookmark"}</button>
-    ${e.use !== "Passive" && !e.upcoming ? `<button class="btn sm" data-a="ftHotbar" data-key="${esc(e.key)}">Add to hotbar</button>` : ""}
+    ${e.use !== "Passive" && !e.upcoming ? `<button class="btn sm" data-a="ftHotbar" data-key="${esc(e.key)}">Add to favorites</button>` : ""}
     <button class="btn sm ghost" data-a="showDetail" data-kind="${e.kind}" data-name="${esc(e.dn || e.name)}" ${e.from ? `data-from="${esc(e.from)}"` : ""} ${e.i != null ? `data-i="${e.i}"` : ""}>Full text</button></div></aside>`;
 }
 

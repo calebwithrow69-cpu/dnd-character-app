@@ -6,7 +6,7 @@ import { installCard } from "../install.js";
 import { rewardEarned } from "../tour.js";
 import { storageReport } from "../storagerisk.js";
 import { VERSION, STAGE, TESTERS, CHANGELOG } from "../changelog.js";
-import { hintsLeft, hintsSeenCount } from "../hints.js";
+import { hintsLeft, hintsOn, hintsSeenCount } from "../hints.js";
 import * as U from "../unlocks.js";
 
 const HAS_VIBRATE = typeof navigator !== "undefined" && "vibrate" in navigator;
@@ -65,7 +65,7 @@ export function settingsBody(app) {
   const p = app.prefs || {};
   const L = app.library;
   const theme = p.theme || "auto", size = p.size || "normal";
-  const sfxOn = (p.sfx || "on") === "on";
+  const sfxOn = (p.sfx || "on") !== "off";
   const vol = p.vol == null ? 70 : p.vol;
   
   const appearance =
@@ -77,43 +77,41 @@ export function settingsBody(app) {
 
   const nlv = U.noteLevel(localStorage), nxt = U.nextUnlock(nlv);
   const custom = `<div class="cu-lv"><b>Note level ${nlv} of 22</b><span>${nxt ? `Level ${nxt.lv} unlocks ${esc(nxt.items.map(i => i.name).join(", "))}` : "Everything unlocked"}. ${U.ownedCount(nlv)} of ${U.UNLOCKS.length} earned.</span><button class="btn sm" data-a="goNotes">Open notes</button></div>` +
-    earned("accent", "accent", "Accent colour", "Buttons, highlights and tabs.", U.safe("accent", p.accent || "blue", nlv, "blue"), nlv, { kw: "color colour highlight" }) +
+    earned("accent", "accent", "Accent color", "Buttons, highlights and tabs.", U.safe("accent", p.accent || "blue", nlv, "blue"), nlv, { kw: "color colour highlight" }) +
     earned("font", "font", "Font", "Uses fonts already on your device.", U.safe("font", p.font || "tome", nlv, "tome"), nlv, { kw: "text style typeface dyslexia readable" }) +
     earned("skin", "skin", "Theme", "A full palette. Overrides Auto, Dark Tome and Parchment.", U.safe("skin", p.skin || "none", nlv, "none"), nlv, { kw: "palette colors skin dark light" }) +
     earned("bg", "bg", "Sheet background", "The page behind the panels.", U.safe("bg", p.bg || "none", nlv, "none"), nlv, { kw: "wallpaper pattern texture" }) +
-    earned("frame", "other", "Frames", "", U.safe("other", p.frame || "none", nlv, "none"), nlv, { kw: "border gold gilded other" }) +
-    `<h3 class="setgroup">Status bar</h3>` +
-    sw("stcompact", "Compact card on phones", "Level, AC and HP stay. The rest opens from Status.", p.stcompact !== false, { kw: "status bar phone compact header" }) +
-    sw("showxp", "XP line", "", p.showxp !== false, { kw: "experience points" }) +
-    sw("showquick", "Numbers", "Initiative, speed, proficiency, passive.", p.showquick !== false, { kw: "initiative speed passive" });
+    earned("frame", "other", "Frames", "", U.safe("other", p.frame || "none", nlv, "none"), nlv, { kw: "border gold gilded other" });
 
   const feel =
-    sw("sfx", "Button sounds", "Taps, page turns, dice.", sfxOn, { kw: "sound audio" }) +
+    choice("sfx", "Sounds", "Events: rolls, hits, healing, death saves, level-ups.", [["on", "All"], ["events", "Events only"], ["off", "Off"]], p.sfx || "on", { kw: "sound audio button tap click mute dice" }) +
     `<div class="setrow col" data-s="volume loud quiet sound">
       <div class="setinfo"><div class="setlabel">Volume</div><div class="sethint">${vol}%</div></div>
       <div class="volrow"><input type="range" min="0" max="100" step="5" value="${vol}" data-pref-range="vol" aria-label="Sound volume" ${sfxOn ? "" : "disabled"}>
       <button class="btn sm" data-a="testSound" ${sfxOn ? "" : "disabled"}>Test</button></div>
     </div>` +
-    sw("haptics", "Vibration on tap", HAS_VIBRATE ? "A tiny buzz on supported phones." : "Not supported on this device (iPhones do not allow it).", p.haptics !== "off" && HAS_VIBRATE, { disabled: !HAS_VIBRATE, kw: "buzz haptic" });
+    sw("haptics", "Vibration", HAS_VIBRATE ? "Taps, rolls and hits." : "Not supported on this device.", p.haptics !== "off" && HAS_VIBRATE, { disabled: !HAS_VIBRATE, kw: "buzz haptic" });
 
   const sheet =
     choice("startTab", "Open characters on", "Which tab shows first.", [["stats", "Character"], ["rules", "Glossary"]], p.startTab || "stats", { kw: "default start tab" }) +
     choice("width", "Laptop width", "Standard or full window.", [["standard", "Standard"], ["wide", "Wide"]], p.width || "standard", { kw: "wide layout desktop screen" }) +
-    sw("showxp", "Show XP line", "Experience under the level seal.", p.showxp !== false, { kw: "experience points level" }) +
     sw("swipetabs", "Swipe between tabs", "Phone: swipe the sheet left or right.", p.swipetabs !== false, { kw: "gesture sub tabs phone horizontal" }) +
-    sw("showquick", "Show quick stats", "Initiative, speed, proficiency, passive perception.", p.showquick !== false, { kw: "initiative speed passive perception header" }) +
-    `<div class="setrow" data-s="quick menu tools button shortcuts"><div class="setinfo"><div class="setlabel">Quick tools</div><div class="sethint">Shortcuts on the Quick tools button.</div></div><button class="btn sm" data-a="quickEditOpen">Edit</button></div>`;
+    `<div class="setrow" data-s="quick menu tools button shortcuts"><div class="setinfo"><div class="setlabel">Quick tools</div><div class="sethint">Shortcuts on the Quick tools button.</div></div><button class="btn sm" data-a="quickEditOpen">Edit</button></div>` +
+    `<h3 class="setgroup">Status card</h3>` +
+    sw("stcompact", "Compact on phones", "Level, AC and HP stay. The rest opens from Status.", p.stcompact !== false, { kw: "status bar card phone compact header" }) +
+    sw("showxp", "XP line", "Experience and the next level.", p.showxp !== false, { kw: "experience points level" }) +
+    sw("showquick", "Quick stats", "Initiative, speed, proficiency, passive perception.", p.showquick !== false, { kw: "initiative speed passive perception numbers header" });
 
   const play =
-    sw("wake", "Keep screen awake", HAS_WAKE ? "Screen stays on while the app is open." : "Not supported on this browser.", !!p.wake && HAS_WAKE, { disabled: !HAS_WAKE, kw: "sleep screen on" }) +
     sw("turns", "Turn tracker", "Action, Bonus Action, Reaction pips.", p.turns !== false, { kw: "combat round action reaction" }) +
+    sw("rollquick", "Quick roll", "Attack and damage in one tap.", p.rollquick === "on", { kw: "fast skip wait one tap attack damage dice" }) +
     sw("concprompt", "Concentration prompts", "Asks for the Constitution save when you are hit.", !!p.concprompt, { kw: "concentration save" }) +
-    sw("keys", "Keyboard shortcuts", "Laptop Play tab: / J K Enter N 1 2 3, with a shortcut bar.", p.keys !== false, { kw: "keyboard keys hotkeys shortcuts buttons controls" });
+    sw("keys", "Keyboard shortcuts", "Laptop Play tab: / J K Enter N 1 2 3, with a shortcut bar.", p.keys !== false, { kw: "keyboard keys hotkeys shortcuts buttons controls" }) +
+    sw("wake", "Keep screen awake", HAS_WAKE ? "Screen stays on while the app is open." : "Not supported on this device.", !!p.wake && HAS_WAKE, { disabled: !HAS_WAKE, kw: "sleep screen on" });
 
   const anim =
     choice("motion", "Motion", "Auto follows your device's reduce-motion setting.", [["auto", "Auto"], ["reduced", "Reduced"]], p.motion || "auto", { kw: "motion reduce animation" }) +
     choice("rollfx", "Roll animation", "Dice and damage effects.", [["full", "Full"], ["crits", "Crits only"], ["off", "Off"]], p.rollfx || "full", { kw: "dice animation effects natural 20 natural 1 reduce motion damage particles" }) +
-    choice("rollquick", "Quick roll", "Attack and damage in one tap.", [["off", "Off"], ["on", "On"]], p.rollquick || "off", { kw: "fast skip wait one tap attack damage" }) +
     sw("fxhp", "Hit point bar effects", "Hits, heals and the low-health pulse on the bar.", p.fxhp !== false, { kw: "animation hit heal hp bar particles shake" }) +
     sw("fxdeath", "Death save animation", "Dice tumble, slots and the final fall.", p.fxdeath !== false, { kw: "animation death saves dying veil" }) +
     sw("fxlevel", "Level-up celebration", "Confetti and fanfare when XP reaches a new level.", p.fxlevel !== false, { kw: "animation level up confetti xp" }) +
@@ -161,13 +159,13 @@ export function settingsBody(app) {
     `<div class="setrow col" data-s="silver accent reward hints unlock">
       <div class="setinfo"><div class="setlabel">Silver accent</div><div class="sethint">${rewardEarned() ? "Unlocked." : `${Math.min(10, hintsSeenCount())}/10 hints seen`}</div></div>
     </div>`;
-  const experimental = choice("restRations", "Rations per long rest", "Eaten from your pack on every long rest", [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(p.restRations != null ? p.restRations : 1), { kw: "food supplies ration" }) +
-    sw("experimental", "Loot boxes", "Adds a Loot boxes shelf to the Shop", !!p.experimental, { kw: "experimental beta gamble random" }) +
+  const experimental = choice("restRations", "Rations per long rest", "Eaten from your pack on every long rest.", [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(p.restRations != null ? p.restRations : 1), { kw: "food supplies ration" }) +
+    sw("experimental", "Loot boxes", "Adds a Loot boxes shelf to the Shop.", !!p.experimental, { kw: "experimental beta gamble random" }) +
     sw("debug", "Debug mode", "Set sheet numbers by hand. Not for normal play.", !!p.debug, { kw: "debug override cheat edit numbers" });
   const about =
-    sw("hints", "Hints", "One-time tips over parts that are new to a sheet.", p.hints !== false, { kw: "tips tutorial help bubbles" }) +
+    sw("hints", "Hints", "One-time tips over parts that are new to a sheet.", hintsOn(p), { kw: "tips tutorial help bubbles" }) +
     `<div class="setrow" data-s="hints tips show again reset"><div class="setinfo"><div class="setlabel">Show hints again</div><div class="sethint">${hintsLeft()} not yet seen.</div></div><button class="btn sm" data-a="hintsShowAgain">Show</button></div>` +
-    sw("updateSplash", "Update window", "Lists what changed after each update", p.updateSplash !== false, { kw: "whats new changelog splash popup updates" }) +
+    sw("updateSplash", "Update window", "Lists what changed after each update.", p.updateSplash !== false, { kw: "whats new changelog splash popup updates" }) +
     tourRow +
     `<div class="setrow col" data-s="version changelog whats new about testers">
       <div class="setinfo"><div class="setlabel">The Sheet ${esc(VERSION)} <span class="tag amber">${esc(STAGE)}</span></div><div class="sethint">Tester build: ${esc(TESTERS)}.</div></div>
@@ -182,17 +180,17 @@ export function settingsBody(app) {
       <div class="setinfo"><div class="setlabel">Open with one tap</div></div>
       ${installCard(app, { inSettings: true })}
     </div>` +
-    (L && L.credits ? `<div class="setrow col" data-s="credits license srd">${L.credits.map(t => `<div class="sethint">${esc(t)}</div>`).join("")}</div>` : "");
+    (L && L.credits ? `<div class="setrow col" data-s="credits license srd sound">${L.credits.concat("Interface sounds: Kenney (kenney.nl), CC0.").map(t => `<div class="sethint">${esc(t)}</div>`).join("")}</div>` : "");
 
   const NAMES = { theme: { auto: "Auto", dark: "Dark Tome", light: "Parchment" }, size: { small: "Small", normal: "Normal", large: "Large", xl: "Extra large" } };
-  const nPlay = ["turns", "concprompt", "keys", "wake"].filter(k => k === "turns" || k === "keys" ? p[k] !== false : !!p[k]).length;
+  const nPlay = [p.turns !== false, p.rollquick === "on", !!p.concprompt, p.keys !== false, !!p.wake].filter(Boolean).length;
   const SUM = {
     appearance: (NAMES.theme[theme] || "Auto") + ", " + (NAMES.size[size] || "Normal").toLowerCase() + " text",
     custom: "Note level " + nlv + " of 22",
     sheet: "Opens on " + ((p.startTab || "stats") === "rules" ? "Glossary" : "Character"),
-    play: nPlay + " of 4 on",
+    play: nPlay + " of 5 on",
     anim: p.motion === "reduced" ? "Reduced motion" : "Roll animation " + ((p.rollfx || "full") === "crits" ? "crits only" : p.rollfx || "full"),
-    feel: sfxOn ? "Sound on, " + vol + "%" : "Sound off",
+    feel: !sfxOn ? "Sound off" : (p.sfx === "events" ? "Events only, " : "All sounds, ") + vol + "%",
     data: "Last backup " + daysAgo(p.lastBackup),
     about: "Version " + VERSION,
     experimental: p.experimental || p.debug ? "In use" : "Off",
@@ -201,12 +199,12 @@ export function settingsBody(app) {
   const cur = APP_SEL(app);
   const nav = GROUPS.map(([g, items]) => `<div class="setgrp"><h3 class="setgroup">${esc(g)}</h3><div class="bs setlist">${items.map(([id, label, ic]) =>
     sheetRow(label, "setSec", { sub: SUM[id], icon: ICONS[ic] || ICONS.settings, attrs: `data-sec="${id}" aria-current="${id === cur}"`, cls: "setnav" + (id === cur ? " on" : "") })).join("")}</div></div>`).join("");
-  const panes = section("appearance", "Appearance", appearance + access, cur) +
+  const panes = section("appearance", "Appearance", appearance + access, cur, true) +
     section("custom", "Customization", custom, cur, true) +
-    section("sheet", "Character sheet", sheet, cur) +
-    section("play", "Play", play, cur) +
-    section("anim", "Animations", anim, cur) +
-    section("feel", "Sound and vibration", feel, cur) +
+    section("sheet", "Character sheet", sheet, cur, true) +
+    section("play", "Play", play, cur, true) +
+    section("anim", "Animations", anim, cur, true) +
+    section("feel", "Sound and vibration", feel, cur, true) +
     section("data", "Data and backups", data, cur) +
     section("about", "App and help", about, cur) +
     section("experimental", "Experimental", experimental, cur) +

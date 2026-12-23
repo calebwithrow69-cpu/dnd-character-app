@@ -99,7 +99,7 @@ function pickList(items, chosen, action, { max, render, disabled, detail, kind =
       badge: on ? `<span class="tag amber">Chosen</span>` : "" });
   }).join("");
 }
-const masteryDetail = w => `<p class="sub2" style="margin-bottom:8px">${esc([w.cat, w.kind, w.dice + " " + (w.dtype || ""), w.props].filter(Boolean).join(" · "))}</p>${formatText(glossaryEntry(w.mastery)?.text || "")}`;
+const masteryDetail = w => `<p class="sub2" style="margin-bottom:8px">${esc([w.cat, w.kind, w.dice + " " + (w.dtype || ""), w.props].filter(Boolean).join(" \u00b7 "))}</p>${formatText(glossaryEntry(w.mastery)?.text || "")}`;
 
 
 function asiFeatItems(app) {
@@ -266,7 +266,7 @@ export function levelBody(app) {
     const have = c.masteries || [];
     const ws = allWeapons(L, app.campaign).filter(w => masteryOk(c.class, w) && !have.includes(w.name)).sort((a, b) => a.name.localeCompare(b.name));
     body = `<p class="small muted">Choose ${step.n} \u00b7 ${d.mastery.length}/${step.n}</p>
-      <div class="optlist">${pickList(ws, d.mastery, "lvlMastery", { kind: "mastery", max: step.n, detail: masteryDetail, render: w => `${esc(w.mastery)} · ${esc(w.cat || "")} ${esc(w.kind || "")}` })}</div>`;
+      <div class="optlist">${pickList(ws, d.mastery, "lvlMastery", { kind: "mastery", max: step.n, detail: masteryDetail, render: w => `${esc(w.mastery)} \u00b7 ${esc(w.cat || "")} ${esc(w.kind || "")}` })}</div>`;
   }
 
   else if (step.id === "options") {
@@ -301,7 +301,7 @@ export function levelBody(app) {
 
   else if (step.id === "review") {
     const lines = [];
-    if (!d.fromCreation) lines.push(["Hit points", `+${hpGain(c, d)} (max ${c.hp.max} → ${c.hp.max + hpGain(c, d)})`]);
+    if (!d.fromCreation) lines.push(["Hit points", `+${hpGain(c, d)} (max ${c.hp.max} \u2192 ${c.hp.max + hpGain(c, d)})`]);
     if (d.subclass) lines.push(["Subclass", d.subclass]);
     { const g = p.steps.find(x => x.id === "subgap"); if (g && d.gapMode === "dm") lines.push([`Level ${g.lv} ${g.sub}`, "Ask the DM"]); }
     if (d.feat && d.feat !== ASI_FEAT) {
@@ -309,7 +309,7 @@ export function levelBody(app) {
       const f = featDef(app, d.feat);
       if (f) previewFeat(f, c, d.next, d.featAb).forEach(r => lines.push([r.label, r.delta != null ? sgn(r.delta) : `${r.from} \u2192 ${r.to}`]));
     }
-    if (d.feat === ASI_FEAT && (d.a2 || d.a1a)) { const r = asiResult(c, d); lines.push(["Abilities", ABILITIES.filter(a => r[a] !== c.abilities[a]).map(a => `${ABILITY_LABEL[a]} ${c.abilities[a]} → ${r[a]}`).join(", ")]); }
+    if (d.feat === ASI_FEAT && (d.a2 || d.a1a)) { const r = asiResult(c, d); lines.push(["Abilities", ABILITIES.filter(a => r[a] !== c.abilities[a]).map(a => `${ABILITY_LABEL[a]} ${c.abilities[a]} \u2192 ${r[a]}`).join(", ")]); }
     if (d.style) lines.push(["Fighting style", d.style]);
     { const os = p.steps.find(s => s.id === "order"); if (os && d.order) lines.push([os.label, d.order]); }
     if (d.language) lines.push(["Language", d.language]);
@@ -325,7 +325,7 @@ export function levelBody(app) {
       const gain = scDef ? subclassSpellGrants(scDef, app.library).filter(g => g.lv <= d.next && (!c.subclass || c.subclass !== sub || g.lv > c.level)).flatMap(g => g.spells) : [];
       if (gain.length) lines.push(["Subclass spells", gain.join(", ") + " (always prepared)"]); }
     const oldSlots = slotRows(c.class, c.level).map(r => r.max).join("/"), newSlots = slotRows(c.class, d.next).map(r => r.max).join("/");
-    if (!d.fromCreation && oldSlots !== newSlots) lines.push(["Spell slots", `${oldSlots || "none"} → ${newSlots}`]);
+    if (!d.fromCreation && oldSlots !== newSlots) lines.push(["Spell slots", `${oldSlots || "none"} \u2192 ${newSlots}`]);
     const feats = p.features;
     body = `<dl class="kv">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${planTag(planState(app, lineStep(k, p)))}</dd>`).join("") || "<dt>Changes</dt><dd>None to choose this level.</dd>"}</dl>
       ${feats.length ? `<p class="lab" style="margin-top:6px">New features</p><div>${feats.map(f => `<button class="rowline rollable" data-a="showDetail" data-kind="${f.kind}" data-name="${esc(f.name)}" data-from="${esc(f.from)}"><span class="nm">${esc(f.name)}</span><span class="sub2">${f.from === c.class ? "" : esc(f.from)}</span></button>`).join("")}</div>`
@@ -352,9 +352,9 @@ export function renderLevelUp(app) {
   const pm = !!d.planMode;
   const valid = pm || stepValid(app, step);
   const last = d.step === p.steps.length - 1;
-  const title = pm ? `Plan level ${d.next}` : d.fromCreation ? "Level 1 choices" : `Level ${c.level} → ${d.next}`;
+  const title = pm ? `Plan level ${d.next}` : d.fromCreation ? "Level 1 choices" : `Level ${c.level} \u2192 ${d.next}`;
   return `
-    ${topbar(title, `${c.name} · ${c.class}${d.subclass || c.subclass ? " · " + (d.subclass || c.subclass) : ""}`, { back: "lvlCancel" })}
+    ${topbar(title, `${c.name} \u00b7 ${c.class}${d.subclass || c.subclass ? " \u00b7 " + (d.subclass || c.subclass) : ""}`, { back: "lvlCancel" })}
     <main class="wrap page has-stickybar">
       <ol class="lvl-steps" aria-label="Steps">${p.steps.map((s, i) => `<li><button data-a="lvlGoto" data-i="${i}" aria-label="${esc(s.label)}" ${i === d.step ? 'aria-current="step"' : ""} class="${i === d.step ? "now" : i < d.step ? "done" : ""}${planState(app, s.id) ? " pl " + planState(app, s.id) : ""}" ${!pm && i > d.step && !p.steps.slice(0, i).every(x => stepValid(app, x)) ? "disabled" : ""}>${i < d.step ? "\u2713" : i + 1}</button></li>`).join("")}</ol>
       ${d.plan ? `<div class="plbar"><b>Plan</b><span>${d.plan.ids.length} of ${d.plan.total} steps planned</span><button class="btn ghost sm" data-a="planIgnore">Ignore plan</button></div>` : ""}

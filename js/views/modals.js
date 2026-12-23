@@ -12,6 +12,7 @@ import { renderSummonList, renderSummon, renderSummonAdd } from "./summons.js";
 import { statFx } from "../statfx.js";
 import { renderToolModal, renderAllTools, renderCharMore } from "./tools.js";
 import { renderStatusSheet, renderStatusCfg } from "./statussheet.js";
+import { favBtn } from "./play.js";
 import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
 import { renderWhatsNew } from "./whatsnew.js";
@@ -118,7 +119,7 @@ function renderModalInner(app) {
       const body = `<div class="tilehead"><span class="tag amber">${COST_LABEL[e.cost]}</span><span class="tag">${esc(e.src)}</span>${e.conc ? `<span class="tag blue">Concentration</span>` : ""}${isOn ? `<span class="tag green">Active</span>` : ""}${e.res && e.res.max != null ? `<span class="tag">${e.res.cur}/${e.res.max} left</span>` : ""}</div>
         ${e.block ? `<div class="tilewhy" role="note"><b>Can't use this right now</b><span>${esc(e.block)}</span></div>` : ""}
         ${text}${e.cost !== "Passive" && !e.detail ? `<p class="sub2" style="margin-top:10px">Action type is read from the text.</p>` : ""}`;
-      return modalShell(e.name, body, `<button class="btn" data-a="closeModal">Done</button>${isOn ? `<button class="btn pri" data-a="toggleActive">End</button>` : usable ? `<button class="btn pri" data-a="tileUse" ${e.block ? "disabled" : ""}>${canToggle ? "Activate" : verb}</button>` : ""}`);
+      return modalShell(e.name, body, `<button class="btn" data-a="closeModal">Done</button>${favBtn(c, e)}${isOn ? `<button class="btn pri" data-a="toggleActive">End</button>` : usable ? `<button class="btn pri" data-a="tileUse" ${e.block ? "disabled" : ""}>${canToggle ? "Activate" : verb}</button>` : ""}`);
     }
 
     case "swap": {
@@ -255,8 +256,8 @@ function renderModalInner(app) {
               <div class="field"><label>Attacks with</label><select class="f" data-weapon-field="ability">${[["", "Auto"], ["str", "Strength"], ["dex", "Dexterity"], ["fin", "Better of the two"]].map(([v, l]) => `<option value="${v}" ${(w.ability || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
             </div>
             <div class="field"><label>Properties</label><input class="f" data-weapon-field="props" value="${esc(w.props || "")}" placeholder="e.g. Finesse, Light, Two-Handed"></div>`
-          : `<div class="field"><label>Worn on</label>${sel("slot", it.slot || (kind || "none"), [["none", "Not worn — just carried"], ...WEAR_CHOICES.slice(1)])}</div>
-            ${kind === "armor" ? `<div class="field"><label>Armor type</label>${sel("armorType", atype, [["", "Choose..."], ...Object.entries(ARMOR).map(([n, a]) => [n, a.base == null ? "Clothing (no armor)" : `${n} — ${a.cat}, AC ${a.base}${a.dexCap == null ? " + Dex" : a.dexCap ? " + Dex (max 2)" : ""}`])])}</div>` : ""}
+          : `<div class="field"><label>Worn on</label>${sel("slot", it.slot || (kind || "none"), [["none", "Not worn \u2014 just carried"], ...WEAR_CHOICES.slice(1)])}</div>
+            ${kind === "armor" ? `<div class="field"><label>Armor type</label>${sel("armorType", atype, [["", "Choose..."], ...Object.entries(ARMOR).map(([n, a]) => [n, a.base == null ? "Clothing (no armor)" : `${n} \u2014 ${a.cat}, AC ${a.base}${a.dexCap == null ? " + Dex" : a.dexCap ? " + Dex (max 2)" : ""}`])])}</div>` : ""}
             ${kind ? `<div class="grid3">
               ${kind === "armor" || kind === "shield" ? `<div class="field"><label>Magic +</label><input class="f num" type="number" inputmode="numeric" data-item-field="magic" value="${it.magic || 0}"></div>` : ""}
               <div class="field"><label>AC bonus</label><input class="f num" type="number" inputmode="numeric" data-item-field="acBonus" value="${it.acBonus || 0}"></div>
@@ -265,7 +266,7 @@ function renderModalInner(app) {
           ${kind ? `<label class="rowline" style="cursor:pointer"><span class="nm">Needs attunement</span><input type="checkbox" data-a="toggleAttuneReq" ${it.attune ? "checked" : ""}></label>
             ${it.attune ? `<label class="rowline" style="cursor:pointer"><span class="nm">Attuned <span class="sub2">${attunedCount(c)}/3 used</span></span><input type="checkbox" data-a="toggleAttuned" ${it.attuned ? "checked" : ""}></label>` : ""}` : ""}
           <div class="field"><label>Notes</label><textarea class="f" data-item-notes="${c.inventory.indexOf(it)}" style="min-height:70px">${esc(it.notes || "")}</textarea></div>
-          ${!w ? `<button class="btn sm ghost" data-a="makeWeapon">This is a weapon — add attack stats</button>` : ""}
+          ${!w ? `<button class="btn sm ghost" data-a="makeWeapon">This is a weapon \u2014 add attack stats</button>` : ""}
         </div>`;
       const foot = [
         k ? `<button class="btn" data-a="unequip" data-id="${it.id}">Take off</button>` : "",
@@ -283,16 +284,16 @@ function renderModalInner(app) {
       const consumable = isConsumable(it);
       const row = (a, data, label, extra = "") => `<button class="menu-row ${extra}" data-a="${a}" ${Object.entries(data).map(([kk, v]) => `data-${kk}="${esc(v)}"`).join(" ")}>${label}</button>`;
       const items = [
-        it.weapon ? row("attackRoll", { id: it.id, close: "1" }, "⚔ Attack") : "",
-        k ? row("unequip", { id: it.id }, "✋ Take off") : (kind && fitSlot ? row("equipHere", { id: it.id, slot: fitSlot }, "🛡 Equip") : ""),
+        it.weapon ? row("attackRoll", { id: it.id, close: "1" }, "\u2694 Attack") : "",
+        k ? row("unequip", { id: it.id }, "\u270b Take off") : (kind && fitSlot ? row("equipHere", { id: it.id, slot: fitSlot }, "\ud83d\udee1 Equip") : ""),
         isPack(app, it) ? row("packOpen", { id: it.id }, "\u25a4 Contents") : "",
         isContainer(it) ? row("stashOpen", { id: it.id }, "\u25a4 Open") : "",
-        consumable ? row("useItem", { id: it.id }, "✓ Use one") : "",
-        it.attune ? row("ctxAttune", { id: it.id }, it.attuned ? "◇ End attunement" : "◆ Attune") : "",
-        row("addHotbar", { kind: it.weapon ? "attack" : "item", id: it.id, close: "1" }, "➕ Add to hotbar"),
+        consumable ? row("useItem", { id: it.id }, "\u2713 Use one") : "",
+        it.attune ? row("ctxAttune", { id: it.id }, it.attuned ? "\u25c7 End attunement" : "\u25c6 Attune") : "",
+        row("addHotbar", { kind: it.weapon ? "attack" : "item", id: it.id, close: "1" }, "\u2795 Add to favorites"),
         boxByName(it.name) && app.prefs.experimental ? row("askOpenBox", { box: boxByName(it.name).id }, "Open") : "",
-        row("openItemEdit", { id: it.id }, "✎ Edit details"),
-        row("removeItem", { id: it.id }, "🗑 Remove", "danger")
+        row("openItemEdit", { id: it.id }, "\u270e Edit details"),
+        row("removeItem", { id: it.id }, "\ud83d\uddd1 Remove", "danger")
       ].filter(Boolean).join("");
       return modalShell(it.name, `<div class="stack im-info">${detailInfo(app, c, it)}</div><div class="menu-list">${items}</div>`,
         `<button class="btn" data-a="closeModal">Close</button>`);
@@ -323,7 +324,7 @@ function renderModalInner(app) {
       };
       const feRows = [...((cls?.features) || []), ...((sub?.features) || [])].filter(f => f.lv <= c.level && f.name && f.name !== "Subclass Feature" && !f.intro)
         .map(f => addRow("ability", f.name, f.name, `Lv ${f.lv}`));
-      return modalShell("Add to hotbar",
+      return modalShell("Add to favorites",
         `<div class="results">
           ${sect("Attacks", weapons.map(w => addRow("attack", w.id, w.name, "weapon")))}
           ${sect("Spells", spells.map(s => addRow("spell", s.name, s.name)))}
@@ -628,7 +629,7 @@ function renderModalInner(app) {
     case "slots":
       return modalShell("The Gambler's Den",
         `<div style="text-align:center">
-          <div style="font-size:2.6rem;letter-spacing:12px;margin:8px 0">${m.reels ? m.reels.join(" ") : "❔ ❔ ❔"}</div>
+          <div style="font-size:2.6rem;letter-spacing:12px;margin:8px 0">${m.reels ? m.reels.join(" ") : "\u2754 \u2754 \u2754"}</div>
           <p class="muted">${m.msg || "You found the secret table. Play money only."}</p>
           <p style="margin-top:6px">Credits: <b class="num">${getCredits()}</b></p>
         </div>`,

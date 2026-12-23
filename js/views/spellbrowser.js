@@ -50,7 +50,7 @@ function chips(spf, sp, lean) {
   return out.join("");
 }
 export const spellChips = sp => chips(spellFacts(sp), sp, true);
-export const spellSubLine = s => [s.school, s.time, s.range].filter(Boolean).join(" · ");
+export const spellSubLine = s => [s.school, s.time, s.range].filter(Boolean).join(" \u00b7 ");
 
 function row(app, s, mine, wished) {
   const f = spellFacts(s), has = mine.has(s.name), cmp = (app.spCmp || []).includes(s.name);
@@ -108,7 +108,7 @@ export function renderBrowserBody(app, detailFor) {
     <div class="sbfind">${searchBox("picker", app.pickerQuery, s.tab === "wanted" ? "Search bookmarks" : `Search ${esc(c.class)} spells`)}
       <button class="btn sm ${n ? "pri" : ""}" data-a="spFilterOpen" aria-label="Filter and sort">${ICONS.sort}<span>Filter</span>${n ? `<b class="sbbadge">${n}</b>` : ""}</button></div>
     <div class="seg sblv" role="group" aria-label="Spell level"><button data-a="pickerLevel" data-lv="" aria-pressed="${app.pickerLevel == null}">All</button>
-      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => `<button data-a="pickerLevel" data-lv="${l}" aria-pressed="${app.pickerLevel === l}" aria-label="${l ? "Level " + l : "Cantrips"}">${l ? NUMERAL[l] : "○"}</button>`).join("")}</div>
+      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => `<button data-a="pickerLevel" data-lv="${l}" aria-pressed="${app.pickerLevel === l}" aria-label="${l ? "Level " + l : "Cantrips"}">${l ? NUMERAL[l] : "\u25cb"}</button>`).join("")}</div>
     <div class="results" id="results-picker">${renderBrowseResults(app, detailFor)}</div>`;
 }
 
@@ -162,7 +162,7 @@ export function renderPrepModal(app) {
 export function prepList(shown) {
   if (!shown.length) return `<p class="muted small" style="padding:10px 0">No spells</p>`;
   return `<div class="optlist">${shown.map(s => `<div class="inforow"><div class="inforow-top"><button class="optcard prepcard" data-a="${s.always ? "noop" : "spPrepToggle"}" data-name="${esc(s.name)}" aria-pressed="${!!(s.prepared || s.always)}" ${s.always ? "disabled" : ""}>
-    ${spellIcon(s.ref)}<span class="grow"><b>${esc(s.name)}${s.always ? " ✦" : ""}</b><span>${esc(spellSubLine(s.ref))}</span></span><span class="tag ${s.prepared || s.always ? "amber" : ""}">${s.always ? "Always" : s.prepared ? "Prepared" : "Off"}</span></button></div></div>`).join("")}</div>`;
+    ${spellIcon(s.ref)}<span class="grow"><b>${esc(s.name)}${s.always ? " \u2726" : ""}</b><span>${esc(spellSubLine(s.ref))}</span></span><span class="tag ${s.prepared || s.always ? "amber" : ""}">${s.always ? "Always" : s.prepared ? "Prepared" : "Off"}</span></button></div></div>`).join("")}</div>`;
 }
 export function prepResults(app) {
   const c = app.char, q = (app.spPQ || "").trim().toLowerCase(), lv = app.spPLv == null ? null : app.spPLv;

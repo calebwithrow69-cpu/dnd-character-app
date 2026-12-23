@@ -70,14 +70,14 @@ export function renderSubclassPage(app) {
 }
 
 // One short pitch of the subclass idea: the first descriptive sentence of its intro.
-const SKIP = /published on|different game edition|updated by|^\s*[“"‘—-]|\bhomebrew\b|^(?:[A-Z]{2,6}|[A-Z]{2,}[:'A-Za-z0-9 ]{0,12})\s*$/i;
+const SKIP = /published on|different game edition|updated by|^\s*[\u201c"\u2018\u2014-]|\bhomebrew\b|^(?:[A-Z]{2,6}|[A-Z]{2,}[:'A-Za-z0-9 ]{0,12})\s*$/i;
 export function pitch(sc) {
   const intro = (sc.features || []).find(f => f.intro);
   if (!intro) return "";
   for (const line of String(intro.text || "").split("\n").map(x => x.trim())) {
     if (line.length < 50 || SKIP.test(line) || /^Level \d+:/.test(line)) continue;
     const m = /^(.+?[.!?])(?:\s|$)/.exec(line); let t = m ? m[1] : line;
-    if (t.length > 120) { const cut = t.slice(0, 120), k = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf(" — "), cut.lastIndexOf("; ")); t = (k > 60 ? cut.slice(0, k) : cut.replace(/\s+\S*$/, "")) + "..."; }
+    if (t.length > 120) { const cut = t.slice(0, 120), k = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf(" \u2014 "), cut.lastIndexOf("; ")); t = (k > 60 ? cut.slice(0, k) : cut.replace(/\s+\S*$/, "")) + "..."; }
     return t;
   }
   return "";

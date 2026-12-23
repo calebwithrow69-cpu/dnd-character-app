@@ -59,7 +59,7 @@ export function cracks(svg, c) {
   svg.querySelectorAll("path").forEach((p, i) => { p.style.animationDelay = (i % 11) * 28 + "ms"; });
 }
 export function shake(cls) { const a = document.getElementById("app"); if (!a) return; a.classList.remove("rs-shake", "rs-shake20"); void a.offsetWidth; a.classList.add(cls); setTimeout(() => a.classList.remove(cls), 700); }
-export function bannerText(el, txt) { el.textContent = ""; txt.split("").forEach((ch, i) => { const s = document.createElement("span"); s.style.animationDelay = i * 48 + "ms"; s.textContent = ch === " " ? " " : ch; el.appendChild(s); }); }
+export function bannerText(el, txt) { el.textContent = ""; txt.split("").forEach((ch, i) => { const s = document.createElement("span"); s.style.animationDelay = i * 48 + "ms"; s.textContent = ch === " " ? "\u00a0" : ch; el.appendChild(s); }); }
 
 // One short burst when a damage row lands. fx comes from damagetypes.TYPES[type].fx; color is the row tint.
 export function typeBurst(fx, pt, color) {

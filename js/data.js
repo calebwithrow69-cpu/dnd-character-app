@@ -2,7 +2,7 @@ import { SPELL_RENAMES } from "./spellnames.js";
 // Loads the shared ruleset (library.json) and the DM's campaign config
 // (campaign.json), caching both so the app works offline after the first
 // load. When online it re-fetches both and compares a fingerprint of the
-// file text — so ANY edit the DM pushes reaches players, even if nobody
+// file text - so ANY edit the DM pushes reaches players, even if nobody
 // remembered to bump a version number. Characters are never touched here.
 
 import { isLockedFile, decryptWithKey, decryptWithPassword } from "./crypt.js";
@@ -21,7 +21,7 @@ function write(key, obj) {
 const setHash = (kind, fp) => { try { localStorage.setItem(LS_HASH[kind], fp); } catch (e) { } };
 const getHash = kind => { try { return localStorage.getItem(LS_HASH[kind]); } catch (e) { return null; } };
 
-// FNV-1a: tiny, fast fingerprint — not security, just "did the file change?"
+// FNV-1a: tiny, fast fingerprint - not security, just "did the file change?"
 export function fingerprint(text) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
@@ -140,7 +140,7 @@ export async function checkForUpdates(current, onUpdate, onLocked) {
       setHash(kind, fp);
       if (old) changed.push(kind);
       next[kind] = obj;
-    } catch (e) { /* offline or host unreachable — keep what we have */ }
+    } catch (e) { /* offline or host unreachable - keep what we have */ }
   }
   if (changed.length) onUpdate({ ...next, changed });
 }
@@ -156,7 +156,7 @@ export const enabledSpells = (L, C) => allow([...L.spells, ...(C.homebrew?.spell
 export const allWeapons = (L, C) => [...L.weapons, ...(C.homebrew?.weapons || [])];
 export const allItems = (L, C) => [...L.items, ...(C.homebrew?.items || [])];
 
-const SRC = /^[A-Z]{2,}[A-Za-z0-9'’:&.-]*(?: p\d+(?:[-–]\d+)?)?$/;
+const SRC = /^[A-Z]{2,}[A-Za-z0-9'\u2019:&.-]*(?: p\d+(?:[-\u2013]\d+)?)?$/;
 const HEAD = /^Level (\d+): (.+)$/;
 // Some imported subclasses have several features run together under one entry (or under
 // no name), each starting "Level N: Name" and a source line. Split them back apart so
@@ -172,7 +172,7 @@ export function normalizeSubclass(sc) {
       if (m && !f.intro || (m && f.intro && i > 0)) {
         push(); any = true;
         let j = i + 1; if (lines[j] && SRC.test(lines[j].trim())) j++;
-        cur = { lv: Number(m[1]), name: m[2].replace(/^["“](.*)["”]$/, "$1").trim(), text: "", _l: [], split: true };
+        cur = { lv: Number(m[1]), name: m[2].replace(/^["\u201c](.*)["\u201d]$/, "$1").trim(), text: "", _l: [], split: true };
         i = j - 1; continue;
       }
       cur._l.push(lines[i]);

@@ -62,8 +62,8 @@ function listPanel(app, c) {
     return head + `<button class="bl-row cg-row ${k ? "equipped" : ""} ${app.gearSel === it.id ? "selected" : ""} ${it.qty ? "" : "empty"} cat-${cat}" data-a="gearSel" data-id="${esc(it.id)}">
       <span class="bag-ic">${ICONS[CAT_GLYPH[cat] || "flask"]}</span>
       <span class="bl-nm"><b>${esc(it.name)}</b>${k ? `<span class="tag amber">Equipped</span>` : ""}${it.attuned ? `<span class="tag blue">Attuned</span>` : ""}${isContainer(it) ? `<span class="tag">${stashOf(it).reduce((t, x) => t + qtyOf(x.item), 0)} inside</span>` : ""}${pk ? `<span class="tag fold" role="button" tabindex="0" data-a="pkFold" data-id="${esc(it.id)}" aria-expanded="${!!open}" aria-label="${esc(it.name)} contents">${(contentsOf(app, it) || []).length} items ${open ? "\u25b4" : "\u25be"}</span>` : ""}${hits.length ? `<span class="tag blue">${esc(hits.map(x => x.name).join(", "))} inside</span>` : ""}</span>
-      <span class="q">${q !== 1 ? "×" + q : ""}</span>
-      <span class="w" ${isEstimate(it) ? 'title="Estimate"' : ""}>${u == null ? "–" : (isEstimate(it) ? "~" : "") + fmtLb(u * q)}${u != null && q !== 1 ? `<small>${fmtLb(u)} each</small>` : ""}</span>
+      <span class="q">${q !== 1 ? "\u00d7" + q : ""}</span>
+      <span class="w" ${isEstimate(it) ? 'title="Estimate"' : ""}>${u == null ? "\u2013" : (isEstimate(it) ? "~" : "") + fmtLb(u * q)}${u != null && q !== 1 ? `<small>${fmtLb(u)} each</small>` : ""}</span>
     </button>${open ? `<div class="cg-pk">${packBody(app, c, it)}</div>` : ""}${isContainer(it) && hits.length ? `<button class="cg-pk st-hit" data-a="stashOpen" data-id="${esc(it.id)}">Inside: ${esc(hits.slice(0, 4).map(h => h.name).join(", "))}</button>` : ""}`;
   }).join("");
   return `<div class="panel cg-list"><div class="panel-head"><h2>Items <span class="sub2">${c.inventory.length}</span></h2>
@@ -86,8 +86,8 @@ export function detailInfo(app, c, it) {
   const cat = itemCategory(it), u = unitWeight(it), q = qtyOf(it);
   const ref = findByName(allItems(app.library, app.campaign), it.name) || findByName(allWeapons(app.library, app.campaign), it.name);
   const w = it.weapon, n = w ? weaponNumbers(w, c) : null;
-  return `<div class="cvals three"><div class="cval"><span>Type</span><b>${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</b></div><div class="cval"><span>Weight</span><b ${isEstimate(it) ? 'title="Estimate"' : ""}>${u == null ? "–" : (isEstimate(it) ? "~" : "") + fmtLb(u * q)}</b></div><div class="cval"><span>Quantity</span><b class="qstep"><button class="iconbtn" data-a="qtyStep" data-n="-1" data-id="${esc(it.id)}" aria-label="One fewer" ${q <= 0 ? "disabled" : ""}>\u2212</button>${q}<button class="iconbtn" data-a="qtyStep" data-n="1" data-id="${esc(it.id)}" aria-label="One more">+</button></b></div></div>
-      ${w ? `<p class="small"><b>${fmtMod(n.toHit)}</b> to hit · <b>${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""}</b> ${esc(w.dtype || "")}${w.props ? ` · ${esc(w.props)}` : ""}</p>` : ""}
+  return `<div class="cvals three"><div class="cval"><span>Type</span><b>${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</b></div><div class="cval"><span>Weight</span><b ${isEstimate(it) ? 'title="Estimate"' : ""}>${u == null ? "\u2013" : (isEstimate(it) ? "~" : "") + fmtLb(u * q)}</b></div><div class="cval"><span>Quantity</span><b class="qstep"><button class="iconbtn" data-a="qtyStep" data-n="-1" data-id="${esc(it.id)}" aria-label="One fewer" ${q <= 0 ? "disabled" : ""}>\u2212</button>${q}<button class="iconbtn" data-a="qtyStep" data-n="1" data-id="${esc(it.id)}" aria-label="One more">+</button></b></div></div>
+      ${w ? `<p class="small"><b>${fmtMod(n.toHit)}</b> to hit \u00b7 <b>${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""}</b> ${esc(w.dtype || "")}${w.props ? ` \u00b7 ${esc(w.props)}` : ""}</p>` : ""}
       ${ref && ref.text ? `<div class="cg-text">${formatText(ref.text)}</div>` : (it.notes ? "" : `<p class="muted small">No description on file.</p>`)}
       ${it.notes ? `<p class="small"><b>Notes.</b> ${esc(it.notes)}</p>` : ""}
       ${isPack(app, it) ? packBody(app, c, it) : ""}

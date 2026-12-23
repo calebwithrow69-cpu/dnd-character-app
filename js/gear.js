@@ -1,7 +1,7 @@
 import { fxList, fxStat, effectsReady } from "./effects.js";
 import { unarmedWeapons, isUnarmedId } from "./attackctx.js";
 // Equipment: slots, what fits where, armor stats, and gear-driven AC.
-// Pure functions over a character — no DOM.
+// Pure functions over a character - no DOM.
 
 const mod = s => Math.floor((Number(s || 10) - 10) / 2);
 
@@ -131,7 +131,7 @@ export function computeAC(char) {
     base = a.base + d;
     parts.push([armorItem.name, a.base]);
     if (a.cat !== "Heavy") parts.push([a.dexCap == null ? "Dex" : `Dex (max ${a.dexCap})`, d]);
-    if (a.str && (char.abilities?.str || 10) < a.str) warn = `Needs Strength ${a.str}: −10 ft speed`;
+    if (a.str && (char.abilities?.str || 10) < a.str) warn = `Needs Strength ${a.str}: \u221210 ft speed`;
   } else {
     if (armorItem && !a) warn = `Pick an armor type for ${armorItem.name} (tap it)`;
     const plain = () => {

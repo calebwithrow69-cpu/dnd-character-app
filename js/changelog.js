@@ -2,11 +2,50 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.12";
+export const VERSION = "0.2.13";
 export const STAGE = "Beta";
-export const TESTERS = "Caleb + 1 player";
+export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.13",
+    date: "2026-12-22",
+    stage: "Beta",
+    blurb: "Favorites lead the Play list. New tap sounds. Larger small text.",
+    groups: [
+      { title: "Play", items: [
+        "Favorites are the first section of Play, in your order.",
+        "Star attacks, spells, items and features from their details.",
+        "After favorites, attacks and cantrips sort by attack bonus."
+      ] },
+      { title: "Screens", items: [
+        "Smallest text is now 12 px.",
+        "Shorter status card on phones.",
+        "Tab banners are slimmer and no longer animate.",
+        "Hotbar is called Favorites everywhere."
+      ] },
+      { title: "Sound and motion", items: [
+        "New recorded sounds for taps, tabs, switches and confirmations.",
+        "Settings: All, Events only or Off.",
+        "Level-up and death save sounds play.",
+        "Hits are quieter and match the other sounds.",
+        "Reduced motion covers every effect and rests the HP bar.",
+        "The AC shield glints once when AC changes."
+      ] },
+      { title: "Settings", items: [
+        "Each setting has one place. Status card options are under Character sheet.",
+        "Quick roll is under Play.",
+        "Reset section on every Look and Play page."
+      ] },
+      { title: "Fixes", items: [
+        "iPad: the HP bar uses the full width.",
+        "The Hints switch shows its real state.",
+        "Light mode on phones: More is readable.",
+        "DM: Add player is readable in dark mode.",
+        "DM: XP pace and players' initiative no longer cover the enemy list."
+      ] }
+    ]
+  },
   {
     v: "0.2.12",
     date: "2026-12-16",

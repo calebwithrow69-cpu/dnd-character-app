@@ -1,12 +1,12 @@
 // The table screen's motion: after each draw, compare every creature with the last draw of the same screen and play what changed
 // (hit reaction by damage type, floating number, bar drain, heal glow). Draws are plain markup (views/dmview.js); this only adds
 // classes and short-lived elements. ASCII only.
+import { reducedMotion as calm } from "./motion.js";
 import { hpHue, change, hitFresh, hitPower, hitClass, typeColor, normType } from "./tvfx.js";
 import { playSample, sfx } from "./sfx.js";
 
 const seen = {}; // per screen ("tv" or "prev"): { hp: {id: {cur, temp, max}}, seq, active: [{id, t0, ch, type, pw, boss}] }
 const LIFE = 2200; // ms an effect stays on screen
-const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function later(fn, ms) { setTimeout(fn, ms); }
 function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -106,8 +106,9 @@ export function runTvFx(hit, root = document) {
     rows.forEach(el => {
       const id = el.dataset.id; if (nextHp[id]) return;
       const cur = { cur: +el.dataset.cur, temp: +el.dataset.temp || 0, max: +el.dataset.max || 1 }; nextHp[id] = cur;
-      const prev = st.hp && st.hp[id], ch = change(prev, cur); if (!ch || calm()) return;
-      if (k === "tv" && ch.kind === "dmg" && stage.dataset.snd !== "0") { const big = hitPower(ch.n, cur.max) >= 2 || (cur.cur === 0 && prev.cur > 0); playSample(big ? "hitbig" : "hit", big ? 0.6 : 0.9); if (cur.cur === 0 && prev.cur > 0) { sfx("gong"); sfx("warn"); } }
+      const prev = st.hp && st.hp[id], ch = change(prev, cur); if (!ch) return;
+      if (k === "tv" && ch.kind === "dmg" && stage.dataset.snd !== "0") { const big = hitPower(ch.n, cur.max) >= 2 || (cur.cur === 0 && prev.cur > 0); playSample(big ? "hitbig" : "hit"); if (cur.cur === 0 && prev.cur > 0) sfx("gong"); }
+      if (calm()) return;
       if (ch.kind === "dmg" && cur.cur === 0 && prev && prev.cur > 0 && el.dataset.kind === "mon" && stage.dataset.don === "1") {
         const xp = +el.dataset.xp || 0; if (st.cid !== stage.dataset.cid) { st.cid = stage.dataset.cid; st.xp = 0; } st.xp = (st.xp || 0) + xp;
         st.active = st.active.filter(e => e.id !== id); st.active.push({ id, t0: now, ch, type: "", pw: 1, boss: el.classList.contains("vbossbar") || el.classList.contains("vboss"), fresh: true, death: { style: stage.dataset.dstyle, xp: stage.dataset.dxp === "1", ms: +stage.dataset.dms || 3200 }, dxp: xp, dtotal: st.xp });

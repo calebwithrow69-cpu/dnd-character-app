@@ -28,8 +28,8 @@ export function jumpItems(app, qRaw) {
   const items = places(app, c).filter(match);
   TOOLS.forEach(([id, label]) => { const it = { g: "Tools", label, sub: "Tool", a: "hubGo", data: { id } }; if (match(it)) items.push(it); });
   if (q.length >= 2) {
-    sheetHits(app, qRaw).slice(0, 12).forEach(([g, n, v, attrs]) => { const p = parseAttrs(attrs); items.push({ g: "On your character", label: n, sub: [g, v].filter(Boolean).join(" · "), a: p.a, data: p.data }); });
-    items.push({ g: "Glossary", label: `Search the glossary for “${String(qRaw).trim()}”`, sub: "Glossary", a: "searchRules", data: {}, q: String(qRaw).trim() });
+    sheetHits(app, qRaw).slice(0, 12).forEach(([g, n, v, attrs]) => { const p = parseAttrs(attrs); items.push({ g: "On your character", label: n, sub: [g, v].filter(Boolean).join(" \u00b7 "), a: p.a, data: p.data }); });
+    items.push({ g: "Glossary", label: `Search the glossary for \u201c${String(qRaw).trim()}\u201d`, sub: "Glossary", a: "searchRules", data: {}, q: String(qRaw).trim() });
   }
   return items;
 }

@@ -7,7 +7,7 @@ export function buildsOf(app) { if (!app.builds) app.builds = B.load(); return a
 export function presetsOf(app) { return B.presets(app.library); }
 export function findBuild(app, id) { return buildsOf(app).find(x => x.id === id) || presetsOf(app).find(x => x.id === id); }
 const span = b => !b.for.from ? "No levels" : b.for.from === b.for.to ? `Level ${b.for.from}` : `Levels ${b.for.from}-${b.for.to}`;
-const meta = b => [b.for.class, b.for.subclass, span(b)].filter(Boolean).join(" · ");
+const meta = b => [b.for.class, b.for.subclass, span(b)].filter(Boolean).join(" \u00b7 ");
 
 function row(b, c) {
   return `<div class="plc ${b.for.class === c.class ? "" : "bad"}"><button class="plc-main" data-a="buildOpen" data-id="${esc(b.id)}">

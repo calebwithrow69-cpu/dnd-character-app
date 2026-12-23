@@ -4,7 +4,8 @@ import { rollPhys, applyRoll, ROLL_KEYS } from "./phys.js";
 import { parseSpecies } from "./species.js";
 import { generateName } from "./namegen.js";
 import { die, sign, undoDeath, revive as reviveChar, hitWhileDown } from "./lifestate.js";
-import { feedback, sfx, buzz, setSfxEnabled, setHaptics, setVolume, preloadSamples } from "./sfx.js";
+import { reducedMotion } from "./motion.js";
+import { feedback, sfx, buzz, setSfxMode, setHaptics, setVolume, preloadSamples } from "./sfx.js";
 import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
 import { trayFormula } from "./views/stats.js";
@@ -182,7 +183,7 @@ function applyPrefs() {
     root.setAttribute("data-mode", mode());
     if (!APP._mq) { APP._mq = mq; mq.addEventListener && mq.addEventListener("change", () => root.setAttribute("data-mode", mode())); } }
   if (APP.prefs.size && APP.prefs.size !== "normal") root.setAttribute("data-size", APP.prefs.size); else root.removeAttribute("data-size");
-  setSfxEnabled(APP.prefs.sfx !== "off");
+  setSfxMode(APP.prefs.sfx || "on");
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = getComputedStyle(root).getPropertyValue("--panel").trim() || "#1E1816";
 }
@@ -246,7 +247,7 @@ async function init() {
     APP.rawLibrary = fresh.library; APP.rawCampaign = fresh.campaign; setRules(); rebuildGlossary();
     toast(fresh.changed.includes("campaign") ? "Your DM updated the campaign rules" : "Rules data updated");
     render(); maybeShowUpdate();
-  }, (err) => { APP.lockErr = err; APP.needsNewPassword = true; render(); }).then(() => { if (manual === true) toast(navigator.onLine ? "Checked — you're up to date" : "You're offline right now"); });
+  }, (err) => { APP.lockErr = err; APP.needsNewPassword = true; render(); }).then(() => { if (manual === true) toast(navigator.onLine ? "Checked \u2014 you're up to date" : "You're offline right now"); });
   APP.recheck = recheck;
   if (!APP._listening) {
     APP._listening = true;
@@ -606,7 +607,7 @@ function renderNow() {
 let persistAsked = false;
 function save() {
   if (!APP.char || APP.screen === "create" || APP._planReal) return; // during creation or planning APP.char is only a preview
-  if (!store.saveCharacter(APP.char)) toast("Couldn't save — this device's storage is full or blocked");
+  if (!store.saveCharacter(APP.char)) toast("Couldn't save \u2014 this device's storage is full or blocked");
   if (!persistAsked) { persistAsked = true; store.requestPersistence().then(p => { if (p) APP.persisted = true; }); }
 }
 function saveAndRender() { save(); render(); }
@@ -678,7 +679,7 @@ function pushHistory(title, summary) {
 }
 function showRoll(title, parts, alt) {
   APP.roll = { title, parts, alt };
-  pushHistory(title, parts.map(p => (parts.length > 1 ? p.label + " " : "") + p.total).join(" · "));
+  pushHistory(title, parts.map(p => (parts.length > 1 ? p.label + " " : "") + p.total).join(" \u00b7 "));
   render();
   try { playRollStage(title, parts, APP.prefs.rollfx || "full"); } catch (e) { /* the roll card still shows */ }
 }
@@ -733,7 +734,7 @@ function d20Test(title, mod, targets = [], extra = "", hooks = {}) {
 
 // ---------------- settings toggles ----------------
 const PREF_TOGGLES = {
-  sfx: { get: p => (p.sfx || "on") === "on", set: (p, v) => { p.sfx = v ? "on" : "off"; } },
+  rollquick: { get: p => p.rollquick === "on", set: (p, v) => { p.rollquick = v ? "on" : "off"; } },
   haptics: { get: p => p.haptics !== "off", set: (p, v) => { p.haptics = v ? "on" : "off"; } },
   wake: { get: p => !!p.wake, set: (p, v) => { p.wake = v; } },
   vignette: { get: p => p.vignette !== false, set: (p, v) => { p.vignette = v; } },
@@ -848,7 +849,7 @@ async function dsRun() {
   const c = APP.char;
   if (!c || c.dead || c.hp.cur > 0 || (APP.ds && APP.ds.busy) || c.deathSaves.fail >= 3 || c.deathSaves.success >= 3) return;
   const d = deriveCharacter(c), m = dsMods(c), s0 = APP.ds || {};
-  const calm = APP.prefs.motion === "reduced" || APP.prefs.fxdeath === false || APP.prefs.rollquick === "on" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const calm = reducedMotion() || APP.prefs.fxdeath === false || APP.prefs.rollquick === "on";
   const T = dsTiming(calm), alive = () => APP.char === c && !c.dead && c.hp.cur <= 0;
   const luck = ridersFor(APP, c, d, { kind: "check" }).pre.find(r => r.id === "lucky");
   let mode = dsModeOf(m.adv, m.dis, s0.mode);
@@ -961,7 +962,7 @@ function applyHp(mode) {
     hp.cur = Math.min(hp.max, hp.cur + amt);
   } else {
     hp.temp = Math.max(hp.temp, amt);
-    if (amt < hp.temp) toast("Temp HP don't stack — kept the higher amount");
+    if (amt < hp.temp) toast("Temp HP don't stack \u2014 kept the higher amount");
   }
   if (inCombat() && APP.turn.stats) { if (mode === "damage") APP.turn.stats.taken += Math.max(0, hp0 - (hp.cur + hp.temp)) || 0; else if (mode === "heal") APP.turn.stats.healed += Math.max(0, hp.cur - cur0); }
   if (input) input.value = "";
@@ -972,7 +973,7 @@ function applyHp(mode) {
 // ---------------- notes ledger ----------------
 // After a save: the bar steps up from where it was, and letters fly to it from the note.
 function nbSaveFx(body, oldPct, leveled) {
-  const calm = APP.prefs.motion === "reduced" || APP.prefs.fxnote === false || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const calm = reducedMotion() || APP.prefs.fxnote === false;
   const vis = el => el && el.getClientRects().length > 0;
   const fill = [...document.querySelectorAll(".nb-level .nb-bar i")].find(vis), bar = fill && fill.parentElement;
   const newW = fill ? fill.style.width : "";
@@ -1103,7 +1104,7 @@ function spRefresh() {
 // With reduced motion it is a static outline instead of movement.
 function celebrate() {
   requestAnimationFrame(() => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = reducedMotion();
     mount.querySelectorAll(".sp-row.on .sp-thumb").forEach(el => {
       el.classList.add("achieve");
       if (!calm) for (let i = 0; i < 12; i++) {
@@ -1843,7 +1844,7 @@ const ACTIONS = {
     if (APP.modal && APP.modal.type === "install") ACTIONS.installAck();
     render();
   },
-  downloadShortcut() { const n = downloadShortcut(); toast(`Saved "${n}" — move it to your Desktop`); },
+  downloadShortcut() { const n = downloadShortcut(); toast(`Saved "${n}" \u2014 move it to your Desktop`); },
   async copyLink() {
     const url = appUrl();
     try { await navigator.clipboard.writeText(url); toast("Link copied"); }
@@ -2004,10 +2005,6 @@ const ACTIONS = {
     const v = !t.get(APP.prefs);
     t.set(APP.prefs, v); savePrefs(); applyPrefs();
     el.setAttribute("aria-checked", v ? "true" : "false");
-    if (el.dataset.k === "sfx") {
-      document.querySelectorAll('[data-pref-range="vol"], [data-a="testSound"]').forEach(x => { x.disabled = !v; });
-      if (v) sfx("confirm");
-    }
     if (el.dataset.k === "haptics" && v) { try { navigator.vibrate(30); } catch (e) { } }
     if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "debug", "hints"].includes(el.dataset.k)) render();
   },
@@ -2019,6 +2016,7 @@ const ACTIONS = {
     // Changing an already-chosen sheet style asks first; the very first pick applies at once.
     APP.prefs[el.dataset.k] = el.dataset.v; savePrefs(); applyPrefs();
     el.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el ? "true" : "false"));
+    if (el.dataset.k === "sfx") document.querySelectorAll('[data-pref-range="vol"], [data-a="testSound"]').forEach(x => { x.disabled = el.dataset.v === "off"; });
     if (el.dataset.k === "startTab") toast("Characters will open on " + el.textContent);
   },
   // Open the Rules glossary on a category with one filter set (Simple weapons, Light armor...).
@@ -2057,7 +2055,7 @@ const ACTIONS = {
   hintDone(el) { hintMark(el.dataset.id); clearHint(); hintCool = null; hintPause = Date.now() + 700; setTimeout(() => render(), 800); },
   hintsOff() { APP.prefs.hints = false; savePrefs(); clearHint(); toast("Hints off", { action: "Undo", onAction: () => { APP.prefs.hints = true; savePrefs(); hintPause = 0; render(); } }); },
   hintsShowAgain() { hintsReset(); APP.prefs.hints = true; savePrefs(); hintPause = 0; render(); toast("Hints on"); },
-  testSound() { sfx("confirm"); sfx("dice"); },
+  testSound() { sfx("confirm"); setTimeout(() => sfx("dice"), 350); },
   resetPrefs() {
     APP._ask = { title: "Reset all settings?", body: "Characters are not touched.", yes: "Reset", no: "Cancel", run: () => {
       APP.prefs = { seenVersion: APP.prefs.seenVersion, lastBackup: APP.prefs.lastBackup, favSpecies: APP.prefs.favSpecies };
@@ -2536,7 +2534,7 @@ const ACTIONS = {
     c.hitDice.spent += 1;
     const before = c.hp.cur;
     c.hp.cur = Math.min(c.hp.max, c.hp.cur + gain);
-    APP.modal.log.push(`Rolled ${roll} on d${c.hitDice.die} → healed ${c.hp.cur - before}`);
+    APP.modal.log.push(`Rolled ${roll} on d${c.hitDice.die} \u2192 healed ${c.hp.cur - before}`);
     saveAndRender();
   },
   finishShortRest() {
@@ -2545,7 +2543,7 @@ const ACTIONS = {
     shortRestRefill(c.resources);
     c.active = [];
     save(); closeModal();
-    toast("Short rest done" + (c.class === "Warlock" ? " — pact slots back" : ""));
+    toast("Short rest done" + (c.class === "Warlock" ? " \u2014 pact slots back" : ""));
   },
   openLongRest() { openModal({ type: "longRest", sel: {}, need: rationsNeed(APP.char) }); },
   lrPick(el) { const m = APP.modal; m.sel = m.sel || {}; m.sel[el.dataset.id] = el.dataset.v; render(); },
@@ -2582,7 +2580,7 @@ const ACTIONS = {
   openLevelMenu() { openModal({ type: "levelMenu" }); },
   lvlMode(el) { APP.char.levelMode = el.dataset.v; save(); render(); },
   addXp() { const v = Math.floor(Number(document.getElementById("xp-add")?.value)); if (!(v > 0)) { toast("Type how much XP to add"); return; } const c = APP.char, before = c.xp || 0, p = xpPreview(c.level, before, v); c.xp = before + v; save(); render(); toast(`+${v} XP`);
-    if (p.crosses && c.level < 20 && APP.prefs.fxlevel !== false) levelUpFx(p.reached, (APP.prefs && APP.prefs.motion === "reduced") || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)); },
+    if (p.crosses && c.level < 20 && APP.prefs.fxlevel !== false) levelUpFx(p.reached, reducedMotion()); },
   setXp() { const v = Math.floor(Number(document.getElementById("xp-set")?.value)); if (!(v >= 0)) return; APP.char.xp = v; save(); render(); },
   askDelevel() { if ((APP.char.level || 1) > 1) openModal({ type: "delevel" }); },
   confirmDelevel() {
@@ -3368,7 +3366,7 @@ const ACTIONS = {
   unequip(el) { unequip(el.dataset.id, false, el.dataset.slot); if (APP.modal && APP.modal.type === "slot") closeModal(); else render(); },
   openItem(el) { openModal({ type: "item", id: el.dataset.id }); },
   openItemEdit(el) { openModal({ type: "item", id: el.dataset.id }); },
-  // left-tap: select-to-equip if it fits a slot, else open its details (BG3: right-click/long-press/⋮ = menu)
+  // left-tap: select-to-equip if it fits a slot, else open its details (BG3: right-click/long-press/\u22ee = menu)
   itemMenu(el) { openModal({ type: "itemMenu", id: el.dataset.id }); },
   gearSel(el) {
     const id = el.dataset.id;
@@ -3384,7 +3382,7 @@ const ACTIONS = {
     it.qty -= 1;
     if (it.qty === 0 && slotOf(c, it.id)) unequip(it.id, true);
     closeModal(); saveAndRender();
-    toast(`Used ${it.name}${it.qty === 0 ? " — last one" : ` · ${it.qty} left`}`, it.qty === 0 ? {} : undefined);
+    toast(`Used ${it.name}${it.qty === 0 ? " \u2014 last one" : ` \u00b7 ${it.qty} left`}`, it.qty === 0 ? {} : undefined);
   },
   ctxAttune(el) {
     const c = APP.char, it = itemById(c, el.dataset.id);
@@ -3400,14 +3398,14 @@ const ACTIONS = {
     const entry = (kind === "spell" || kind === "ability") ? { kind, name: el.dataset.name } : { kind, id: el.dataset.id };
     c.hotbar = c.hotbar || [];
     const key = kind + ":" + (entry.id || entry.name);
-    if (c.hotbar.some(h => h.kind + ":" + (h.id || h.name) === key)) { toast("Already on your hotbar"); return; }
-    if (c.hotbar.length >= 12) { toast("Hotbar is full (12). Remove one first."); return; }
+    if (c.hotbar.some(h => h.kind + ":" + (h.id || h.name) === key)) { toast("Already a favorite"); return; }
+    if (c.hotbar.length >= 12) { toast("Favorites full (12). Remove one first."); return; }
     c.hotbar.push(entry);
     save();
     queuePop("bm:" + key, "hb:" + key);
     if (el.dataset.close) { closeModal(); }
     render();
-    toast(`Added ${entry.name || itemById(c, entry.id)?.name || "to hotbar"}`);
+    toast(`Added ${entry.name || itemById(c, entry.id)?.name || "to favorites"}`);
   },
   toggleHotbar(el) {
     const c = APP.char, kind = el.dataset.kind;
@@ -3416,7 +3414,7 @@ const ACTIONS = {
     if (i < 0) { ACTIONS.addHotbar(el); return; }
     c.hotbar.splice(i, 1);
     if (!c.hotbar.length) APP.hotbarEdit = false;
-    saveAndRender(); toast("Removed from hotbar");
+    saveAndRender(); toast("Removed from favorites");
   },
   removeHotbar(el) {
     const c = APP.char, i = +el.dataset.i;
@@ -3793,7 +3791,7 @@ function animateHp() {
   if (!c) { v && v.classList.remove("on", "dying"); APP._hpSeen = null; unmountHp(); return; }
   const frac = c.hp.cur / Math.max(1, c.hp.max);
   if (v) { v.classList.toggle("on", frac < 0.10 && APP.prefs.vignette !== false); v.classList.toggle("dying", c.hp.cur <= 0); }
-  const calm = APP.prefs.motion === "reduced" || APP.prefs.fxhp === false || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = reducedMotion() || APP.prefs.fxhp === false;
   const seen = APP._hpSeen;
   APP._hpSeen = { id: c.id, cur: c.hp.cur, max: c.hp.max, temp: c.hp.temp };
   const ev = APP._hpEvent; APP._hpEvent = null;
@@ -3888,6 +3886,6 @@ Object.assign(ACTIONS, layoutActions({ APP, render, savePrefs, toast }));
 Object.assign(ACTIONS, dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }));
 Object.assign(ACTIONS, summonActions({ APP, render, toast, openModal, closeModal, save }));
 Object.assign(ACTIONS, rsActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
-Object.assign(ACTIONS, dmActions(APP, { render, toast, setRules: () => { setRules(); rebuildGlossary(); } }));
+Object.assign(ACTIONS, dmActions(APP, { render, toast, ask: (title, body, yes, run) => { APP._ask = { title, body, yes, no: "Cancel", run }; openModal({ type: "confirmAsk" }); }, setRules: () => { setRules(); rebuildGlossary(); } }));
 init();
 window.CR = { ACTIONS, render, applyPrefs }; // for the browser tests

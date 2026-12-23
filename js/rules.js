@@ -2,7 +2,7 @@ import { computeAC, gearSaveBonus } from "./gear.js";
 import { fxList, fxSum, rollMods, abilScore } from "./effects.js";
 import { attackCtx } from "./attackctx.js";
 
-// Pure D&D 2024 rules helpers. No DOM, no state — math and tables only,
+// Pure D&D 2024 rules helpers. No DOM, no state - math and tables only,
 // so the sheet, dice and wizard all compute numbers the same way.
 
 export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
@@ -87,7 +87,7 @@ export function abilityMod(score) {
 }
 export function fmtMod(n) {
   n = Number(n) || 0;
-  return (n >= 0 ? "+" : "−") + Math.abs(n);
+  return (n >= 0 ? "+" : "\u2212") + Math.abs(n);
 }
 export function proficiencyBonus(level) {
   return 2 + Math.floor((Math.max(1, level) - 1) / 4);
@@ -126,7 +126,7 @@ export function spellcastingAbility(className) { return CAST_ABILITY[className] 
 
 const clampLevel = l => Math.min(20, Math.max(1, Number(l) || 1));
 
-// Unified slot list: [{level, max, pact}] — pact slots are one row at the pact level.
+// Unified slot list: [{level, max, pact}] - pact slots are one row at the pact level.
 export function slotRows(className, level) {
   const type = CASTER_TYPE[className];
   if (!type) return [];

@@ -9,8 +9,8 @@ const GRAY = [0.45, 0.45, 0.45], INK = [0.1, 0.1, 0.1], AMBER = [0.62, 0.36, 0.0
 
 let lost = 0;
 const clean = t => String(t == null ? "" : t)
-  .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, "-").replace(/…/g, "...")
-  .replace(/[·•]/g, "-").replace(/→/g, "->").replace(/×/g, "x").replace(/✓/g, "x").replace(/\t/g, "    ")
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014\u2212]/g, "-").replace(/\u2026/g, "...")
+  .replace(/[\u00b7\u2022]/g, "-").replace(/\u2192/g, "->").replace(/\u00d7/g, "x").replace(/\u2713/g, "x").replace(/\t/g, "    ")
   .replace(/[^\x0a\x20-\x7e\xa0-\xff]/gu, () => { lost++; return "?"; });
 
 // Split runs into words (keeping spaces) and wrap to maxW. Each line is a list of {s, font, size, color, st, link}.

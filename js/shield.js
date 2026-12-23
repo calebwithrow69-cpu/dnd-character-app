@@ -25,13 +25,13 @@ export const TIER_PAL = {
   cloth: ["#F2E8CF", "#C9B88D", "#7A6648"], leather: ["#B98355", "#7B4F2B", "#3B2412"], wood: ["#C08A52", "#8A5A2E", "#3E2713"],
   steel: ["#E8EEF2", "#9AA6B0", "#4B5660"], banded: ["#97A6B2", "#59636D", "#B08A2A"], mithral: ["#F3FAFF", "#8DB6D6", "#B0842A"], radiant: ["#FFF1B8", "#E8B83C", "#9A6A12"]
 };
-export function shieldSvg(ac) {
+export function shieldSvg(ac, glint) {
   const t = armorTier(ac).key, n = ++uid, f = `shf${n}`, [lo, hi, rim] = TIER_PAL[t], shine = t === "mithral" || t === "radiant" || t === "steel" || t === "banded";
   return `<svg class="shieldsvg tier-${t}" viewBox="0 0 80 92" aria-hidden="true" focusable="false"><defs><linearGradient id="${f}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lo}"/><stop offset="1" stop-color="${hi}"/></linearGradient><clipPath id="${f}c"><path d="${OUT}"/></clipPath></defs>
     <path d="${OUT}" fill="url(#${f})" stroke="${rim}" stroke-width="3" stroke-linejoin="round"/>
     <path d="${INN}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/>
     <path d="M40 10V82M13 30H67" stroke="${rim}" stroke-opacity=".16" stroke-width="1"/>
-    ${shine ? `<g clip-path="url(#${f}c)"><path class="shine" d="M14 8l10 0 -18 84 -10 0z" fill="#fff" opacity="0"/></g>` : ""}</svg>`;
+    ${shine ? `<g clip-path="url(#${f}c)"><path class="shine${glint ? " go" : ""}" d="M14 8l10 0 -18 84 -10 0z" fill="#fff" opacity="0"/></g>` : ""}</svg>`;
 }
 // Where this AC sits among the seven tiers, and how far to the next one.
 export function tierInfo(ac) {

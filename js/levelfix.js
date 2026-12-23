@@ -51,14 +51,14 @@ export function applyUndo(c, u) {
   if (c.spellcasting) arr(u.spells).forEach(n => { const i = c.spellcasting.spells.findIndex(s => s.name === n); if (i >= 0) c.spellcasting.spells.splice(i, 1); });
 }
 
-// Old log entries have no diff, only text ("Feat: X; Strength 15→16; Subclass: Y").
+// Old log entries have no diff, only text ("Feat: X; Strength 15->16; Subclass: Y").
 // Read what the text states, and take the average hit die for the HP.
 export function heuristicUndo(c, entry) {
   const u = { abil: {}, feats: [], hp: hpAverageGain((c.hitDice && c.hitDice.die) || 8, 0), choices: {}, profs: { armor: [], weapons: [] } };
   String(entry.summary || "").split(/;\s*/).forEach(t => {
     let m;
     if ((m = /^(?:Feat|Fighting style): (.+)$/.exec(t))) u.feats.push(m[1].trim());
-    else if ((m = /^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) (\d+)→(\d+)$/.exec(t))) u.abil[ABILITY_BY_LABEL[m[1]]] = (u.abil[ABILITY_BY_LABEL[m[1]]] || 0) + (+m[3] - +m[2]);
+    else if ((m = /^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) (\d+)\u2192(\d+)$/.exec(t))) u.abil[ABILITY_BY_LABEL[m[1]]] = (u.abil[ABILITY_BY_LABEL[m[1]]] || 0) + (+m[3] - +m[2]);
     else if ((m = /^Subclass: (.+)$/.exec(t))) { u.subclass = ""; u.subclassName = m[1].trim(); }
   });
   // The log states the max HP change. With no Constitution or HP feat in that level, the die was that change less Con.

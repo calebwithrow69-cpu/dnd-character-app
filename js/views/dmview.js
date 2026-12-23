@@ -125,7 +125,7 @@ function breakdown(app, T) {
       <div class="vrhp"><span>${r.start} to ${r.cur} of ${r.hp}</span>${hp}</div></div>
       <div class="vrxp">${gets ? `<b>+${f.each}</b><span>XP</span>${gp ? `<em>+${gp} gp</em>` : ""}${up ? `<i class="vlvl">Level up</i>` : ""}` : `<span>-</span>`}</div></article>`;
   };
-  return `<header class="vtop"><div class="vround"><b>Fight over</b></div><div class="vnow">${f.count} defeated · Round ${f.round}</div></header>
+  return `<header class="vtop"><div class="vround"><b>Fight over</b></div><div class="vnow">${f.count} defeated \u00b7 Round ${f.round}</div></header>
     <div class="vboard vexp" style="--tc:1fr"><section class="vside friend vresl" aria-label="Results"><div class="vreslist">${f.heroes.map(hero).join("") || `<p class="vnone">No heroes</p>`}</div></section></div>`;
 }
 

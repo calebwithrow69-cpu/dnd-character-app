@@ -3,6 +3,7 @@
 // Finished steps fold into one line; upcoming steps stay visible and dim. A natural 20 or 1 still takes over the screen.
 // The old stage in rollstage.js only plays plain (non-interactive) rolls now.
 // ASCII only in this file: use \u escapes for symbols.
+import { reducedMotion as reduced } from "./motion.js";
 import { sfx, buzz } from "./sfx.js";
 import { rollDie } from "./rules.js";
 import { rollFormula } from "./dice.js";
@@ -12,12 +13,11 @@ import * as DT from "./damagetypes.js";
 let root = null, pending = null, run = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rnd = n => 1 + Math.floor(Math.random() * n);
-const reduced = () => document.documentElement.getAttribute("data-motion") === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = s => root.querySelector(s);
 const $$ = s => [...root.querySelectorAll(s)];
-const sg = n => (n < 0 ? "− " : "+ ") + Math.abs(n);
+const sg = n => (n < 0 ? "\u2212 " : "+ ") + Math.abs(n);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const MODE_GLYPH = { normal: "×1", resist: "½", vuln: "×2", immune: "0" };
+const MODE_GLYPH = { normal: "\u00d71", resist: "\u00bd", vuln: "\u00d72", immune: "0" };
 
 const DIE = '<div class="rs-die"><i class="rs-ring"></i><div class="rs-dw"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="rs-pg" points="50,4 90,27 90,73 50,96 10,73 10,27"/><polygon class="rs-ln" points="50,24 78,68 22,68"/><path class="rs-ln" d="M50 24L10 27M50 24L90 27M50 24L50 4M78 68L90 27M78 68L90 73M78 68L50 96M22 68L10 27M22 68L10 73M22 68L50 96"/></svg><b class="rs-num"></b></div></div>';
 const STEP = (id, title) => `<section class="rc-step" data-s="${id}" data-state="pend"><header><span class="rc-n"></span><b>${title}</b><span class="rc-sum"></span></header><div class="rc-body"></div></section>`;
@@ -36,7 +36,7 @@ function build() {
     '<div class="rs-dice">' + DIE + DIE.replace('class="rs-die"', 'class="rs-die rs-d2" hidden') + '</div><div class="rs-line"></div><div class="rs-banner"></div><div class="rs-note"></div><div class="rs-tap" hidden>Tap to continue</div><div class="rc-fxs"></div><div class="rc-lucky"></div>';
   root.querySelector('[data-s="add"] .rc-body').innerHTML = '<div class="rc-chips"></div>';
   root.querySelector('[data-s="dmg"] .rc-body').innerHTML = '<div class="rc-dc"></div><div class="rc-types"></div>';
-  root.querySelector('[data-s="res"] .rc-body').innerHTML = '<div class="rc-atot" hidden><small>Attack roll</small><b></b></div><div class="rc-total"><small>Total</small><b>—</b></div><div class="rc-save rs-sv"></div><div class="rs-tmp" hidden></div>';
+  root.querySelector('[data-s="res"] .rc-body').innerHTML = '<div class="rc-atot" hidden><small>Attack roll</small><b></b></div><div class="rc-total"><small>Total</small><b>\u2014</b></div><div class="rc-save rs-sv"></div><div class="rs-tmp" hidden></div>';
   document.body.appendChild(root);
   FX.setCanvas($(".rs-canvas"));
   root.addEventListener("click", onClick);
@@ -104,7 +104,7 @@ function previewGroups(st) {
   comps.forEach(c => { let g = out.find(x => x.type === c.type); if (!g) { g = { type: c.type, comps: [] }; out.push(g); } g.comps.push(c); });
   return out;
 }
-const formulaOf = (comps, crit) => comps.map(c => { const d = c.dice ? (crit ? c.dice.replace(/^(\d+)/, n => 2 * n) : c.dice) : ""; const f = c.flat ? (c.flat > 0 ? (d ? " + " : "") : " − ") + Math.abs(c.flat) : ""; return d + f; }).filter(Boolean).join(" + ") || "0";
+const formulaOf = (comps, crit) => comps.map(c => { const d = c.dice ? (crit ? c.dice.replace(/^(\d+)/, n => 2 * n) : c.dice) : ""; const f = c.flat ? (c.flat > 0 ? (d ? " + " : "") : " \u2212 ") + Math.abs(c.flat) : ""; return d + f; }).filter(Boolean).join(" + ") || "0";
 
 // ---------- painting ----------
 function setState(id, state) { const s = $(`[data-s="${id}"]`); if (s) s.dataset.state = state; }
@@ -152,7 +152,7 @@ function paintInfo(st) {
   const box = $(".rc-info"); box.textContent = "";
   (st.spec.info || []).forEach(p => { const r = el("div", "rc-irow"); r.append(el("small", "", p.label), el("b", "", p.total), el("span", "", p.bd || "")); box.appendChild(r); });
   const sv = st.spec.dmg && st.spec.dmg.save;
-  $(".rc-dc").textContent = sv ? `${sv.ab} save · DC ${sv.dc} · ${sv.half ? "Pass: half damage" : "Pass: no damage"}` : "";
+  $(".rc-dc").textContent = sv ? `${sv.ab} save \u00b7 DC ${sv.dc} \u00b7 ${sv.half ? "Pass: half damage" : "Pass: no damage"}` : "";
 }
 function paintFoot(st, hasD, miss) {
   const main = $(".rs-main"), done = $(".rs-done"), sp = st.spec;
@@ -182,14 +182,14 @@ function paintChips(st) {
     ((r && r.types) || []).forEach(t => chipEl("typ", "type", st.typePick, DT.typeInfo(t).label, "", t));
     chipEl("ghost", "typecancel", "x", "Cancel"); return;
   }
-  (sp.rerolls || []).filter(r => rrAvail(st, r)).forEach(r => chipEl("rr", "rr", r.id, "↻ " + r.label + (st.dmgDone ? (r.mode === "set" ? ": roll again" : ": reroll a die") : ": reroll the d20"), r.note));
+  (sp.rerolls || []).filter(r => rrAvail(st, r)).forEach(r => chipEl("rr", "rr", r.id, "\u21bb " + r.label + (st.dmgDone ? (r.mode === "set" ? ": roll again" : ": reroll a die") : ": reroll the d20"), r.note));
   const atkList = st.rolled && !st.dmgDone && sp.d20 ? sp.riders.attack : [];
   const label = r => "+ " + r.label + (r.dice ? " " + r.dice : r.flat ? " " + (r.flat > 0 ? "+" : "") + r.flat : "");
   atkList.forEach(r => { const used = st.used[r.id] || (r.once && st.opts.onceUsed && st.opts.onceUsed(r.id)); const b = chipEl(used ? "used" : "", "attack", r.id, label(r), used && r.once ? "Used this turn" : r.note); b.disabled = !!used; });
   if (!sp.d20 || st.rolled) (sp.riders.damage || []).forEach(r => {
     const used = st.used[r.id] || (r.once && st.opts.onceUsed && st.opts.onceUsed(r.id)), q = st.queued.has(r.id);
-    const ty = st.qtype[r.id] || r.type || ""; const tn = ty ? " · " + DT.typeInfo(ty).label : "";
-    const b = chipEl((used ? "used " : "") + (q ? "on" : ""), "damage", r.id, (q ? "✓ " : "+ ") + r.label + (r.dice ? " " + r.dice : r.flat ? " " + (r.flat > 0 ? "+" : "") + r.flat : "") + tn, used && r.once ? "Used this turn" : r.note);
+    const ty = st.qtype[r.id] || r.type || ""; const tn = ty ? " \u00b7 " + DT.typeInfo(ty).label : "";
+    const b = chipEl((used ? "used " : "") + (q ? "on" : ""), "damage", r.id, (q ? "\u2713 " : "+ ") + r.label + (r.dice ? " " + r.dice : r.flat ? " " + (r.flat > 0 ? "+" : "") + r.flat : "") + tn, used && r.once ? "Used this turn" : r.note);
     b.disabled = !!used;
   });
   if (!box.childElementCount) box.appendChild(el("small", "rs-pickhd", "Nothing to add"));
@@ -208,7 +208,7 @@ function previewRows(st) {
   const heal = st.spec.dmg.label === "Healing";
   groups.forEach((g, i) => {
     const info = DT.typeInfo(g.type), row = rowShell(g, i, info); row.classList.add("plan");
-    row.querySelector(".rc-src").textContent = g.comps.map(c => c.src).filter((x, j, a) => a.indexOf(x) === j).join(" · ");
+    row.querySelector(".rc-src").textContent = g.comps.map(c => c.src).filter((x, j, a) => a.indexOf(x) === j).join(" \u00b7 ");
     row.querySelector(".rc-dice").textContent = ""; row.querySelector(".rc-rn").textContent = crit ? "Critical hit: dice doubled" : "";
     const pre = row.querySelector(".rc-dice"); pre.classList.add("fm"); pre.textContent = formulaOf(g.comps, crit);
     row.querySelector(".rc-num").textContent = "?"; row.querySelector(".rc-mode").hidden = true;
@@ -220,7 +220,7 @@ function dieBtn(st, d, ref, calm, k) {
   const picking = !!st.picking && d.sign > 0 && !d.dropped;
   const b = el(picking ? "button" : "i", "rc-dd" + (d.crit ? " crit" : "") + (d.dropped ? " drop" : "") + (picking ? " pick" : ""));
   if (picking) { b.type = "button"; Object.assign(b.dataset, ref); }
-  b.append(el("em", "", "d" + d.sides), el("strong", "", (d.sign < 0 ? "−" : "") + d.value));
+  b.append(el("em", "", "d" + d.sides), el("strong", "", (d.sign < 0 ? "\u2212" : "") + d.value));
   b.setAttribute("aria-label", `${d.crit ? "Crit " : ""}d${d.sides}: ${d.value}${d.dropped ? ", dropped" : ""}`);
   if (!calm) b.style.animationDelay = Math.min(1, 0.05 * k) + "s";
   return b;
@@ -232,7 +232,7 @@ function drawRow(st, idx, animate) {
   row.classList.remove("plan");
   const heal = st.spec.dmg.label === "Healing";
   row.querySelector(".rc-tn").textContent = heal ? "Healing" : g.type ? info.label : "Damage";
-  row.querySelector(".rc-src").textContent = g.parts.map(p => p.c.src).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+  row.querySelector(".rc-src").textContent = g.parts.map(p => p.c.src).filter((x, i, a) => a.indexOf(x) === i).join(" \u00b7 ");
   const box = row.querySelector(".rc-dice"); box.textContent = ""; box.classList.remove("fm");
   const dice = DT.diceOfGroup(g), flat = DT.flatOfGroup(g), big = dice.length > DT.BIG_POOL && !(st.open && st.open[idx]) && !st.picking;
   if (big) {
@@ -246,8 +246,8 @@ function drawRow(st, idx, animate) {
     })); }));
     if (dice.length > DT.BIG_POOL) { const m = el("button", "rc-more", "Fold dice"); m.type = "button"; m.dataset.g = idx; box.appendChild(m); }
   }
-  if (flat) { const m = el("i", "rc-dd mod"); m.append(el("strong", "", (flat > 0 ? "+" : "−") + Math.abs(flat))); box.appendChild(m); }
-  row.querySelector(".rc-rn").textContent = (g.notes || []).join(" · ");
+  if (flat) { const m = el("i", "rc-dd mod"); m.append(el("strong", "", (flat > 0 ? "+" : "\u2212") + Math.abs(flat))); box.appendChild(m); }
+  row.querySelector(".rc-rn").textContent = (g.notes || []).join(" \u00b7 ");
   const mb = row.querySelector(".rc-mode"); mb.hidden = false; mb.dataset.g = idx; mb.textContent = MODE_GLYPH[g.mode];
   mb.setAttribute("aria-label", `${info.label} ${DT.MODE_LABEL[g.mode].toLowerCase()}. Change`); mb.classList.toggle("on", g.mode !== "normal"); mb.type = "button";
   row.querySelector(".rc-num").textContent = DT.groupTotal(g);
@@ -283,7 +283,7 @@ function setLine(st) {
   a.textContent = `${st.pick}${st.spec.d20.mod ? " " + sg(st.spec.d20.mod) : ""}${st.atkExtra.map(x => " + " + x.total).join("")} = `; b.textContent = total; if (st.nat === "1") b.className = "rs-struck"; ln.append(a, b); ln.classList.add("on"); st.d20total = total;
   const fx = $(".rc-fxs"); fx.textContent = ""; st.atkExtra.forEach(x => fx.appendChild(el("i", "rs-fx", `${x.label} +${x.total}`)));
 }
-function fxChips(parts) { const box = $(".rc-fxs"); (parts || []).filter(p => p.v || p.dice).forEach(p => box.appendChild(el("i", "rs-fx", `${p.label} ${p.dice ? "+" + p.dice : (p.v > 0 ? "+" : "−") + Math.abs(p.v)}`))); }
+function fxChips(parts) { const box = $(".rc-fxs"); (parts || []).filter(p => p.v || p.dice).forEach(p => box.appendChild(el("i", "rs-fx", `${p.label} ${p.dice ? "+" + p.dice : (p.v > 0 ? "+" : "\u2212") + Math.abs(p.v)}`))); }
 
 async function rollD20(st) {
   const sp = st.spec, calm = st.calm, id = st.id, eff = effAdv(st), two = eff !== "normal";
@@ -297,7 +297,7 @@ async function rollD20(st) {
   const els = two ? [d1, d2] : [d1], nums = els.map(e => e.querySelector(".rs-num"));
   els.forEach(e => { e.className = "rs-die" + (e === d2 ? " rs-d2" : ""); void e.offsetWidth; e.classList.add("roll"); });
   nums.forEach(n => { n.textContent = ""; });
-  $(".rc-title").textContent = sp.title + (eff === "adv" ? " · Advantage" : eff === "dis" ? " · Disadvantage" : "");
+  $(".rc-title").textContent = sp.title + (eff === "adv" ? " \u00b7 Advantage" : eff === "dis" ? " \u00b7 Disadvantage" : "");
   const tumble = !calm && !st.quick && st.opts.mode !== "crits";
   if (tumble) { let i = 0, dly = 26; while (i < 20 && pending && pending.id === id) { nums.forEach(n => { n.textContent = String(rnd(20)); }); sfx("rtick"); await sleep(dly); dly += 3; i++; } }
   if (!pending || pending.id !== id) return;
@@ -394,7 +394,7 @@ function pickDie(ds) {
   const g = st.groups[+ds.g], p = g.parts[+ds.p], R = +ds.s ? p.extra : p.r, gr = R.groups[+ds.w], i = +ds.i;
   const was = gr.rolls[i], now = rollDie(gr.sides); gr.rolls[i] = now; recalc(R); refreshPart(p);
   st.used[r.id] = true; st.picking = null; if (st.opts.consume) st.opts.consume(r.id);
-  g.notes = (g.notes || []).concat(`${r.label}: ${was} → ${now}`); sfx("rdone"); redrawAll(st);
+  g.notes = (g.notes || []).concat(`${r.label}: ${was} \u2192 ${now}`); sfx("rdone"); redrawAll(st);
 }
 function redrawAll(st) { st.groups.forEach((g, i) => drawRow(st, i, false)); refreshTotal(st); paint(); }
 
@@ -470,7 +470,7 @@ function alt(st) {
   const bits = [];
   if (st.vals && st.vals.length > 1) bits.push(`Rolled ${st.vals[0]} and ${st.vals[1]}, kept ${st.pick}`);
   if (st.spec.notes) bits.push(st.spec.notes);
-  return bits.join(" · ");
+  return bits.join(" \u00b7 ");
 }
 function finish(commit) {
   const st = pending; if (!st) return;
@@ -489,9 +489,9 @@ export function startRoll(spec, opts) {
   pending = st;
   root.hidden = false; root.className = "rstage rcard on" + (calm ? " calm" : ""); FX.setCanvas($(".rs-canvas")); FX.fit(); FX.clear();
   $(".rc-title").textContent = spec.title;
-  $(".rc-sub").textContent = spec.sub || ((spec.d20 && spec.d20.parts) || []).map(p => `${p.label} ${p.v > 0 ? "+" : "−"}${Math.abs(p.v)}`).join(" · ");
+  $(".rc-sub").textContent = spec.sub || ((spec.d20 && spec.d20.parts) || []).map(p => `${p.label} ${p.v > 0 ? "+" : "\u2212"}${Math.abs(p.v)}`).join(" \u00b7 ");
   $(".rs-line").textContent = ""; $(".rs-line").classList.remove("on"); $(".rs-banner").textContent = ""; $(".rs-note").textContent = ""; $(".rs-note").classList.remove("on"); $(".rc-fxs").textContent = "";
-  $(".rs-cracks").innerHTML = ""; $(".rc-types").textContent = ""; $(".rc-total b").textContent = "—"; $(".rc-save").textContent = ""; $(".rs-tmp").textContent = ""; $(".rs-tmp").hidden = true; $(".rc-live").textContent = "";
+  $(".rs-cracks").innerHTML = ""; $(".rc-types").textContent = ""; $(".rc-total b").textContent = "\u2014"; $(".rc-save").textContent = ""; $(".rs-tmp").textContent = ""; $(".rs-tmp").hidden = true; $(".rc-live").textContent = "";
   const dice = $$(".rs-die"); dice.forEach((e, i) => { e.className = "rs-die idle" + (i ? " rs-d2" : ""); e.querySelector(".rs-num").textContent = "20"; }); dice[0].hidden = !spec.d20; dice[1].hidden = true;
   const sc = $(".rc-wrap"); if (sc) sc.scrollTop = 0;
   paint();

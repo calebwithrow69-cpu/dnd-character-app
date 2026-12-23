@@ -51,7 +51,7 @@ export function applyRestPicks(c, L, sel = {}, weapons = [], rand = Math.random)
       if (v && v !== o.current) { c.choices = c.choices || {}; const sc = c.subclass; c.choices[pickKey(sc)] = v; log.push(`${o.label}: ${v}`); }
     } else if (o.kind === "swap") {
       const drop = sel["mastery.drop"], add = sel["mastery.add"];
-      if (drop && add && o.have.includes(drop) && o.choices.includes(add)) { c.masteries = c.masteries.map(n => n === drop ? add : n); log.push(`Weapon mastery: ${drop} → ${add}`); }
+      if (drop && add && o.have.includes(drop) && o.choices.includes(add)) { c.masteries = c.masteries.map(n => n === drop ? add : n); log.push(`Weapon mastery: ${drop} \u2192 ${add}`); }
     }
   });
   const gained = syncSubclassSpells(c, L);

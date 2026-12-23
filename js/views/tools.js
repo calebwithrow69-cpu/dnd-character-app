@@ -128,8 +128,8 @@ export function toolGrid(app, c) {
 
 // ---- calculator (no eval: a small parser) ----
 export function calcEval(src) {
-  const t = String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").match(/\d*\.?\d+|[-+*/()]/g);
-  if (!t || t.join("") !== String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+/g, "")) return null;
+  const t = String(src).replace(/\u00d7/g, "*").replace(/\u00f7/g, "/").replace(/\u2212/g, "-").match(/\d*\.?\d+|[-+*/()]/g);
+  if (!t || t.join("") !== String(src).replace(/\u00d7/g, "*").replace(/\u00f7/g, "/").replace(/\u2212/g, "-").replace(/\s+/g, "")) return null;
   let i = 0;
   const num = () => {
     if (t[i] === "(") { i++; const v = add(); if (t[i] !== ")") throw 0; i++; return v; }
@@ -146,14 +146,14 @@ export function calcPress(st, k) {
   if (k === "C") return { expr: "", out: "" };
   if (k === "back") return { expr: s.expr.slice(0, -1), out: "" };
   if (k === "=") { const v = calcEval(s.expr); return v == null ? { expr: s.expr, out: "Error" } : { expr: String(v), out: "" }; }
-  const base = s.out === "" && /^[-+×÷]/.test(k) ? s.expr : s.expr;
+  const base = s.out === "" && /^[-+\u00d7\u00f7]/.test(k) ? s.expr : s.expr;
   return { expr: (base + k).slice(0, 60), out: "" };
 }
-const KEYS = ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "back", "="];
+const KEYS = ["C", "(", ")", "\u00f7", "7", "8", "9", "\u00d7", "4", "5", "6", "\u2212", "1", "2", "3", "+", "0", ".", "back", "="];
 function calcBody(app) {
   const st = app.calc || { expr: "", out: "" }, live = st.expr ? calcEval(st.expr) : null;
-  return `<div class="calc"><div class="calc-d" aria-live="polite"><span>${esc(st.expr || "0")}</span><b>${esc(st.out || (live != null && /[-+×÷−]/.test(st.expr.slice(1)) ? "= " + live : ""))}</b></div>
-    <div class="calc-k">${KEYS.map(k => `<button class="calc-b${/[=]/.test(k) ? " eq" : /[÷×−+]/.test(k) ? " op" : ""}" data-a="calcKey" data-k="${k}" aria-label="${k === "back" ? "Delete" : k}">${k === "back" ? "⌫" : k}</button>`).join("")}</div></div>`;
+  return `<div class="calc"><div class="calc-d" aria-live="polite"><span>${esc(st.expr || "0")}</span><b>${esc(st.out || (live != null && /[-+\u00d7\u00f7\u2212]/.test(st.expr.slice(1)) ? "= " + live : ""))}</b></div>
+    <div class="calc-k">${KEYS.map(k => `<button class="calc-b${/[=]/.test(k) ? " eq" : /[\u00f7\u00d7\u2212+]/.test(k) ? " op" : ""}" data-a="calcKey" data-k="${k}" aria-label="${k === "back" ? "Delete" : k}">${k === "back" ? "\u232b" : k}</button>`).join("")}</div></div>`;
 }
 
 export function renderToolModal(app, c, d) {

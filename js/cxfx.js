@@ -2,9 +2,9 @@
 // colour follow what the player is looking at (leaves, forge sparks, snow, bubbles, stars, ash,
 // fireflies, embers), a colour wash when the accent changes, and a burst for the final seal.
 // Honours "reduce motion". ASCII only.
+import { reducedMotion as reduced } from "./motion.js";
 let cv = null, ctx = null, P = [], raf = 0, on = false, W = 0, H = 0;
 let AMB = { kind: "leaves", hue: 9 }, lastHue = null;
-const reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 function ensureCanvas() {
   if (cv) return;

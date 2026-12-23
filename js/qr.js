@@ -1,6 +1,6 @@
 // Tiny QR Code generator (byte mode), adapted from Project Nayuki's
 // public-domain QR Code generator. Enough to encode a URL and draw it as SVG.
-// No external calls — works fully offline.
+// No external calls - works fully offline.
 
 const ECC_M = 0; // we use error-correction level M
 // ECC codewords per block and block counts, [M] only, versions 1..10

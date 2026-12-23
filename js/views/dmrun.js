@@ -43,7 +43,7 @@ function actionRow(r, a, i, group) {
   const p = parseAction(a), key = group + ":" + i;
   if (!rollable(p)) return `<div class="dmact"><b>${esc(a.n)}</b><p class="sub2">${esc(a.d)}</p></div>`;
   const tag = p.atk != null ? `${sgn(p.atk)} to hit` : p.save ? `${p.save.ab.toUpperCase()} save DC ${p.save.dc}` : "";
-  return `<div class="dmact"><div class="dmacth"><b>${esc(a.n)}</b><span class="sub2">${esc(tag)}${p.dmg.length ? " · " + p.dmg.filter(d => !d.cond).map(d => d.dice + " " + d.type).join(" + ") : ""}</span></div>
+  return `<div class="dmact"><div class="dmacth"><b>${esc(a.n)}</b><span class="sub2">${esc(tag)}${p.dmg.length ? " \u00b7 " + p.dmg.filter(d => !d.cond).map(d => d.dice + " " + d.type).join(" + ") : ""}</span></div>
     <div class="btnrow">${p.atk != null ? `<button class="btn sm pri" data-a="dmRollAtk" data-g="${group}" data-i="${i}">Attack</button>` : ""}${p.dmg.length ? `<button class="btn sm" data-a="dmRollDmg" data-g="${group}" data-i="${i}">Damage</button>` : ""}<button class="btn sm ghost" data-a="dmActText" data-k="${key}" aria-pressed="false">Text</button></div>
     <p class="sub2 dmactx" hidden data-k="${key}">${esc(a.d)}</p></div>`;
 }
@@ -51,7 +51,7 @@ function actionRow(r, a, i, group) {
 function pane(app, s, r, cur) {
   const ui = s.ui, m = r.mid ? monsterIndex(app).get(r.mid) : null, card = r.card ? s.d.party[r.card] : null;
   const pct = Math.round(100 * r.cur / r.hp), tone = pct > 50 ? "ok" : pct > 25 ? "mid" : "low", mods = mf.modsOf(r);
-  const head = `<div class="dmhead"><div><label class="dmnm"><input class="dmname" data-dmname data-id="${esc(r.id)}" value="${esc(r.name)}" maxlength="40" aria-label="Name" autocomplete="off"><i aria-hidden="true">${ICONS.edit}</i></label><span class="sub2">${cur ? "Taking a turn now" : r.kind === "pc" ? "Player" : r.ally ? "Ally" : "Enemy"}${m ? ` · ${esc(m.size || "")} ${esc(m.type || "")} · CR ${esc(m.cr)}` : ""}</span></div>
+  const head = `<div class="dmhead"><div><label class="dmnm"><input class="dmname" data-dmname data-id="${esc(r.id)}" value="${esc(r.name)}" maxlength="40" aria-label="Name" autocomplete="off"><i aria-hidden="true">${ICONS.edit}</i></label><span class="sub2">${cur ? "Taking a turn now" : r.kind === "pc" ? "Player" : r.ally ? "Ally" : "Enemy"}${m ? ` \u00b7 ${esc(m.size || "")} ${esc(m.type || "")} \u00b7 CR ${esc(m.cr)}` : ""}</span></div>
       <div class="dmhpbig"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp} temp` : ""}</span></div></div>
     <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i style="width:${pct}%;--hh:${dm.hpHueOf(pct)}"></i></span>`;
   const apply = `<div class="dmapply"><div class="dmamt"><button class="iconbtn" data-a="dmAmt" data-n="-1" aria-label="Minus 1">${ICONS.minus}</button>
@@ -95,14 +95,14 @@ function typeBlock(r, mods, m, ui) {
 function fxGroup(r, mods, m) {
   const has = n => r.conds.find(c => c.n === n), fx = r.fx || [];
   const target = id => mf.CFX.find(x => x.id === id);
-  const active = mods.parts.length ? `<ul class="fxlist">${mods.parts.map(p => `<li class="fxc ${p.dir}"><b>${esc(p.src)}</b> <span>${esc(p.text)}${p.r != null ? ` · ${p.r} rd` : ""}</span></li>`).join("")}</ul>` : `<p class="sub2">Nothing active.</p>`;
+  const active = mods.parts.length ? `<ul class="fxlist">${mods.parts.map(p => `<li class="fxc ${p.dir}"><b>${esc(p.src)}</b> <span>${esc(p.text)}${p.r != null ? ` \u00b7 ${p.r} rd` : ""}</span></li>`).join("")}</ul>` : `<p class="sub2">Nothing active.</p>`;
   return `<div class="stack dmfxg">${active}
     <p class="lab">Conditions</p>
     <label class="field"><span class="lab">Rounds (blank until removed)</span><input class="f num" id="dm-rounds" type="number" inputmode="numeric" min="1" max="99"></label>
     <div class="dmchips">${CONDITIONS.map(n => { const c = has(n), imm = mf.condImmune(m, n); return `<button class="chip chipbtn${imm ? " imm" : ""}" data-a="dmCond" data-n="${n}" aria-pressed="${!!c}" title="${imm ? "Immune" : ""}">${imm ? `<i class="rb c" aria-label="immune">C</i>` : ""}${n}${c && c.r != null ? " " + c.r : ""}</button>`; }).join("")}</div>
     <p class="lab">Custom effect</p>
     <div class="dmchips">${[...new Set(mf.PRESETS.map(p => p.n))].map(n => `<button class="chip chipbtn" data-a="dmFxPreset" data-n="${esc(n)}" aria-pressed="${fx.some(f => f.n === n)}">${esc(n)}</button>`).join("")}</div>
-    ${fx.length ? `<ul class="fxlist">${fx.map((f, i) => `<li><span><b>${esc(f.n)}</b> ${esc(mf.fxText(f))}${f.r != null ? ` · ${f.r} rd` : ""}</span><button class="iconbtn" data-a="dmFxDel" data-i="${i}" aria-label="Remove ${esc(f.n)}">${ICONS.trash}</button></li>`).join("")}</ul>` : ""}
+    ${fx.length ? `<ul class="fxlist">${fx.map((f, i) => `<li><span><b>${esc(f.n)}</b> ${esc(mf.fxText(f))}${f.r != null ? ` \u00b7 ${f.r} rd` : ""}</span><button class="iconbtn" data-a="dmFxDel" data-i="${i}" aria-label="Remove ${esc(f.n)}">${ICONS.trash}</button></li>`).join("")}</ul>` : ""}
     <div class="grid2"><label class="field"><span class="lab">Name</span><input class="f" id="dm-fxn" maxlength="30" autocomplete="off"></label>
       <label class="field"><span class="lab">Changes</span><select class="f" id="dm-fxt">${mf.CFX.map(x => `<option value="${x.id}">${x.label}</option>`).join("")}</select></label></div>
     <div class="grid3"><label class="field"><span class="lab">Value</span><input class="f num" id="dm-fxv" type="number" step="any" inputmode="decimal" value="2"></label>

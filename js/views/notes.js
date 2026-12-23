@@ -27,7 +27,7 @@ export function nbVisible(app) {
 export function nbScopeBar(app) {
   const sc = nbScope(app), name = app.char ? (app.char.name || "Character") : "";
   const seg = (mode, label) => `<button class="nb-sc${sc.mode === mode ? " on" : ""}" data-a="nbScopeSet" data-mode="${mode}" aria-pressed="${sc.mode === mode}">${esc(label)}</button>`;
-  const bar = `<div class="nb-scope seg" role="group" aria-label="Scope">${app.char ? seg("char", name.length > 14 ? name.slice(0, 13) + "…" : name) : ""}${sc.camps.length ? seg("camp", "Campaign") : ""}${seg("all", "All")}</div>`;
+  const bar = `<div class="nb-scope seg" role="group" aria-label="Scope">${app.char ? seg("char", name.length > 14 ? name.slice(0, 13) + "\u2026" : name) : ""}${sc.camps.length ? seg("camp", "Campaign") : ""}${seg("all", "All")}</div>`;
   const pick = sc.mode === "camp" && sc.camps.length > 1
     ? `<select class="nb-campsel" data-nb="campsel" aria-label="Campaign">${sc.camps.map(c => `<option${c === sc.camp ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>` : "";
   return bar + pick;
@@ -98,7 +98,7 @@ const TB = [
   [["undo", "\u21b6", "Undo"], ["redo", "\u21b7", "Redo"]],
   [["style"]],
   [["bold", "B", "Bold"], ["italic", "I", "Italic"], ["underline", "U", "Underline"], ["strikeThrough", "S", "Strikethrough"]],
-  [["palette:color", "A", "Text colour"], ["palette:highlight", "\u25a0", "Highlight"], ["linkOpen", "\u2197", "Link"]],
+  [["palette:color", "A", "Text color"], ["palette:highlight", "\u25a0", "Highlight"], ["linkOpen", "\u2197", "Link"]],
   [["justifyLeft", "\u2261", "Align left"], ["justifyCenter", "\u2263", "Align centre"], ["justifyRight", "\u2262", "Align right"], ["justifyFull", "\u2630", "Justify"]],
   [["insertUnorderedList", "\u2022", "Bulleted list"], ["insertOrderedList", "1.", "Numbered list"], ["check", "\u2611", "Checklist"], ["outdent", "\u21e4", "Decrease indent"], ["indent", "\u21e5", "Increase indent"]],
   [["quote", "\u275d", "Quote"], ["code", "<>", "Code block"], ["hr", "\u2014", "Divider"], ["clear", "Tx", "Clear formatting"]]
@@ -110,7 +110,7 @@ function richToolbar(s) {
     if (c === "linkOpen") return `<button data-a="nbLinkOpen" aria-label="${a}">${l}</button>`;
     return `<button data-a="nbCmd" data-c="${c}" aria-label="${a}" aria-pressed="false" class="nb-b-${c}">${l}</button>`;
   }).join("")}</span>`;
-  const pal = s.pal ? `<div class="nb-pal" role="group" aria-label="${s.pal === "color" ? "Text colours" : "Highlight colours"}">${(s.pal === "color" ? COLORS : HIGHLIGHTS).map(c => `<button data-a="nbSwatch" data-k="${s.pal}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>` : "";
+  const pal = s.pal ? `<div class="nb-pal" role="group" aria-label="${s.pal === "color" ? "Text colors" : "Highlight colors"}">${(s.pal === "color" ? COLORS : HIGHLIGHTS).map(c => `<button data-a="nbSwatch" data-k="${s.pal}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>` : "";
   return `<div class="nb-rtb" role="toolbar" aria-label="Formatting">${TB.map(grp).join("")}</div>${pal}`;
 }
 

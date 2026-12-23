@@ -3,11 +3,10 @@
 // Tap a name to read it; the button on the right does it. Buttons dim when something
 // is missing (the action itself, a spell slot, a use) and tapping one says why.
 import { timeline, leftLabel } from "../duration.js";
-import { favoritesOnSheet } from "../sheetlayout.js";
-import { esc, ICONS, formatText } from "../ui.js";
-import { playEntries, playShow, levelTrack, SOURCES } from "../play.js";
+import { esc, ICONS, formatText, hotbarToggle } from "../ui.js";
+import { playEntries, playShow, levelTrack, SOURCES, favRef, favIndex, hitOf } from "../play.js";
 import { COST_LABEL, isSustained } from "../combat.js";
-import { detailFor, hotbar } from "./sheet.js";
+import { detailFor } from "./sheet.js";
 
 const GROUPS = [["Action", "Action"], ["Bonus", "Bonus Action"], ["Reaction", "Reaction"], ["Other", "Other"], ["Feat", "Feats"], ["Passive", "Passive"]];
 const FILTERS = [["All", "All"], ["Action", "Action"], ["Bonus", "Bonus"], ["Reaction", "Reaction"], ["Avail", "Ready"]];
@@ -30,12 +29,12 @@ const TYPE_WORD = { attack: "Attack", spell: "Spell", feature: "Feature", feat: 
 
 function caption(e) {
   if (e.type === "attack") return e.src === "Attack" ? (e.id === "x:swap" ? "Weapon" : "Attack") : e.src;
-  if (e.type === "spell") return (e.level ? ORD[e.level] + " level" : "Cantrip") + (e.conc ? " · Conc." : "");
+  if (e.type === "spell") return (e.level ? ORD[e.level] + " level" : "Cantrip") + (e.conc ? " \u00b7 Conc." : "");
   if (e.type === "item") return e.src;
   if (e.type === "std") return "Standard action";
   if (e.type === "feat") return "Feat";
   const m = /^(.*) (\d+)$/.exec(e.src || "");
-  return m ? `${m[1]} · Lv ${m[2]}` : (e.src || "Feature");
+  return m ? `${m[1]} \u00b7 Lv ${m[2]}` : (e.src || "Feature");
 }
 
 function status(e, d, c) {
@@ -63,7 +62,7 @@ function row(e, d, c, ctx, kid) {
   const html = `<div class="row ${e.cost.toLowerCase()} t-${e.type} ${dim ? "off" : ""} ${active ? "fxon" : ""} ${sel ? "sel" : ""} ${kid ? "kid" : ""}" data-row="${esc(e.id)}" data-cost="${e.cost}">
     <button class="r-main" data-a="playSel" data-id="${esc(e.id)}" aria-label="${esc(e.name)}, ${COST_LABEL[e.cost] || e.cost}, ${TYPE_WORD[e.type] || "Feature"}${dim ? ", unavailable: " + esc(e.block) : ""}">
       <span class="r-ic" aria-hidden="true">${typeIcon(e)}</span>
-      <span class="nmw"><h4>${esc(e.name)}${e.conc ? `<span class="mk" title="Concentration">C</span>` : ""}${e.ritual ? `<span class="mk" title="Ritual">R</span>` : ""}${ctx.pins && ctx.pins(e) ? `<span class="pinmk" title="On hotbar">${ICONS.star}</span>` : ""}</h4><span class="cap">${esc(caption(e))}</span></span>
+      <span class="nmw"><h4>${esc(e.name)}${e.conc ? `<span class="mk" title="Concentration">C</span>` : ""}${e.ritual ? `<span class="mk" title="Ritual">R</span>` : ""}${ctx.pins && ctx.pins(e) ? `<span class="pinmk" title="Favorite">${ICONS.star}</span>` : ""}</h4><span class="cap">${esc(caption(e))}${ctx.fav && e.cost !== "Action" ? ` \u00b7 ${esc(COST_LABEL[e.cost] || e.cost)}` : ""}</span></span>
       ${e.sub && (e.type === "attack" || e.type === "spell" || e.type === "item") ? `<span class="sm">${esc(e.sub)}</span>` : `<span class="sm"></span>`}
       <span class="st">${st}</span>
     </button><span class="go">${toggle}${go}</span>
@@ -108,6 +107,11 @@ export function trackHtml(app, c) {
       <div class="chips" style="margin:6px 0 0">${node.features.map(f => `<button class="chip ptrk-f ${node.lv > c.level ? "locked" : ""}" data-a="showDetail" data-kind="${f.kind}" data-name="${esc(f.name)}" data-from="${esc(f.from)}">${esc(f.name)}</button>`).join("") || `<span class="sub2">No new class features at this level.</span>`}</div></div>`;
 }
 
+export function favBtn(c, e) {
+  const f = favRef(e);
+  return f ? hotbarToggle(c, f.kind, f.ref, e.name, false) : "";
+}
+
 function sideHtml(app, c, d, e) {
   const log = (app.history || []).slice(0, 6).map(h => `<li><b>${esc(h.title)}</b><span>${esc(h.summary)}</span></li>`).join("") || `<li class="none">No rolls yet.</li>`;
   let body = `<p class="sub2" style="padding:20px 0">Select an entry to read it here.</p>`;
@@ -117,7 +121,7 @@ function sideHtml(app, c, d, e) {
     const st = status(e, d, c);
     const act = e.type === "feat" || e.cost === "Passive" ? "" : `<button class="btn lg ${dim ? "" : "pri"} ${dim ? "dim" : ""}" data-a="playUse" data-id="${esc(e.id)}" ${dim ? 'aria-disabled="true"' : ""}>${active ? "End" : sustainedFeature(e) ? "Activate" : verb(e)}</button>`;
     const kids = (e.kids || []).map(k => `<div class="opt"><b>${esc(k.name)}</b><p>${esc(k.sub || "")}</p>${k.cost !== "Passive" ? `<button class="btn sm ${k.block ? "dim" : ""}" data-a="playUse" data-id="${esc(k.id)}" ${k.block ? 'aria-disabled="true"' : ""}>${verb(k)}</button>` : ""}</div>`).join("");
-    body = `<div class="kick">${esc(caption(e))} · <span class="tagc">${esc(COST_LABEL[e.cost] || e.cost)}</span></div><h2>${esc(e.name)}</h2>
+    body = `<div class="kick">${esc(caption(e))} \u00b7 <span class="tagc">${esc(COST_LABEL[e.cost] || e.cost)}</span></div><div class="dethd"><h2>${esc(e.name)}</h2>${favBtn(c, e)}</div>
       ${(st || act) ? `<div class="usebox"><div>${st ? `<span class="sub2">Available</span><b class="num">${st}</b>` : ""}</div>${act}</div>` : ""}
       ${dim ? `<div class="tilewhy" role="note"><b>Can't use this right now</b><span>${esc(e.block)}</span></div>` : ""}
       ${kids ? `<div class="kidlist">${kids}</div>` : ""}
@@ -135,8 +139,7 @@ export function playTab(app, c, d) {
   const show = playShow(app), q = (app.playQ || "").trim().toLowerCase();
   const phone = phoneNow(), pv = PV.some(x => x[0] === app.playView) ? app.playView : "Action";
   const filter = phone ? "All" : (app.playFilter || "All"), sortBy = [app.playSort, app.prefs && app.prefs.playSort].find(v => SORTS.some(x => x[0] === v)) || "type";
-  const pinSet = new Set((c.hotbar || []).flatMap(h => [h.id, h.name].filter(Boolean)));
-  const pinned = e => pinSet.has(e.id) || pinSet.has(e.name);
+  const pinned = e => favIndex(c, e) >= 0;
   const onIds = new Set((c.active || []).map(a => a.id));
   const all = playEntries(app, c, d);
   const inShow = e => show[e.type === "std" ? "std" : e.type === "feat" ? "feat" : e.type];
@@ -144,14 +147,16 @@ export function playTab(app, c, d) {
   const matches = e => (!phone || q || pvOf(e) === pv) && (filter === "All" || (filter === "Avail" ? (!e.block && e.cost !== "Passive") : e.cost === filter))
     && (!q || (e.name + " " + (e.sub || "") + " " + e.src).toLowerCase().includes(q) || (e.kids || []).some(k => k.name.toLowerCase().includes(q)));
   // Spells you have not prepared stay out of the list until asked for (Play > Not prepared); they are still found by search.
-  const lazy = e => e.type === "spell" && /^Not prepared/.test(e.block || "") && !app.playBlocked && !q;
+  const lazy = e => e.type === "spell" && /^Not prepared/.test(e.block || "") && !app.playBlocked && !q && !pinned(e);
   const hiddenN = pool.filter(e => matches(e) && lazy(e)).length;
   const shown = pool.filter(e => matches(e) && !lazy(e));
   const count = k => pool.filter(e => k === "All" ? true : k === "Avail" ? (!e.block && e.cost !== "Passive") : e.cost === k).length;
   const rank = { attack: 0, spell: 1, feature: 2, feat: 3, item: 4, std: 5 };
   const left = e => e.res ? (e.res.max != null ? e.res.cur : 99) : 99;
+  // Repeatable attacks lead, best attack bonus first; everything else keeps the type order.
+  const byHit = (a, b) => { const x = hitOf(a), y = hitOf(b); return x == null && y == null ? 0 : x == null ? 1 : y == null ? -1 : y - x; };
   const tail = {
-    type: (a, b) => ((rank[a.type] || 0) - (rank[b.type] || 0)) || (a.level || 0) - (b.level || 0) || a.name.localeCompare(b.name),
+    type: (a, b) => byHit(a, b) || ((rank[a.type] || 0) - (rank[b.type] || 0)) || (a.level || 0) - (b.level || 0) || a.name.localeCompare(b.name),
     level: (a, b) => (a.level || 0) - (b.level || 0) || ((rank[a.type] || 0) - (rank[b.type] || 0)) || a.name.localeCompare(b.name),
     uses: (a, b) => (left(a) - left(b)) || a.name.localeCompare(b.name),
     az: (a, b) => a.name.localeCompare(b.name)
@@ -163,14 +168,19 @@ export function playTab(app, c, d) {
   const ctxFor = sel => ({ on: onIds, sel, open, pins: pinned });
   // selection: the chosen row if it is still visible, else the first available one
   const bySpell = phone && pv === "Spells" && !q;
+  // Favorites come first, in the player's own order, and are not repeated in the groups below.
+  const favs = !q && (!phone || pv === "Action")
+    ? pool.filter(e => pinned(e) && (phone || matches(e))).sort((a, b) => favIndex(c, a) - favIndex(c, b)) : [];
+  const favIds = new Set(favs.map(e => e.id));
   const groupDefs = bySpell ? Array.from({ length: 10 }, (_, i) => [String(i), i ? ORD[i] + " level" : "Cantrips"]) : GROUPS;
   const inGroup = (e, k) => bySpell ? String(e.level || 0) === k : e.cost === k;
-  const vis = groupDefs.flatMap(([k]) => shown.filter(e => inGroup(e, k)).sort(order).flatMap(e => k === "Passive" && !passiveOpen ? [] : [e, ...(open.has(e.id) ? e.kids || [] : [])]));
+  const vis = favs.concat(groupDefs.flatMap(([k]) => shown.filter(e => !favIds.has(e.id) && inGroup(e, k)).sort(order).flatMap(e => k === "Passive" && !passiveOpen ? [] : [e, ...(open.has(e.id) ? e.kids || [] : [])])));
   const selId = vis.some(e => e.id === app.playSel) ? app.playSel : (vis.find(e => !e.block && e.cost !== "Passive") || vis[0] || {}).id;
   const selE = vis.find(e => e.id === selId) || null;
   const ctx = ctxFor(selId);
-  const groups = groupDefs.map(([k, label]) => {
-    const list = shown.filter(e => inGroup(e, k)).sort(order);
+  const favHtml = favs.length ? `<section class="pgrp favs"><div class="gh" id="pg-fav"><span>Favorites</span><span class="ct">${favs.length}</span></div>${favs.map(e => row(e, d, c, { ...ctx, fav: true })).join("")}</section>` : "";
+  const groups = favHtml + groupDefs.map(([k, label]) => {
+    const list = shown.filter(e => !favIds.has(e.id) && inGroup(e, k)).sort(order);
     if (!list.length) return "";
     flat.push([k, label, list.length]);
     const head = k === "Passive"
@@ -198,7 +208,6 @@ export function playTab(app, c, d) {
         : `<div class="fseg" role="group" aria-label="Filter by action type">${FILTERS.map(([k, l]) => `<button class="fc" data-a="playFilter" data-k="${k}" aria-pressed="${filter === k}">${l} <b>${count(k)}</b></button>`).join("")}</div>`}
       </div>
     </div>
-    ${(!phone || pv === "Action") && !favoritesOnSheet(app.prefs) ? hotbar(app, c, d) : ""}
     ${gwmRow(app, c)}
     <div class="pm-main">
       <aside class="pm-rail" aria-label="Resources">${slotsRail(c, d)}</aside>

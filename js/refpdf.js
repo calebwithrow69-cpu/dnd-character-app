@@ -4,8 +4,8 @@ import { findByName, findFeat } from "./data.js";
 
 const W = 612, H = 792, MX = 40, MT = 44, MB = 44, GAP = 26, CW = (W - 2 * MX - GAP) / 2;
 const clean = t => String(t == null ? "" : t)
-  .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, "-").replace(/…/g, "...")
-  .replace(/[·•]/g, "-").replace(/→/g, "->").replace(/×/g, "x").replace(/\t/g, "  ").replace(/\r/g, "")
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014\u2212]/g, "-").replace(/\u2026/g, "...")
+  .replace(/[\u00b7\u2022]/g, "-").replace(/\u2192/g, "->").replace(/\u00d7/g, "x").replace(/\t/g, "  ").replace(/\r/g, "")
   .replace(/[^\n\x20-\x7e\xa0-\xff]/g, "?");
 
 const LV = n => (n === 0 ? "Cantrips" : `Level ${n} Spells`);

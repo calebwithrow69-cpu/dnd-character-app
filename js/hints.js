@@ -28,7 +28,7 @@ HINTS.splice(0, 0,
     body: "Tap the bar for damage, healing or temporary HP. At 0 HP it becomes the death save bar." });
 HINTS.push(
   { id: "playsort", where: "sheet", sel: ".pm-top .psm", title: "Sort and show",
-    body: "Sort by type, level or uses left. Hotbar items stay on top. Choose which sources appear." },
+    body: "Sort by type, level or uses left. Favorites stay on top. Choose which sources appear." },
   { id: "playview", where: "sheet", sel: ".pvseg", title: "One list at a time",
     body: "Action, Bonus, Reaction, Spells or More. Each shows only its own rows." },
   { id: "playdetail", where: "sheet", sel: ".pm-side .det", title: "Details",
@@ -70,7 +70,7 @@ HINTS.push(
   { id: "ftSort", where: "sheet", sel: ".shop-sortbtn[data-a=\"ftFilterOpen\"]", title: "Group and filter",
     body: "Group by source or level, sort, show only actions or limited-use, or show upcoming features." },
   { id: "ftStar", where: "sheet", sel: ".ft-star", title: "Bookmark",
-    body: "Star a feature to keep it on the Saved shelf. This is separate from the hotbar." },
+    body: "Star a feature to keep it on the Saved shelf. This is separate from Favorites." },
   { id: "plannerOpen", where: "sheet", sel: '.shopban[data-a="plannerOpen"]', title: "Build planner",
     body: "Choose feats, subclass and spells for levels ahead. Level-up opens with your picks filled in." },
   { id: "plTabs", where: "sheet", sel: '.pl-tabs[aria-label="Planner views"]', title: "Plan and Builds",
@@ -116,7 +116,7 @@ HINTS.push(
 );
 
 HINTS.push(
-  { id: "spIcons", where: "sheet", sel: ".k-row .spi", title: "Spell icons", body: "The numeral is the spell level and the ring is a cantrip. The school sets the colour and lettering." },
+  { id: "spIcons", where: "sheet", sel: ".k-row .spi", title: "Spell icons", body: "The numeral is the spell level and the ring is a cantrip. The school sets the color and lettering." },
   { id: "spPrepare", where: "sheet", sel: '[data-a="spPrepOpen"]', title: "Prepare spells", body: "Count against your limit, All and None, search, and saved loadouts." },
   { id: "spEdit", where: "sheet", sel: '[data-a="spEditToggle"]', title: "Edit list", body: "Shows the remove buttons. Tap again to hide them." },
   { id: "spFilter", where: "spgl", sel: '[data-a="spFilterOpen"]', title: "Filter and sort", body: "Narrow by school, role, area shape, damage, saving throw and casting time." },

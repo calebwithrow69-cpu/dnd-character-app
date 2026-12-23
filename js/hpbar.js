@@ -75,7 +75,8 @@ function frame(now) {
   if (!cv || !cv.isConnected || document.hidden) { last = now; if (!cv || !cv.isConnected) edge(false); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   // idle: the surface only glints, so draw about 12 times a second
-  if (!active() && !view.calm) { idleSkip += dt; if (idleSkip < 0.08) return; update(idleSkip); idleSkip = 0; draw(); sync(); return; }
+  if (!active() && view.calm) return; // reduced motion at rest: mountHp already drew it
+  if (!active()) { idleSkip += dt; if (idleSkip < 0.08) return; update(idleSkip); idleSkip = 0; draw(); sync(); return; }
   update(dt); draw();
   sync();
   const num = cv.closest(".hpwrap")?.querySelector(".hpnum"), v = Math.round(view.shown);
@@ -265,7 +266,7 @@ export function applyHp(prev, now, o) {
       floater("DOWN", "dmg txt big", PADX + (CW - PADX * 2) / 2, 0); shakeScreen(12); buzz([80, 60, 160], o.haptics); sfx("warn");
     }
     // the hit sound: the big one when it took 25% of max HP or more
-    if (dealt > 0) { playSample(big ? "hitbig" : "hit", big ? 0.5 : 0.9); buzz(big ? [30, 40, 60] : 25, o.haptics); }
+    if (dealt > 0) { playSample(big ? "hitbig" : "hit"); buzz(big ? [30, 40, 60] : 25, o.haptics); }
     return { big };
   }
   if (gain > 0) {

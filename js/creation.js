@@ -667,7 +667,7 @@ export function buildCharacter(d, app) {
   return char;
 }
 
-// ─── Creation shop ─────────────────────────────────────────────
+// \u2500\u2500\u2500 Creation shop \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // Gold from the chosen equipment options can be spent on gear the character is trained to use. Training comes from the
 // class (armor, weapons, tools) and the background tool. Adventuring gear has no training, so all of it is listed.
 const normTool = s => String(s || "").replace(/[\u2018\u2019]/g, "'").trim().toLowerCase();
@@ -768,7 +768,7 @@ export function pruneCart(app, d) {
 
 // \u2500\u2500\u2500 Random generation \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // Fills the entire draft randomly with optional constraints.
-// constraints: { class?, species?, background? } \u2014 pin any of these.
+// constraints: { class?, species?, background? } - pin any of these.
 export function generateRandom(d, app, constraints = {}) {
   const L = app.library, C = app.campaign;
   const any = list => list[Math.floor(Math.random() * list.length)];

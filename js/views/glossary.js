@@ -40,7 +40,7 @@ export function glEntries(app) {
     feats: enabledFeats(L, C), spells: enabledSpells(L, C), items: allItems(L, C), weapons: allWeapons(L, C),
     rules: [...(L.rules || []), ...(C.homebrew?.rules || [])], glossary: L.glossary || [], terms: app.terms || []
   }, book);
-  const label = e => e.cat === "rule" || e.cat === "condition" ? e.meta : [TAG[e.cat], e.meta].filter(Boolean).join(" · ");
+  const label = e => e.cat === "rule" || e.cat === "condition" ? e.meta : [TAG[e.cat], e.meta].filter(Boolean).join(" \u00b7 ");
   list.forEach(e => { e.lab = label(e); });
   return (app._rulesIndex = list);
 }
@@ -110,7 +110,7 @@ export function glFilters(app) {
     + (active ? `<button class="gl-clear" data-a="glClear">Clear</button>` : "");
 }
 
-const COL2 = { class: "Hit die · Primary", subclass: "Class", background: "Feat", feat: "Type", item: "Type", weapon: "Kind", feature: "Source", condition: "", rule: "Type", spell: "Level · School", species: "", all: "Type", marks: "Type" };
+const COL2 = { class: "Hit die \u00b7 Primary", subclass: "Class", background: "Feat", feat: "Type", item: "Type", weapon: "Kind", feature: "Source", condition: "", rule: "Type", spell: "Level \u00b7 School", species: "", all: "Type", marks: "Type" };
 
 export function renderRulesResults(app) {
   const g = glState(app), cat = effCat(app), q = String(app.rulesQuery || "").trim();
@@ -121,7 +121,7 @@ export function renderRulesResults(app) {
     if (cat === "marks" && !q) return `<div class="gl-empty">${ICONS.star}<b>Nothing saved</b></div>`;
     return `<div class="gl-empty"><b>${q ? `Nothing in ${esc(label)} matches "${esc(q)}"` : "No entries"}</b>${cat !== "all" && q ? `<button class="btn sm" data-a="glCat" data-cat="all">Search everything</button>` : ""}</div>`;
   }
-  const arrow = k => g.sort === k ? (g.desc ? " ▾" : " ▴") : "";
+  const arrow = k => g.sort === k ? (g.desc ? " \u25be" : " \u25b4") : "";
   const cols = `<div class="gl-cols"><div class="gl-hh"><button data-a="glSort" data-k="name" class="c1${g.sort === "name" ? " on" : ""}">Name${arrow("name")}</button>
       <button data-a="glSort" data-k="meta" class="c2${g.sort === "meta" ? " on" : ""}">${COL2[cat] || ""}${COL2[cat] ? arrow("meta") : ""}</button>
       <button data-a="glSort" data-k="src" class="c3${g.sort === "src" ? " on" : ""}">Book${arrow("src")}</button></div><span class="gl-sp"></span></div>`;
@@ -144,7 +144,7 @@ export function glPane(app) {
   const e = glState(app).sel && byId(app, glState(app).sel);
   if (!e) return `<div class="gl-none">${ICONS.book}<b>Nothing selected</b></div>`;
   const ruleish = e.cat === "rule" || e.cat === "condition";
-  const sub = [ruleish ? "" : e.meta, e.src].filter(Boolean).join(" · ");
+  const sub = [ruleish ? "" : e.meta, e.src].filter(Boolean).join(" \u00b7 ");
   return `<header class="gl-head">
       <button class="gl-back" data-a="glBack">${ICONS.back}Results</button>
       <div class="gl-ttl"><span class="gl-kind">${esc(ruleish ? e.group : TAG[e.cat] || "")}</span><h2>${e.kind === "condition" ? conditionIcon(e.name) : ""}${esc(e.name)}</h2>${sub ? `<p>${esc(sub)}</p>` : ""}</div>
@@ -165,7 +165,7 @@ function paneBody(app, e) {
     const src = e.kind === "classFeature" ? findByName(L.classes, e.from) : findByName(L.subclasses, e.from);
     const f = (src?.features || []).find(x => x.name === e.name && x.lv === e.lv) || (src?.features || []).find(x => x.name === e.name);
     const parent = e.kind === "classFeature" ? byId(app, idOf("class", e.from)) : byId(app, idOf("subclass", e.from, src?.cls));
-    return `<p class="sub2">${parent ? link(parent, e.from) : esc(e.from)} · level ${e.lv}</p>${formatText(f?.text)}`;
+    return `<p class="sub2">${parent ? link(parent, e.from) : esc(e.from)} \u00b7 level ${e.lv}</p>${formatText(f?.text)}`;
   }
   return detailFor(app, e.kind, e.name, null, e.from).body;
 }

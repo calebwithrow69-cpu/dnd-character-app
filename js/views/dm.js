@@ -285,14 +285,15 @@ export function dmActions(APP, h) {
     },
     dmDelete() {
       const ed = APP.dm.edit, kind = ed.kind, p = patch(), P = pk(p, kind);
-      if (!window.confirm(ed.added ? "Delete this entry?" : "Remove this from the game for everyone once you share the changes?")) return;
-      if (ed.added) P.add = P.add.filter(x => keyOf(kind, x) !== ed.key);
-      else { const ok = origKey(p, kind, ed.key); delete P.edit[ok]; if (!P.remove.includes(ok)) P.remove.push(ok); }
-      APP.dm.edit = null; commit(p);
+      h.ask(ed.added ? "Delete entry?" : "Remove entry?", ed.added ? "Your entry is deleted." : "Players lose it when you share the changes.", ed.added ? "Delete" : "Remove", () => {
+        if (ed.added) P.add = P.add.filter(x => keyOf(kind, x) !== ed.key);
+        else { const ok = origKey(p, kind, ed.key); delete P.edit[ok]; if (!P.remove.includes(ok)) P.remove.push(ok); }
+        APP.dm.edit = null; commit(p);
+      });
     },
     dmRevert() { const ed = APP.dm.edit, p = patch(); delete pk(p, ed.kind).edit[origKey(p, ed.kind, ed.key)]; APP.dm.edit = null; commit(p); h.toast("Back to the original"); },
     dmRestore(el) { const p = patch(), P = pk(p, APP.dm.kind); P.remove = P.remove.filter(k => k !== el.dataset.key); commit(p); },
-    dmReset() { if (window.confirm("Clear every DM change on this device? Anything you have not exported is lost.")) { commit({}); h.toast("Cleared"); } },
+    dmReset() { h.ask("Clear every DM change?", "Changes you have not exported are lost.", "Clear", () => { commit({}); h.toast("Cleared"); }); },
     dmExport() {
       const blob = new Blob([JSON.stringify(patch(), null, 1)], { type: "application/json" }), a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = `character-runner-dm-changes-${dateStamp()}.json`; document.body.appendChild(a); a.click(); a.remove();

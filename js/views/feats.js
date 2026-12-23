@@ -48,7 +48,7 @@ export const typeLabel = f => {
 export function prereqLabel(f) {
   const m = /\((?:Prerequisites?):\s*(.*)\)\s*$/i.exec(f.type || "");
   if (!m) return "No prerequisite";
-  return m[1].split(/[,;]\s*/).map(s => s.trim()).filter(Boolean).join(" · ");
+  return m[1].split(/[,;]\s*/).map(s => s.trim()).filter(Boolean).join(" \u00b7 ");
 }
 
 // Split "Intro. Name. text\n\nName. text" into benefits, exactly as written.
@@ -57,7 +57,7 @@ export function parseFeat(f) {
   const benefits = [];
   let intro = "", asi = "";
   for (const p of paras) {
-    const m = /^([A-Z][A-Za-z'’ \-]{1,40})\.\s+([\s\S]+)$/.exec(p);
+    const m = /^([A-Z][A-Za-z'\u2019 \-]{1,40})\.\s+([\s\S]+)$/.exec(p);
     if (m) {
       if (/^Ability Score Increase$/i.test(m[1])) asi = m[2].split(/(?<=\.)\s/)[0];
       benefits.push({ name: m[1], body: m[2], ...classifyText(m[2]) });
@@ -132,7 +132,7 @@ export function renderFeatSheet(app, items, selected, pick) {
   return `<div class="modal-back" data-a="featCloseBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(f.name)}">
     <div class="modal-head fhead">
       <span class="fmed sm">${svg(featIcon(f), 28)}</span>
-      <div class="grow"><h2>${esc(f.name)}</h2><div class="sub2">${esc(typeLabel(f))}${f.source ? " · " + esc(f.source) : ""}</div></div>
+      <div class="grow"><h2>${esc(f.name)}</h2><div class="sub2">${esc(typeLabel(f))}${f.source ? " \u00b7 " + esc(f.source) : ""}</div></div>
       <button class="iconbtn" data-a="featClose" aria-label="Close">&times;</button></div>
     <div class="modal-body">
       <div class="fchips"><span class="fpill">${esc(prereqLabel(f))}</span>${p.asi ? `<span class="fpill amber">${esc(p.asi)}</span>` : ""}</div>

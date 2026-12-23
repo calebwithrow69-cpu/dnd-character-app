@@ -62,9 +62,9 @@ export function renderLoadoutView(app, c, m) {
   const sel = m.pick || new Set(o.buyable.map(r => r.name.toLowerCase())), chosen = o.buyable.filter(r => sel.has(r.name.toLowerCase()));
   const cost = chosen.reduce((t, r) => t + r.cp, 0), slotName = k => k ? ((SLOTS.find(x => x.key === k) || {}).label || k) : "";
   const rows = o.rows.map(r => {
-    const q = r.qty > 1 ? ` ×${r.qty}` : "";
+    const q = r.qty > 1 ? ` \u00d7${r.qty}` : "";
     if (r.ok) return kRow({ icon: ICONS.check, tone: "green", title: r.name + q, cap: slotName(r.slot), status: `<span class="own ok">OWNED</span>` });
-    const part = r.have ? `OWN ${r.have} OF ${r.qty} · ` : "NOT OWNED · ";
+    const part = r.have ? `OWN ${r.have} OF ${r.qty} \u00b7 ` : "NOT OWNED \u00b7 ";
     if (!r.sold) return kRow({ icon: ICONS.cart, tone: "red", off: true, title: r.name + q, cap: slotName(r.slot), status: `<span class="own no">NOT OWNED</span>`, sub: "Not sold in the shop" });
     const on = sel.has(r.name.toLowerCase());
     return kRow({ icon: ICONS.cart, tone: "red", cls: on ? "" : "ldskip", title: r.name + q, cap: slotName(r.slot), mainAttrs: `data-a="ldPick" data-name="${esc(r.name)}" aria-pressed="${on}"`,
@@ -76,7 +76,7 @@ export function renderLoadoutView(app, c, m) {
     ${l.blurb ? `<p class="sub2">${esc(l.blurb)}</p>` : ""}
     ${kGroup("Contents", o.total, { tone: "amber" })}<div class="k-list">${rows || `<p class="muted small">Empty.</p>`}</div>
     ${o.buyable.length > 1 ? `<div class="ld-edit"><button class="linkbtn" data-a="ldPickAll" data-on="${allOn ? "0" : "1"}">${allOn ? "Select none" : "Select all"}</button></div>` : ""}`;
-  const buy = chosen.length ? `<button class="btn ${saved ? "" : "pri"}" data-a="ldBuy" ${l.kit ? `data-kit="${esc(l.from.slice(4))}"` : `data-id="${esc(l.id)}"`}>Buy remaining · ${gp(cost)}</button>` : "";
+  const buy = chosen.length ? `<button class="btn ${saved ? "" : "pri"}" data-a="ldBuy" ${l.kit ? `data-kit="${esc(l.from.slice(4))}"` : `data-id="${esc(l.id)}"`}>Buy remaining \u00b7 ${gp(cost)}</button>` : "";
   const foot = saved
     ? `<button class="btn" data-a="closeModal">Close</button>${buy}<button class="btn pri" data-a="loadoutEquipAsk" data-id="${esc(l.id)}">Equip</button>`
     : `<button class="btn" data-a="closeModal">Close</button><button class="btn" data-a="ldSaveKit" data-kit="${esc(l.from.slice(4))}">Save</button>${buy}`;

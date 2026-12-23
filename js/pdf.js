@@ -12,8 +12,8 @@ const PAGE_W = 612, PAGE_H = 792, M = 28;
 
 // Standard PDF fonts only cover Latin-1: swap fancy punctuation, drop anything else.
 const clean = t => String(t == null ? "" : t)
-  .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, "-").replace(/…/g, "...")
-  .replace(/[·•]/g, "-").replace(/→/g, "->").replace(/×/g, "x").replace(/✓/g, "x")
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014\u2212]/g, "-").replace(/\u2026/g, "...")
+  .replace(/[\u00b7\u2022]/g, "-").replace(/\u2192/g, "->").replace(/\u00d7/g, "x").replace(/\u2713/g, "x")
   .replace(/[^\x09\x0a\x20-\x7e\xa0-\xff]/g, "?");
 
 // Largest font size (<= max) at which the text should fit a box
@@ -66,7 +66,7 @@ export async function buildSheetPdf(PDFLib, char, library, campaign) {
   }
   // captioned field: caption sits above the box
   function cap(caption, name, x, top, w, h, value, o) { label(caption, x, top - 8); return field(name, x, top, w, h, value, o); }
-  const signed = v => fmtMod(v).replace("−", "-");
+  const signed = v => fmtMod(v).replace("\u2212", "-");
 
   // ---------------- page 1: identity
   page.drawText("CHARACTER SHEET", { x: M, y: Y(M) - 10, size: 10, font: bold, color: ink });
@@ -228,7 +228,7 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
   const d = deriveCharacter(char);
   const cls = (library.classes || []).find(c => c.name === char.class);
   const sp = (library.species || []).find(x => x.name === char.species);
-  const signed = v => fmtMod(v).replace("−", "-");
+  const signed = v => fmtMod(v).replace("\u2212", "-");
   let n = 0, page;
   const newPage = async src => {
     page = doc.addPage([tpl.w, tpl.h]);

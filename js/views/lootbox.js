@@ -1,5 +1,6 @@
 // Loot boxes (experimental): the shop shelf, the item pool, and the open overlay (reel, fanfare, inspect).
 // The overlay lives in #loot-root, outside #app, so a re-render never interrupts it. ASCII only.
+import { reducedMotion } from "../motion.js";
 import { esc, ICONS } from "../ui.js";
 import { ARMOR } from "../gear.js";
 import { allItems, allWeapons } from "../data.js";
@@ -62,7 +63,7 @@ export function closeLoot() {
   if (esc_) { document.removeEventListener("keydown", esc_); esc_ = null; }
   if (root) { root.remove(); root = null; }
 }
-const calmMotion = app => (app.prefs && app.prefs.motion === "reduced") || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const calmMotion = () => reducedMotion();
 const COLOR = { common: "#9aa0aa", uncommon: "#58b3a0", rare: "#7fa8d9", epic: "#b57be6", legendary: "#e8b94a" };
 const cell = r => `<div class="loot-cell r-${r.rarity}"><span class="lc-ico">${ICONS[r.item && r.item.icon] || ICONS.gear || ""}</span><span class="lc-name">${esc(r.item ? r.item.name : "?")}</span></div>`;
 
@@ -116,7 +117,7 @@ export function showLoot(app, box, res, left) {
     if (!calm && res.rarity === "legendary") root.querySelector(".loot-panel").classList.add("shake");
     const it = res.item || { name: "Nothing" };
     const out = root.querySelector(".loot-result"); out.hidden = false;
-    out.innerHTML = `<div class="lr-name">${esc(it.name)}</div><div class="lr-sub">${esc(RARITY_LABEL[res.rarity])}${it.gp ? " · " + fmtPrice(it.gp) : ""}</div>
+    out.innerHTML = `<div class="lr-name">${esc(it.name)}</div><div class="lr-sub">${esc(RARITY_LABEL[res.rarity])}${it.gp ? " \u00b7 " + fmtPrice(it.gp) : ""}</div>
       <div class="lr-detail" hidden>${shopDetail(app, it)}</div>
       <div class="lr-btns"><button class="btn" data-loot="inspect" aria-expanded="false">Inspect</button>${left > 0 ? `<button class="btn" data-loot="again">Open another (${left})</button>` : ""}<button class="btn pri" data-loot="done">Done</button></div>`;
     const b = out.querySelector('[data-loot="done"]'); if (b) b.focus({ preventScroll: true });

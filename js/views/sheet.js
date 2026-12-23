@@ -100,7 +100,7 @@ export function renderSheet(app) {
 
   const xpPct = c.level >= 20 ? 100 : Math.max(0, Math.min(100, Math.round(((c.xp || 0) - xpForLevel(c.level)) / Math.max(1, xpForLevel(c.level + 1) - xpForLevel(c.level)) * 100)));
   const xpReady = c.level < 20 && (c.xp || 0) >= xpForLevel(c.level + 1);
-  const meta = `Level ${c.level} ${c.species} ${c.class}${c.subclass ? " · " + c.subclass : ""}`;
+  const meta = `Level ${c.level} ${c.species} ${c.class}${c.subclass ? " \u00b7 " + c.subclass : ""}`;
 
   let body;
   if (tab === "stats") body = classicBody(app, c, d);
@@ -125,7 +125,7 @@ export function renderSheet(app) {
             <span class="wax"><b>${c.level}</b></span><span class="sealcap">Level</span>
             ${xpReady ? `<span class="canlevel">Level up</span>` : ""}
           </button>
-          <span class="shwrap"><button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac)}<b>${d.ac}</b><span>AC</span></button>${fxMark(sfx, "ac")}</span>
+          <span class="shwrap"><button class="shieldbtn tier-${armorTier(d.ac).key}" data-a="openAc" aria-label="Armor class ${d.ac}, ${armorTier(d.ac).name}">${shieldSvg(d.ac, glint(c.id, d.ac))}<b>${d.ac}</b><span>AC</span></button>${fxMark(sfx, "ac")}</span>
           ${dying ? "" : `          <button class="hpwrap hpbtn" data-a="openHp" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}${c.hp.temp ? ", " + c.hp.temp + " temporary" : ""}">
             <span class="hpstage"><canvas id="hpc" aria-hidden="true"></canvas><span class="hpover" aria-hidden="true"><b class="hpnum">${c.hp.cur}</b><i class="${fxClass(sfx, "hp.max")}">/ ${c.hp.max}</i><em>HP</em></span></span>
             <span class="hptext">${c.hp.temp ? `<span class="hptmp">+${c.hp.temp} temp</span>` : `<span></span>`}<span class="hpedit">${ICONS.edit}Change</span></span>
@@ -201,10 +201,13 @@ function itemGlyphIcon(it) {
     : cat === "food" ? ICONS.ration : cat === "potion" ? ICONS.flask : cat === "scroll" ? ICONS.scroll : cat === "ring" ? ICONS.ring
     : cat === "focus" ? ICONS.bolt : ICONS.flask;
 }
+// The shield glints once when AC changes, not while the sheet sits still.
+let acSeen = {};
+function glint(id, ac) { const go = acSeen.id === id && acSeen.ac !== ac; acSeen = { id, ac }; return go; }
 export function hotbarLabel(app, c, h) {
   if (h.kind === "spell" || h.kind === "ability") return h.name;
   const it = itemById(c, h.id);
-  return it ? it.name : "—";
+  return it ? it.name : "\u2014";
 }
 export function hotbar(app, c, d) {
   const edit = app.hotbarEdit;
@@ -344,12 +347,12 @@ export function renderSpellResults(app) {
     return infoRow({ key, action: has ? "askRemove" : "addSpell", data: has ? { name: s.name, do: "removeSpell", what: "spell" } : { name: s.name }, title: s.name,
       sub: esc(spellSub(s)), snip: snipOf(s.text), pressed: has, open: app.info.has(key),
       detail: app.info.has(key) ? detailFor(app, "spell", s.name).body : "",
-      badge: `<span class="tag ${has ? "amber" : ""}">${has ? "Added ✓" : "+ Add"}</span>` });
+      badge: `<span class="tag ${has ? "amber" : ""}">${has ? "Added \u2713" : "+ Add"}</span>` });
   }).join("") + `</div>` + (list.length > 80 ? `<p class="muted small" style="padding:10px 0">Showing 80 of ${list.length}. Search to narrow it down.</p>` : "");
 }
 function parseClasses(s) { return parseList(s.classes); }
 export function spellSub(s) {
-  return [s.level ? "Level " + s.level : "Cantrip", s.school, s.time, s.conc ? "Concentration" : "", s.ritual ? "Ritual" : ""].filter(Boolean).join(" · ");
+  return [s.level ? "Level " + s.level : "Cantrip", s.school, s.time, s.conc ? "Concentration" : "", s.ritual ? "Ritual" : ""].filter(Boolean).join(" \u00b7 ");
 }
 
 // ---------------- Gear ----------------
@@ -415,7 +418,7 @@ export function renderGearResults(app, kind) {
   if (kind === "feats") source = enabledFeats(L, C).map(x => ({ x, sub: (x.type || "").replace(/\s*\(.*$/, ""), detail: "feat" }));
   else {
     const seen = new Set();
-    source = [...allWeapons(L, C).map(x => ({ x, sub: `Weapon · ${x.dice} ${x.dtype || ""}`, detail: "libWeapon" })),
+    source = [...allWeapons(L, C).map(x => ({ x, sub: `Weapon \u00b7 ${x.dice} ${x.dtype || ""}`, detail: "libWeapon" })),
               ...allItems(L, C).map(x => ({ x, sub: x.type || "", detail: "libItem" }))]
       .filter(r => (seen.has(r.x.name) ? false : seen.add(r.x.name)))
       .sort((a, b) => a.x.name.localeCompare(b.x.name));
@@ -429,7 +432,7 @@ export function renderGearResults(app, kind) {
     return infoRow({ key, action: "pickFrom", data: { picker: kind, name: x.name }, title: x.name, sub: esc(sub), snip: snipOf(x.text),
       pressed: has, disabled: has, open: app.info.has(key),
       detail: app.info.has(key) ? detailFor(app, detail, x.name).body : "",
-      badge: `<span class="tag ${has ? "amber" : ""}">${has ? "Added ✓" : "+ Add"}</span>` });
+      badge: `<span class="tag ${has ? "amber" : ""}">${has ? "Added \u2713" : "+ Add"}</span>` });
   }).join("") + `</div>` : (custom ? "" : `<p class="muted small" style="padding:12px 0">Nothing matches.</p>`));
 }
 
@@ -440,7 +443,7 @@ export function detailFor(app, kind, name, i, from) {
   if (kind === "spell") {
     const s = findByName(enabledSpells(L, C), name) || findByName(L.spells, name);
     if (!s) return { title: name, body: formatText("") };
-    return { title: s.name, body: `<p class="sub2" style="margin-bottom:10px">${s.level ? "Level " + s.level : "Cantrip"} ${esc(s.school || "")}${s.ritual ? " · ritual" : ""}</p>` +
+    return { title: s.name, body: `<p class="sub2" style="margin-bottom:10px">${s.level ? "Level " + s.level : "Cantrip"} ${esc(s.school || "")}${s.ritual ? " \u00b7 ritual" : ""}</p>` +
       kv([["Casting time", s.time], ["Range", s.range], ["Components", s.comp], ["Duration", (s.conc && !/^concentration/i.test(s.dur || "") ? "Concentration, " : "") + (s.dur || "")], ["Classes", parseList(s.classes).join(", ")]]) + formatText(s.text, { areas: true }) + scaleBlock(s) };
   }
   if (kind === "feat") {
@@ -471,7 +474,7 @@ export function detailFor(app, kind, name, i, from) {
   if (kind === "classFeature" || kind === "subclassFeature") {
     const src = kind === "classFeature" ? findByName(L.classes, from) : findByName(L.subclasses, from);
     const f = (src?.features || []).find(x => x.name === name);
-    return { title: name, body: `<p class="sub2" style="margin-bottom:10px">${esc(from)}${f ? " · level " + f.lv : ""}</p>` + formatText(f?.text) };
+    return { title: name, body: `<p class="sub2" style="margin-bottom:10px">${esc(from)}${f ? " \u00b7 level " + f.lv : ""}</p>` + formatText(f?.text) };
   }
   return { title: name, body: formatText("") };
 }
