@@ -2,11 +2,31 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.14";
+export const VERSION = "0.2.15";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.15",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "Table screen: the whole initiative order fits. New button and number font.",
+    groups: [
+      { title: "Table screen", items: [
+        "The full initiative order always fits, with a line where the next round starts.",
+        "Numbered enemies show their number large and stay in number order.",
+        "The board uses the full height of the screen.",
+        "The creature taking its turn has a gold outline."
+      ] },
+      { title: "Screens", items: [
+        "Buttons, labels and numbers use Inter."
+      ] },
+      { title: "DM", items: [
+        "The initiative window asks for each player's total."
+      ] }
+    ]
+  },
   {
     v: "0.2.14",
     date: "2026-12-23",

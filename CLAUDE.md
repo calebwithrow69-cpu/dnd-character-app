@@ -44,7 +44,7 @@ Where each rule came from: **[C]** Caleb decided it, with the date if he was ask
 
 1. **Fantasy frame, plain content.** [C 2026-12-23]
    - Frame: the colored cards, and Cinzel (the carved-style font, `--display`) for page, card and window titles only.
-   - Content: numbers, lists, buttons, labels and body text use the plain fonts.
+   - Content: Inter (`--label`) for buttons, labels and numbers. Spectral (`--sans`) for item names and reading text. [C 2026-12-23]
 2. **Icons sit beside names, never replace them.** Less to read is better. [C]
 3. **Tappable values have a colored edge. Values you cannot tap do not.** [T]
 4. **Text is never smaller than 12 px.** Contrast is at least 4.5 to 1 (3 to 1 for large text). [T]
@@ -116,4 +116,4 @@ The app sounds like a system, not an AI. Test: delete the sentence. If the scree
 
 Remove a line when it is fixed.
 
-- The TV screen still uses Cinzel for numbers and tags (4.1).
+- Some long names are still cut off on narrow phones: Features, Play and the character name in the header (2.1).

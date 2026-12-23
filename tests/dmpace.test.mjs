@@ -75,7 +75,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   });
   await pg.waitForTimeout(500);
   const wh = await pg.evaluate(() => { const l = document.querySelector(".vstage .vmid ol.vlist"); if (!l) return null; const li = [...l.querySelectorAll(".vo")]; const x = li.map(e => Math.round(e.getBoundingClientRect().left)); return { n: li.length, now: l.querySelectorAll(".vo.now").length, tags: [...l.querySelectorAll(".vtg")].map(e => e.textContent), icons: l.querySelectorAll(".vo .vk svg").length, nums: l.querySelectorAll(".vo .vi").length, aligned: Math.max(...x) - Math.min(...x) <= 2, shown: getComputedStyle(l).display }; });
-  if (w >= 1000) ok(wh && wh.n >= 5 && wh.now === 1 && wh.tags.join() === "Up now,Next" && wh.icons === wh.n && wh.aligned && wh.shown !== "none", w + " initiative is a straight list with up now and next", JSON.stringify(wh));
+  if (w >= 1000) ok(wh && wh.n >= 5 && wh.now === 1 && wh.tags.join() === "Next" && wh.icons === wh.n && wh.aligned && wh.shown !== "none", w + " initiative is a straight list with the next creature tagged", JSON.stringify(wh));
   await pg.screenshot({ path: "/tmp/pace-list-" + w + ".png" });
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); dm.nextTurn(APP.dmm.d.combat); window.CR.render(); });
   await pg.waitForTimeout(150);

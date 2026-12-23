@@ -284,7 +284,7 @@ function initModal(s) {
   const pcs = cb.rows.filter(r => r.kind === "pc" && !r.out), foes = cb.rows.filter(r => r.kind !== "pc" && r.init != null);
   const left = pcs.filter(r => r.init == null).length;
   return modalShell("Initiative", `<div class="stack">
-      <div class="dminits">${pcs.map(r => `<label class="dminit-row"><span><b>${esc(r.name)}</b><small>Bonus ${sgn(r.bonus)}</small></span><input class="f num" type="number" inputmode="numeric" data-dminit data-id="${esc(r.id)}" value="${r.init == null ? "" : r.init}" placeholder="--" aria-label="Initiative, ${esc(r.name)}"></label>`).join("") || `<p class="sub2">No players in this fight.</p>`}</div>
+      <div class="dminits">${pcs.map(r => `<label class="dminit-row"><span><b>${esc(r.name)}</b><small>Total, bonus included</small></span><input class="f num" type="number" inputmode="numeric" data-dminit data-id="${esc(r.id)}" value="${r.init == null ? "" : r.init}" placeholder="--" aria-label="Initiative, ${esc(r.name)}"></label>`).join("") || `<p class="sub2">No players in this fight.</p>`}</div>
       ${foes.length ? `<div><p class="lab">Rolled for enemies</p><div class="dmchips">${foes.slice().sort((a, b) => b.init - a.init).map(r => `<button class="chip chipbtn dmchip" data-a="dmHideRow" data-id="${esc(r.id)}" aria-pressed="${!!r.hid}" aria-label="${esc(r.name)} ${r.init}, ${r.hid ? "hidden" : "shown"} on table">${esc(r.name)} ${r.init}${r.hid ? " (hidden)" : ""}</button>`).join("")}</div></div>` : ""}
     </div>`, `<button class="btn pri" data-a="dmInitDone">${cb.started ? "Done" : left ? "Start anyway" : "Start fight"}</button>`);
 }
