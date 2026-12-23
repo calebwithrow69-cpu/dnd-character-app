@@ -5680,3 +5680,49 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
   .dmpane .dmgrp button{text-transform:none;font-size:.8rem;padding-inline:4px;letter-spacing:0}
   .dmlabrow{flex-wrap:wrap}.dmacts .dmadv{flex:1 1 100%}.dmacts .dmadv button{padding-inline:4px}
 }
+
+/* TEMPORARY: ready-made characters (js/views/oneshot.js) */
+.statcard .chip.rst{background:#ffffff1a;border-color:#ffffff3d;color:var(--card-ink)}
+.os-home{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;text-align:left;color:var(--ink);background:var(--amber-dim);border:1px solid var(--amber);border-radius:var(--card-ri)}
+.os-home b{display:block;font:700 1rem var(--sans)}
+.os-home small{display:block;font:400 .84rem var(--sans);color:var(--muted);margin-top:2px}
+.os-hi{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--amber)}
+.os-hi svg{width:22px;height:22px}
+.os-go{flex:none;font:400 1.6rem/1 var(--sans);color:var(--amber)}
+.os-page{max-width:900px}
+.os-page>:first-child{margin-top:14px}
+.hm-av .em.em,.os-av .em.em{color:#fff}
+.os-av .em{width:30px;height:30px}
+.os-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.os-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;text-align:left;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--card-ri)}
+.os-ch{display:flex;align-items:center;gap:12px;min-width:0}
+.os-ch .grow{min-width:0}
+.os-ch b{display:block;font:700 1.1rem var(--sans)}
+.os-ch small{display:block;font:400 .88rem var(--sans);color:var(--muted)}
+.os-ch em{flex:none;font:600 .75rem var(--label);font-style:normal;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
+.os-av{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,hsl(var(--eh,210) 36% 34%),hsl(var(--eh,210) 40% 20%))}
+.os-av svg{width:28px;height:28px}
+.os-line{font:400 .98rem/1.4 var(--sans)}
+.os-good{display:flex;flex-direction:column;gap:3px;font:400 .88rem/1.35 var(--sans);color:var(--muted)}
+.os-good i{font-style:normal;padding-left:14px;position:relative}
+.os-good i::before{content:"";position:absolute;left:2px;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--amber)}
+.os-nums{display:flex;gap:18px;margin-top:auto}
+.os-nums span{display:inline-flex;align-items:baseline;gap:5px;font:500 .8rem var(--label);color:var(--muted)}
+.os-nums b{display:inline;font:700 1.05rem var(--label);color:var(--ink)}
+.os-top .panel-body{display:flex;gap:14px;align-items:center}
+.os-top p{margin:2px 0 8px;font:400 1rem/1.4 var(--sans)}
+.os-role{font:700 1.05rem var(--sans)}
+.os-story{margin:14px 2px;font:400 .98rem/1.5 var(--sans);color:var(--muted)}
+.os-sec{padding:12px 0;border-top:1px solid var(--line)}
+.os-sec:first-child{border-top:0}
+.os-sec h3{margin:0 0 6px;font:700 1rem var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
+.os-sec :is(ol,ul){margin:0;padding:0;list-style:none;counter-reset:os}
+.os-sec ul li{position:relative;padding:4px 0 4px 18px;font:400 1rem/1.5 var(--sans)}
+.os-sec ul li::before{content:"";position:absolute;left:4px;top:.85em;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.os-sec ol li{position:relative;padding:5px 0 5px 32px;font:400 1rem/1.5 var(--sans);counter-increment:os}
+.os-sec ol li::before{content:counter(os);position:absolute;left:0;top:7px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font:600 .75rem var(--label)}
+.os-key{display:inline-block;padding:0 7px;border:1px solid var(--amber);border-radius:6px;background:var(--amber-dim);font:600 .82rem/1.55 var(--label);white-space:nowrap}
+.os-basics{margin-top:6px;border-top:1px solid var(--line)}
+.os-basics summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font:700 1rem var(--sans)}
+.os-basics summary::after{content:"\203A";margin-left:auto;font-size:1.4rem;transform:rotate(90deg)}
+.os-basics[open] summary::after{transform:rotate(-90deg)}

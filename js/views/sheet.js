@@ -88,7 +88,7 @@ export function renderSheet(app) {
   const dying = c.hp.cur <= 0;
 
   const chips = [
-    ...grantsOf(c, "resist").map(g => `<span class="chip"><span class="chip-main" title="${esc(g.src || "")}">Resist ${esc(g.name)}</span></span>`),
+    ...grantsOf(c, "resist").map(g => `<span class="chip rst"><span class="chip-main" title="${esc(g.src || "")}">Resist ${esc(g.name)}</span></span>`),
   ].join("");
   const fxChip = (cls, kind, id, icon, name, title) => `<span class="chip ${cls}"${cls === "fx" ? ` data-pop="fx:${esc(id)}"` : ""}><button class="chip-main" data-a="effectOpen" data-kind="${kind}" data-id="${esc(id)}" aria-label="${esc(name)}" title="${esc(title || name)}">${icon}<span class="fxn">${esc(name)}</span></button></span>`;
   const dyingName = c.deathSaves.fail >= 3 ? "Dead" : c.deathSaves.success >= 3 ? "Stable" : "Dying";

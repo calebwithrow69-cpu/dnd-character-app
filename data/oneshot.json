@@ -1,0 +1,2265 @@
+{
+ "on": true,
+ "title": "Level 6 game",
+ "basics": [
+  {
+   "t": "Start a fight",
+   "s": [
+    "Open the Play tab. Tap [Start combat].",
+    "Everything you can do is in the list. Tap [Attack], [Use] or [Cast] beside it.",
+    "When your turn comes round again, tap [Next turn]. Your Action and Bonus Action come back."
+   ],
+   "n": true
+  },
+  {
+   "t": "Roll an attack",
+   "s": [
+    "Tap [Attack], then [Roll d20], then [Continue]. Tell the DM the attack roll.",
+    "If you have Advantage, tap [Advantage] before rolling.",
+    "On a hit, tap any extra damage shown under Bonuses. Then tap [Roll damage].",
+    "On a miss, tap [Close]."
+   ],
+   "n": true
+  },
+  {
+   "t": "Get hurt or healed",
+   "s": [
+    "Tap the green HP bar. Type the number. Tap [Damage] or [Heal].",
+    "Temporary hit points: same place, tap [Temp HP].",
+    "Potion of Healing: Play tab, Bonus, [Use]."
+   ]
+  },
+  {
+   "t": "Checks and saves",
+   "s": [
+    "Open the Sheet tab. Tap the skill, ability or save to roll it."
+   ]
+  },
+  {
+   "t": "Limited uses",
+   "s": [
+    "Each dot is one use left. On a phone: Play tab, More. On a laptop: left side of the Play tab.",
+    "Tap a dot to spend it. Tap it again to get it back.",
+    "[Short rest] and [Long rest] are under the dots."
+   ]
+  }
+ ],
+ "chars": [
+  {
+   "role": "Frontline leader",
+   "line": "Throws a shield, knocks enemies down, protects the group.",
+   "ease": "Medium",
+   "good": [
+    "Hard to hit and hard to drop",
+    "Good at range and up close",
+    "Makes everyone else better"
+   ],
+   "guide": [
+    {
+     "t": "Every turn",
+     "s": [
+      "Tap [Attack] beside Maple Shield Throw. Do it twice. Range 20 ft, or 60 ft with Disadvantage. The shield always comes back.",
+      "Throwing it: tap Thrown Weapon Fighting before [Roll damage] for +2.",
+      "Tell the DM each hit makes the target save or fall Prone: Constitution, DC 15."
+     ],
+     "n": true
+    },
+    {
+     "t": "Up close",
+     "s": [
+      "Hit with the same shield. Skip Thrown Weapon Fighting.",
+      "Once a turn after a hit, bash as well: Strength save, DC 15, or the target falls Prone or moves 5 ft. Nothing to tap."
+     ]
+    },
+    {
+     "t": "Superiority Dice: 4 dots, back on a short rest",
+     "s": [
+      "Disarming Attack: on a hit, tap it before [Roll damage]. It adds 1d8 and spends a dot. The target saves, Strength DC 15, or drops what it holds.",
+      "Commander's Strike: give up one of your attacks. An ally attacks right now and adds 1d8 damage. Tap a dot.",
+      "Sweeping Attack: after a hit up close, a second enemy beside the first takes 1d8. Tap a dot."
+     ]
+    },
+    {
+     "t": "Once per rest",
+     "s": [
+      "Action Surge: tap [Use], then tap [Action] at the top to refill it. Throw twice more.",
+      "Second Wind: tap [Use]. It heals you as a Bonus Action."
+     ]
+    },
+    {
+     "t": "After every rest",
+     "s": [
+      "Give a speech. You and up to 5 allies each add 8 with [Temp HP]."
+     ]
+    }
+   ],
+   "char": {
+    "schema": 3,
+    "id": "hero-captain-canada",
+    "name": "Captain Canada",
+    "species": "Human",
+    "class": "Fighter",
+    "subclass": "Battle Master",
+    "level": 6,
+    "background": "Soldier",
+    "abilities": {
+     "str": 18,
+     "dex": 12,
+     "con": 14,
+     "int": 10,
+     "wis": 10,
+     "cha": 14
+    },
+    "saveProf": [
+     "str",
+     "con"
+    ],
+    "skillProf": [
+     "athletics",
+     "intimidation",
+     "acrobatics",
+     "perception",
+     "persuasion",
+     "history"
+    ],
+    "skillExpertise": [],
+    "xp": 14000,
+    "levelMode": "milestone",
+    "profs": {
+     "armor": [
+      "light",
+      "medium",
+      "heavy",
+      "shield"
+     ],
+     "weapons": [
+      "simple",
+      "martial"
+     ]
+    },
+    "profsText": "Playing Card Set. Painter's Supplies",
+    "languages": "Common, Elvish, Dwarvish",
+    "feats": [
+     "Savage Attacker",
+     "Tough",
+     "Thrown Weapon Fighting",
+     "Shield Master",
+     "Inspiring Leader"
+    ],
+    "hp": {
+     "max": 64,
+     "cur": 64,
+     "temp": 0,
+     "base": 40,
+     "adjust": 0
+    },
+    "ac": {
+     "base": 10,
+     "bonus": 0,
+     "shield": false,
+     "dexCap": null,
+     "armorName": "",
+     "override": null
+    },
+    "speed": 30,
+    "initBonus": 0,
+    "size": "Medium",
+    "hitDice": {
+     "total": 6,
+     "spent": 0,
+     "die": 10
+    },
+    "deathSaves": {
+     "success": 0,
+     "fail": 0
+    },
+    "conditions": [],
+    "encumbrance": false,
+    "shop": {
+     "cart": [],
+     "later": [],
+     "lists": [
+      {
+       "id": "wl",
+       "name": "Wishlist",
+       "items": [],
+       "sort": "rel"
+      }
+     ]
+    },
+    "active": [],
+    "exhaustion": 0,
+    "concentration": null,
+    "spellcasting": {
+     "slotsUsed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "spells": []
+    },
+    "resources": [
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 3,
+      "name": "Second Wind",
+      "note": "",
+      "shortRegain": 1
+     },
+     {
+      "reset": "short",
+      "used": 0,
+      "max": 1,
+      "name": "Action Surge",
+      "note": ""
+     },
+     {
+      "reset": "short",
+      "used": 0,
+      "max": 4,
+      "name": "Superiority Dice",
+      "note": "d8. Maneuver save DC 15"
+     }
+    ],
+    "inventory": [
+     {
+      "qty": 1,
+      "notes": "Uncommon magic item: a Returning Weapon (+1, flies back to your hand after every throw). Trident numbers with Bludgeoning damage. It is the same shield you wear, so it weighs nothing extra.",
+      "id": "vp9nybe1",
+      "name": "Maple Shield Throw",
+      "weapon": {
+       "dice": "1d8",
+       "dtype": "Bludgeoning",
+       "kind": "Melee",
+       "props": "Thrown (Range 20/60), Versatile (1d10)",
+       "mastery": "Topple",
+       "cat": "Martial",
+       "ability": null,
+       "magic": 1,
+       "effects": [
+        {
+         "t": "dmg",
+         "v": "1d8",
+         "rider": true,
+         "name": "Disarming Attack",
+         "note": "Spends 1 Superiority Die. DC 15 Strength save or the target drops one held object.",
+         "res": "Superiority Dice"
+        }
+       ]
+      },
+      "weight": 0
+     },
+     {
+      "qty": 1,
+      "notes": "Splint Armor. Disadvantage on Stealth.",
+      "id": "6unfjedx",
+      "name": "Maple Scale Suit (Splint)",
+      "armor": {
+       "type": "Splint Armor"
+      },
+      "weight": 60
+     },
+     {
+      "qty": 1,
+      "notes": "An ordinary Shield (+2 AC). The magic is in the throw.",
+      "id": "a03ao9io",
+      "name": "Maple Leaf Shield",
+      "weight": 6
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "g95aq9aj",
+      "name": "Potion of Healing"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "yrzj9831",
+      "name": "Healer's Kit"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "58m9fopd",
+      "name": "Traveler's Clothes"
+     },
+     {
+      "qty": 1,
+      "notes": "For sketching.",
+      "id": "ajr7f3f1",
+      "name": "Painter's Supplies"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "w3fl1cal",
+      "name": "Backpack"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "f77w8l3q",
+      "name": "Bedroll"
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "muhca07j",
+      "name": "Rations"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "a96nybrx",
+      "name": "Waterskin"
+     }
+    ],
+    "coins": {
+     "cp": 0,
+     "sp": 3,
+     "ep": 0,
+     "gp": 58,
+     "pp": 44
+    },
+    "wielded": "",
+    "furyChoice": "",
+    "classFeatureNotes": "Maneuvers: Commander's Strike, Disarming Attack, Sweeping Attack\nStudent of War: History, Painter's Supplies",
+    "alignment": "Lawful Good",
+    "appearance": "Red and white scale-patterned armor, a maple leaf on the chest, little wings painted on the helmet. Carries a round shield with a maple leaf in the middle.",
+    "backstory": "Steve Dodgers was too small for the army and signed up anyway, five times. An army alchemist gave him an experimental syrup. It worked. He spent one war hitting people with a shield, fell into a frozen lake, and thawed out seventy years later with excellent posture. He still says sorry before every throw.",
+    "phys": {
+     "age": "103, looks 29",
+     "height": "6 ft 2 in",
+     "weight": "220 lb",
+     "eyes": "Blue",
+     "hair": "Blond",
+     "skin": "Fair, frost-nipped"
+    },
+    "physAsked": true,
+    "allies": "",
+    "equipment": {
+     "main": "vp9nybe1",
+     "off": "a03ao9io",
+     "armor": "6unfjedx"
+    },
+    "masteries": [
+     "Maple Shield Throw",
+     "Longsword",
+     "Javelin",
+     "Warhammer"
+    ],
+    "choices": {},
+    "lineageGranted": [],
+    "inspiration": true,
+    "hotbar": [
+     {
+      "kind": "attack",
+      "id": "vp9nybe1"
+     },
+     {
+      "kind": "ability",
+      "name": "Action Surge"
+     },
+     {
+      "kind": "ability",
+      "name": "Second Wind"
+     }
+    ],
+    "featMarks": [],
+    "ptText": "",
+    "summons": [],
+    "elixirs": [],
+    "prepBase": [],
+    "featRead": [],
+    "featBase": 1,
+    "recentCasts": [],
+    "spellWish": [],
+    "spellLoadouts": [],
+    "loadouts": [],
+    "pins": [
+     "init"
+    ],
+    "formulas": [],
+    "levelLog": [
+     {
+      "level": 1,
+      "at": "2026-12-23",
+      "summary": "Fighting style: Thrown Weapon Fighting",
+      "undo": {
+       "abil": {},
+       "feats": [
+        "Thrown Weapon Fighting"
+       ],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [
+        "Trident",
+        "Longsword",
+        "Javelin"
+       ],
+       "spells": [],
+       "xp": 0
+      }
+     },
+     {
+      "level": 2,
+      "at": "2026-12-23",
+      "summary": "+10 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 6,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 0
+      }
+     },
+     {
+      "level": 3,
+      "at": "2026-12-23",
+      "summary": "+10 HP; Subclass: Battle Master",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 6,
+       "subclass": "",
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 300
+      }
+     },
+     {
+      "level": 4,
+      "at": "2026-12-23",
+      "summary": "+10 HP; Feat: Shield Master; Strength 17→18",
+      "undo": {
+       "abil": {
+        "str": 1
+       },
+       "feats": [
+        "Shield Master"
+       ],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 6,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [
+        "Warhammer"
+       ],
+       "spells": [],
+       "xp": 900
+      }
+     },
+     {
+      "level": 5,
+      "at": "2026-12-23",
+      "summary": "+10 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 6,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 2700
+      }
+     },
+     {
+      "level": 6,
+      "at": "2026-12-23",
+      "summary": "+10 HP; Feat: Inspiring Leader; Charisma 13→14",
+      "undo": {
+       "abil": {
+        "cha": 1
+       },
+       "feats": [
+        "Inspiring Leader"
+       ],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 6,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 6500
+      }
+     }
+    ],
+    "levelFix": [],
+    "dead": null,
+    "deathLog": [],
+    "custom": [],
+    "spellfx": [],
+    "notes": ""
+   }
+  },
+  {
+   "role": "Fast and tricky",
+   "line": "Swings on webs, walks on ceilings, hits hard once a turn.",
+   "ease": "Medium",
+   "good": [
+    "Goes anywhere on the map",
+    "One big hit every turn",
+    "Sees danger coming"
+   ],
+   "guide": [
+    {
+     "t": "Every turn",
+     "s": [
+      "Webbing: tap [Use] and pull yourself up to 30 ft to any point you can see. No Opportunity Attacks. No limit on uses.",
+      "Then tap [Attack] beside Web-Shooter. Range 30 ft.",
+      "On a hit, tap Sneak Attack for 3d6 more. Once a turn. You need Advantage, or an ally beside the target.",
+      "After a hit, your next attack on that target has Advantage. Tap [Advantage]."
+     ],
+     "n": true
+    },
+    {
+     "t": "Up close",
+     "s": [
+      "Open the Sheet tab. Under Weapons and damage, tap [Attack] beside Spider Punch.",
+      "If you did not swing this turn, add Spider Kick the same way. It is your Bonus Action."
+     ]
+    },
+    {
+     "t": "Instead of swinging",
+     "s": [
+      "Dodge: tell the DM. Every attack against you has Disadvantage. Tap [Bonus Action] at the top to mark it used.",
+      "Web an enemy: a 5 ft patch, Dexterity save DC 15 or Restrained. Tap a Web spell dot. You have 2.",
+      "Pull a loose object to your hand from 30 ft."
+     ]
+    },
+    {
+     "t": "When you get hit",
+     "s": [
+      "Uncanny Dodge: tap [Use]. Halve that damage before you type it in."
+     ]
+    },
+    {
+     "t": "Always on",
+     "s": [
+      "You walk on walls and ceilings with both hands free.",
+      "You and allies within 30 ft roll initiative with Advantage.",
+      "Stay out of armor. Your AC and your Dodge need it off."
+     ]
+    }
+   ],
+   "char": {
+    "schema": 3,
+    "id": "hero-spider-boy",
+    "name": "Spider Boy",
+    "species": "Human",
+    "class": "Rogue",
+    "subclass": "Arachnoid Stalker",
+    "level": 6,
+    "background": "Scribe",
+    "abilities": {
+     "str": 12,
+     "dex": 18,
+     "con": 14,
+     "int": 14,
+     "wis": 10,
+     "cha": 8
+    },
+    "saveProf": [
+     "dex",
+     "int"
+    ],
+    "skillProf": [
+     "investigation",
+     "perception",
+     "acrobatics",
+     "athletics",
+     "sleight",
+     "stealth",
+     "performance",
+     "nature"
+    ],
+    "skillExpertise": [
+     "acrobatics",
+     "athletics",
+     "perception",
+     "stealth"
+    ],
+    "xp": 14000,
+    "levelMode": "milestone",
+    "profs": {
+     "armor": [
+      "light"
+     ],
+     "weapons": [
+      "simple"
+     ]
+    },
+    "profsText": "Thieves' Tools. Calligrapher's Supplies. Tools: Alchemist's Supplies, Tinker's Tools. Martial weapons that have the Finesse or Light property",
+    "languages": "Common, Common Sign Language, Goblin, Halfling",
+    "feats": [
+     "Skilled",
+     "Altered",
+     "Nimble Physique"
+    ],
+    "hp": {
+     "max": 45,
+     "cur": 45,
+     "temp": 0,
+     "base": 33,
+     "adjust": 0
+    },
+    "ac": {
+     "base": 10,
+     "bonus": 0,
+     "shield": false,
+     "dexCap": null,
+     "armorName": "",
+     "override": null
+    },
+    "speed": 30,
+    "initBonus": 0,
+    "size": "Medium",
+    "hitDice": {
+     "total": 6,
+     "spent": 0,
+     "die": 8
+    },
+    "deathSaves": {
+     "success": 0,
+     "fail": 0
+    },
+    "conditions": [],
+    "encumbrance": false,
+    "shop": {
+     "cart": [],
+     "later": [],
+     "lists": [
+      {
+       "id": "wl",
+       "name": "Wishlist",
+       "items": [],
+       "sort": "rel"
+      }
+     ]
+    },
+    "active": [],
+    "exhaustion": 0,
+    "concentration": null,
+    "spellcasting": {
+     "slotsUsed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "spells": []
+    },
+    "resources": [
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 2,
+      "name": "Web spell",
+      "note": "From Webbing: 5-ft cube, DC 15 Dexterity save, 1 minute. Swinging costs nothing",
+      "shortRegain": 1
+     }
+    ],
+    "inventory": [
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "p5x96fyb",
+      "name": "Calligrapher's Supplies"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "n5pbmqu3",
+      "name": "Fine Clothes"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "q11dmrlt",
+      "name": "Lamp"
+     },
+     {
+      "qty": 1,
+      "notes": "3 flasks",
+      "id": "o98gyzeg",
+      "name": "Oil"
+     },
+     {
+      "qty": 1,
+      "notes": "12 sheets",
+      "id": "kiaqw8p2",
+      "name": "Parchment"
+     },
+     {
+      "qty": 1,
+      "notes": "Uncommon magic item: a Weapon of Warning, made by Steel Man. You and allies within 30 ft have Advantage on initiative, and you all wake up when a fight starts. Hand Crossbow numbers with Bludgeoning damage.",
+      "id": "2io9z4q8",
+      "name": "Web-Shooter",
+      "weapon": {
+       "dice": "1d6",
+       "dtype": "Bludgeoning",
+       "kind": "Ranged",
+       "props": "Ammunition (Range 30/120), Light, Loading",
+       "mastery": "Vex",
+       "cat": "Martial",
+       "ability": null,
+       "magic": 0,
+       "ammo": {
+        "cur": 20,
+        "max": 20,
+        "name": "Webs"
+       }
+      },
+      "weight": 1,
+      "attune": true,
+      "attuned": true,
+      "effects": [
+       {
+        "t": "init",
+        "op": "adv",
+        "name": "Web-Shooter (Weapon of Warning)"
+       }
+      ]
+     },
+     {
+      "qty": 20,
+      "notes": "Refills for the Web-Shooter. Crossbow Bolts under the label.",
+      "id": "oua2mra4",
+      "name": "Webs (refill)",
+      "weight": 0.05
+     },
+     {
+      "qty": 1,
+      "notes": "Shortsword numbers with Bludgeoning damage. An ordinary Unarmed Strike cannot use Sneak Attack; this can.",
+      "id": "tk627r32",
+      "name": "Spider Punch",
+      "weapon": {
+       "dice": "1d6",
+       "dtype": "Bludgeoning",
+       "kind": "Melee",
+       "props": "Finesse, Light",
+       "mastery": "Vex",
+       "cat": "Martial",
+       "ability": null,
+       "magic": 0
+      },
+      "weight": 0
+     },
+     {
+      "qty": 1,
+      "notes": "Bonus Action after a Spider Punch. Shortsword numbers with Bludgeoning damage.",
+      "id": "0xsv8qz2",
+      "name": "Spider Kick",
+      "weapon": {
+       "dice": "1d6",
+       "dtype": "Bludgeoning",
+       "kind": "Melee",
+       "props": "Finesse, Light",
+       "mastery": "Vex",
+       "cat": "Martial",
+       "ability": null,
+       "magic": 0
+      },
+      "weight": 0
+     },
+     {
+      "qty": 1,
+      "notes": "Your Uncommon item. The subclass only gets wall crawling at level 9, so these cover it until then.",
+      "id": "i8xln16u",
+      "name": "Slippers of Spider Climbing",
+      "magic": 1,
+      "attune": true,
+      "attuned": true
+     },
+     {
+      "qty": 1,
+      "notes": "The suit. Machine washable.",
+      "id": "qz3jiy97",
+      "name": "Costume"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "8b6sxqbs",
+      "name": "Thieves' Tools"
+     },
+     {
+      "qty": 1,
+      "notes": "For fixing the Web-Shooter.",
+      "id": "7ykr8sjd",
+      "name": "Tinker's Tools"
+     },
+     {
+      "qty": 1,
+      "notes": "For brewing web fluid.",
+      "id": "5diiw881",
+      "name": "Alchemist's Supplies"
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "j5w2y904",
+      "name": "Potion of Healing"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "plmplcnl",
+      "name": "Backpack"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "28zcm1qt",
+      "name": "Bedroll"
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "mki3a09g",
+      "name": "Rations"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "ud2fv1k2",
+      "name": "Waterskin"
+     }
+    ],
+    "coins": {
+     "cp": 0,
+     "sp": 3,
+     "ep": 0,
+     "gp": 53,
+     "pp": 42
+    },
+    "wielded": "2io9z4q8",
+    "furyChoice": "",
+    "classFeatureNotes": "Altered: Altered: Natural Armor\nAltered: Natural Armor ability: Dexterity",
+    "alignment": "Neutral Good",
+    "appearance": "Homemade red and blue pajamas, ski goggles, and a spider on the chest that is clearly drawn in marker. It has seven legs.",
+    "backstory": "Peter Parkour sells drawings to the town newspaper, which keeps printing them under headlines about what a menace he is. A glowing spider bit him on a school trip to an alchemist's shop. Now walls are floors, he can feel danger coming, and he cannot stop making jokes about it. His aunt thinks he has a night job.",
+    "phys": {
+     "age": "18, barely",
+     "height": "5 ft 7 in",
+     "weight": "150 lb",
+     "eyes": "Hazel",
+     "hair": "Brown, always messy",
+     "skin": "Pale, bruised"
+    },
+    "physAsked": true,
+    "allies": "",
+    "equipment": {
+     "main": "tk627r32",
+     "off": "0xsv8qz2",
+     "ranged": "2io9z4q8",
+     "boots": "i8xln16u"
+    },
+    "masteries": [
+     "Web-Shooter",
+     "Spider Punch",
+     "Spider Kick"
+    ],
+    "choices": {
+     "Altered: Altered": [
+      "Natural Armor"
+     ],
+     "Altered: Natural Armor ability": [
+      "dex"
+     ]
+    },
+    "lineageGranted": [],
+    "inspiration": true,
+    "hotbar": [
+     {
+      "kind": "attack",
+      "id": "2io9z4q8"
+     },
+     {
+      "kind": "attack",
+      "id": "tk627r32"
+     },
+     {
+      "kind": "ability",
+      "name": "Webbing"
+     },
+     {
+      "kind": "ability",
+      "name": "Uncanny Dodge"
+     }
+    ],
+    "featMarks": [],
+    "ptText": "",
+    "summons": [],
+    "elixirs": [],
+    "prepBase": [],
+    "featRead": [],
+    "featBase": 1,
+    "recentCasts": [],
+    "spellWish": [],
+    "spellLoadouts": [],
+    "loadouts": [],
+    "pins": [
+     "init"
+    ],
+    "formulas": [],
+    "levelLog": [
+     {
+      "level": 1,
+      "at": "2026-12-23",
+      "summary": "Language: Halfling",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "languages": "Common, Common Sign Language, Goblin",
+       "skillProf": [],
+       "skillExpertise": [
+        "acrobatics",
+        "athletics"
+       ],
+       "masteries": [
+        "Crossbow, Hand",
+        "Shortsword"
+       ],
+       "spells": [],
+       "xp": 0
+      }
+     },
+     {
+      "level": 2,
+      "at": "2026-12-23",
+      "summary": "+7 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 0
+      }
+     },
+     {
+      "level": 3,
+      "at": "2026-12-23",
+      "summary": "+7 HP; Subclass: Arachnoid Stalker",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "subclass": "",
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 300
+      }
+     },
+     {
+      "level": 4,
+      "at": "2026-12-23",
+      "summary": "+7 HP; Feat: Nimble Physique; Dexterity 17→18",
+      "undo": {
+       "abil": {
+        "dex": 1
+       },
+       "feats": [
+        "Nimble Physique"
+       ],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 900
+      }
+     },
+     {
+      "level": 5,
+      "at": "2026-12-23",
+      "summary": "+7 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 2700
+      }
+     },
+     {
+      "level": 6,
+      "at": "2026-12-23",
+      "summary": "+7 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [
+        "perception",
+        "stealth"
+       ],
+       "masteries": [],
+       "spells": [],
+       "xp": 6500
+      }
+     }
+    ],
+    "levelFix": [],
+    "dead": null,
+    "deathLog": [],
+    "custom": [],
+    "spellfx": [],
+    "notes": ""
+   }
+  },
+  {
+   "role": "Big and angry",
+   "line": "Rage, then hit things. The fewest choices of the four.",
+   "ease": "Easiest",
+   "good": [
+    "Simple turns",
+    "Takes half damage from weapons",
+    "Hits very hard"
+   ],
+   "guide": [
+    {
+     "t": "First turn",
+     "s": [
+      "Tap [Activate] beside Rage, then [Use Rage]. It is a Bonus Action.",
+      "Tell the DM you turn big and green: Large, reach 10 ft.",
+      "Tell the DM your fumes are on: enemies within 30 ft move at half speed and save, Wisdom DC 14, or have Disadvantage against everyone but you."
+     ],
+     "n": true
+    },
+    {
+     "t": "Every turn",
+     "s": [
+      "Tap [Attack] beside Unarmed Strike. Do it twice.",
+      "Tap [Advantage] before [Roll d20]. That is Reckless Attack. Enemies get Advantage against you too.",
+      "On your first hit, tap Hulking Figure for 1d4 more. You can also push the target 5 ft.",
+      "Leap up to 30 ft for 10 ft of movement."
+     ],
+     "n": true
+    },
+    {
+     "t": "Get hurt",
+     "s": [
+      "While Raging, weapon damage is halved. Tap the HP bar, type the full number, tap [Resistant (half)], then [Damage]."
+     ]
+    },
+    {
+     "t": "Far away",
+     "s": [
+      "Tap [Attack] beside Thrown Car. Range 20 ft."
+     ]
+    },
+    {
+     "t": "Other serums",
+     "s": [
+      "Pick a different one when you Rage. Nothing to tap.",
+      "Reconstruction: at the start of each turn, spend a Hit Die to heal 1d12 + 3.",
+      "Ferocity: a hit also lets you attack a second enemy beside the first."
+     ]
+    },
+    {
+     "t": "Keep the Rage going",
+     "s": [
+      "Attack someone every turn, or spend a Bonus Action. Otherwise it ends. Tap [End] beside Rage."
+     ]
+    }
+   ],
+   "char": {
+    "schema": 3,
+    "id": "hero-incredible-bulk",
+    "name": "The Incredible Bulk",
+    "species": "Human",
+    "class": "Barbarian",
+    "subclass": "Path of the Experiment",
+    "level": 6,
+    "background": "Experiment",
+    "abilities": {
+     "str": 18,
+     "dex": 10,
+     "con": 16,
+     "int": 14,
+     "wis": 8,
+     "cha": 8
+    },
+    "saveProf": [
+     "str",
+     "con"
+    ],
+    "skillProf": [
+     "intimidation",
+     "medicine",
+     "athletics",
+     "nature",
+     "arcana",
+     "perception"
+    ],
+    "skillExpertise": [],
+    "xp": 14000,
+    "levelMode": "milestone",
+    "profs": {
+     "armor": [
+      "light",
+      "medium",
+      "shield"
+     ],
+     "weapons": [
+      "simple",
+      "martial"
+     ]
+    },
+    "profsText": "Alchemist's Supplies. Improvised weapons (Tavern Brawler)",
+    "languages": "Common, Giant, Orc",
+    "feats": [
+     "Altered",
+     "Tavern Brawler",
+     "Hulking Figure"
+    ],
+    "hp": {
+     "max": 65,
+     "cur": 65,
+     "temp": 0,
+     "base": 47,
+     "adjust": 0
+    },
+    "ac": {
+     "base": 10,
+     "bonus": 0,
+     "shield": false,
+     "dexCap": null,
+     "armorName": "",
+     "override": null
+    },
+    "speed": 30,
+    "initBonus": 0,
+    "size": "Medium",
+    "hitDice": {
+     "total": 6,
+     "spent": 0,
+     "die": 12
+    },
+    "deathSaves": {
+     "success": 0,
+     "fail": 0
+    },
+    "conditions": [],
+    "encumbrance": false,
+    "shop": {
+     "cart": [],
+     "later": [],
+     "lists": [
+      {
+       "id": "wl",
+       "name": "Wishlist",
+       "items": [],
+       "sort": "rel"
+      }
+     ]
+    },
+    "active": [],
+    "exhaustion": 0,
+    "concentration": null,
+    "spellcasting": {
+     "slotsUsed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "spells": []
+    },
+    "resources": [
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 4,
+      "name": "Rage",
+      "note": "",
+      "shortRegain": 1
+     }
+    ],
+    "inventory": [
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "5jm0oqag",
+      "name": "Alchemist's Supplies"
+     },
+     {
+      "qty": 1,
+      "notes": "Broken.",
+      "id": "p80b9u1a",
+      "name": "Manacles"
+     },
+     {
+      "qty": 1,
+      "notes": "Does not help.",
+      "id": "4gvw2wox",
+      "name": "Perfume"
+     },
+     {
+      "qty": 1,
+      "notes": "Ruined every single time.",
+      "id": "nzpc3s4j",
+      "name": "Travler's Clothes (with hooded cloak)"
+     },
+     {
+      "qty": 1,
+      "notes": "An improvised weapon: 1d4, range 20/60. Tavern Brawler gives proficiency. Whatever is nearby. Ask the DM for more dice if it really is a car.",
+      "id": "586z0153",
+      "name": "Thrown Car",
+      "weight": 0,
+      "weapon": {
+       "dice": "1d4",
+       "dtype": "Bludgeoning",
+       "kind": "Melee",
+       "props": "Thrown (Range 20/60)",
+       "mastery": "",
+       "cat": "Simple",
+       "ability": "str",
+       "magic": 0
+      }
+     },
+     {
+      "qty": 1,
+      "notes": "A Greatclub. It says STOP.",
+      "id": "82iy0h8d",
+      "name": "Street Sign",
+      "weapon": {
+       "dice": "1d8",
+       "dtype": "Bludgeoning",
+       "kind": "Melee",
+       "props": "Two-Handed",
+       "mastery": "Push",
+       "cat": "Simple",
+       "ability": null,
+       "magic": 0
+      },
+      "weight": 10
+     },
+     {
+      "qty": 1,
+      "notes": "Your Uncommon item, worn as indestructible purple shorts. The Hulking Figure bonuses (1d4 and Intimidation) are attached here because the app does not add them by itself.",
+      "id": "xrg18hgq",
+      "name": "Boots of Striding and Springing",
+      "magic": 1,
+      "attune": true,
+      "attuned": true,
+      "effects": [
+       {
+        "t": "dmg",
+        "v": "1d4",
+        "rider": true,
+        "once": true,
+        "allAttacks": true,
+        "name": "Hulking Figure",
+        "note": "Once per turn, Unarmed Strike. Bludgeoning damage.",
+        "when": {
+         "wield": "unarmed"
+        }
+       },
+       {
+        "t": "skill.intimidation",
+        "v": {
+         "abil": "str"
+        },
+        "name": "Hulking Figure"
+       },
+       {
+        "t": "skill.performance",
+        "v": {
+         "abil": "str"
+        },
+        "name": "Hulking Figure"
+       },
+       {
+        "t": "skill.persuasion",
+        "v": {
+         "abil": "str"
+        },
+        "name": "Hulking Figure"
+       }
+      ]
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "w1aon1i1",
+      "name": "Potion of Healing"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "5a0z7kuy",
+      "name": "Backpack"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "h05kr43v",
+      "name": "Bedroll"
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "92j4x99x",
+      "name": "Rations"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "dh05mirq",
+      "name": "Waterskin"
+     }
+    ],
+    "coins": {
+     "cp": 0,
+     "sp": 1,
+     "ep": 0,
+     "gp": 50,
+     "pp": 55
+    },
+    "wielded": "586z0153",
+    "furyChoice": "",
+    "classFeatureNotes": "Altered: Altered: Natural Weapons\nPrimal Knowledge: Perception\nImplant: Alchemical Injector",
+    "alignment": "Chaotic Neutral",
+    "appearance": "A tired scientist in a torn shirt, with a cracked glass injector humming between his shoulder blades. When he Rages: twelve feet of green muscle and one pair of purple shorts.",
+    "backstory": "Dr. Bruce Manner was testing a glowing green serum when the injector went off with him still attached to it. The serum never left. When he gets angry it floods his body, and everything nearby becomes debris. He would like a quiet lab, a cup of tea, and for people to stop poking him.",
+    "phys": {
+     "age": "41",
+     "height": "5 ft 9 in (12 ft angry)",
+     "weight": "128 lb (1,400 lb angry)",
+     "eyes": "Brown (green angry)",
+     "hair": "Dark, thinning",
+     "skin": "Pale (very green angry)"
+    },
+    "physAsked": true,
+    "allies": "",
+    "equipment": {
+     "boots": "xrg18hgq"
+    },
+    "masteries": [
+     "Street Sign",
+     "Maul",
+     "Greataxe"
+    ],
+    "choices": {
+     "Altered: Altered": [
+      "Natural Weapons"
+     ]
+    },
+    "lineageGranted": [],
+    "inspiration": true,
+    "hotbar": [
+     {
+      "kind": "attack",
+      "id": "unarmed:base"
+     },
+     {
+      "kind": "ability",
+      "name": "Rage"
+     },
+     {
+      "kind": "ability",
+      "name": "Reckless Attack"
+     }
+    ],
+    "featMarks": [],
+    "ptText": "",
+    "summons": [],
+    "elixirs": [],
+    "prepBase": [],
+    "featRead": [],
+    "featBase": 1,
+    "recentCasts": [],
+    "spellWish": [],
+    "spellLoadouts": [],
+    "loadouts": [],
+    "pins": [
+     "init"
+    ],
+    "formulas": [],
+    "levelLog": [
+     {
+      "level": 1,
+      "at": "2026-12-23",
+      "summary": "",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [
+        "Greatclub",
+        "Maul"
+       ],
+       "spells": [],
+       "xp": 0
+      }
+     },
+     {
+      "level": 2,
+      "at": "2026-12-23",
+      "summary": "+10 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 7,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 0
+      }
+     },
+     {
+      "level": 3,
+      "at": "2026-12-23",
+      "summary": "+10 HP; Subclass: Path of the Experiment",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 7,
+       "subclass": "",
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 300
+      }
+     },
+     {
+      "level": 4,
+      "at": "2026-12-23",
+      "summary": "+10 HP; Feat: Hulking Figure; Strength 17→18",
+      "undo": {
+       "abil": {
+        "str": 1
+       },
+       "feats": [
+        "Hulking Figure"
+       ],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 7,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [
+        "Greataxe"
+       ],
+       "spells": [],
+       "xp": 900
+      }
+     },
+     {
+      "level": 5,
+      "at": "2026-12-23",
+      "summary": "+10 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 7,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 2700
+      }
+     },
+     {
+      "level": 6,
+      "at": "2026-12-23",
+      "summary": "+10 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 7,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 6500
+      }
+     }
+    ],
+    "levelFix": [],
+    "dead": null,
+    "deathLog": [],
+    "custom": [],
+    "spellfx": [],
+    "notes": ""
+   }
+  },
+  {
+   "role": "Gadgets and blasts",
+   "line": "Flies, shoots from far away, casts spells. The most choices of the four.",
+   "ease": "Most choices",
+   "good": [
+    "Hard to hit",
+    "Fights from the air",
+    "A tool for every problem"
+   ],
+   "guide": [
+    {
+     "t": "Before the fight",
+     "s": [
+      "Fly: tell the DM. It takes an Action and lasts 1 hour, 30 ft a turn. Tap a Winged Boots dot. You have 4."
+     ]
+    },
+    {
+     "t": "Every turn",
+     "s": [
+      "Tap [Attack] beside Lightning Launcher. Do it twice. Range 90 ft.",
+      "On your first hit, tap Launcher, extra bolt for 1d6 more.",
+      "Repulsor push: one enemy within 30 ft saves, Strength DC 15, or moves 5 ft where you want. Tap [Bonus Action] at the top to mark it used."
+     ],
+     "n": true
+    },
+    {
+     "t": "Spells instead of blasting",
+     "s": [
+      "Tap [Cast], pick the slot level, then follow the button at the bottom.",
+      "Magic Missile: 3 darts, never miss. The roll is the damage for each dart.",
+      "Faerie Fire: enemies in a 20 ft cube save or everyone has Advantage against them.",
+      "Heat Metal: burn someone in metal armor, 2d8, no save.",
+      "More are in Play, Spells: Shatter and Thunderwave for groups, Mirror Image to be harder to hit."
+     ]
+    },
+    {
+     "t": "When you take fire, cold, lightning, acid or thunder",
+     "s": [
+      "Tap [Cast] beside Absorb Elements. It is a Reaction. That damage is halved."
+     ]
+    },
+    {
+     "t": "Chest reactor: once a day",
+     "s": [
+      "Tap the Spell-Refueling Ring dot. Open the Spells tab, tap [Adjust], tap one used slot. It is back."
+     ]
+    },
+    {
+     "t": "Change the suit after a rest",
+     "s": [
+      "Features tab, Armor Model, [Change]. Dreadnaught is the giant suit with a wrecking ball."
+     ]
+    }
+   ],
+   "char": {
+    "schema": 3,
+    "id": "hero-steel-man",
+    "name": "Steel Man",
+    "species": "Human",
+    "class": "Artificer",
+    "subclass": "Armorer",
+    "level": 6,
+    "background": "Noble",
+    "abilities": {
+     "str": 10,
+     "dex": 12,
+     "con": 14,
+     "int": 18,
+     "wis": 8,
+     "cha": 14
+    },
+    "saveProf": [
+     "con",
+     "int"
+    ],
+    "skillProf": [
+     "history",
+     "persuasion",
+     "arcana",
+     "investigation",
+     "perception",
+     "deception",
+     "performance",
+     "nature"
+    ],
+    "skillExpertise": [],
+    "xp": 14000,
+    "levelMode": "milestone",
+    "profs": {
+     "armor": [
+      "light",
+      "medium",
+      "shield",
+      "heavy"
+     ],
+     "weapons": [
+      "simple"
+     ]
+    },
+    "profsText": "Thieves' Tools, Tinker's Tools. Playing Card Set, Leatherworker's Tools, Woodcarver's Tools, Glassblower's Tools. Tools: Smith's Tools, Jeweler's Tools",
+    "languages": "Common, Dwarvish, Draconic",
+    "feats": [
+     "Skilled",
+     "Crafter",
+     "Telekinetic"
+    ],
+    "hp": {
+     "max": 45,
+     "cur": 45,
+     "temp": 0,
+     "base": 33,
+     "adjust": 0
+    },
+    "ac": {
+     "base": 10,
+     "bonus": 0,
+     "shield": false,
+     "dexCap": null,
+     "armorName": "",
+     "override": null
+    },
+    "speed": 30,
+    "initBonus": 0,
+    "size": "Medium",
+    "hitDice": {
+     "total": 6,
+     "spent": 0,
+     "die": 8
+    },
+    "deathSaves": {
+     "success": 0,
+     "fail": 0
+    },
+    "conditions": [],
+    "encumbrance": false,
+    "shop": {
+     "cart": [],
+     "later": [],
+     "lists": [
+      {
+       "id": "wl",
+       "name": "Wishlist",
+       "items": [],
+       "sort": "rel"
+      }
+     ]
+    },
+    "active": [],
+    "exhaustion": 0,
+    "concentration": null,
+    "spellcasting": {
+     "slotsUsed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "spells": [
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Light"
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Message"
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Absorb Elements"
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Detect Magic"
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Faerie Fire"
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "See Invisibility"
+      },
+      {
+       "prepared": true,
+       "always": true,
+       "name": "Magic Missile",
+       "source": "Armorer spells",
+       "fromSubclass": true
+      },
+      {
+       "prepared": true,
+       "always": true,
+       "name": "Thunderwave",
+       "source": "Armorer spells",
+       "fromSubclass": true
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Feather Fall"
+      },
+      {
+       "prepared": true,
+       "always": false,
+       "name": "Heat Metal"
+      },
+      {
+       "prepared": true,
+       "always": true,
+       "name": "Mirror Image",
+       "source": "Armorer spells",
+       "fromSubclass": true
+      },
+      {
+       "prepared": true,
+       "always": true,
+       "name": "Shatter",
+       "source": "Armorer spells",
+       "fromSubclass": true
+      },
+      {
+       "prepared": true,
+       "always": true,
+       "name": "Mage Hand",
+       "source": "Telekinetic"
+      },
+      {
+       "prepared": true,
+       "always": true,
+       "name": "Mending",
+       "source": "Tinker's Magic"
+      }
+     ]
+    },
+    "resources": [
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 3,
+      "name": "Fast Crafting",
+      "note": ""
+     },
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 4,
+      "name": "Tinker's Magic",
+      "note": ""
+     },
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 4,
+      "name": "Giant Stature",
+      "note": "Dreadnaught model"
+     },
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 1,
+      "name": "Drain Magic Item",
+      "note": ""
+     },
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 1,
+      "name": "Transmute Magic Item",
+      "note": ""
+     },
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 4,
+      "name": "Winged Boots",
+      "note": "Charges. 1 charge: fly 30 ft for 1 hour. Regain 1d4 at dawn"
+     },
+     {
+      "reset": "long",
+      "used": 0,
+      "max": 1,
+      "name": "Spell-Refueling Ring",
+      "note": "Bonus Action: regain one spent slot, level 3 or lower"
+     }
+    ],
+    "inventory": [
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "jk3838jh",
+      "name": "Playing Card Set"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "otsw8c9v",
+      "name": "Fine Clothes"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "3xoiivm1",
+      "name": "Perfume"
+     },
+     {
+      "qty": 1,
+      "notes": "Armor +1, made with your plan, and your Arcane Armor: no Strength requirement, and it cannot be removed against your will. The Launcher's extra 1d6 is attached here because the app does not roll it by itself.",
+      "id": "16edi4r7",
+      "name": "Steel Suit (Plate Armor +1)",
+      "armor": {
+       "type": "Plate Armor"
+      },
+      "weight": 65,
+      "magic": 1,
+      "effects": [
+       {
+        "t": "dmg",
+        "v": "1d6",
+        "rider": true,
+        "once": true,
+        "allAttacks": true,
+        "name": "Launcher, extra bolt",
+        "note": "Once per turn. Lightning damage.",
+        "when": {
+         "via": "Lightning Launcher"
+        }
+       }
+      ]
+     },
+     {
+      "qty": 1,
+      "notes": "Your Uncommon item. Jet boots.",
+      "id": "loewgl7o",
+      "name": "Winged Boots",
+      "magic": 1,
+      "attune": true,
+      "attuned": true
+     },
+     {
+      "qty": 1,
+      "notes": "The glowing chest reactor. Made with your plan. As a Bonus Action, get back one used slot (1st to 3rd level). Works once a day.",
+      "id": "gpczsz7r",
+      "name": "Spell-Refueling Ring",
+      "weight": 0,
+      "slot": "ring",
+      "attune": true,
+      "attuned": true
+     },
+     {
+      "qty": 1,
+      "notes": "Needed to change the suit's model.",
+      "id": "y4i3czk5",
+      "name": "Smith's Tools"
+     },
+     {
+      "qty": 1,
+      "notes": "Needed for Replicate Magic Item.",
+      "id": "nfn1ssy8",
+      "name": "Tinker's Tools"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "wtad9q4s",
+      "name": "Thieves' Tools"
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "w4wlm5wk",
+      "name": "Potion of Healing"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "3nywx7q7",
+      "name": "Backpack"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "tscjpu4h",
+      "name": "Bedroll"
+     },
+     {
+      "qty": 3,
+      "notes": "",
+      "id": "ext2985w",
+      "name": "Rations"
+     },
+     {
+      "qty": 1,
+      "notes": "",
+      "id": "g0s4ur1o",
+      "name": "Waterskin"
+     }
+    ],
+    "coins": {
+     "cp": 0,
+     "sp": 3,
+     "ep": 0,
+     "gp": 54,
+     "pp": 55
+    },
+    "wielded": "",
+    "furyChoice": "",
+    "classFeatureNotes": "Magic items made: Armor +1 (own suit), Spell-Refueling Ring (own), Weapon of Warning (Spider Boy's Web-Shooter)",
+    "alignment": "Chaotic Good",
+    "appearance": "A sleek suit of red and gold plate with glowing palms and a ring of blue light in the chest. Out of the suit: sunglasses indoors and a goatee that has its own barber.",
+    "backstory": "Tony Starch inherited a weapons company and a castle, in that order. Bandits locked him in a cave and told him to build them a siege engine. He built a suit of armor instead and left through the wall. He now fights evil, pays for everything, and tells people about both.",
+    "phys": {
+     "age": "45",
+     "height": "6 ft 1 in",
+     "weight": "185 lb",
+     "eyes": "Brown",
+     "hair": "Dark, expensive",
+     "skin": "Tan"
+    },
+    "physAsked": true,
+    "allies": "",
+    "equipment": {
+     "armor": "16edi4r7",
+     "boots": "loewgl7o",
+     "ring1": "gpczsz7r"
+    },
+    "masteries": [],
+    "choices": {
+     "Magic Item Plans": [
+      "Armor +1",
+      "Spell-Refueling Ring",
+      "Weapon of Warning",
+      "Returning Weapon",
+      "Helm of Awareness"
+     ],
+     "Armor Model": [
+      "Infiltrator"
+     ],
+     "Tools of the Trade": [
+      "Jeweler's Tools"
+     ]
+    },
+    "lineageGranted": [],
+    "inspiration": true,
+    "hotbar": [
+     {
+      "kind": "attack",
+      "id": "unarmed:Lightning Launcher"
+     },
+     {
+      "kind": "spell",
+      "name": "Magic Missile"
+     },
+     {
+      "kind": "spell",
+      "name": "Faerie Fire"
+     },
+     {
+      "kind": "spell",
+      "name": "Heat Metal"
+     },
+     {
+      "kind": "spell",
+      "name": "Absorb Elements"
+     }
+    ],
+    "featMarks": [],
+    "ptText": "Tools: Smith's Tools, Jeweler's Tools",
+    "summons": [],
+    "elixirs": [],
+    "prepBase": [
+     "Absorb Elements",
+     "Detect Magic",
+     "Faerie Fire",
+     "See Invisibility",
+     "Feather Fall",
+     "Heat Metal"
+    ],
+    "featRead": [],
+    "featBase": 1,
+    "recentCasts": [],
+    "spellWish": [],
+    "spellLoadouts": [],
+    "loadouts": [],
+    "pins": [
+     "init"
+    ],
+    "formulas": [],
+    "levelLog": [
+     {
+      "level": 1,
+      "at": "2026-12-23",
+      "summary": "",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [
+        "Light",
+        "Message",
+        "Absorb Elements",
+        "Detect Magic"
+       ],
+       "xp": 0
+      }
+     },
+     {
+      "level": 2,
+      "at": "2026-12-23",
+      "summary": "+7 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [
+        "Faerie Fire"
+       ],
+       "xp": 0
+      }
+     },
+     {
+      "level": 3,
+      "at": "2026-12-23",
+      "summary": "+7 HP; Subclass: Armorer; Subclass spells: Magic Missile, Thunderwave",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "subclass": "",
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [
+        "Catapult",
+        "Magic Missile",
+        "Thunderwave"
+       ],
+       "xp": 300
+      }
+     },
+     {
+      "level": 4,
+      "at": "2026-12-23",
+      "summary": "+7 HP; Feat: Telekinetic; Intelligence 17→18",
+      "undo": {
+       "abil": {
+        "int": 1
+       },
+       "feats": [
+        "Telekinetic"
+       ],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [
+        "Feather Fall"
+       ],
+       "xp": 900
+      }
+     },
+     {
+      "level": 5,
+      "at": "2026-12-23",
+      "summary": "+7 HP; Subclass spells: Mirror Image, Shatter",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [
+        "Heat Metal",
+        "Mirror Image",
+        "Shatter"
+       ],
+       "xp": 2700
+      }
+     },
+     {
+      "level": 6,
+      "at": "2026-12-23",
+      "summary": "+7 HP",
+      "undo": {
+       "abil": {},
+       "feats": [],
+       "choices": {},
+       "profs": {
+        "armor": [],
+        "weapons": []
+       },
+       "hp": 5,
+       "skillProf": [],
+       "skillExpertise": [],
+       "masteries": [],
+       "spells": [],
+       "xp": 6500
+      }
+     }
+    ],
+    "levelFix": [],
+    "dead": null,
+    "deathLog": [],
+    "custom": [],
+    "spellfx": [],
+    "notes": ""
+   }
+  }
+ ]
+}

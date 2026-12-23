@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.17";
+export const VERSION = "0.2.18";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.18",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "Four level 6 characters ready to play, each with a guide.",
+    groups: [
+      { title: "Level 6 game", items: [
+        "Home has a Level 6 game card with four characters to choose from.",
+        "Each character has a guide that names the buttons to tap.",
+        "The Play tab has a Guide button for these characters."
+      ] },
+      { title: "Fixes", items: [
+        "Resistance labels under the HP bar are readable.",
+        "The class icon on Home shows in the light theme."
+      ] }
+    ]
+  },
   {
     v: "0.2.17",
     date: "2026-12-23",

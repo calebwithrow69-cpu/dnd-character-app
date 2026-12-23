@@ -2,6 +2,7 @@
 // it takes. Laptop: sections rail | list | detail panel with a roll log. Phone: one column.
 // Tap a name to read it; the button on the right does it. Buttons dim when something
 // is missing (the action itself, a spell slot, a use) and tapping one says why.
+import { osGuideBtn } from "./oneshot.js";
 import { timeline, leftLabel } from "../duration.js";
 import { esc, ICONS, formatText, hotbarToggle } from "../ui.js";
 import { playEntries, playShow, levelTrack, SOURCES, favRef, favIndex, hitOf } from "../play.js";
@@ -199,7 +200,7 @@ export function playTab(app, c, d) {
   const keys = app.prefs.keys !== false;
   return `<div class="pm ${keys ? "withkeys" : ""}">
     <div class="pm-cmd">
-      <div class="r pm-top">${trackerOut}
+      <div class="r pm-top">${trackerOut}${osGuideBtn(app)}
         <label class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input id="pm-q" type="search" placeholder="Search" aria-label="Search abilities" value="${esc(app.playQ || "")}" autocomplete="off"><kbd>/</kbd></label>
         <div class="psm"><button class="btn sm showbtn" data-a="playShowMenu" aria-expanded="${!!app.playShowMenu}" aria-haspopup="true">Sort <b>${esc(SORTS.find(x => x[0] === sortBy)[1])}</b></button>
           ${app.playShowMenu ? `<div class="psm-menu" role="group" aria-label="Sort and show"><h3>Sort</h3>${SORTS.map(([k, l]) => `<button class="src" data-a="playSort" data-k="${k}" role="radio" aria-checked="${sortBy === k}" aria-pressed="${sortBy === k}"><span class="bx rad"></span>${l}</button>`).join("")}<h3>Show</h3>${SOURCES.map(([k, l]) => `<button class="src" data-a="playShow" data-k="${k}" role="checkbox" aria-checked="${show[k]}" aria-pressed="${show[k]}"><span class="bx">${CHECK}</span>${l} <b>${all.filter(e => (e.type === "std" ? "std" : e.type) === k).length}</b></button>`).join("")}</div>` : ""}</div></div>

@@ -107,6 +107,7 @@ import { levelPrefill, PLAN_FIELDS, STEP_FIELDS, trim as trimPlan, planEmpty, pr
 import { plannerEnv, planSource } from "./views/planner.js";
 import { buildsOf, findBuild } from "./views/builds.js";
 import * as BLD from "./builds.js";
+import { osOn, osFind, renderOneshot } from "./views/oneshot.js"; // temporary
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
@@ -226,6 +227,7 @@ async function init() {
   }
 
   fetch("data/seed-gandork.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.seedGandork = d; if (APP.screen === "roster" || APP.screen === "home") render(); }).catch(() => { });
+  fetch("data/oneshot.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.oneshot = d; if (APP.screen === "home" || (APP.screen === "sheet" && !APP.modal && !APP.roll)) render(); }).catch(() => { }); // temporary: ready-made characters
   fetch("data/seed-rylan.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.seedRylan = d; if (APP.screen === "roster" || APP.screen === "home") render(); }).catch(() => { });
 
   APP.screen = "home";
@@ -547,6 +549,7 @@ function renderNow() {
 
   if (APP.screen === "locked") { cxStop(); mount.innerHTML = renderUnlock(APP); modalRoot.innerHTML = ""; rollRoot.innerHTML = ""; return; }
   if (APP.screen === "home") mount.innerHTML = renderHome(APP);
+  else if (APP.screen === "oneshot" && osOn(APP)) mount.innerHTML = renderOneshot(APP);
   else if (APP.screen === "rules") mount.innerHTML = renderRulesPage(APP);
   else if (APP.screen === "roster") mount.innerHTML = renderRoster(APP);
   else if (APP.screen === "dm" && APP.dm) mount.innerHTML = renderDm(APP);
@@ -1682,6 +1685,16 @@ const ACTIONS = {
   tourSkip() { skipTour(); },
   tourLater(el) { tourMark(el.dataset.id, "skipped"); render(); },
   tourNoop() {},
+  osOpen() { APP.osSel = null; APP.screen = "oneshot"; APP.char = null; render(); window.scrollTo(0, 0); },
+  osSel(el) { APP.osSel = el.dataset.id; render(); window.scrollTo(0, 0); },
+  osBack() { APP.osSel = null; render(); window.scrollTo(0, 0); },
+  osPlay(el) { // a character already on this device is opened, never overwritten
+    const x = osFind(APP, el.dataset.id); if (!x) return;
+    if (!store.getCharacter(x.char.id)) store.saveCharacter(store.normalize(JSON.parse(JSON.stringify(x.char)), APP.library));
+    ACTIONS.openChar({ dataset: { id: x.char.id } });
+    APP.classicSub = "play"; render(); window.scrollTo(0, 0);
+  },
+  osGuide() { openModal({ type: "osGuide" }); },
   goHome() { APP.screen = "home"; APP.char = null; render(); window.scrollTo(0, 0); },
   goRoster() { APP.startFrom = null; APP.screen = "roster"; render(); window.scrollTo(0, 0); },
   async goNotes() {

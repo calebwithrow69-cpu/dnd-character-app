@@ -1,3 +1,4 @@
+import { osGuideModal } from "./oneshot.js";
 import { renderJump } from "./jump.js";
 import { planRows, renderClassSummary } from "./levelup.js";
 import { renderBuildView, renderBuildSave, renderBuildRename, renderBuildExport, renderBuildImport } from "./builds.js";
@@ -79,6 +80,7 @@ function renderModalInner(app) {
     case "tourAsk": { const T = { home: ["Home tour", "Goes to Home."], sheet: ["Sheet tour", "Opens your last character."], dm: ["DM tour", "Opens DM mode."] }[m.id] || ["Tour", ""];
       return modalShell(`Start the ${T[0]}?`, `<p>${T[1]}</p>`, `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="tourConfirm">Start</button>`); }
     case "homeMenu": return renderHomeMenu(app, m);
+    case "osGuide": return osGuideModal(app); // temporary
     case "more": return app.char ? renderCharMore(app) : renderHomeMore(app);
     case "restPick": return modalShell("Rest", `<div class="stack"><button class="btn block" data-a="openShortRest">Short rest</button><button class="btn block" data-a="openLongRest">Long rest</button></div>`, `<button class="btn" data-a="closeModal">Cancel</button>`);
     case "resetApp": return modalShell("Reset app", `<div class="stack"><p class="sub2">Erases every character, note and setting on this device.</p>
