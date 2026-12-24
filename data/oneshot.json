@@ -15,6 +15,7 @@
    "t": "Roll an attack",
    "s": [
     "Tap [Attack], then [Roll d20], then [Continue]. Tell the DM the attack roll.",
+    "To use another weapon, pick it at the top before you roll. You can change between attacks.",
     "If you have Advantage, tap [Advantage] before rolling.",
     "On a hit, tap any extra damage shown under Bonuses. Then tap [Roll damage].",
     "On a miss, tap [Close]."
@@ -233,7 +234,7 @@
      {
       "qty": 1,
       "notes": "Uncommon magic item: a Returning Weapon (+1, flies back to your hand after every throw). Trident numbers with Bludgeoning damage. It is the same shield you wear, so it weighs nothing extra.",
-      "id": "r30xyo5j",
+      "id": "ymw8q0rb",
       "name": "Maple Shield Throw",
       "weapon": {
        "dice": "1d8",
@@ -250,7 +251,7 @@
      {
       "qty": 1,
       "notes": "Splint Armor. Disadvantage on Stealth.",
-      "id": "x469qhjs",
+      "id": "spmlg23f",
       "name": "Maple Scale Suit (Splint)",
       "armor": {
        "type": "Splint Armor"
@@ -260,56 +261,56 @@
      {
       "qty": 1,
       "notes": "An ordinary Shield (+2 AC). The magic is in the throw.",
-      "id": "0o5yk65i",
+      "id": "au5gsezm",
       "name": "Maple Leaf Shield",
       "weight": 6
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "cv89uuo4",
+      "id": "39rvo6o5",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "0pj2vj84",
+      "id": "f4c1ugly",
       "name": "Healer's Kit"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "vrljbfmr",
+      "id": "oplu18au",
       "name": "Traveler's Clothes"
      },
      {
       "qty": 1,
       "notes": "For sketching.",
-      "id": "nq262amd",
+      "id": "k3fxqgu2",
       "name": "Painter's Supplies"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "4jvh0s57",
+      "id": "m8oiizvj",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "rnqlyjzj",
+      "id": "nytaqtwt",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "7budfing",
+      "id": "0ub9qxue",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "xtzmkizt",
+      "id": "p3h11zzj",
       "name": "Waterskin"
      }
     ],
@@ -337,9 +338,9 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "main": "r30xyo5j",
-     "off": "0o5yk65i",
-     "armor": "x469qhjs"
+     "main": "ymw8q0rb",
+     "off": "au5gsezm",
+     "armor": "spmlg23f"
     },
     "masteries": [
      "Maple Shield Throw",
@@ -359,7 +360,7 @@
     "hotbar": [
      {
       "kind": "attack",
-      "id": "r30xyo5j"
+      "id": "ymw8q0rb"
      },
      {
       "kind": "ability",
@@ -554,7 +555,7 @@
     {
      "t": "Up close",
      "s": [
-      "Open the Sheet tab. Under Weapons and damage, tap [Attack] beside Spider Punch.",
+      "Tap [Attack] beside Web-Shooter, then pick Spider Punch at the top before [Roll d20].",
       "If you did not swing this turn, add a Spider Kick: Play tab, Light weapon extra attack, [Attack]. It is your Bonus Action."
      ]
     },
@@ -708,37 +709,37 @@
      {
       "qty": 1,
       "notes": "",
-      "id": "f7r0f69u",
+      "id": "aj000ewz",
       "name": "Calligrapher's Supplies"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "w9zhhkwz",
+      "id": "c9bs0tai",
       "name": "Fine Clothes"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "ryopyq47",
+      "id": "yv9zno9n",
       "name": "Lamp"
      },
      {
       "qty": 1,
       "notes": "3 flasks",
-      "id": "0g9llp7b",
+      "id": "28semmkk",
       "name": "Oil"
      },
      {
       "qty": 1,
       "notes": "12 sheets",
-      "id": "prt0hmuu",
+      "id": "4r6ssv69",
       "name": "Parchment"
      },
      {
       "qty": 1,
       "notes": "Uncommon magic item: a Weapon of Warning, made by Steel Man. You and allies within 30 ft have Advantage on initiative, and you all wake up when a fight starts. Hand Crossbow numbers with Bludgeoning damage.",
-      "id": "u89f7x74",
+      "id": "svrd0vk3",
       "name": "Web-Shooter",
       "weapon": {
        "dice": "1d6",
@@ -769,14 +770,14 @@
      {
       "qty": 20,
       "notes": "Refills for the Web-Shooter. Crossbow Bolts under the label.",
-      "id": "1fhx5r7m",
+      "id": "8qovk2aw",
       "name": "Webs (refill)",
       "weight": 0.05
      },
      {
       "qty": 1,
       "notes": "Shortsword numbers with Bludgeoning damage. An ordinary Unarmed Strike cannot use Sneak Attack; this can.",
-      "id": "cp2p0vob",
+      "id": "uppjvnv0",
       "name": "Spider Punch",
       "weapon": {
        "dice": "1d6",
@@ -793,7 +794,7 @@
      {
       "qty": 1,
       "notes": "Bonus Action after a Spider Punch. Shortsword numbers with Bludgeoning damage.",
-      "id": "ehykelof",
+      "id": "6mz0rf86",
       "name": "Spider Kick",
       "weapon": {
        "dice": "1d6",
@@ -810,7 +811,7 @@
      {
       "qty": 1,
       "notes": "Your Uncommon item. The subclass only gets wall crawling at level 9, so these cover it until then.",
-      "id": "q833mvzp",
+      "id": "mhxzdpit",
       "name": "Slippers of Spider Climbing",
       "magic": 1,
       "attune": true,
@@ -819,55 +820,55 @@
      {
       "qty": 1,
       "notes": "The suit. Machine washable.",
-      "id": "n3s24oth",
+      "id": "85kbf2gk",
       "name": "Costume"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "fn5hnwzq",
+      "id": "69vgh2ww",
       "name": "Thieves' Tools"
      },
      {
       "qty": 1,
       "notes": "For fixing the Web-Shooter.",
-      "id": "z8ygb52a",
+      "id": "pd8amcc2",
       "name": "Tinker's Tools"
      },
      {
       "qty": 1,
       "notes": "For brewing web fluid.",
-      "id": "pijb9yet",
+      "id": "80b7k34u",
       "name": "Alchemist's Supplies"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "b0rdcuo7",
+      "id": "ti0y9m88",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "ayv6j2qg",
+      "id": "ujycgzoi",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "kheut77m",
+      "id": "8hwllbf6",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "6oxudnqp",
+      "id": "56pf2c6t",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "zvndow8r",
+      "id": "trfcw5wl",
       "name": "Waterskin"
      }
     ],
@@ -878,7 +879,7 @@
      "gp": 53,
      "pp": 42
     },
-    "wielded": "u89f7x74",
+    "wielded": "svrd0vk3",
     "furyChoice": "",
     "classFeatureNotes": "Altered: Altered: Natural Armor\nAltered: Natural Armor ability: Dexterity",
     "alignment": "Neutral Good",
@@ -895,10 +896,10 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "main": "cp2p0vob",
-     "off": "ehykelof",
-     "ranged": "u89f7x74",
-     "boots": "q833mvzp"
+     "main": "uppjvnv0",
+     "off": "6mz0rf86",
+     "ranged": "svrd0vk3",
+     "boots": "mhxzdpit"
     },
     "masteries": [
      "Web-Shooter",
@@ -918,11 +919,11 @@
     "hotbar": [
      {
       "kind": "attack",
-      "id": "u89f7x74"
+      "id": "svrd0vk3"
      },
      {
       "kind": "attack",
-      "id": "cp2p0vob"
+      "id": "uppjvnv0"
      },
      {
       "kind": "ability",
@@ -1272,31 +1273,31 @@
      {
       "qty": 1,
       "notes": "",
-      "id": "5hf4nes3",
+      "id": "4t1jfjtt",
       "name": "Alchemist's Supplies"
      },
      {
       "qty": 1,
       "notes": "Broken.",
-      "id": "ivwyco2u",
+      "id": "94u4jbdf",
       "name": "Manacles"
      },
      {
       "qty": 1,
       "notes": "Does not help.",
-      "id": "zepxd6jn",
+      "id": "udl79xph",
       "name": "Perfume"
      },
      {
       "qty": 1,
       "notes": "Ruined every single time.",
-      "id": "1wsa175i",
+      "id": "hkmjwmgl",
       "name": "Travler's Clothes (with hooded cloak)"
      },
      {
       "qty": 1,
       "notes": "An improvised weapon: 1d4, range 20/60. Tavern Brawler gives proficiency. Whatever is nearby. Ask the DM for more dice if it really is a car.",
-      "id": "43zaho98",
+      "id": "r9ibz8n8",
       "name": "Thrown Car",
       "weight": 0,
       "weapon": {
@@ -1313,7 +1314,7 @@
      {
       "qty": 1,
       "notes": "A Greatclub. It says STOP.",
-      "id": "3xx2gfbv",
+      "id": "mtwjfaeo",
       "name": "Street Sign",
       "weapon": {
        "dice": "1d8",
@@ -1330,7 +1331,7 @@
      {
       "qty": 1,
       "notes": "Your Uncommon item, worn as indestructible purple shorts.",
-      "id": "1dxn74aa",
+      "id": "hvow4h9q",
       "name": "Boots of Striding and Springing",
       "magic": 1,
       "attune": true,
@@ -1339,31 +1340,31 @@
      {
       "qty": 3,
       "notes": "",
-      "id": "48l5g8bs",
+      "id": "55uyvejr",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "2thn5jmo",
+      "id": "xoik3xbg",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "fopgj085",
+      "id": "urmjv2jl",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "xeghdtnw",
+      "id": "agrftn25",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "chm1dqth",
+      "id": "f5oxg7zu",
       "name": "Waterskin"
      }
     ],
@@ -1374,7 +1375,7 @@
      "gp": 50,
      "pp": 55
     },
-    "wielded": "43zaho98",
+    "wielded": "r9ibz8n8",
     "furyChoice": "",
     "classFeatureNotes": "Altered: Altered: Natural Weapons\nPrimal Knowledge: Perception\nImplant: Alchemical Injector",
     "alignment": "Chaotic Neutral",
@@ -1391,7 +1392,7 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "boots": "1dxn74aa"
+     "boots": "hvow4h9q"
     },
     "masteries": [
      "Street Sign",
@@ -1867,25 +1868,25 @@
      {
       "qty": 1,
       "notes": "",
-      "id": "nsivl5j1",
+      "id": "esmc6xek",
       "name": "Playing Card Set"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "8yg5xzvi",
+      "id": "srazedpw",
       "name": "Fine Clothes"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "94moj9uo",
+      "id": "ji4c59g3",
       "name": "Perfume"
      },
      {
       "qty": 1,
       "notes": "Armor +1, made with your plan, and your Arcane Armor: no Strength requirement, and it cannot be removed against your will.",
-      "id": "1mc6kdsg",
+      "id": "eg8xabsh",
       "name": "Steel Suit (Plate Armor +1)",
       "armor": {
        "type": "Plate Armor"
@@ -1896,7 +1897,7 @@
      {
       "qty": 1,
       "notes": "Your Uncommon item. Jet boots.",
-      "id": "5vehouhe",
+      "id": "h2w1bgq7",
       "name": "Winged Boots",
       "magic": 1,
       "attune": true,
@@ -1905,7 +1906,7 @@
      {
       "qty": 1,
       "notes": "The glowing chest reactor. Made with your plan. As a Bonus Action, get back one used slot (1st to 3rd level). Works once a day.",
-      "id": "pgt3fxxk",
+      "id": "r14itiqz",
       "name": "Spell-Refueling Ring",
       "weight": 0,
       "slot": "ring",
@@ -1915,49 +1916,49 @@
      {
       "qty": 1,
       "notes": "Needed to change the suit's model.",
-      "id": "7uv178lm",
+      "id": "g66fcgep",
       "name": "Smith's Tools"
      },
      {
       "qty": 1,
       "notes": "Needed for Replicate Magic Item.",
-      "id": "fyhljc1h",
+      "id": "1dgefq0e",
       "name": "Tinker's Tools"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "c49rx8r8",
+      "id": "435js1v4",
       "name": "Thieves' Tools"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "xeyq5z4d",
+      "id": "mr47gud4",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "1fqd5ny8",
+      "id": "mcep1ws6",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "vrr224k7",
+      "id": "imjzps4t",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "1td8bvyh",
+      "id": "9zgfatgh",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "wktmr9br",
+      "id": "kz4w2k0h",
       "name": "Waterskin"
      }
     ],
@@ -1985,9 +1986,9 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "armor": "1mc6kdsg",
-     "boots": "5vehouhe",
-     "ring1": "pgt3fxxk"
+     "armor": "eg8xabsh",
+     "boots": "h2w1bgq7",
+     "ring1": "r14itiqz"
     },
     "masteries": [],
     "choices": {

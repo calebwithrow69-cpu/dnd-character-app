@@ -5730,3 +5730,7 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .rc-atot[hidden]{display:none}
 /* Windows an ability's button opens (js/views/usewin.js): the name above each group of choices */
 .usepick-l{margin:16px 0 0;font:600 .9rem/1.4 var(--label);color:var(--ink)}
+/* Weapon choice at the top of the attack step */
+.rc-weap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.rc-weap[hidden]{display:none}
+.rc-weap .rs-chip{animation:none;min-height:44px;padding:6px 12px;text-align:center}
+.rc-weap .rs-chip small{font-family:var(--mono)}

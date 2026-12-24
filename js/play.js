@@ -4,7 +4,7 @@
 // The standard-action wording below is a short summary, not rules text.
 import { buildCombat, turnBlock } from "./combat.js";
 import { isUnarmedId, unarmedWeapons } from "./attackctx.js";
-import { itemCategory, weaponsOf, itemById } from "./gear.js";
+import { itemCategory, weaponsOf, itemById, fits } from "./gear.js";
 import { findByName, findFeat } from "./data.js";
 import { optionNames, optionGroup, tableCounts } from "./progression.js";
 import { weaponNumbers, fmtMod, slotRows } from "./rules.js";
@@ -39,14 +39,14 @@ const STD = [
   { id: "interact", name: "Interact with an object", cost: "Other", text: "Once per turn you can interact with one object or feature as part of another action or your movement, such as opening a door or drawing a weapon." }
 ];
 
-const POTION = /^potion of (greater |superior |supreme )?healing/i;
-const POTION_ROLL = { "": "2d4+2", greater: "4d4+4", superior: "8d4+8", supreme: "10d4+20" };
+const POTION = /^potion of (greater |superior |supreme |ultimate )?healing/i; // "Ultimate" is the group's name for Supreme
+const POTION_ROLL = { "": "2d4+2", greater: "4d4+4", superior: "8d4+8", supreme: "10d4+20", ultimate: "10d4+20" };
 export function healingFormula(name) {
   const m = POTION.exec(String(name || "").trim());
   return m ? POTION_ROLL[(m[1] || "").trim().toLowerCase()] : null;
 }
 
-// The weapon in your hand: the one you chose with Swap weapon, else the main-hand
+// The weapon in your hand: the one you last attacked with or picked, else the main-hand
 // weapon, else the first one in the bag. Only that weapon can be attacked with here.
 export function wieldedId(c) {
   const ws = weaponsOf(c);
@@ -55,6 +55,15 @@ export function wieldedId(c) {
   if (main && ws.some(w => w.id === main)) return main;
   return ws.length ? ws[0].id : "";
 }
+
+// The character with this weapon in the main hand (a copy). A two-handed weapon does not push a shield or second weapon out: the slot stays as it was.
+export function drawWeapon(c, id) {
+  const it = itemById(c, id), eq = c.equipment || {}, worn = Object.values(eq).includes(id);
+  const move = eq.main && !worn && it && it.weapon && fits(it, "main", c) === true && !(eq.off && /two-handed/i.test(it.weapon.props || ""));
+  return { ...c, wielded: id, equipment: move ? { ...eq, main: id } : eq };
+}
+// Weapons to choose from for an attack of the Attack action. The off-hand weapon has its own extra attack.
+export const attackChoices = (c, id) => weaponsOf(c).filter(w => !isUnarmedId(w.id) && (w.id === id || (w.id !== (c.equipment || {}).off && !(w.weapon.ammo && w.weapon.ammo.cur <= 0))));
 
 const isLight = it => /\blight\b/i.test((it && it.weapon && it.weapon.props) || ""), isMelee = it => it.weapon.kind !== "Ranged";
 // The weapons an attack from an ability can use (see `kind` in interactions.js): what is in hand, plus Unarmed Strike where allowed.
@@ -172,15 +181,14 @@ export function playEntries(app, c, d) {
       sub: kids.length ? `${kids.length} abilit${kids.length === 1 ? "y" : "ies"}` : gist(f && f.text),
       detail: { kind: "feat", name }, text: f ? f.text : "" });
   });
-  // Swap weapon and the Starry Form arrow
-  const ws = weaponsOf(c);
-  if (ws.length) {
-    const cur = ws.find(w => w.id === wid);
-    out.push({ id: "x:swap", name: "Swap weapon", cost: "Bonus", src: "Attack", type: "attack", kind: "Ability",
-      block: turnBlock(c, turn, "Bonus", false) || (ws.length < 2 ? "No other weapon in your bag." : ""),
-      act: { a: "openSwap" }, sub: `In hand: ${cur ? cur.name : "nothing"}`,
-      text: "Draw a different weapon from your bag as a Bonus Action. You can only attack with the weapon in your hand." });
+  // Weapons are swapped in the attack window. This row is only for when that window cannot offer it: Quick roll, or no ammunition left.
+  const ws = weaponsOf(c), inHand = ws.find(w => w.id === wid), empty = !!(inHand && inHand.weapon.ammo && inHand.weapon.ammo.cur <= 0);
+  if (ws.length > 1 && (empty || (app.prefs && app.prefs.rollquick === "on"))) {
+    out.push({ id: "x:swap", name: "Swap weapon", cost: "Other", free: true, src: "Attack", type: "attack", kind: "Ability",
+      block: "", act: { a: "openSwap" }, sub: `In hand: ${inHand ? inHand.name : "nothing"}`,
+      text: "Part of an attack you make with the Attack action. You attack with the weapon in your hand." });
   }
+  // The Starry Form arrow
   const si = d.spellInfo;
   if (si && starryOn(c)) {
     const dice = c.level >= 10 ? "2d8" : "1d8";
@@ -193,11 +201,11 @@ export function playEntries(app, c, d) {
     if (!USABLE_ITEM(it)) return;
     const cat = itemCategory(it), qty = it.qty || 0;
     if (qty <= 0) return;
-    const cost = cat === "potion" ? "Bonus" : "Action";
+    const cost = cat === "potion" ? "Bonus" : "Action", heals = healingFormula(it.name), either = heals && app.prefs && app.prefs.potionmax;
     out.push({ id: "i:" + it.id, name: it.name, cost, src: cat === "potion" ? "Potion" : cat === "scroll" ? "Scroll" : "Wand", type: "item", kind: "Ability",
-      block: turnBlock(c, turn, cost, false), res: { cur: qty, max: null, label: "left" },
+      block: turnBlock(c, turn, cost, false) && (either ? turnBlock(c, turn, "Action", false) : turnBlock(c, turn, cost, false)), res: { cur: qty, max: null, label: "left" },
       text: it.notes || (cat === "potion" ? "Drinking a potion takes a Bonus Action." : "Uses the action its spell needs."), act: { a: "useItem", id: it.id }, itemId: it.id,
-      sub: healingFormula(it.name) ? `Heals ${healingFormula(it.name)}` : gist(it.notes) });
+      sub: heals ? `Heals ${heals}` : gist(it.notes) });
   });
   STD.forEach(s => {
     const opts = s.strikes ? strikeOptions(c, s.strikes) : null;

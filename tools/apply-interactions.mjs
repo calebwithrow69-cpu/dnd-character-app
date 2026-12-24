@@ -144,11 +144,16 @@ const SD = "Superiority Dice", DIE = { dice: "1d8", steps: [[10, "1d10"], [18, "
   }
 }
 
-// ---- Potion of Healing: 2d4+2 (Caleb, 2026-12-23), and its most when drunk as an Action
-{
-  const p = byName(L.items, "Potion of Healing");
-  if (p) { p.text = p.text.replace("restoring 16 hit points", "restoring 10 hit points").replace("2d6+4", "2d4+2"); if (!/2d4\+2/.test(p.text)) bad.push("potion text"); log.push("Potion of Healing"); }
-}
+// ---- healing potions: the standard dice (Caleb, 2026-12-23). Drinking one as an Action for its maximum is now a
+// setting (Experimental > Full potions), so the item text no longer states it as the rule.
+[["Potion of Healing", "2d4+2", "2d6+4", /As a Utilize action, you can drink this potion, restoring \d+ hit points\. Alternatively, you/, "You"],
+  ["Potion of Greater Healing", "4d4+4", "3d10+6"], ["Potion of Superior Healing", "8d4+8", "5d12+12"], ["Potion of Ultimate Healing", "10d4+20", "1d100+50"]
+].forEach(([n, dice, was, cut = / When used as an action, it restores \d+ Hitpoints\./, put = ""]) => {
+  const p = byName(L.items, n); if (!p) { bad.push("no " + n); return; }
+  p.text = p.text.replace(cut, put).replace(was, dice);
+  if (!p.text.includes(dice) || p.text.includes(was) || cut.test(p.text)) bad.push("text of " + n);
+  log.push(n);
+});
 
 [...L.classes, ...L.subclasses].forEach(o => o.features.forEach(f => (f.effects || []).forEach(e => validateEffect(e).forEach(x => bad.push(`${o.name} ${f.name} ${e.name}: ${x}`)))));
 console.log(log.join("\n"));

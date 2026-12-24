@@ -2,7 +2,7 @@
 //   confirmUse  a limited use with nothing to choose (small dialog)
 //   usePick     Rage and what comes with it (a serum, an animal spirit): the picked option shows its full text
 //   strike      an attack given by an ability (Opportunity Attack, War Priest): one tap on a weapon rolls it
-//   drink       a healing potion: rolled as a Bonus Action, or the most it can heal as an Action (the group's item text)
+//   drink       a healing potion: rolled as a Bonus Action. Settings > Experimental > Full potions adds an Action that heals the most it can
 import { esc, modalShell } from "../ui.js";
 import { deriveCharacter, weaponNumbers, fmtMod } from "../rules.js";
 import { itemById } from "../gear.js";
@@ -46,7 +46,7 @@ export function renderStrike(app, c, m) {
 
 // Which ways of drinking are open this turn, and the one in use.
 export function drinkWays(app, c, how) {
-  const ways = ["Bonus", "Action"].map(k => ({ k, block: turnBlock(c, app.turn, k, false) }));
+  const ways = (app.prefs.potionmax ? ["Bonus", "Action"] : ["Bonus"]).map(k => ({ k, block: turnBlock(c, app.turn, k, false) }));
   const cur = ways.find(w => w.k === how && !w.block) || ways.find(w => !w.block) || ways[0];
   return { ways, how: cur.k, block: cur.block };
 }
@@ -55,6 +55,6 @@ export function renderDrink(app, c, m) {
   const { ways, how, block } = drinkWays(app, c, m.how), q = it.qty || 0;
   const card = w => `<button class="optcard" data-a="drinkHow" data-k="${w.k}" aria-pressed="${w.k === how}" ${w.block ? "disabled" : ""}><span class="grow"><b>${COST_LABEL[w.k]}</b><span>${w.k === "Action" ? `Heals ${maxOf(f)}` : `Heals ${f}`}</span></span></button>`;
   const off = block || q <= 0 ? "disabled" : "";
-  return modalShell(it.name, `<dl class="kv"><dt>HP</dt><dd>${c.hp.cur} of ${c.hp.max}</dd><dt>Left</dt><dd>${q}</dd></dl>${block ? `<p class="cfwarn">${esc(block)}</p>` : ""}<div class="optlist">${ways.map(card).join("")}</div>`,
+  return modalShell(it.name, `<dl class="kv"><dt>HP</dt><dd>${c.hp.cur} of ${c.hp.max}</dd><dt>Left</dt><dd>${q}</dd>${ways.length > 1 ? "" : `<dt>Heals</dt><dd>${f}</dd>`}</dl>${block ? `<p class="cfwarn">${esc(block)}</p>` : ""}${ways.length > 1 ? `<div class="optlist">${ways.map(card).join("")}</div>` : `<p class="sub2">Uses your Bonus Action</p>`}`,
     `${CANCEL}<button class="btn" data-a="drinkGo" data-k="give" ${off}>Give</button><button class="btn pri" data-a="drinkGo" data-k="drink" ${off}>Drink</button>`);
 }

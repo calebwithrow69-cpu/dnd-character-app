@@ -160,6 +160,7 @@ export function settingsBody(app) {
       <div class="setinfo"><div class="setlabel">Silver accent</div><div class="sethint">${rewardEarned() ? "Unlocked." : `${Math.min(10, hintsSeenCount())}/10 hints seen`}</div></div>
     </div>`;
   const experimental = choice("restRations", "Rations per long rest", "Eaten from your pack on every long rest.", [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(p.restRations != null ? p.restRations : 1), { kw: "food supplies ration" }) +
+    sw("potionmax", "Full potions", "A healing potion drunk as an Action heals its maximum. As a Bonus Action it rolls.", !!p.potionmax, { kw: "potion healing action maximum house rule drink" }) +
     sw("experimental", "Loot boxes", "Adds a Loot boxes shelf to the Shop.", !!p.experimental, { kw: "experimental beta gamble random" }) +
     sw("debug", "Debug mode", "Set sheet numbers by hand. Not for normal play.", !!p.debug, { kw: "debug override cheat edit numbers" });
   const about =
@@ -193,7 +194,7 @@ export function settingsBody(app) {
     feel: !sfxOn ? "Sound off" : (p.sfx === "events" ? "Events only, " : "All sounds, ") + vol + "%",
     data: "Last backup " + daysAgo(p.lastBackup),
     about: "Version " + VERSION,
-    experimental: p.experimental || p.debug ? "In use" : "Off",
+    experimental: p.experimental || p.debug || p.potionmax ? "In use" : "Off",
     danger: ""
   };
   const cur = APP_SEL(app);

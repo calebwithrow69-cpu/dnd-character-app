@@ -50,7 +50,7 @@ function status(e, d, c) {
   return "";
 }
 // A free switch or extra attack that belongs to your attacks (Reckless Attack, Nick) sits with the Actions.
-const grpOf = e => e.cost === "Other" && (e.own || e.nick || e.swing) ? "Action" : e.cost;
+const grpOf = e => e.cost === "Other" && (e.own || e.nick || e.swing || e.free) ? "Action" : e.cost;
 const costWord = e => e.swing ? "One attack" : grpOf(e) !== e.cost ? "Free" : COST_LABEL[e.cost] || e.cost;
 const verb = e => e.more ? `${e.more} left` : e.type === "attack" ? (e.id === "x:swap" ? "Swap" : "Attack") : e.type === "spell" ? "Cast" : e.strikes ? "Attack" : e.swapMode ? "Change" : staysOn(e) ? "Activate" : "Use";
 

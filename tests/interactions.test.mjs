@@ -81,5 +81,14 @@ t("Opportunity Attack: the melee weapon in hand or an Unarmed Strike", () => {
   eq(ids(P.strikeOptions(hero([a, bow], { main: "a" }), { kind: "melee" })), ["a", "unarmed:base"]);
   eq(ids(P.strikeOptions(hero([bow], { main: "w" }), { kind: "melee" })), ["unarmed:base"]);
 });
-t("healing potions", () => { eq(P.healingFormula("Potion of Healing"), "2d4+2"); eq(Dice.maxOf("2d4+2"), 10); eq(Dice.maxOf("1d8+1d6-1"), 13); });
+t("a drawn weapon takes the main hand, and only when it fits there", () => {
+  const a = W("a", "Shortsword", "Light"), g = W("g", "Greatsword", "Heavy, Two-Handed"), sh = { id: "s", name: "Shield", qty: 1 }, bow = W("w", "Longbow", "Heavy, Two-Handed", { kind: "Ranged", ammo: { cur: 0, name: "Arrows" } });
+  const c = hero([a, g, sh, bow], { main: "a" }, { wielded: "a" });
+  eq(P.drawWeapon(c, "g").equipment, { main: "g" }); eq(P.drawWeapon(c, "g").wielded, "g"); eq(c.equipment, { main: "a" });
+  eq(P.drawWeapon({ ...c, equipment: { main: "a", off: "s" } }, "g").equipment, { main: "a", off: "s" });
+  eq(P.drawWeapon({ ...c, equipment: {} }, "g").equipment, {});
+  eq(ids(P.attackChoices(c, "a")), ["a", "g"]);
+  eq(ids(P.attackChoices(c, "w")), ["a", "g", "w"]);
+});
+t("healing potions", () => { eq(P.healingFormula("Potion of Healing"), "2d4+2"); eq(P.healingFormula("Potion of Ultimate Healing"), "10d4+20"); eq(Dice.maxOf("2d4+2"), 10); eq(Dice.maxOf("1d8+1d6-1"), 13); });
 console.log(`interactions: ${ok} passed, ${bad} failed`); if (bad) process.exit(1);

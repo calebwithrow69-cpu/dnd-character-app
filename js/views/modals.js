@@ -133,7 +133,7 @@ function renderModalInner(app) {
         return `<button class="optcard" data-a="swapTo" data-id="${esc(it.id)}" ${it.id === cur ? "disabled" : ""}>
           <span class="grow"><b>${esc(it.name)}${it.id === cur ? " (in hand)" : ""}</b><span>${fmtMod(n.toHit)} to hit \u00b7 ${esc(n.dice)}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""} ${esc(String(w.dtype || "").toLowerCase())}</span></span></button>`;
       }).join("");
-      return modalShell("Swap weapon", `<p class="sub2" style="margin-bottom:8px">Swapping weapons costs a Bonus Action. Only the held weapon attacks.</p><div class="optlist" style="margin-top:0">${rows}</div>`, `<button class="btn" data-a="closeModal">Cancel</button>`);
+      return modalShell("Swap weapon", `<div class="optlist" style="margin-top:0">${rows}</div>`, `<button class="btn" data-a="closeModal">Cancel</button>`);
     }
 
     case "area": {

@@ -8,7 +8,7 @@ export const SECTION_KEYS = {
   play: ["turns", "rollquick", "concprompt", "keys", "wake"],
   anim: ["motion", "rollfx", "fxhp", "fxdeath", "fxlevel", "fxnote", "vignette", "cxfx"],
   data: ["backupDays"],
-  experimental: ["experimental", "restRations"],
+  experimental: ["experimental", "restRations", "potionmax"],
   about: ["updateSplash", "hints"]
 };
 
@@ -20,7 +20,7 @@ const CHOICES = {
   width: ["standard", "wide"], rollfx: ["full", "crits", "off"], rollquick: ["off", "on"], motion: ["auto", "reduced"], contrast: ["normal", "high"],
   backupDays: ["0", "7", "14", "30"], restRations: ["0", "1", "2", "3", "4"]
 };
-const BOOLS = ["wake", "vignette", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "stcompact", "swipetabs", "experimental", "updateSplash", "hints"];
+const BOOLS = ["wake", "vignette", "cxfx", "fxhp", "fxlevel", "fxdeath", "fxnote", "keys", "turns", "concprompt", "bigtap", "showxp", "showquick", "stcompact", "swipetabs", "experimental", "potionmax", "updateSplash", "hints"];
 
 export const SETTINGS_KEYS = Object.values(SECTION_KEYS).flat();
 

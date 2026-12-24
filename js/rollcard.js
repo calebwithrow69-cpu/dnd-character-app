@@ -32,7 +32,7 @@ function build() {
     '<div class="rc-foot"><button type="button" class="rs-btn rs-main"></button><button type="button" class="rs-btn ghost rs-done">Cancel</button></div></div>' +
     '<canvas class="rs-canvas" aria-hidden="true"></canvas><div class="rs-flash"></div><div class="rc-live sr-only" aria-live="polite"></div>';
   const atk = root.querySelector('[data-s="atk"] .rc-body');
-  atk.innerHTML = '<div class="rs-adv" role="group" aria-label="Roll mode"><button type="button" data-m="dis">Disadvantage</button><button type="button" data-m="normal">Normal</button><button type="button" data-m="adv">Advantage</button></div>' +
+  atk.innerHTML = '<div class="rc-weap" role="group" aria-label="Weapon" hidden></div><div class="rs-adv" role="group" aria-label="Roll mode"><button type="button" data-m="dis">Disadvantage</button><button type="button" data-m="normal">Normal</button><button type="button" data-m="adv">Advantage</button></div>' +
     '<div class="rs-dice">' + DIE + DIE.replace('class="rs-die"', 'class="rs-die rs-d2" hidden') + '</div><div class="rs-line"></div><div class="rs-banner"></div><div class="rs-note"></div><div class="rs-tap" hidden>Tap to continue</div><div class="rc-fxs"></div><div class="rc-lucky"></div>';
   root.querySelector('[data-s="add"] .rc-body').innerHTML = '<div class="rc-chips"></div>';
   root.querySelector('[data-s="dmg"] .rc-body').innerHTML = '<div class="rc-dc"></div><div class="rc-types"></div>';
@@ -69,6 +69,7 @@ function onClick(e) {
   const q = s => t.closest && t.closest(s);
   let b;
   if ((b = q(".rs-adv button"))) { setMode(b.dataset.m); return; }
+  if ((b = q(".rc-weap button"))) { const go = st.opts.swap; if (go && !st.fired && !b.classList.contains("on")) { finish(false); go(b.dataset.id); } return; }
   if (q(".rs-main")) { main(); return; }
   if (q(".rs-done")) { if (st.rolled && holdClose(st)) return; finish(true); return; }
   if (st.waiting && q('[data-s="atk"]')) { release(st); return; }
@@ -128,6 +129,7 @@ function paint() {
   const ready = !st.fired && !st.busy;
   $(".rs-adv").hidden = !(sp.d20 && ready) || !!sp.noAdv;
   $$(".rs-adv button").forEach(b => b.classList.toggle("on", b.dataset.m === st.adv));
+  paintWeapons(st, ready);
   paintLucky(st, ready);
   // info (save DC and the like)
   paintInfo(st);
@@ -139,6 +141,12 @@ function paint() {
   const two = !!sp.d20 && (!st.fired || st.two) && effAdv(st) !== "normal";
   if (!st.fired) { $(".rs-d2").hidden = !two; root.classList.toggle("two", two); }
   $(".rc-dc").hidden = !hasD || !(sp.dmg.save);
+}
+// Other weapons you could make this attack with (spec.weapons: [{ id, name, sub, on }]): offered until the first die is rolled.
+function paintWeapons(st, ready) {
+  const box = $(".rc-weap"), list = st.spec.weapons || []; box.textContent = ""; box.hidden = !ready || list.length < 2 || st.quick;
+  if (box.hidden) return;
+  list.forEach(w => { const b = el("button", "rs-chip" + (w.on ? " on" : "")); b.type = "button"; b.dataset.id = w.id; b.setAttribute("aria-pressed", String(!!w.on)); b.append(el("b", "", w.name), el("small", "", w.sub)); box.appendChild(b); });
 }
 function paintLucky(st, ready) {
   const box = $(".rc-lucky"); box.textContent = "";

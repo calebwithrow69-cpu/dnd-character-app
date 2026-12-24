@@ -22,7 +22,12 @@ export const CHANGELOG = [
         "Channel Divinity, Focus Points, Sorcery Points, Bardic Inspiration and Wild Shape are spent by the abilities that use them.",
         "Temporary HP from Adrenaline Rush, Wild Shape and similar abilities is added for you.",
         "Healing potions open a window: Drink adds the HP, Give rolls it for someone else.",
+        "Weapons are swapped in the attack window, before the roll. It costs no Bonus Action.",
         "Feat abilities that cost an action sit with your other actions."
+      ] },
+      { title: "Potions", items: [
+        "Greater heals 4d4+4, Superior 8d4+8, Ultimate 10d4+20.",
+        "Settings, Experimental, Full potions: drunk as an Action, a potion heals its maximum."
       ] },
       { title: "Fixes", items: [
         "Timed effects stop when their time runs out. Dash and Rage used to stay on.",

@@ -20,7 +20,7 @@ import { startRoll, rollCardOpen } from "./rollcard.js";
 import { inferType, typesIn } from "./damagetypes.js";
 import { tLabel } from "./views/effects.js";
 import { swipeDir, swipeOk, hasHScroll } from "./swipe.js";
-import { playShow, playEntries, healingFormula, strikeOptions, SOURCES } from "./play.js";
+import { playShow, playEntries, healingFormula, strikeOptions, drawWeapon, attackChoices, SOURCES } from "./play.js";
 import { captureLevel, diffLevel, deLevel } from "./levelfix.js";
 import { ridersFor, rerollsFor, ensureLuck, shortRestRefill } from "./riders.js";
 import { VERSION, CHANGELOG } from "./changelog.js";
@@ -712,6 +712,7 @@ function rollSpec(spec, hooks = {}) {
     markOnce: id => { APP.turn.once = APP.turn.once || {}; APP.turn.once[id] = true; },
     onceUsed: id => !!(APP.turn.once && APP.turn.once[id]),
     onRoll: hooks.onRoll,
+    swap: hooks.swap,
     gainTemp: hooks.gainTemp
   });
 }
@@ -762,6 +763,7 @@ const PREF_TOGGLES = {
   hints: { get: p => hintsOn(p), set: (p, v) => { p.hints = v; if (!v) clearHint(); } },
   debug: { get: p => !!p.debug, set: (p, v) => { p.debug = v; } },
   experimental: { get: p => !!p.experimental, set: (p, v) => { p.experimental = v; if (!v && APP.shopCat === "loot") APP.shopCat = "All"; } },
+  potionmax: { get: p => !!p.potionmax, set: (p, v) => { p.potionmax = v; } },
   gwm: { get: () => !!APP.gwm, set: (p, v) => { APP.gwm = v; } }
 };
 
@@ -1919,7 +1921,7 @@ const ACTIONS = {
     save();
     if (gained.length) setTimeout(() => toast(`Added your species spells: ${gained.join(", ")}`), 300);
     else if (subGained.length) setTimeout(() => toast(`Added your subclass spells: ${subGained.join(", ")}`), 300);
-    APP.sheetTab = APP.prefs.startTab || "stats"; APP.roll = null; APP.turn.round = 0; APP.turn.spent = {}; APP.turn.attacks = 0; APP.concPrompt = null; APP.charSub = "play"; APP.classicSub = "sheet"; preloadSamples();
+    APP.sheetTab = APP.prefs.startTab || "stats"; APP.roll = null; APP.turn.round = 0; resetTurn(); APP.concPrompt = null; APP.charSub = "play"; APP.classicSub = "sheet"; preloadSamples();
     store.setActiveId(APP.char.id); APP.prefs.lastChar = APP.char.id; APP.prefs.recent = { ...(APP.prefs.recent || {}), [APP.char.id]: Date.now() }; savePrefs();
     APP.screen = "sheet"; render(); window.scrollTo(0, 0);
   },
@@ -2114,7 +2116,7 @@ const ACTIONS = {
     t.set(APP.prefs, v); savePrefs(); applyPrefs();
     el.setAttribute("aria-checked", v ? "true" : "false");
     if (el.dataset.k === "haptics" && v) { try { navigator.vibrate(30); } catch (e) { } }
-    if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "debug", "hints"].includes(el.dataset.k)) render();
+    if (["vignette", "contrast", "bigtap", "turns", "concprompt", "gwm", "showxp", "showquick", "stcompact", "experimental", "potionmax", "debug", "hints"].includes(el.dataset.k)) render();
   },
   lockedTap(el) { toast(el.dataset.n + " unlocks at note level " + el.dataset.lv); },
   customOpen() { closeModal(); ACTIONS.openSettings(); APP.setSel = "custom"; render(); },
@@ -3428,7 +3430,7 @@ const ACTIONS = {
     if (!l) return;
     const p = loadoutPlan(c, l);
     if (!p.changes.length) { toast("Nothing to equip"); return; }
-    c.equipment = { ...p.eq };
+    c.equipment = { ...p.eq }; if (c.equipment.main) c.wielded = "";
     recheckEquipped(); APP.selItem = null;
     closeModal(); saveAndRender();
     const lack = [...p.missing.map(x => x.name), ...p.illegal.map(x => x[1])];
@@ -3595,7 +3597,10 @@ const ACTIONS = {
     const c = APP.char, it = itemById(c, el.dataset.id); if (!it || !it.weapon) return;
     const o = el.dataset, w = it.weapon, d = deriveCharacter(c);
     if (w.ammo && w.ammo.cur <= 0) { toast(`Out of ${w.ammo.name}`); return; }
-    const n = weaponNumbers(w, c, o.dual ? { dual: true } : null), exh = c.exhaustion * 2;
+    // An attack of the Attack action can be made with any weapon you carry: it is in your hand once the die lands.
+    const own = !o.spend && !it.virtual, held = own ? drawWeapon(c, it.id) : c;
+    const numbersOf = x => { const m = weaponNumbers(x.weapon, drawWeapon(c, x.id)); return `${fmtMod(m.toHit - c.exhaustion * 2)}, ${m.dice}${m.dmgMod ? fmtMod(m.dmgMod) : ""}`; };
+    const n = weaponNumbers(w, held, o.dual ? { dual: true } : null), exh = c.exhaustion * 2;
     if (o.dice) n.dice = o.dice;
     if (o.plus) n.extraDice.push({ src: o.title, dice: o.plus, dtype: "" });
     const pb = APP.gwm && c.feats.includes("Great Weapon Master") && /heavy/i.test(w.props || "") ? d.prof : 0;
@@ -3610,11 +3615,12 @@ const ACTIONS = {
     rollSpec({
       title: `${o.title ? `${o.title}: ${it.name}` : `${it.name} attack`}${w.ammo ? ` \u00b7 ${w.ammo.cur - 1} ${w.ammo.name} left` : ""}`,
       weapon: true,
+      weapons: own && !n.ctx.wield.dual ? attackChoices(c, it.id).map(x => ({ id: x.id, name: x.name, sub: numbersOf(x), on: x.id === it.id })) : [],
       d20: { mod: n.toHit - exh, label: "To hit", adv, parts: n.parts.atk.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })) },
       dmg: { dice: n.dice, mod: n.dmgMod + pb, type: o.dtype || w.dtype || "", label: "Damage", reroll: n.reroll, extras: n.extraDice.map((x, i) => ({ id: "xd" + i, src: x.src, dice: x.dice, type: x.dtype || inferType(x.src, "", w.dtype) })), parts: [...n.parts.dmg.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })), ...n.extraDice.map(x => ({ label: x.src, dice: x.dice }))] },
       riders: rid,
       notes: [pb ? `includes +${pb} Heavy Weapon Mastery on a hit` : "", mastery, ...fxNotes].filter(Boolean).join(" \u00b7 ")
-    }, { onRoll: () => { if (w.ammo && w.ammo.cur > 0) w.ammo.cur -= 1; attackSpent(c, n.ctx.wield.dual, o.spend); if (el.after) el.after(); if (live(c.active).some(a => a.next)) c.active = c.active.filter(a => !a.next); save(); } });
+    }, { swap: id => ACTIONS.attackRoll({ dataset: { id } }), onRoll: () => { if (own && !n.ctx.wield.dual && !it.virtual) { c.wielded = held.wielded; c.equipment = held.equipment; } if (w.ammo && w.ammo.cur > 0) w.ammo.cur -= 1; attackSpent(c, n.ctx.wield.dual, o.spend); if (el.after) el.after(); if (live(c.active).some(a => a.next)) c.active = c.active.filter(a => !a.next); save(); } });
   },
   starryArrow() {
     const c = APP.char, d = deriveCharacter(c), si = d.spellInfo; if (!si) return;
@@ -3625,9 +3631,8 @@ const ACTIONS = {
   openSwap() { openModal({ type: "swap" }); },
   swapTo(el) {
     const c = APP.char, it = itemById(c, el.dataset.id); if (!it) return;
-    c.wielded = it.id;
-    if (inCombat()) APP.turn.spent.Bonus = true;
-    closeModal(); saveAndRender(); toast(inCombat() ? `${it.name} in hand \u00b7 Bonus Action used` : `${it.name} in hand`);
+    const x = drawWeapon(c, it.id); c.wielded = x.wielded; c.equipment = x.equipment;
+    closeModal(); saveAndRender(); toast(`${it.name} in hand`);
   },
   // dice tab
   quickRoll(el) {
@@ -3736,7 +3741,7 @@ function equip(id, slot, from) {
   if (qtyOf(it) === 0) { toast(`No ${it.name} left`); return; }
   const eq = c.equipment;
   if (eq[slot] === id) { APP.selItem = null; render(); return; }
-  const was = { eq: { ...eq }, shield: c.ac.shield }; // one item per slot: the old one goes back to the bag, with Undo
+  const was = { eq: { ...eq }, shield: c.ac.shield, wielded: c.wielded }; // one item per slot: the old one goes back to the bag, with Undo
   // A stack (qty 2 daggers) can fill several slots, one copy each. With no spare copy left, or when
   // dragging out of a slot, equipping moves the item instead.
   const used = slotsOf(c, id), spare = qtyOf(it) > used.length;
@@ -3747,13 +3752,14 @@ function equip(id, slot, from) {
   else used.forEach(k => delete eq[k]);
   const bumped = eq[slot] && eq[slot] !== id ? itemById(c, eq[slot]) : null;
   eq[slot] = id;
+  if (slot === "main" && it.weapon) c.wielded = id; // the main hand is the weapon in hand
   if (added) toast(`Using another ${it.name} (${used.length + 1} of ${it.qty || 1})`);
   if (slot === "main" && /two-handed/i.test(it.weapon?.props || "") && eq.off) { toast("Off hand emptied: two-handed"); delete eq.off; }
   if (wearKind(it) === "shield") c.ac.shield = false;
   APP.selItem = null;
   save(); render();
   const attune = it.attune && !it.attuned ? `${it.name} needs attunement` : "";
-  if (bumped) toast(attune || `Swapped out ${bumped.name}`, { action: "Undo", onAction: () => { c.equipment = was.eq; c.ac.shield = was.shield; if (APP.char === c) recheckEquipped(); store.saveCharacter(c); render(); } });
+  if (bumped) toast(attune || `Swapped out ${bumped.name}`, { action: "Undo", onAction: () => { c.equipment = was.eq; c.ac.shield = was.shield; c.wielded = was.wielded; if (APP.char === c) recheckEquipped(); store.saveCharacter(c); render(); } });
   else if (attune) toast(attune);
   flashSlot(slot);
 }
