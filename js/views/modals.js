@@ -18,9 +18,12 @@ import { esc, modalShell, searchBox, ICONS, hotbarToggle } from "../ui.js";
 import { boxById, boxByName } from "../lootbox.js";
 import { renderWhatsNew } from "./whatsnew.js";
 import { renderEffectsModal, renderEffectDetail, renderStatFx } from "./effects.js";
-import { hasFx, upLevels, summary as spellSummary } from "../spellfx.js";
+import { hasFx, upLevels, fxAt, tempAt, summary as spellSummary } from "../spellfx.js";
 import { oddsList } from "./lootbox.js";
 import { ABILITIES, ABILITY_LABEL, abilityMod, fmtMod, deriveCharacter, slotRows } from "../rules.js";
+import { renderItemUse, renderItemSetup, refOf, chosen } from "./magicview.js";
+import { setupGroups, needsSetup, isDrink } from "../magic.js";
+import { hasPowers } from "../itemactions.js";
 import { findByName, subclassesFor, enabledSpecies, enabledBackgrounds, allItems, allWeapons, findFeat } from "../data.js";
 import { unitWeight } from "../weights.js";
 import { computeAC, SLOTS, WEAR_CHOICES, ARMOR, itemById, slotOf, slotsOf, fitsOk, wearKind, attunedCount, armorTypeFromName, weaponsOf, isConsumable } from "../gear.js";
@@ -208,14 +211,15 @@ function renderModalInner(app) {
     case "applySpell": {
       const sp = findByName(app.library.spells, m.name);
       if (!hasFx(sp)) return "";
-      const ups = upLevels(sp);
-      const lvls = ups.length ? (m.lvl >= sp.level ? [m.lvl] : []).concat(ups.filter(l => l !== m.lvl)) : [];
+      // Level: fixed by the slot just used, or picked here when the spell came from someone else. A choice (Fire, Cold) before Apply.
+      const lvl = Math.max(sp.level || 0, m.lvl || 0), ups = m.cast ? [] : upLevels(sp), opts = sp.fxpick ? sp.fxpick.options : [], one = spellSummary(fxAt(sp, lvl)), temp = tempAt(sp, lvl);
+      const cost = [one, temp ? (temp.cast ? "Temporary HP each turn: spell modifier" : `${temp} temporary HP`) : ""].filter(Boolean).join(". ");
       return modalShell(`Apply ${sp.name}`,
-        `<p class="sub2" style="margin-bottom:10px">${esc(spellSummary(sp.effects))}${sp.conc ? " \u00b7 Concentration" : ""}</p>
-         ${sp.conc ? `<div class="seg fxwho" role="group" aria-label="Concentrating">${[["me", "I concentrate"], ["other", "Someone else"]].map(([v, l]) => `<button data-a="applyBy" data-v="${v}" aria-pressed="${(m.by || "me") === v}">${l}</button>`).join("")}</div>` : ""}
-         ${ups.length ? `<div class="optlist" style="margin-top:0">${lvls.map(l => `<button class="optcard" data-a="applySpellGo" data-lvl="${l}"><span class="grow"><b>Level ${l}</b><span>${esc(spellSummary(sp.effects.map(e => typeof e.v === "number" && e.up ? { ...e, v: e.v + e.up * (l - sp.level) } : e)))}</span></span></button>`).join("")}</div>`
-         : `<button class="btn pri block" data-a="applySpellGo" data-lvl="${sp.level}">Apply to yourself</button>`}
-         <button class="btn ghost block" style="margin-top:10px" data-a="closeModal">Not now</button>`);
+        `<p class="sub2" style="margin-bottom:10px">${esc(cost)}${sp.conc ? `${cost ? ". " : ""}Concentration` : ""}</p>
+         ${sp.conc ? `<div class="seg fxwho" role="group" aria-label="Concentrating">${[["me", "I concentrate"], ["other", "Someone else"]].map(([v, l]) => `<button data-a="applyBy" data-v="${v}" aria-pressed="${(m.by || (sp.fxfoe ? "other" : "me")) === v}">${l}</button>`).join("")}</div>` : ""}
+         ${ups.length ? `<p class="lab usepick-l">Slot level</p><div class="cfslots" role="group" aria-label="Slot level">${ups.map(l => `<button type="button" class="cfs" data-a="applyLvl" data-lvl="${l}" aria-pressed="${lvl === l}"><b>Level ${l}</b></button>`).join("")}</div>` : ""}
+         ${opts.length ? `<p class="lab usepick-l">${esc(sp.fxpick.label)}</p><div class="optlist" role="group" aria-label="${esc(sp.fxpick.label)}">${opts.map(o => `<button class="optcard" data-a="applyPick" data-v="${esc(o.n)}" aria-pressed="${m.pick === o.n}"><span class="grow"><b>${esc(o.n)}</b><span>${esc(spellSummary(fxAt({ ...sp, effects: [] }, lvl, o.n)))}</span></span></button>`).join("")}</div>` : ""}`,
+        `<button class="btn" data-a="closeModal">Not now</button><button class="btn pri" data-a="applySpellGo" data-lvl="${lvl || 1}" ${opts.length && !m.pick ? "disabled" : ""}>Apply to yourself</button>`);
     }
     case "stdFlow": { const r = renderStdFlow(app, c, m); return r ? modalShell(r.title, r.body, r.foot, "cfmodal") : ""; }
     case "castFlow": { const r = renderCastFlow(app, c, m); return r ? modalShell(r.title, r.body, r.foot, "cfmodal") : ""; }
@@ -236,7 +240,7 @@ function renderModalInner(app) {
     case "item": {
       const it = itemById(c, m.id);
       if (!it) return "";
-      const ref = findByName(allItems(app.library, app.campaign), it.name) || findByName(allWeapons(app.library, app.campaign), it.name);
+      const ref = refOf(app, it), groups = setupGroups(it, allWeapons(app.library, app.campaign), true);
       const kind = wearKind(it);
       const k = slotOf(c, it.id);
       const atype = it.armor?.type || armorTypeFromName(it.name) || "";
@@ -267,7 +271,8 @@ function renderModalInner(app) {
               <div class="field"><label>AC bonus</label><input class="f num" type="number" inputmode="numeric" data-item-field="acBonus" value="${it.acBonus || 0}"></div>
               <div class="field"><label>Save bonus</label><input class="f num" type="number" inputmode="numeric" data-item-field="saveBonus" value="${it.saveBonus || 0}"></div>
             </div>` : ""}`}
-          ${kind ? `<label class="rowline" style="cursor:pointer"><span class="nm">Needs attunement</span><input type="checkbox" data-a="toggleAttuneReq" ${it.attune ? "checked" : ""}></label>
+          ${groups.length ? `<div class="rowline"><span class="nm">${esc(groups.map(g => g.label).join(", "))} <span class="sub2">${esc(chosen(it) || "Not chosen")}</span></span><button class="btn sm ${needsSetup(it, allWeapons(app.library, app.campaign)) ? "pri" : ""}" data-a="itemSetup" data-id="${it.id}" data-all="1">Choose</button></div>` : ""}
+          ${kind || it.attune ? `<label class="rowline" style="cursor:pointer"><span class="nm">Needs attunement</span><input type="checkbox" data-a="toggleAttuneReq" ${it.attune ? "checked" : ""}></label>
             ${it.attune ? `<label class="rowline" style="cursor:pointer"><span class="nm">Attuned <span class="sub2">${attunedCount(c)}/3 used</span></span><input type="checkbox" data-a="toggleAttuned" ${it.attuned ? "checked" : ""}></label>` : ""}` : ""}
           <div class="field"><label>Notes</label><textarea class="f" data-item-notes="${c.inventory.indexOf(it)}" style="min-height:70px">${esc(it.notes || "")}</textarea></div>
           ${!w ? `<button class="btn sm ghost" data-a="makeWeapon">This is a weapon \u2014 add attack stats</button>` : ""}
@@ -290,9 +295,11 @@ function renderModalInner(app) {
       const items = [
         it.weapon ? row("attackRoll", { id: it.id, close: "1" }, "\u2694 Attack") : "",
         k ? row("unequip", { id: it.id }, "\u270b Take off") : (kind && fitSlot ? row("equipHere", { id: it.id, slot: fitSlot }, "\ud83d\udee1 Equip") : ""),
+        needsSetup(it, allWeapons(app.library, app.campaign)) ? row("itemSetup", { id: it.id }, "\u2699 Choose " + setupGroups(it, allWeapons(app.library, app.campaign)).map(g => g.label.toLowerCase()).join(" and ")) : "",
+        hasPowers(it) ? row("itemUse", { id: it.id }, "\u2713 " + (isDrink(it) ? "Use" : "Powers")) : "",
         isPack(app, it) ? row("packOpen", { id: it.id }, "\u25a4 Contents") : "",
         isContainer(it) ? row("stashOpen", { id: it.id }, "\u25a4 Open") : "",
-        consumable ? row("useItem", { id: it.id }, "\u2713 Use one") : "",
+        consumable && !hasPowers(it) ? row("useItem", { id: it.id }, "\u2713 Use one") : "",
         it.attune ? row("ctxAttune", { id: it.id }, it.attuned ? "\u25c7 End attunement" : "\u25c6 Attune") : "",
         row("addHotbar", { kind: it.weapon ? "attack" : "item", id: it.id, close: "1" }, "\u2795 Add to favorites"),
         boxByName(it.name) && app.prefs.experimental ? row("askOpenBox", { box: boxByName(it.name).id }, "Open") : "",
@@ -423,6 +430,8 @@ function renderModalInner(app) {
     case "usePick": return renderConfirmUse(app, c, m);
     case "strike": return renderStrike(app, c, m);
     case "drink": return renderDrink(app, c, m);
+    case "itemUse": return renderItemUse(app, c, m);
+    case "itemSetup": return renderItemSetup(app, c, m);
 
     case "delevel": {
       const hasUndo = (c.levelLog || []).some(e => e.level === c.level && e.undo);
@@ -525,7 +534,7 @@ function renderModalInner(app) {
     case "breakdown": {
       const d = deriveCharacter(c), sg = n => (n > 0 ? "+" : "") + n;
       const block = (title, total, parts) => `<h3 class="bd-h"><span>${title}</span><b>${total}</b></h3><div class="bd">${parts.map(([n, v]) => `<div class="rowline"><span class="nm">${esc(n)}</span><b>${typeof v === "number" ? sg(v) : esc(v)}</b></div>`).join("")}</div>`;
-      const dex = Math.floor((c.abilities.dex - 10) / 2);
+      const dex = d.mods.dex;
       return modalShell("How your numbers are worked out",
         block("Hit point maximum", hpParts(c).total, hpParts(c).parts) +
         block("Armor Class", d.ac, d.acInfo.parts) +

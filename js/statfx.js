@@ -11,7 +11,9 @@ export function statFx(c) {
   const out = {};
   const add = (k, src, v) => { const o = out[k] || (out[k] = { net: 0, parts: [] }); o.net += v; o.parts.push({ src, v }); };
   collectEffects(c || {}).forEach(e => {
-    if (!e.temp || (e.op || "add") !== "add") return;
+    if (!e.temp || (e.item && !e.spellfx)) return; // what you wear is part of you, not something acting on you now
+    if (e.op === "max" && /^abil\./.test(e.t)) { const gain = Number(evalExpr(e.v, c, {})) - (Number((c.abilities || {})[e.t.slice(5)]) || 10); if (gain > 0) add(e.t, e.src, gain); return; }
+    if ((e.op || "add") !== "add" || e.rider) return;
     let v = typeof e.v === "number" ? e.v : 0;
     if (typeof e.v !== "number") { try { v = Number(evalExpr(e.v, c, {})) || 0; } catch (err) { v = 0; } }
     if (!v) return;

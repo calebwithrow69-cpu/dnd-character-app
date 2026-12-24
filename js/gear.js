@@ -1,5 +1,6 @@
-import { fxList, fxStat, effectsReady } from "./effects.js";
+import { fxList, fxStat, effectsReady, abilScore, itemDef } from "./effects.js";
 import { unarmedWeapons, isUnarmedId } from "./attackctx.js";
+import { linkItem } from "./magic.js";
 // Equipment: slots, what fits where, armor stats, and gear-driven AC.
 // Pure functions over a character - no DOM.
 
@@ -60,6 +61,7 @@ const WEAR_PATTERNS = [
 export function wearKind(item) {
   if (item.slot === "none") return null;
   if (item.slot) return item.slot;
+  if (!item.weapon) { const d = itemDef(item); if (d && d.slot) return d.slot === "none" ? null : d.slot; }
   if (item.weapon) return "weapon";
   if (/\bshield\b/i.test(item.name || "")) return "shield";
   if (item.armor || armorTypeFromName(item.name) || /\barmor\b/i.test(item.name || "")) return "armor";
@@ -115,7 +117,7 @@ export function armorStats(item) {
 // armor or shield is equipped (so older characters keep their AC).
 export function computeAC(char) {
   const eq = char.equipment || {}, ac = char.ac || {};
-  const dex = mod(char.abilities?.dex), con = mod(char.abilities?.con), wis = mod(char.abilities?.wis);
+  const dex = mod(abilScore(char, "dex")), con = mod(abilScore(char, "con")), wis = mod(abilScore(char, "wis"));
   const parts = [];
   if (ac.override != null && ac.override !== "") return { total: Number(ac.override), parts: [["Set by hand", Number(ac.override)]], mode: "override" };
 
@@ -131,9 +133,9 @@ export function computeAC(char) {
     base = a.base + d;
     parts.push([armorItem.name, a.base]);
     if (a.cat !== "Heavy") parts.push([a.dexCap == null ? "Dex" : `Dex (max ${a.dexCap})`, d]);
-    if (a.str && (char.abilities?.str || 10) < a.str) warn = `Needs Strength ${a.str}: \u221210 ft speed`;
+    if (a.str && abilScore(char, "str") < a.str) warn = `Needs Strength ${a.str}: \u221210 ft speed`;
   } else {
-    if (armorItem && !a) warn = `Pick an armor type for ${armorItem.name} (tap it)`;
+    if (armorItem && !a && !/\brobes?\b|vestments/i.test(armorItem.name)) warn = `Pick an armor type for ${armorItem.name} (tap it)`;
     const plain = () => {
       if (armorItem || shieldItem) { parts.push(["Unarmored", 10], ["Dex", dex]); mode = "gear"; return 10 + dex; }
       const capped = ac.dexCap != null && ac.dexCap !== "" ? Math.min(dex, Number(ac.dexCap)) : dex;
@@ -201,19 +203,20 @@ export function makeItem(name, { weapons = [], items = [] } = {}, newId) {
     if (w.ammoMax) it.weapon.ammo = { cur: w.ammoMax, max: w.ammoMax, name: w.ammoName || "Ammo" };
     if (w.text) it.text = w.text;
   }
+  const rules = !!itemDef(it); // read from the rules each time; only homebrew the rules do not know travels with the item
   if (ref) {
-    if (ref.effects) it.effects = ref.effects;
-    if (ref.trackers) it.trackers = ref.trackers;
-    if (ref.magic && !it.weapon) it.magic = Number(ref.magic) || 0;
+    if (ref.effects && !rules) it.effects = ref.effects;
+    if (ref.trackers && !rules) it.trackers = ref.trackers;
+    if (typeof ref.magic === "number" && !it.weapon) it.magic = ref.magic; // in the rules data magic is only a yes
   }
   const t = armorTypeFromName(name);
   if (t && !/\bring\b(?! mail)/i.test(name)) it.armor = { type: t };
   const text = (ref && ref.text) || (w && w.text) || it.text || "";
   if (/requires attunement/i.test(text) || /\(requires attunement/i.test(ref?.type || "")) it.attune = true;
-  if (/of protection/i.test(name)) { it.acBonus = 1; it.saveBonus = 1; it.attune = true; }
+  if (/^(ring|cloak) of protection$/i.test(name)) { if (!rules) { it.acBonus = 1; it.saveBonus = 1; } it.attune = true; }
   const plus = /^\+(\d)\s|\s\+(\d)$/.exec(name);
   if (plus) it.weapon ? (it.weapon.magic = +(plus[1] || plus[2])) : (it.magic = +(plus[1] || plus[2]));
-  return it;
+  return linkItem(it, weapons);
 }
 
 // ---- item categories, for the inventory grid's icons and sorting ----
@@ -254,7 +257,7 @@ export function untrainedArmor(char) {
   if (!have) return [];
   const eq = char.equipment || {}, out = [];
   const a = itemById(char, eq.armor), st = a && armorStats(a);
-  if (st && !have.includes(String(st.cat).toLowerCase())) out.push(a.name);
+  if (st && !have.includes(String(st.cat).toLowerCase()) && !(itemDef(a) || {}).trained) out.push(a.name);
   const o = itemById(char, eq.off);
   if (o && wearKind(o) === "shield" && !have.includes("shield")) out.push(o.name);
   return out;

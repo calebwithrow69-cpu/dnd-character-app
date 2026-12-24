@@ -30,7 +30,7 @@ export function rowWeight(r) {
 export function needsAttune(app, r) {
   if (r.kit) return r.parts.some(p => needsAttune(app, p.row));
   const it = allItems(app.library, app.campaign).find(x => x.name === r.name);
-  return !!it && (/requires attunement/i.test(it.text || "") || /requires attunement/i.test(it.type || ""));
+  return !!it && (!!it.attune || /requires attunement/i.test(it.text || "") || /requires attunement/i.test(it.type || ""));
 }
 export function shopCtx(app) {
   const c = app.char;

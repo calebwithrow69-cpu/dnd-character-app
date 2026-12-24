@@ -2,7 +2,7 @@
 import { esc, ICONS } from "../ui.js";
 import { rationsHave } from "../rest.js";
 
-export const resetLine = r => r.reset === "short" ? "Back on a short or long rest" : r.shortRegain ? `Short rest: +${r.shortRegain}. Long rest: all` : "Back on a long rest";
+export const resetLine = r => r.reset === "none" ? "Does not refill on a rest" : r.regain ? `Long rest: +${r.regain}` : r.reset === "short" ? "Back on a short or long rest" : r.shortRegain ? `Short rest: +${r.shortRegain}. Long rest: all` : "Back on a long rest";
 
 export function trackersPanel(c, perRest = 1) {
   return `<div class="panel trkpanel"><div class="panel-head"><h2>Trackers</h2><button class="btn sm" data-a="openResource">Add</button></div>

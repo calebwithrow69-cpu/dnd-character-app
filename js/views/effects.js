@@ -7,7 +7,7 @@ import { CONDITIONS, ABILITIES, ABILITY_LABEL } from "../rules.js";
 import { condLine } from "../conditions.js";
 import { condEffectsBlock } from "./tools.js";
 import { FX_TARGETS } from "../effects.js";
-import { spellsWithFx, summary } from "../spellfx.js";
+import { spellsWithFx, summary, tempAt } from "../spellfx.js";
 import { statFx, fxLabel, fxSigned, ARROW } from "../statfx.js";
 
 export const FX_TABS = [["all", "All"], ["conditions", "Conditions"], ["spells", "Spells"], ["drains", "Drains"], ["custom", "Custom"]];
@@ -43,11 +43,11 @@ function activeRows(c, q) {
     <button class="btn sm" data-a="customRemove" data-id="${esc(x.id)}" aria-label="End ${esc(x.label || "effect")}">End</button></div>`).join("");
 }
 function spellRows(app, q) {
-  const lib = spellsWithFx(app.library);
+  const lib = spellsWithFx(app.library), line = s => [summary(s.effects), s.fxpick ? `Choose: ${s.fxpick.label.toLowerCase()}` : "", s.fxtemp ? (s.fxtemp.cast ? "Temporary HP each turn" : `${tempAt(s, s.level)} temporary HP`) : "", s.fxfoe ? "On you" : ""].filter(Boolean).join(". ");
   if (!lib.length) return SPELL_FX.map((x, i) => ({ x, i })).filter(({ x }) => match(q, x.name, x.note, tLabel(x.t))).map(({ x, i }) =>
     `<div class="rowline"><span class="nm">${esc(x.name)} <span class="sub2">${esc(tLabel(x.t))} ${sg(x.v)} \u00b7 ${esc(x.note)}</span></span><button class="btn sm" data-a="fxPreset" data-i="${i}">Apply</button></div>`).join("");
-  return lib.filter(s => match(q, s.name, summary(s.effects))).map(s =>
-    `<div class="rowline"><span class="nm">${esc(s.name)} <span class="sub2">${esc(summary(s.effects))}${s.conc ? " \u00b7 Concentration" : ""}</span></span><button class="btn sm" data-a="applySpellOpen" data-name="${esc(s.name)}" data-lvl="${s.level}">Apply</button></div>`).join("");
+  return lib.filter(s => match(q, s.name, line(s))).map(s =>
+    `<div class="rowline"><span class="nm">${esc(s.name)} <span class="sub2">${esc(line(s))}${s.conc ? " \u00b7 Concentration" : ""}</span></span><button class="btn sm" data-a="applySpellOpen" data-name="${esc(s.name)}" data-lvl="${s.level}">Apply</button></div>`).join("");
 }
 function drainForm(m) {
   return `<div class="grid3" style="grid-template-columns:1.2fr .8fr 1fr;gap:8px;align-items:end">

@@ -17,10 +17,16 @@ const PB_TRACKERS = [
 ];
 export function ensureLuck(c) {
   const pb = pbOf(c.level);
+  // An item's counter goes with the item (js/magic.js keeps the count on the item itself).
+  if ((c.resources || []).some(r => r.item && !(c.inventory || []).some(i => i.id === r.item))) c.resources = c.resources.filter(r => !r.item || (c.inventory || []).some(i => i.id === r.item));
   trackersOf(c).forEach(t => {
     const r = (c.resources || []).find(x => x.name === t.name);
-    if (!r) c.resources.push({ name: t.name, max: t.max, used: 0, reset: t.reset || "long", note: t.note || "", ...(t.shortRegain ? { shortRegain: t.shortRegain } : {}) });
-    else {
+    if (!r) {
+      const it = t.item && (c.inventory || []).find(i => i.id === t.item);
+      c.resources.push({ name: t.name, max: t.max, used: Math.min(t.max, (it && it.spent && it.spent[t.name]) || 0), reset: t.reset || "long", note: t.note || "", ...(t.shortRegain ? { shortRegain: t.shortRegain } : {}), ...(t.regain ? { regain: t.regain } : {}), ...(t.item ? { item: t.item } : {}) });
+    } else {
+      if (t.item && r.item !== t.item && !(r.item && (c.inventory || []).some(i => i.id === r.item))) r.item = t.item;
+      if ((r.regain || "") !== (t.regain || "")) { if (t.regain) r.regain = t.regain; else delete r.regain; }
       if (r.max !== t.max) { r.max = t.max; r.used = Math.min(r.used, t.max); }
       if (r.reset !== (t.reset || "long")) r.reset = t.reset || "long"; // e.g. Bardic Inspiration at level 5
       if ((r.shortRegain || 0) !== (t.shortRegain || 0)) { if (t.shortRegain) r.shortRegain = t.shortRegain; else delete r.shortRegain; }

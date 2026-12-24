@@ -36,8 +36,9 @@ export function attackCtx(char, weapon, over) {
   const shield = !!(offItem && wearKind(offItem) === "shield") || !!(char.ac && char.ac.shield && !eq.off);
   const worn = { armored: !!(as && as.base != null), heavy: !!(as && as.cat === "Heavy"), shield };
   const monk = weapon.unarmed || (weapon.kind !== "Ranged" && (weapon.cat === "Simple" || (weapon.cat === "Martial" && has(props, /\blight\b/i))));
+  const scores = { ...char.abilities, str: abilScore(char, "str"), dex: abilScore(char, "dex") };
   const pick = ctx => {
-    let key = weaponAbilKey(weapon, char.abilities);
+    let key = weaponAbilKey(weapon, scores);
     abilAlts(char, { ...worn, ...ctx }).forEach(a => { if (modOf(abilScore(char, a)) > modOf(abilScore(char, key))) key = a; });
     return key;
   };
@@ -60,7 +61,7 @@ export function attackCtx(char, weapon, over) {
   };
   const attack = ["weapon", melee ? "melee" : "ranged"];
   const abilKey = pick({ wield, attack });
-  return { ...worn, attack, abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield, itemId: me && me.id, magic: !!weapon.magic, via: "" };
+  return { ...worn, attack, abil: abilKey, abilMod: modOf(abilScore(char, abilKey)), toggles, wield, itemId: me && me.id, base: weapon.base || (me && me.name) || "", magic: !!weapon.magic, via: "" };
 }
 
 // Virtual attack entries for Unarmed Strike. A character has ONE Unarmed Strike: when a species trait,

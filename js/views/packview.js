@@ -3,12 +3,12 @@ import { esc } from "../ui.js";
 import { parsePack, packable, packCount } from "../packs.js";
 import { unitWeight, fmtLb } from "../weights.js";
 import { slotOf } from "../gear.js";
-import { findByName, allItems } from "../data.js";
+import { refOf } from "./magicview.js";
 
 // The contents to show: saved ones, or the list from the rules text (saved on first change). null = not a pack.
 export function contentsOf(app, it) {
   if (Array.isArray(it.contents)) return it.contents;
-  const ref = findByName(allItems(app.library, app.campaign), it.name);
+  const ref = refOf(app, it);
   return ref ? parsePack(ref.text) : null;
 }
 export const isPack = (app, it) => !!contentsOf(app, it);

@@ -62,6 +62,18 @@ export function applyRestPicks(c, L, sel = {}, weapons = [], rand = Math.random)
 // ---- review: what a long rest changes, read before it happens (2024 rules)
 // Hit Dice come back up to half of your total (at least one), not all of them.
 export const hitDiceBack = c => { const h = c.hitDice || { total: 0, spent: 0 }; return Math.max(0, Math.min(h.spent || 0, Math.max(1, Math.floor((h.total || c.level || 1) / 2)))); };
+// Counters after a long rest. Most refill; a wand gets back only what its dice say (`regain`); reset "none" stays spent.
+// roll(formula) -> { total, rolls }. Returns what was rolled: [{ name, left, max, total, rolls, dice }].
+export function refillCounters(c, roll) {
+  const out = [];
+  (c.resources || []).forEach(r => {
+    if (r.reset === "none" || !(r.used > 0)) return;
+    if (!r.regain) { r.used = 0; return; }
+    const x = roll(r.regain); r.used = Math.max(0, r.used - x.total);
+    out.push({ name: r.name, left: r.max - r.used, max: r.max, total: x.total, rolls: x.rolls, dice: r.regain });
+  });
+  return out;
+}
 const LONG_GAIN = /\bgain Heroic Inspiration whenever you finish a Long Rest\b/i;
 // Species, class, subclass and feat text that says what you may do when you finish a Long Rest.
 const REST_SENT = /[^.\n]*\b(?:whenever|when|as) you finish a (?:Short or )?Long Rest,[^.\n]*\byou (?:can|gain|choose|create)\b[^.\n]*\./gi;
@@ -99,8 +111,9 @@ export function restPlan(c, auto = []) {
   if (back > 0) rows.push({ label: "Hit Dice", from: `${left}/${h.total}`, to: `${left + back}/${h.total}` });
   const used = ((c.spellcasting && c.spellcasting.slotsUsed) || []).reduce((a, b) => a + (b || 0), 0);
   if (used > 0) rows.push({ label: "Spell slots used", from: String(used), to: "0" });
-  const spent = (c.resources || []).filter(r => r.used > 0).length;
+  const spent = (c.resources || []).filter(r => r.used > 0 && r.reset !== "none" && !r.regain).length;
   if (spent > 0) rows.push({ label: "Counters used", from: String(spent), to: "0" });
+  (c.resources || []).filter(r => r.used > 0 && r.regain && r.reset !== "none").forEach(r => rows.push({ label: r.name, res: r.name, from: `${r.max - r.used}/${r.max}`, to: `+${r.regain}` }));
   if ((c.exhaustion || 0) > 0) rows.push({ label: "Exhaustion", from: String(c.exhaustion), to: String(c.exhaustion - 1) });
   if (c.concentration) rows.push({ label: "Concentration", from: c.concentration, to: "Ends" });
   if ((c.active || []).length) rows.push({ label: "Active abilities", from: String(c.active.length), to: "End" });

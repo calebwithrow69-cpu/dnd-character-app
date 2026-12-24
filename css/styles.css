@@ -4136,6 +4136,7 @@ button.rl-pin:hover{border-left-color:var(--amber)}
 .slfold .rowline{border:0;width:100%;min-height:48px;padding:0 14px}
 .sl-bar{margin-bottom:8px}
 @media (max-width:699px){.cl-flow .cvals.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.cl-flow .cvals.three .cval span{text-transform:none;letter-spacing:0}}
 /* 0.1.164 standard action window */
 .sfsteps{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
 
@@ -5687,6 +5688,7 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 }
 
 /* TEMPORARY: ready-made characters (js/views/oneshot.js) */
+.statcard .rstrow{margin-top:10px}
 .statcard .chip.rst{background:#ffffff1a;border-color:#ffffff3d;color:var(--card-ink)}
 .os-home{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;text-align:left;color:var(--ink);background:var(--amber-dim);border:1px solid var(--amber);border-radius:var(--card-ri)}
 .os-home b{display:block;font:700 1rem var(--sans)}

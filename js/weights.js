@@ -77,6 +77,8 @@ export function weightInfo(it) {
   if (kind && !it.weapon) return { lb: kind[1], est: false };
   const base = it.weapon && it.weapon.base ? lookup(it.weapon.base) : null;
   if (base != null) return { lb: base, est: false };
+  const plate = it.ref && it.armor && it.armor.type ? lookup(it.armor.type) : null; // magic armor weighs what its armor weighs
+  if (plate != null) return { lb: plate, est: false };
   const g = guess(it.name);
   if (g != null) return { lb: g, est: true };
   const at = it.armor && String(it.armor.type || "").toLowerCase();

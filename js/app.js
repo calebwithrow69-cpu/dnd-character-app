@@ -20,7 +20,7 @@ import { startRoll, rollCardOpen } from "./rollcard.js";
 import { inferType, typesIn } from "./damagetypes.js";
 import { tLabel } from "./views/effects.js";
 import { swipeDir, swipeOk, hasHScroll } from "./swipe.js";
-import { playShow, playEntries, healingFormula, strikeOptions, drawWeapon, attackChoices, SOURCES } from "./play.js";
+import { wieldedId, playShow, playEntries, healingFormula, strikeOptions, drawWeapon, attackChoices, SOURCES } from "./play.js";
 import { captureLevel, diffLevel, deLevel } from "./levelfix.js";
 import { ridersFor, rerollsFor, ensureLuck, shortRestRefill } from "./riders.js";
 import { VERSION, CHANGELOG } from "./changelog.js";
@@ -64,11 +64,11 @@ import { moveHint, nextHint, showHint, clearHint, hintShownId, hintStale, hintMa
 import { startTour, tourGo, skipTour, tourMark, tourUnseen, tourActive, tourHooks, tourReady } from "./tour.js";
 import { startMenu, randomScreen, loadScreen, rndDefault, loadDefault } from "./views/start.js";
 import { templatePayload, templateCode, readShared } from "./templates.js";
-import { castDefault } from "./views/castflow.js";
+import { castDefault, castVia } from "./views/castflow.js";
 import { flowOf, skillChoices } from "./stdactions.js";
 import { deathBar, dsMods } from "./views/deathbar.js";
 import { resolve as dsResolve, pick as dsPick, modeOf as dsModeOf, diceFor as dsDice, fresh as dsFresh, rerollOptions as dsRerolls, timing as dsTiming } from "./deathsave.js";
-import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains } from "./rest.js";
+import { rationsNeed, rationsHave, restPlan, spendRations, applyRestPicks, isRation, hitDiceBack, restAutoGains, refillCounters } from "./rest.js";
 import { variantDef, draftChoices, randomize, optionsFor, syncLineageSpells } from "./choices.js";
 import { jumpResults } from "./views/jump.js";
 import { renderBrowseResults, prepResults, preparedNames, sbState, scribeResults, scribeCost, canPay, maxSpellLevel } from "./views/spellbrowser.js";
@@ -112,11 +112,13 @@ import { buildsOf, findBuild } from "./views/builds.js";
 import * as BLD from "./builds.js";
 import { osOn, osFind, renderOneshot } from "./views/oneshot.js"; // temporary
 import { openPack, topUpPack } from "./dmpack.js";
+import { itemActions, hasPowers } from "./itemactions.js";
+import { keepCharges, settleFx } from "./magic.js";
 import { collectExtra, restoreExtra, hasMore, restoredText } from "./backup.js";
-import { setEffectsSource, syncHp, abilScore } from "./effects.js";
+import { setEffectsSource, syncHp, abilScore, collectEffects } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
-import { hasFx, makeEntry } from "./spellfx.js";
+import { hasFx, makeEntry, tempAt } from "./spellfx.js";
 import { stepValidFor } from "./progression.js";
 import { downloadSheetPdf } from "./pdf.js";
 import { featUiDefault } from "./views/feats.js";
@@ -401,7 +403,8 @@ function setRules() {
   setSubclassAllow(APP.campaign._subAllow);
   syncCustom(APP.library);
   setCapacityHooks({ score: c => abilScore(c, "str"), species: c => APP.library && (((APP.library.species || []).concat((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.species) || [])).find(x => x.name === c.species) || null) });
-  setEffectsSource(() => APP.library ? { feats: [...APP.library.feats, ...((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.feats) || [])],
+  const items = allItems(APP.library, APP.campaign); // one list for as long as these rules are loaded (js/effects.js indexes it)
+  setEffectsSource(() => APP.library ? { items, feats: [...APP.library.feats, ...((APP.campaign && APP.campaign.homebrew && APP.campaign.homebrew.feats) || [])],
     classes: APP.library.classes, subclasses: APP.library.subclasses, species: APP.library.species, effectsV: APP.library.effectsV || 0 } : null);
   syncAllChars();
 }
@@ -615,6 +618,7 @@ function renderNow() {
 let persistAsked = false;
 function save() {
   if (!APP.char || APP.screen === "create" || APP._planReal) return; // during creation or planning APP.char is only a preview
+  keepCharges(APP.char); syncHp(APP.char); // an item put on or taken off can change the Hit Point maximum
   if (!store.saveCharacter(APP.char)) toast("Couldn't save \u2014 this device's storage is full or blocked");
   if (!persistAsked) { persistAsked = true; store.requestPersistence().then(p => { if (p) APP.persisted = true; }); }
 }
@@ -706,9 +710,9 @@ function rollSpec(spec, hooks = {}) {
     mode: APP.prefs.rollfx || "full",
     quick: APP.prefs.rollquick === "on",
     commit: (parts, alt) => { commitRoll(spec.title, parts, alt); if (hooks.onCommit) { try { hooks.onCommit(parts); } catch (e) { /* ignore */ } } },
-    spend: name => {
+    spend: (name, n = 1) => {
       if (name.startsWith("slot:")) { const u = c.spellcasting.slotsUsed, k = +name.slice(5) - 1; u[k] = (u[k] || 0) + 1; save(); return; }
-      const r = c.resources.find(x => x.name === name); if (r && r.max - r.used > 0) { r.used += 1; save(); }
+      const r = c.resources.find(x => x.name === name); if (r && r.max - r.used > 0) { r.used = Math.min(r.max, r.used + (n || 1)); save(); }
     },
     consume: id => { const r = (spec.rerolls || []).find(x => x.id === id); if (!r) return; if (r.insp) c.inspiration = false; if (r.once) { APP.turn.once = APP.turn.once || {}; APP.turn.once[r.id] = true; } save(); },
     markOnce: id => { APP.turn.once = APP.turn.once || {}; APP.turn.once[id] = true; },
@@ -734,11 +738,14 @@ function autoConcCheck(dc) {
 function d20Test(title, mod, targets = [], extra = "", hooks = {}) {
   const c = APP.char, d = deriveCharacter(c);
   const exh = c.exhaustion * 2;
-  const adv = [], dis = [];
-  targets.forEach(t => { const m = rollMods(c, t); adv.push(...m.adv); dis.push(...m.dis); });
+  const adv = [], dis = [], riders = ridersFor(APP, c, d, { kind: "check" });
+  const dice = [];
+  targets.forEach(t => { const m = rollMods(c, t); adv.push(...m.adv); dis.push(...m.dis); dice.push(...m.dice);
+    m.opts.forEach((o, i) => riders.pre.push({ id: `w:${t}:${i}`, label: o.src, note: o.note, adv: true })); // the player says when it applies
+    m.riders.forEach((r, i) => riders.attack.push({ id: `f:${t}:${i}`, label: r.src, note: r.note, dice: r.dice || undefined, flat: r.flat || undefined })); });
   const mode = adv.length && !dis.length ? "adv" : dis.length && !adv.length ? "dis" : null;
-  const fx = mode ? `${(mode === "adv" ? adv : dis).join(", ")}: ${mode === "adv" ? "advantage" : "disadvantage"}` : "";
-  rollSpec({ title, d20: { mod: mod - exh, label: "Result", adv: mode }, riders: ridersFor(APP, c, d, { kind: "check" }), notes: [exh ? `includes \u2212${exh} exhaustion` : "", fx, extra].filter(Boolean).join(" \u00b7 ") }, hooks);
+  const fx = mode ? `${[...new Set(mode === "adv" ? adv : dis)].join(", ")}: ${mode === "adv" ? "advantage" : "disadvantage"}` : "";
+  rollSpec({ title, d20: { mod: mod - exh, label: "Result", adv: mode, dice }, riders, notes: [exh ? `includes \u2212${exh} exhaustion` : "", fx, extra].filter(Boolean).join(" \u00b7 ") }, hooks);
 }
 
 // ---------------- settings toggles ----------------
@@ -802,7 +809,7 @@ function healSelf(amt) {
 function gainTemp(e) {
   const g = e.temp, c = APP.char; if (!g) return "";
   const r = g.dice ? rollFormula(g.dice) : null, per = g.per === "pb" ? deriveCharacter(c).prof : c.level || 1;
-  const mod = g.abil ? Math.floor((Number(c.abilities[g.abil] || 10) - 10) / 2) : 0, flat = Math.floor((g.times || 0) * per) + mod;
+  const mod = g.abil ? Math.floor((abilScore(c, g.abil) - 10) / 2) : 0, flat = Math.floor((g.times || 0) * per) + mod;
   const n = Math.max(1, (r ? r.total : 0) + flat);
   if (r) showRoll(e.name, [{ label: "Temporary HP", total: n, bd: `${g.dice} [${r.rolls.join(", ")}]${flat ? ` + ${flat}` : ""}` }]);
   if (n <= c.hp.temp) return `Temp HP stays at ${c.hp.temp}`;
@@ -835,6 +842,7 @@ function useEntry(e) {
     render(); return;
   }
   if (e.type === "spell") { APP._castFor = e; openCastFlow(e.name, null); return; }
+  if (e.magic) { ACTIONS.itemUse({ dataset: { id: e.itemId, cost: e.act.cost || "" } }); return; }
   if (e.type === "item" && healingFormula(e.name)) { openModal({ type: "drink", id: e.itemId }); return; }
   markSpent(e);
   if (e.apply) { // several standard actions in one go
@@ -849,7 +857,7 @@ function useEntry(e) {
     toast(`${e.name}: +${r.total} ${tLabel(e.fx.t)}`); saveAndRender(); return;
   }
   if (e.heal) {
-    const c = APP.char, hd = c.hitDice, f = e.heal.hd ? "1d" + hd.die : e.heal.dice, r = rollFormula(f), mod = e.heal.abil ? Math.floor((Number(c.abilities[e.heal.abil] || 10) - 10) / 2) : 0;
+    const c = APP.char, hd = c.hitDice, f = e.heal.hd ? "1d" + hd.die : e.heal.dice, r = rollFormula(f), mod = e.heal.abil ? Math.floor((abilScore(c, e.heal.abil) - 10) / 2) : 0;
     if (e.heal.hd) { if (hd.total - hd.spent <= 0) { toast("No Hit Dice left"); return; } hd.spent += 1; }
     const amt = Math.max(1, r.total + mod), got = healSelf(amt), over = e.heal.over ? amt - got : 0;
     if (over > c.hp.temp) c.hp.temp = over;
@@ -2650,7 +2658,7 @@ const ACTIONS = {
   spendHitDie() {
     const c = APP.char;
     if (c.hitDice.spent >= c.hitDice.total) return;
-    const roll = rollDie(c.hitDice.die), gain = Math.max(1, roll + abilityMod(c.abilities.con));
+    const twice = collectEffects(c).some(e => e.t === "hd.double"), roll = rollDie(c.hitDice.die), gain = Math.max(1, roll + abilityMod(abilScore(c, "con"))) * (twice ? 2 : 1); // Periapt of Wound Closure
     c.hitDice.spent += 1;
     const before = c.hp.cur;
     c.hp.cur = Math.min(c.hp.max, c.hp.cur + gain);
@@ -2684,7 +2692,7 @@ const ACTIONS = {
     c.spellcasting.slotsUsed = c.spellcasting.slotsUsed.map(() => 0);
     c.hitDice.spent -= hitDiceBack(c);
     if (gains.includes("Heroic Inspiration")) c.inspiration = true;
-    c.resources.forEach(r => { r.used = 0; });
+    refillCounters(c, rollFormula).forEach(x => { const row = rows.find(r => r.res === x.name); if (row) row.to = `${x.left}/${x.max} (${x.dice}: ${x.total})`; });
     c.deathSaves = { success: 0, fail: 0 };
     c.exhaustion = Math.max(0, c.exhaustion - 1);
     c.concentration = null;
@@ -3047,8 +3055,8 @@ const ACTIONS = {
   },
   rollSkill(el) { const s = deriveCharacter(APP.char).skills.find(x => x.id === el.dataset.id); d20Test(`${s.label} check`, s.bonus, ["skill." + s.id, "skill.all", ...(s.ability ? ["check." + s.ability] : [])]); },
   rollSave(el) { const a = el.dataset.ab, af = autoFailBy(APP.char, a); d20Test(`${ABILITY_LABEL[a]} save`, deriveCharacter(APP.char).saves[a], ["save." + a, "save.all"], af.length ? `${af.join(", ")}: this save fails automatically` : ""); },
-  rollAbility(el) { const a = el.dataset.ab; d20Test(`${ABILITY_LABEL[a]} check`, deriveCharacter(APP.char).mods[a], ["check." + a]); },
-  rollInit() { d20Test("Initiative", deriveCharacter(APP.char).initiative, ["init"]); },
+  rollAbility(el) { const a = el.dataset.ab; d20Test(`${ABILITY_LABEL[a]} check`, deriveCharacter(APP.char).checks[a], ["check." + a]); },
+  rollInit() { d20Test("Initiative", deriveCharacter(APP.char).initiative, ["init", "check.dex"]); },
   // a boon that rolls dice when used (Stone's Endurance, Storm's Thunder...)
   rollBoon(el) {
     const c = APP.char, d = el.dataset;
@@ -3089,7 +3097,7 @@ const ACTIONS = {
     if (rolled) return;
     spend();
     if (sumn.isSummonSpell(name) && ACTIONS.smCast(name, lvl > 0 ? lvl : (sp && sp.level) || 0)) return;
-    if (hasFx(sp)) { openModal({ type: "applySpell", name, lvl: lvl > 0 ? lvl : sp.level || 1 }); return; }
+    if (hasFx(sp) && !sp.fxfoe) { openModal({ type: "applySpell", name, lvl: lvl > 0 ? lvl : sp.level || 1, cast: true }); return; }
     toast(lvl < 0 ? `Ritual cast: ${name}` : `Cast ${name}${lvl > 0 ? ` with a level ${lvl} slot` : ""}${sp && sp.conc ? " \u2014 concentrating" : ""}`);
   },
   applySpellOpen(el) { if (APP.modal && APP.modal.type === "conditions") { APP._under = APP.modal; APP._underScroll = modalRoot.querySelector(".modal-body")?.scrollTop || 0; } openModal({ type: "applySpell", name: el.dataset.name, lvl: +el.dataset.lvl || 0 }); },
@@ -3097,12 +3105,24 @@ const ACTIONS = {
     const c = APP.char, m = APP.modal, name = (m && m.name) || el.dataset.name, sp = findByName(APP.library.spells, name);
     const lvl = +el.dataset.lvl || (m && m.lvl) || (sp && sp.level) || 1;
     if (!hasFx(sp)) { closeModal(); return; }
+    const pick = (m && m.pick) || el.dataset.pick || ""; if (sp.fxpick && !pick) { toast(`Choose: ${sp.fxpick.label.toLowerCase()}`); return; }
     const base = n => String(n).replace(/ \(level \d+\)$/, "");
     c.spellfx = (c.spellfx || []).filter(x => base(x.name) !== sp.name);
-    const other = !!(sp.conc && m && m.by === "other");
+    const other = !!(sp.conc && ((m && m.by) || (sp.fxfoe ? "other" : "me")) === "other"), d = deriveCharacter(c), ab = (d.castInfo || {}).ability || "cha", cm = d.castInfo ? d.castInfo.mod : 0;
     if (sp.conc && !other) { c.spellfx = c.spellfx.filter(x => !x.conc || x.other); c.concentration = sp.name; }
-    c.spellfx.push(arm({ ...makeEntry(sp, lvl, store.newId()), rounds: parseRounds(sp.dur) || undefined, ...(other ? { other: true } : {}) }, inCombat()));
-    syncHp(c); closeModal(); saveAndRender(); toast(sp.name + " applied");
+    const entry = makeEntry(sp, lvl, store.newId(), pick);
+    // What depends on this moment becomes a plain number now: a doubled Speed, your spell modifier, dice rolled once.
+    entry.effects = settleFx(entry.effects, { speed: d.speed, c }).map(e => {
+      if (e.v && e.v.cast) return { ...e, v: cm };
+      if (e.v && e.v.abil === "cast") return { ...e, v: { ...e.v, abil: ab } };
+      if (e.roll) { const r = rollFormula(e.v); showRoll(sp.name, [{ label: "Max HP", total: r.total, bd: `${e.v} [${r.rolls.join(", ")}]` }]); const { roll, ...x } = e; return { ...x, v: r.total }; }
+      return e;
+    });
+    if (entry.effects.length || !sp.fxtemp || sp.conc) c.spellfx.push(arm({ ...entry, rounds: parseRounds(sp.dur) || undefined, ...(other ? { other: true } : {}), ...(sp.fxscope === "hand" && wieldedId(c) ? { item: wieldedId(c) } : {}) }, inCombat()));
+    syncHp(c); closeModal();
+    const t = tempAt(sp, lvl); let got = 0;
+    if (t) { const r = typeof t === "string" ? rollFormula(t) : null, n = t.cast ? cm : r ? r.total : t; if (r) showRoll(sp.name, [{ label: "Temporary HP", total: n, bd: `${t} [${r.rolls.join(", ")}]` }]); if (n > (c.hp.temp || 0)) { c.hp.temp = n; got = n; } }
+    saveAndRender(); toast(`${sp.name} applied${pick ? `: ${pick}` : ""}${got ? `, ${got} temp HP` : ""}`);
   },
   spellfxEnd(el) {
     const c = APP.char, x = (c.spellfx || []).find(y => y.id === el.dataset.id); if (!x) return;
@@ -3111,7 +3131,27 @@ const ACTIONS = {
     if (x.conc && !x.other && c.concentration === x.name.replace(/ \(level \d+\)$/, "")) c.concentration = null;
     syncHp(c); saveAndRender(); back(x.name);
   },
+  applyLvl(el) { APP.modal.lvl = +el.dataset.lvl; render(); },
+  applyPick(el) { APP.modal.pick = el.dataset.v; render(); },
   applyBy(el) { if (APP.modal) { APP.modal.by = el.dataset.v; render(); } },
+  castCharges(el) { APP.modal.n = +el.dataset.n; render(); },
+  // Casting from a magic item: its charges pay instead of a slot.
+  castItem() {
+    const c = APP.char, m = APP.modal, sp = findByName(APP.library.spells, m.name), v = sp && castVia(APP, c, m, deriveCharacter(c)); if (!v) return;
+    if (v.u.block) { toast(v.u.block); return; }
+    const conc = sp.conc && !v.u.nc; let paid = false;
+    const spend = () => {
+      if (paid) return; paid = true;
+      if (conc) { c.concentration = sp.name; c.spellfx = (c.spellfx || []).filter(x => !x.conc); syncHp(c); }
+      ACTIONS.itemPay(v.it, v.u, v.n); recordCast(c, sp.name); save(); render();
+    };
+    APP._castFor = null; closeModal();
+    if (spellRoll(sp, v.lvl, "item", spend, 1, v.si)) return;
+    spend();
+    if (sumn.isSummonSpell(sp.name) && ACTIONS.smCast(sp.name, v.lvl)) return;
+    if (hasFx(sp) && !sp.fxfoe) { openModal({ type: "applySpell", name: sp.name, lvl: v.lvl, cast: true, by: v.u.nc ? "other" : "" }); return; }
+    toast(`Cast ${sp.name} from ${v.it.name}`);
+  },
   castCantrip(el) { openCastFlow(el.dataset.name, 0); },
   castPick(el) { APP.modal.lvl = +el.dataset.lvl; render(); },
   addSpell(el) { APP.char.spellcasting.spells.push({ name: el.dataset.name, prepared: true, always: false }); saveAndRender(); },
@@ -3501,6 +3541,7 @@ const ACTIONS = {
     if (!it) return;
     if ((it.qty || 0) <= 0) { toast(`No ${it.name} left`); return; }
     if (healingFormula(it.name)) { openModal({ type: "drink", id: it.id }); return; }
+    if (hasPowers(it)) { ACTIONS.itemUse({ dataset: { id: it.id } }); return; }
     it.qty -= 1;
     if (it.qty === 0 && slotOf(c, it.id)) unequip(it.id, true);
     closeModal(); saveAndRender();
@@ -3556,6 +3597,7 @@ const ACTIONS = {
     if (h.kind === "item") {
       const it = itemById(c, h.id);
       if (!it) return;
+      if (hasPowers(it)) { ACTIONS.itemUse({ dataset: { id: h.id } }); return; }
       if (it.weapon) { ACTIONS.attackRoll({ dataset: { id: h.id } }); return; }
       openModal({ type: "itemMenu", id: h.id });
       return;
@@ -3572,7 +3614,7 @@ const ACTIONS = {
     const it = c.inventory[idx], worn = Object.keys(c.equipment).filter(k => c.equipment[k] === id);
     const bar = (c.hotbar || []).map((h, at) => ({ h, at })).filter(x => x.h.id === id);
     unequip(id, true);
-    c.inventory.splice(idx, 1);
+    c.inventory.splice(idx, 1); c.spellfx = (c.spellfx || []).filter(x => x.item !== id);
     c.hotbar = (c.hotbar || []).filter(h => h.id !== id);
     if (APP.gearSel === id) APP.gearSel = null;
     if (APP.selItem === id) APP.selItem = null;
@@ -3614,11 +3656,13 @@ const ACTIONS = {
     if (o.dice) n.dice = o.dice;
     if (o.plus) n.extraDice.push({ src: o.title, dice: o.plus, dtype: "" });
     const pb = APP.gwm && c.feats.includes("Great Weapon Master") && /heavy/i.test(w.props || "") ? d.prof : 0;
-    const mastery = w.mastery && (c.masteries || []).includes(it.name) ? `mastery: ${w.mastery}` : (w.via ? `using ${w.via}` : "");
+    const mastery = w.mastery && (c.masteries || []).includes(w.base || it.name) ? `mastery: ${w.mastery}` : (w.via ? `using ${w.via}` : "");
     const rid = ridersFor(APP, c, d, { kind: "weapon", melee: !!(n.ctx && n.ctx.wield && n.ctx.wield.melee) });
-    const asRider = (r, i, k) => { const ts = typesIn(r.note); return { id: `fx${k}${i}`, label: r.src, dice: r.dice || undefined, flat: r.flat || undefined, note: r.note || "", once: r.once, res: r.res || undefined, type: ts.length > 1 ? "" : (r.dtype || inferType(r.src, r.note, w.dtype)), types: ts.length > 1 ? ts : undefined }; };
+    const asRider = (r, i, k) => { const ts = typesIn(r.note); return { id: `fx${k}${i}`, label: r.src, dice: r.dice || undefined, flat: r.flat || undefined, note: r.note || "", once: r.once, res: r.res || undefined, resn: r.resn, type: ts.length > 1 ? "" : (r.dtype || inferType(r.src, r.note, w.dtype)), types: ts.length > 1 ? ts : undefined }; };
+    const canPay = r => { const x = r.res && c.resources.find(y => y.name === r.res); return !x || x.max - x.used >= (r.resn || 1); }; // an empty wand or staff offers nothing
     n.riders.atk.forEach((r, i) => rid.attack.push(asRider(r, i, "a")));
-    n.riders.dmg.forEach((r, i) => rid.damage.push(asRider(r, i, "d")));
+    n.riders.dmg.filter(canPay).forEach((r, i) => rid.damage.push(asRider(r, i, "d")));
+    n.opts.forEach((o, i) => rid.pre.push({ id: "w" + i, label: o.src, note: o.note, adv: true }));
     const adv = n.adv.length && !n.dis.length ? "adv" : n.dis.length && !n.adv.length ? "dis" : null;
     const fxNotes = [...n.parts.atk.filter(p => p[1]).map(p => `${p[0]} ${p[1] > 0 ? "+" : ""}${p[1]} to hit`), ...n.parts.dmg.filter(p => p[1]).map(p => `${p[0]} ${typeof p[1] === "number" && p[1] > 0 ? "+" : ""}${p[1]} damage`),
       ...n.reroll.map(r => r.as ? `${r.src}: ${r.atMost >= 2 ? "1s and 2s" : "1s"} count as ${r.as}` : `${r.src}: reroll ${r.atMost >= 2 ? "1s and 2s" : "1s"}`), ...(adv ? [`${(adv === "adv" ? n.adv : n.dis).join(", ")}: ${adv === "adv" ? "advantage" : "disadvantage"}`] : [])];
@@ -3626,7 +3670,7 @@ const ACTIONS = {
       title: `${o.title ? `${o.title}: ${it.name}` : `${it.name} attack`}${w.ammo ? ` \u00b7 ${w.ammo.cur - 1} ${w.ammo.name} left` : ""}`,
       weapon: true,
       weapons: own && !n.ctx.wield.dual ? attackChoices(c, it.id).map(x => ({ id: x.id, name: x.name, sub: numbersOf(x), on: x.id === it.id })) : [],
-      d20: { mod: n.toHit - exh, label: "To hit", adv, parts: n.parts.atk.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })) },
+      d20: { mod: n.toHit - exh, label: "To hit", adv, dice: n.atkDice, parts: n.parts.atk.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })) },
       dmg: { dice: n.dice, mod: n.dmgMod + pb, type: o.dtype || w.dtype || "", label: "Damage", reroll: n.reroll, extras: n.extraDice.map((x, i) => ({ id: "xd" + i, src: x.src, dice: x.dice, type: x.dtype || inferType(x.src, "", w.dtype) })), parts: [...n.parts.dmg.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })), ...n.extraDice.map(x => ({ label: x.src, dice: x.dice }))] },
       riders: rid,
       notes: [pb ? `includes +${pb} Heavy Weapon Mastery on a hit` : "", mastery, ...fxNotes].filter(Boolean).join(" \u00b7 ")
@@ -3737,7 +3781,7 @@ function effectSnap(c) {
     toast(`${name} removed`, { action: "Undo", onAction: () => {
       const old = JSON.parse(was); EFFECT_KEYS.forEach(k => { if (old[k] === undefined) delete c[k]; else c[k] = old[k]; });
       syncHp(c); if (lost > 0) c.hp.cur = Math.min(c.hp.max, c.hp.cur + lost); if (lostTemp > 0) c.hp.temp = (c.hp.temp || 0) + lostTemp;
-      store.saveCharacter(c); render();
+      syncHp(c); store.saveCharacter(c); render();
     } });
   };
 }
@@ -3769,7 +3813,7 @@ function equip(id, slot, from) {
   APP.selItem = null;
   save(); render();
   const attune = it.attune && !it.attuned ? `${it.name} needs attunement` : "";
-  if (bumped) toast(attune || `Swapped out ${bumped.name}`, { action: "Undo", onAction: () => { c.equipment = was.eq; c.ac.shield = was.shield; c.wielded = was.wielded; if (APP.char === c) recheckEquipped(); store.saveCharacter(c); render(); } });
+  if (bumped) toast(attune || `Swapped out ${bumped.name}`, { action: "Undo", onAction: () => { c.equipment = was.eq; c.ac.shield = was.shield; c.wielded = was.wielded; if (APP.char === c) recheckEquipped(); syncHp(c); store.saveCharacter(c); render(); } });
   else if (attune) toast(attune);
   flashSlot(slot);
 }
@@ -3898,14 +3942,18 @@ function gainTempHp(n) {
   hp.temp = n; save(); toast(`+${n} temp HP`); return true;
 }
 // Rays and beams are separate attacks: `shot` counts them, and closing one card opens the next. Cancel there stops.
-function spellRoll(sp, slotLevel, how, onRoll, shot = 1) {
+function spellRoll(sp, slotLevel, how, onRoll, shot = 1, from = null) {
   if (!sp) return false;
-  const c = APP.char, info = analyzeSpell(sp), d = deriveCharacter(c), si = d.castInfo;
+  const c = APP.char, info = analyzeSpell(sp), d = deriveCharacter(c), si = from || d.castInfo;
   if (!si || (!info.attack && !info.save && !info.damage && !info.heal)) return false;
   const opts = { charLevel: c.level, slotLevel, spellLevel: sp.level };
   const spec = { title: `${sp.name}${how === "slot" && slotLevel ? ` \u00b7 level ${slotLevel} slot` : sp.level === 0 ? " \u00b7 cantrip" : ""}`, d20: null, info: [], dmg: null };
   const altBits = [];
-  if (info.attack) spec.d20 = { mod: si.attackBonus - c.exhaustion * 2, label: info.attack };
+  if (info.attack) { // Bless, Poisoned and the like count for spell attacks too
+    const m = rollMods(c, "atk", { attack: ["spell"] }), adv = m.adv.length && !m.dis.length ? "adv" : m.dis.length && !m.adv.length ? "dis" : null;
+    spec.d20 = { mod: si.attackBonus + m.flat - c.exhaustion * 2, label: info.attack, adv, dice: m.dice };
+    if (adv) altBits.push(`${(adv === "adv" ? m.adv : m.dis).join(", ")}: ${adv === "adv" ? "advantage" : "disadvantage"}`);
+  }
   if (info.save) spec.info.push({ label: `${info.save} save`, total: si.dc, bd: `DC${info.half ? " \u00b7 half damage on a success" : ""}` });
   const r = castRoll(info, opts, si.mod), fx = info.damage || info.heal;
   if (r) {
@@ -3921,7 +3969,7 @@ function spellRoll(sp, slotLevel, how, onRoll, shot = 1) {
   spec.riders = ridersFor(APP, c, d, { kind: "spell", cantrip: sp.level === 0, heal: !!(r && r.heal) });
   if (!spec.d20) spec.riders.pre = [];
   spec.notes = altBits.join(" \u00b7 ");
-  const next = r && r.split && shot < r.count ? () => setTimeout(() => { if (APP.char === c && !rollCardOpen()) spellRoll(sp, slotLevel, how, null, shot + 1); }, 60) : null;
+  const next = r && r.split && shot < r.count ? () => setTimeout(() => { if (APP.char === c && !rollCardOpen()) spellRoll(sp, slotLevel, how, null, shot + 1, from); }, 60) : null;
   rollSpec(spec, { onRoll, gainTemp: gainTempHp, onCommit: next });
   return true;
 }
@@ -4025,6 +4073,8 @@ function bindDrag() {
   });
 }
 
+Object.assign(ACTIONS, itemActions(APP, { render, toast, openModal, closeModal, saveAndRender, save, newId: store.newId, inCombat, markSpent, healSelf, gainTempHp, showRoll, rollFormula, rollSpec, unequip,
+  openCast: (it, u) => { APP.modal = null; APP._castFor = null; openModal({ type: "castFlow", name: u.s, via: { id: it.id, i: u.i }, n: 0 }); }, act: (a, data) => ACTIONS[a]({ dataset: data }) }));
 Object.assign(ACTIONS, layoutActions({ APP, render, savePrefs, toast }));
 Object.assign(ACTIONS, dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }));
 Object.assign(ACTIONS, summonActions({ APP, render, toast, openModal, closeModal, save }));

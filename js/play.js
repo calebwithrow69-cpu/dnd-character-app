@@ -10,6 +10,9 @@ import { optionNames, optionGroup, tableCounts } from "./progression.js";
 import { weaponNumbers, fmtMod, slotRows } from "./rules.js";
 import { spellNumberBits } from "./spellinfo.js";
 import { ensureLuck, starryOn, pbOf } from "./riders.js";
+import { hasPowers, itemKind } from "./itemactions.js";
+import { isDrink, needsAttune } from "./magic.js";
+import { usesOf, tileCost, whatItDoes } from "./views/magicview.js";
 
 export const SOURCES = [["feature", "Class features"], ["feat", "Feats"], ["attack", "Attacks"], ["spell", "Spells"], ["item", "Items"], ["std", "Standard actions"]];
 export const DEFAULT_SHOW = { feature: true, feat: true, attack: true, spell: true, item: true, std: true };
@@ -81,7 +84,7 @@ export function strikeOptions(c, s) {
   return s.kind === "weapon" ? inHand : s.kind === "any" ? [...inHand, ...bare] : [...inHand.filter(isMelee), ...bare];
 }
 // Nick (a mastery): the extra attack with a second Light weapon is part of the Attack action.
-const hasNick = (c, ws) => ws.some(w => w && w.weapon && w.weapon.mastery === "Nick" && (c.masteries || []).includes(w.name));
+const hasNick = (c, ws) => ws.some(w => w && w.weapon && w.weapon.mastery === "Nick" && (c.masteries || []).includes(w.weapon.base || w.name));
 
 // First sentence of a rules text, for the line under a name.
 export function gist(text, max = 118) {
@@ -126,14 +129,14 @@ function subOf(app, c, d, e) {
   return "";
 }
 
-const USABLE_ITEM = it => { const cat = itemCategory(it); return cat === "potion" || cat === "scroll" || /\bwand\b/i.test(it.name || ""); };
+const USABLE_ITEM = it => { if (hasPowers(it)) return false; const cat = itemCategory(it); return cat === "potion" || cat === "scroll" || /\bwand\b/i.test(it.name || ""); };
 
 // Favorites: how a Play entry is stored in c.hotbar, or null when it cannot be a favorite.
 export function favRef(e) {
   if (!e) return null;
   if (e.type === "attack") return /^w:/.test(e.id) ? { kind: "attack", ref: e.weaponId || e.id.slice(2) } : null;
   if (e.type === "spell") return { kind: "spell", ref: e.name };
-  if (e.type === "item") return /^i:/.test(e.id) ? { kind: "item", ref: e.id.slice(2) } : null;
+  if (e.type === "item") return /^m?i:/.test(e.id) ? { kind: "item", ref: e.itemId || e.id.slice(2) } : null;
   return e.type === "feature" && !/^ft:/.test(e.id) ? { kind: "ability", ref: e.name } : null;
 }
 // Place in the favorites list (the player's own order), or -1.
@@ -206,6 +209,19 @@ export function playEntries(app, c, d) {
       block: turnBlock(c, turn, cost, false) && (either ? turnBlock(c, turn, "Action", false) : turnBlock(c, turn, cost, false)), res: { cur: qty, max: null, label: "left" },
       text: it.notes || (cat === "potion" ? "Drinking a potion takes a Bonus Action." : "Uses the action its spell needs."), act: { a: "useItem", id: it.id }, itemId: it.id,
       sub: heals ? `Heals ${heals}` : gist(it.notes) });
+  });
+  // A magic item's powers: one row per kind of action, for items that are ready to use.
+  (c.inventory || []).forEach(it => {
+    if (!hasPowers(it) || (it.qty != null && it.qty <= 0) || (needsAttune(it) && !it.attuned)) return;
+    const all = usesOf(app, c, it), drink = isDrink(it), by = {};
+    if (!all.length) out.push({ id: "mi:" + it.id, name: it.name, cost: "Bonus", src: itemKind(it), type: "item", kind: "Ability", block: "", act: { a: "itemUse", id: it.id }, itemId: it.id, magic: true, sub: "Choose its type first", text: "" });
+    all.forEach(u => { const k = tileCost(u); (by[k] = by[k] || []).push(u); });
+    Object.entries(by).forEach(([cost, us]) => {
+      const open = us.filter(u => !u.block), pool = us.find(u => u.r && u.max > 1) || us.find(u => u.r);
+      out.push({ id: `mi:${it.id}:${cost}`, name: it.name, cost, src: itemKind(it), type: "item", kind: "Ability", itemId: it.id, magic: true, act: { a: "itemUse", id: it.id, cost },
+        block: open.length ? turnBlock(c, turn, cost, false) : us[0].block, res: drink ? { cur: it.qty == null ? 1 : it.qty, max: null, label: "left" } : pool ? { cur: pool.left, max: pool.max, label: "" } : null,
+        sub: us.length === 1 ? [us[0].n === "Drink" ? "" : us[0].n, whatItDoes(c, it, us[0])].filter(Boolean).join(": ") : us.map(u => u.n).join(", "), text: it.notes || "" });
+    });
   });
   STD.forEach(s => {
     const opts = s.strikes ? strikeOptions(c, s.strikes) : null;

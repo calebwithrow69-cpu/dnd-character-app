@@ -25,7 +25,7 @@ export function attackRows(char, library, d) {
     const w = it.weapon, n = weaponNumbers(w, char), extra = (n.extraDice || []).map(x => " + " + x.dice).join("");
     const riders = ((n.riders || {}).dmg || []).filter(r => !r.res && (r.dice || r.flat)).map(r => `${r.src} +${r.dice || r.flat}${r.once ? " once a turn" : ""}`); // damage that costs a use is not part of the attack
     return { name: it.name, atk: signed(n.toHit), dmg: `${n.dice}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""}${extra} ${String(w.dtype || "").replace(/^[a-z]/, x => x.toUpperCase())}`.trim(),
-      note: [[w.mastery && (char.masteries || []).includes(it.name) ? w.mastery : "", w.props].filter(Boolean).join(", "), ...riders].filter(Boolean).join("; ") };
+      note: [[w.mastery && (char.masteries || []).includes(w.base || it.name) ? w.mastery : "", w.props].filter(Boolean).join(", "), ...riders].filter(Boolean).join("; ") };
   };
   const cantrips = ((char.spellcasting || {}).spells || []).map(s => (library.spells || []).find(x => x.name === s.name)).filter(s => s && s.level === 0).map(s => {
     const b = spellNumberBits(s, char.level, d.castInfo), hit = b.length > 1 && /^[^H]*\d+d\d+/.test(b[b.length - 1]) ? b : null;
@@ -127,7 +127,7 @@ export async function buildSheetPdf(PDFLib, char, library, campaign) {
   for (const a of ABILITIES) {
     frame(LX, y, LW, 28, null);
     page.drawText(clean(ABILITY_LABEL[a]).toUpperCase(), { x: LX + 6, y: Y(y) - 16, size: 9, font: bold, color: ink });
-    field("score_" + a, LX + 100, y + 3, 40, 22, String(char.abilities[a]), { size: 14, align: "center" });
+    field("score_" + a, LX + 100, y + 3, 40, 22, String(d.scores[a]), { size: 14, align: "center" });
     field("mod_" + a, LX + 148, y + 4, 40, 20, signed(d.mods[a]), { size: 12, align: "center" });
     y += 30;
     // saving throw row
@@ -333,7 +333,7 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
   for (const a of ABILITIES) {
     const r = RIGHT.has(a), h = H[a], mx = r ? 228 : 67, sx = r ? 280 : 117, cx = r ? 195 : 33, vx1 = r ? 202 : 41, vx2 = r ? 232 : 69;
     box("mod_" + a, mx - 26, h + 18, mx + 26, h + 62, signed(d.mods[a]), { align: "c", size: 20 });
-    box("score_" + a, sx - 16, h + 36, sx + 16, h + 60, String(char.abilities[a]), { align: "c", size: 11 });
+    box("score_" + a, sx - 16, h + 36, sx + 16, h + 60, String(d.scores[a]), { align: "c", size: 11 });
     const sy = h + 105;
     if ((char.saveProf || []).includes(a)) dot(cx, sy);
     box("save_" + a, vx1, sy - 10, vx2, sy + 6, signed(d.saves[a]), { align: "c", size: 9 });

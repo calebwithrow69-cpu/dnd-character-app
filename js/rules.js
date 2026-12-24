@@ -1,5 +1,5 @@
 import { computeAC, gearSaveBonus } from "./gear.js";
-import { fxList, fxSum, rollMods, abilScore } from "./effects.js";
+import { fxList, fxSum, fxStat, rollMods, abilScore } from "./effects.js";
 import { attackCtx } from "./attackctx.js";
 
 // Pure D&D 2024 rules helpers. No DOM, no state - math and tables only,
@@ -155,7 +155,7 @@ export function rollDie(sides) {
 // stored, so derived numbers can't go stale.
 export function deriveCharacter(char) {
   const level = char.level || 1;
-  const prof = proficiencyBonus(level);
+  const prof = proficiencyBonus(level) + fxSum(fxList(char, "prof"));
   const mods = {}, scores = {};
   ABILITIES.forEach(a => { scores[a] = abilScore(char, a); mods[a] = abilityMod(scores[a]); });
 
@@ -171,7 +171,7 @@ export function deriveCharacter(char) {
   const skills = SKILLS.map(s => {
     const proficient = (char.skillProf || []).includes(s.id);
     const expert = (char.skillExpertise || []).includes(s.id);
-    const extra = fxSum(fx(["skill." + s.id, "skill.all"])) + (!proficient && !expert ? fxSum(fx("skill.nonprof")) : 0);
+    const extra = fxSum(fx(["skill." + s.id, "skill.all", "check." + s.ability])) + (!proficient && !expert ? fxSum(fx("skill.nonprof")) : 0);
     const bonus = mods[s.ability] + (expert ? prof * 2 : proficient ? prof : 0) + extra;
     return { ...s, proficient, expert, bonus };
   });
@@ -193,11 +193,12 @@ export function deriveCharacter(char) {
     const ab = pool.reduce((best, a) => mods[a] > mods[best] ? a : best, pool[0]);
     castInfo = { ability: ab, mod: mods[ab], dc: 8 + prof + mods[ab] + fxSum(fx("spell.dc")), attackBonus: prof + mods[ab] + fxSum(fx("spell.atk")), slots: [], borrowed: true };
   }
-  const speedFx = fx("speed"), initFx = fx("init");
-  const speed = Math.max(0, (Number(char.speed) || 30) + fxSum(speedFx));
+  const speedFx = fx("speed"), initFx = fx(["init", "check.dex"]); // Initiative is a Dexterity check
+  const checks = {}; ABILITIES.forEach(a => { checks[a] = mods[a] + fxSum(fx("check." + a)); });
+  const speed = Math.max(0, fxStat(char, "speed", Number(char.speed) || 30, ctx).total);
   const initiative = mods.dex + Number(char.initBonus || 0) + fxSum(initFx);
   return {
-    level, prof, mods, scores, saves, skills, ac: acTotal, acInfo, spellInfo, castInfo, speed, speedFx, initFx,
+    level, prof, mods, scores, saves, checks, skills, ac: acTotal, acInfo, spellInfo, castInfo, speed, speedFx, initFx,
     initiative,
     passivePerception: 10 + perception + fxSum(fx("pp"))
   };
@@ -221,7 +222,7 @@ export function weaponNumbers(weapon, char, over) {
     dice: weapon.dice || "1d4",
     extraDice: dm.dice.filter(x => !x.once),
     riders: { atk: atk.riders, dmg: dm.riders },
-    reroll: dm.reroll,
+    reroll: dm.reroll, opts: atk.opts, atkDice: atk.dice,
     adv, dis, parts: { atk: atk.parts, dmg: dm.parts }, ctx
   };
 }

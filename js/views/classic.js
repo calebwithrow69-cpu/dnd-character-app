@@ -32,7 +32,7 @@ const row = (name, sub, kind, extra = "") => `<button class="rowline rollable" d
 function abilityFlat(app, c, d) {
   const sfx = statFx(c), only = app.stF === "Proficient";
   const tile = a => `<section class="abt" aria-label="${ABILITY_LABEL[a]}"><h3 title="${ABILITY_LABEL[a]}">${a.toUpperCase()}</h3>${fxMark(sfx, "abil." + a)}
-      <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>
+      <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.checks[a])}"><b>${fmtMod(d.checks[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>
       <div class="abr"><button class="abs ${c.saveProf.includes(a) ? "pr" : ""}" data-a="rollSave" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} save ${fmtMod(d.saves[a])}"><i></i><span>Save</span><b class="${fxClass(sfx, "save." + a)}">${fmtMod(d.saves[a])}</b></button>${fxMark(sfx, "save." + a)}</div></section>`;
   const how = (app.prefs.skillSort || "name"), sk = sortSkills(d.skills.filter(x => !only || x.proficient || x.expert), how);
   const rows = sk.map(x => `<div class="skr ${x.expert ? "ex" : x.proficient ? "pr" : ""}"><button class="skp" data-a="cycleSkill" data-id="${x.id}" aria-label="${esc(x.label)} proficiency: ${x.expert ? "expertise" : x.proficient ? "proficient" : "none"}"><i></i></button>
@@ -49,7 +49,7 @@ function skillCards(app, c, d) {
     const rows = sk.map(s => `<div class="skr ${s.expert ? "ex" : s.proficient ? "pr" : ""}"><button class="skp" data-a="cycleSkill" data-id="${s.id}" aria-label="${esc(s.label)} proficiency: ${s.expert ? "expertise" : s.proficient ? "proficient" : "none"}"><i></i></button>
       <button class="skn" data-a="rollSkill" data-id="${s.id}">${esc(s.label)}</button><button class="skv" data-a="rollSkill" data-id="${s.id}" aria-label="Roll ${esc(s.label)}"><span class="${fxClass(sfx, "skill." + s.id)}">${fmtMod(s.bonus)}</span></button>${fxMark(sfx, "skill." + s.id)}</div>`).join("");
     return `<section class="skc" aria-label="${ABILITY_LABEL[a]}"><header><h3>${ABILITY_LABEL[a]}</h3>
-        <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.mods[a])}"><b>${fmtMod(d.mods[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>${fxMark(sfx, "abil." + a)}</header>
+        <button class="skm" data-a="rollAbility" data-ab="${a}" aria-label="${ABILITY_LABEL[a]} check ${fmtMod(d.checks[a])}"><b>${fmtMod(d.checks[a])}</b><span class="${fxClass(sfx, "abil." + a)}">${d.scores[a]}</span></button>${fxMark(sfx, "abil." + a)}</header>
       <div class="skr sv ${c.saveProf.includes(a) ? "pr" : ""}"><span class="skp static"><i></i></span><button class="skn" data-a="rollSave" data-ab="${a}">Saving throw</button><button class="skv" data-a="rollSave" data-ab="${a}" aria-label="Roll ${ABILITY_LABEL[a]} save"><span class="${fxClass(sfx, "save." + a)}">${fmtMod(d.saves[a])}</span></button>${fxMark(sfx, "save." + a)}</div>
       ${rows ? `<div class="sk-rows">${rows}</div>` : ""}</section>`;
   };
@@ -70,13 +70,14 @@ function cantripRows(app, c, d) {
 // Passive scores, senses and damage defenses: the boxes the printed sheet keeps beside the skills.
 function sensesPanel(c, d) {
   const sk = id => (d.skills.find(x => x.id === id) || { bonus: 0 }).bonus;
-  const list = k => grantsOf(c, k).map(g => `<span class="chip"><span class="chip-main" title="${esc(g.src || "")}">${esc(g.name)}${g.v != null ? " " + esc(g.v) + " ft" : ""}</span></span>`).join("");
+  const cap = x => x[0].toUpperCase() + x.slice(1);
+  const list = k => grantsOf(c, k, { speed: d.speed }).map(g => `<span class="chip"><span class="chip-main" title="${esc(g.src || "")}">${esc(cap(g.name))}${g.v != null ? " " + esc(g.v) + " ft" : ""}</span></span>`).join("");
   const none = `<span class="sub2">None</span>`;
-  const senses = list("sense"), res = list("resist"), imm = list("immune");
+  const senses = list("sense"), res = list("resist"), imm = list("immune"), vul = list("vuln"), move = list("move");
   return `<div class="panel"><div class="panel-head"><h2>Senses and defenses</h2></div><div class="panel-body stack">
     <div class="cvals three"><button class="cval" data-term="Passive Perception"><b>${d.passivePerception}</b><span>Passive Perception</span></button><div class="cval"><b>${10 + sk("investigation")}</b><span>Passive Investigation</span></div><div class="cval"><b>${10 + sk("insight")}</b><span>Passive Insight</span></div></div>
-    <div>${senses || res || imm
-      ? [["Senses", senses], ["Resistances", res], ["Immunities", imm]].map(([l, h]) => `<div class="defrow"><span>${l}</span><span class="chips">${h || none}</span></div>`).join("")
+    <div>${senses || res || imm || vul || move
+      ? [["Senses", senses], ...(move ? [["Movement", move]] : []), ["Resistances", res], ["Immunities", imm], ...(vul ? [["Vulnerabilities", vul]] : [])].map(([l, h]) => `<div class="defrow"><span>${l}</span><span class="chips">${h || none}</span></div>`).join("")
       : `<div class="defrow"><span>Senses, resistances, immunities</span><span class="chips">${none}</span></div>`}</div>
   </div></div>`;
 }
@@ -116,7 +117,7 @@ export function sheetHits(app, qRaw) {
   if (!q) return [];
   const has = t => String(t || "").toLowerCase().includes(q);
   const hits = [];
-  ABILITIES.forEach(a => { if (has(ABILITY_LABEL[a])) hits.push(["Roll", `${ABILITY_LABEL[a]} check`, fmtMod(d.mods[a]), `data-a="rollAbility" data-ab="${a}"`]); });
+  ABILITIES.forEach(a => { if (has(ABILITY_LABEL[a])) hits.push(["Roll", `${ABILITY_LABEL[a]} check`, fmtMod(d.checks[a]), `data-a="rollAbility" data-ab="${a}"`]); });
   d.skills.forEach(s => { if (has(s.label)) hits.push(["Roll", s.label, fmtMod(s.bonus), `data-a="rollSkill" data-id="${s.id}"`]); });
   featureRows(app, c).forEach(r => { if (has(r.name)) hits.push(["Feature", r.name, r.sub, `data-a="showDetail" data-kind="${r.kind}" data-name="${esc(r.name)}" data-from="${esc(r.from)}"`]); });
   c.feats.forEach((f, i) => { if (has(f)) hits.push(["Feat", f, "", `data-a="showDetail" data-kind="feat" data-name="${esc(f)}" data-i="${i}"`]); });

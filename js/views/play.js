@@ -21,7 +21,7 @@ const CHECK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5
 function typeIcon(e) {
   if (e.type === "attack") return e.id === "x:swap" ? ICONS.dice : e.ranged ? ICONS.bow : ICONS.sword;
   if (e.type === "spell") return e.level ? `<span class="lvb" title="Level ${e.level}">${e.level}</span>` : ICONS.bolt;
-  if (e.type === "item") return e.src === "Scroll" ? ICONS.scroll : ICONS.flask;
+  if (e.type === "item") return e.src === "Scroll" ? ICONS.scroll : e.src === "Magic item" ? ICONS.star : ICONS.flask;
   if (e.type === "std") return ICONS.flag;
   if (e.type === "feat") return ICONS.book;
   return ICONS.star;

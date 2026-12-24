@@ -14,7 +14,7 @@ const FILTERS = ["All", "Proficient", ...ABILITIES];
 export function checkInfo(d, key) {
   if (key === "init") return { label: "Initiative", bonus: d.initiative };
   const [t, id] = key.split(":");
-  if (t === "abil" && d.mods[id] != null) return { label: ABILITY_LABEL[id] + " check", bonus: d.mods[id] };
+  if (t === "abil" && d.mods[id] != null) return { label: ABILITY_LABEL[id] + " check", bonus: d.checks[id] };
   if (t === "save" && d.saves[id] != null) return { label: ABILITY_LABEL[id] + " save", bonus: d.saves[id] };
   if (t === "skill") { const s = d.skills.find(x => x.id === id); if (s) return { label: s.label, bonus: s.bonus }; }
   return null;

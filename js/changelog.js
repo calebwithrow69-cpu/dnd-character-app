@@ -2,11 +2,46 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.22";
+export const VERSION = "0.2.23";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.23",
+    date: "2026-12-24",
+    stage: "Beta",
+    blurb: "Magic items and buff spells change the numbers.",
+    groups: [
+      { title: "Magic items", items: [
+        "Worn and attuned items change AC, saves, ability scores, Speed, spell DC, resistances and senses.",
+        "Items that need attunement are marked. Items worn before this update count as attuned, up to 3.",
+        "Items with powers appear in Play: charges, spells with the item's own save DC, potions, daily uses.",
+        "Charges come back on a long rest by the item's own dice.",
+        "Weapon +1, Flame Tongue, Armor of Resistance and similar: choose the weapon, armor or damage type in Gear.",
+        "Staffs are usable as a Quarterstaff.",
+        "Bonus damage against a Dragon, Fiend or Undead is an option on the attack roll.",
+        "Advantage against spells is an option on the save.",
+        "Some magic armor and shields gave a +1 they do not have. Fixed."
+      ] },
+      { title: "Spells on you", items: [
+        "Bless and Bane roll their 1d4 on attack rolls and saves.",
+        "43 more spells can be applied: Haste, Fly, Magic Weapon, Fire Shield, Armor of Agathys, Enhance Ability and others.",
+        "Spells with a choice ask for it: Protection from Energy, Elemental Weapon, Guidance.",
+        "Conditions and Bless count for spell attacks."
+      ] },
+      { title: "Species", items: [
+        "40 species show their Darkvision, resistances, Swim and Climb Speeds, and saves with Advantage."
+      ] },
+      { title: "DM mode", items: [
+        "Fights track recharge, uses per day, Legendary Actions left, daily spells and your own counters.",
+        "Recharge abilities roll at the start of the monster's turn."
+      ] },
+      { title: "Backups", items: [
+        "A full backup includes builds, rulesets, backgrounds, bookmarks, saved fights and the fight in progress."
+      ] }
+    ]
+  },
   {
     v: "0.2.22",
     date: "2026-12-23",

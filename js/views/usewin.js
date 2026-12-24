@@ -3,6 +3,7 @@
 //   usePick     Rage and what comes with it (a serum, an animal spirit): the picked option shows its full text
 //   strike      an attack given by an ability (Opportunity Attack, War Priest): one tap on a weapon rolls it
 //   drink       a healing potion: rolled as a Bonus Action. Settings > Experimental > Full potions adds an Action that heals the most it can
+//   itemUse, itemSetup   a magic item's powers and choices: js/views/magicview.js
 import { esc, modalShell } from "../ui.js";
 import { deriveCharacter, weaponNumbers, fmtMod } from "../rules.js";
 import { itemById } from "../gear.js";

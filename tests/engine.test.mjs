@@ -196,11 +196,11 @@ if (existsSync(new URL("../data/library.json", import.meta.url))) {
   }));
   t("real rules: damage-adding spells give weapon riders (upcast scales)", () => withReal(() => {
     const sp = n => LIB.spells.find(x => x.name === n);
-    const fx = (n, lv) => makeEntry(sp(n), lv, n);
-    const rid = (n, lv, w = "longsword") => numA({ ...hold([], w), spellfx: [fx(n, lv)] }).riders.dmg.map(r => [r.src, r.dice]);
+    const fx = (n, lv, pick) => makeEntry(sp(n), lv, n, pick);
+    const rid = (n, lv, w = "longsword", pick) => numA({ ...hold([], w), spellfx: [fx(n, lv, pick)] }).riders.dmg.map(r => [r.src, r.dice]);
     eq(rid("Conjure Minor Elementals", 4)[0][1], "2d8"); eq(rid("Conjure Minor Elementals", 6)[0][1], "4d8");
-    eq(rid("Elemental Weapon", 5)[0][1], "2d4"); eq(rid("Zephyr Strike", 1)[0][1], "1d8");
-    eq(rid("Absorb Elements", 3)[0][1], "3d6");
+    eq(numA({ ...hold([], "longsword"), spellfx: [fx("Elemental Weapon", 5, "Cold")] }).extraDice.map(x => [x.dice, x.dtype]), [["2d4", "cold"]]); eq(rid("Zephyr Strike", 1)[0][1], "1d8");
+    eq(rid("Absorb Elements", 3, "longsword", "Fire")[0][1], "3d6");
     const crus = numA({ ...hold([], "longsword"), spellfx: [fx("Crusader's Mantle", 3)] });
     eq(crus.parts.dmg.filter(x => /Crusader/.test(x[0])).map(x => x[1]), ["1d4"]);
     eq(LIB.spells.filter(x => x.effects).flatMap(x => x.effects.flatMap(validateEffect)), []);

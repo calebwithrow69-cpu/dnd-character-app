@@ -82,7 +82,8 @@ function onClick(e) {
   if ((b = q('[data-s="atk"] header')) && st.rolled && st.spec.dmg) { st.openAtk = !st.openAtk; paint(); }
 }
 
-const effAdv = st => st.lucky ? (st.adv === "dis" ? "normal" : "adv") : st.adv;
+// "Advantage against spells" and the like: chips the player turns on when it applies (st.when).
+const effAdv = st => st.lucky || (st.when && st.when.size) ? (st.adv === "dis" ? "normal" : "adv") : st.adv;
 const dieEl = () => { const d = $$(".rs-die").find(x => !x.hidden && x.offsetParent !== null); return d || $(".rs-die"); };
 const pt = () => { const r = dieEl().getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 const ptOf = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
@@ -105,6 +106,7 @@ function previewGroups(st) {
   comps.forEach(c => { let g = out.find(x => x.type === c.type); if (!g) { g = { type: c.type, comps: [] }; out.push(g); } g.comps.push(c); });
   return out;
 }
+const plus = n => (n < 0 ? " \u2212 " + -n : " + " + n);
 const formulaOf = (comps, crit) => comps.map(c => { const d = c.dice ? (crit ? c.dice.replace(/^(\d+)/, n => 2 * n) : c.dice) : ""; const f = c.flat ? (c.flat > 0 ? (d ? " + " : "") : " \u2212 ") + Math.abs(c.flat) : ""; return d + f; }).filter(Boolean).join(" + ") || "0";
 
 // ---------- painting ----------
@@ -124,7 +126,7 @@ function paint() {
   setState("res", st.dmgDone ? "act" : "pend");
   $('[data-s="atk"] .rc-n').textContent = sp.d20 ? 1 : "";
   $('[data-s="atk"] b').textContent = hasD ? "Attack" : (sp.d20 && sp.d20.label) || "Roll";
-  $('[data-s="atk"] .rc-sum').textContent = st.rolled && st.d20total != null ? `${st.pick}${sp.d20.mod ? " " + sg(sp.d20.mod) : ""}${st.atkExtra.map(x => " + " + x.total).join("")} = ${st.d20total}${st.vals && st.vals.length > 1 ? "  (" + st.vals.join(", ") + ")" : ""}` : "";
+  $('[data-s="atk"] .rc-sum').textContent = st.rolled && st.d20total != null ? `${st.pick}${sp.d20.mod ? " " + sg(sp.d20.mod) : ""}${st.atkExtra.map(x => plus(x.total)).join("")} = ${st.d20total}${st.vals && st.vals.length > 1 ? "  (" + st.vals.join(", ") + ")" : ""}` : "";
   // advantage / lucky only before the first roll
   const ready = !st.fired && !st.busy;
   $(".rs-adv").hidden = !(sp.d20 && ready) || !!sp.noAdv;
@@ -153,7 +155,8 @@ function paintLucky(st, ready) {
   if (!ready || !st.spec.d20) return;
   (st.spec.riders.pre || []).forEach(r => {
     const b = el("button", "rs-chip" + (r.id === "lucky" && st.lucky ? " on" : "")); b.type = "button"; b.dataset.k = "pre"; b.dataset.id = r.id;
-    b.append(el("b", "", r.id === "lucky" ? (st.lucky ? "Lucky: on" : r.label) : "+ " + r.label), el("small", "", r.note || "")); box.appendChild(b);
+    const onNow = st.when && st.when.has(r.id); if (r.id !== "lucky" && onNow) b.classList.add("on"); b.setAttribute("aria-pressed", String(!!(onNow || (r.id === "lucky" && st.lucky))));
+    b.append(el("b", "", r.id === "lucky" ? (st.lucky ? "Lucky: on" : r.label) : r.adv ? r.label + (onNow ? ": on" : ": Advantage") : "+ " + r.label), el("small", "", r.note || "")); box.appendChild(b);
   });
 }
 function paintInfo(st) {
@@ -288,8 +291,8 @@ function cycleMode(i) { const st = pending, g = st && st.groups[i]; if (!g) retu
 function setLine(st) {
   const ln = $(".rs-line"); ln.textContent = ""; const a = el("span"), b = el("b");
   const total = st.pick + st.spec.d20.mod + st.atkExtra.reduce((t, x) => t + x.total, 0);
-  a.textContent = `${st.pick}${st.spec.d20.mod ? " " + sg(st.spec.d20.mod) : ""}${st.atkExtra.map(x => " + " + x.total).join("")} = `; b.textContent = total; if (st.nat === "1") b.className = "rs-struck"; ln.append(a, b); ln.classList.add("on"); st.d20total = total;
-  const fx = $(".rc-fxs"); fx.textContent = ""; st.atkExtra.forEach(x => fx.appendChild(el("i", "rs-fx", `${x.label} +${x.total}`)));
+  a.textContent = `${st.pick}${st.spec.d20.mod ? " " + sg(st.spec.d20.mod) : ""}${st.atkExtra.map(x => plus(x.total)).join("")} = `; b.textContent = total; if (st.nat === "1") b.className = "rs-struck"; ln.append(a, b); ln.classList.add("on"); st.d20total = total;
+  const fx = $(".rc-fxs"); fx.textContent = ""; st.atkExtra.forEach(x => fx.appendChild(el("i", "rs-fx", `${x.label}${plus(x.total).replace(/ /g, "").replace(/^/, " ")}`)));
 }
 function fxChips(parts) { const box = $(".rc-fxs"); (parts || []).filter(p => p.v || p.dice).forEach(p => box.appendChild(el("i", "rs-fx", `${p.label} ${p.dice ? "+" + p.dice : (p.v > 0 ? "+" : "\u2212") + Math.abs(p.v)}`))); }
 
@@ -311,7 +314,9 @@ async function rollD20(st) {
   if (!pending || pending.id !== id) return;
   els.forEach((e, k) => { e.className = "rs-die land" + (e === d2 ? " rs-d2" : "") + (two && k !== idx ? " lose" : ""); nums[k].textContent = vals[k]; });
   sfx("rland");
-  st.atkExtra = []; setLine(st); fxChips(sp.d20.parts);
+  // Dice that always go with this roll (Bless, Bane, Guidance) land with the d20.
+  st.atkExtra = (sp.d20.dice || []).map(x => { const less = /^-/.test(x.dice), f = rollFormula(String(x.dice).replace(/^-/, "")); return { label: x.src, total: f ? (less ? -f.total : f.total) : 0, bd: x.dice }; });
+  setLine(st); fxChips(sp.d20.parts);
   $(".rs-note").classList.remove("on"); $(".rs-note").textContent = "";
   if (two) { $(".rs-note").textContent = `${vals[0]} and ${vals[1]}: keeps the ${eff === "adv" ? "higher" : "lower"}`; $(".rs-note").classList.add("on"); }
   let hold = st.quick ? 120 : 380;
@@ -345,7 +350,7 @@ async function rollDamage(st) {
   const sp = st.spec, id = st.id, crit = st.nat === "20" || !!sp.crit, d = sp.dmg;
   st.busy = true; st.fired = true;
   const qs = queuedRiders(st);
-  qs.forEach(r => { st.used[r.id] = true; if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res); });
+  qs.forEach(r => { st.used[r.id] = true; if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res, r.resn); });
   st.queued.clear(); st.dmgDone = true; st.crit = crit; st.hasRolledDmg = true;
   const comps = DT.componentsOf(Object.assign({}, d, { type: d.label === "Healing" ? "healing" : d.type }), qs);
   const rolled = comps.map(c => DT.rollComponent(c, { crit, reroll: d.reroll || [] }));
@@ -381,7 +386,7 @@ async function startReroll(rid) {
   const st = pending, r = (st.spec.rerolls || []).find(x => x.id === rid); if (!r || !rrAvail(st, r)) return;
   if (!st.dmgDone) { // a d20 reroll: roll the die again as a plain roll and use the new result
     st.used[r.id] = true; if (st.opts.consume) st.opts.consume(r.id);
-    st.adv = "normal"; st.lucky = false; st.atkExtra = []; st.rolled = false;
+    st.adv = "normal"; st.lucky = false; st.when = null; st.atkExtra = []; st.rolled = false;
     root.classList.remove("c20", "c1"); FX.bannerText($(".rs-banner"), ""); const a = document.getElementById("app"); if (a) a.classList.remove("rs-gray");
     await rollD20(st); return;
   }
@@ -412,7 +417,7 @@ async function chip(kind, rid, v) {
   if (kind === "rr") { startReroll(rid); return; }
   if (kind === "rrcancel") { st.picking = null; redrawAll(st); return; }
   if (kind === "typecancel") { st.typePick = null; paint(); return; }
-  if (kind === "pre") { if (rid === "lucky") { st.lucky = !st.lucky; sfx("rchip"); paint(); } return; }
+  if (kind === "pre") { if (rid === "lucky") st.lucky = !st.lucky; else { st.when = st.when || new Set(); if (!st.when.delete(rid)) st.when.add(rid); } sfx("rchip"); paint(); return; }
   const sp = st.spec;
   if (kind === "type") { st.qtype[rid] = v; const r = sp.riders.damage.find(x => x.id === rid); st.typePick = null; if (st.dmgDone) { await addLate(st, r); return; } st.queued.add(rid); sfx("rchip"); paint(); return; }
   if (kind === "damage") {
@@ -424,7 +429,7 @@ async function chip(kind, rid, v) {
   }
   if (kind === "attack") { // a bonus to the d20
     const r = sp.riders.attack.find(x => x.id === rid); if (!r || st.used[rid]) return;
-    st.used[rid] = true; if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res);
+    st.used[rid] = true; if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res, r.resn);
     let total, bd;
     if (r.dice) { const f = rollFormula(r.dice + (r.flat ? (r.flat > 0 ? "+" : "") + r.flat : "")); total = f ? f.total : 0; bd = r.dice; } else { total = r.flat || 0; bd = (r.flat > 0 ? "+" : "") + r.flat; }
     st.atkExtra.push({ label: r.label, total, bd }); setLine(st); sfx("rdone"); st.openAtk = true; paint();
@@ -433,7 +438,7 @@ async function chip(kind, rid, v) {
 // A damage rider picked after the damage was rolled: its dice join the row of their type.
 async function addLate(st, r) {
   if (!r || st.used[r.id]) return; st.used[r.id] = true; st.busy = true;
-  if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res);
+  if (r.once && st.opts.markOnce) st.opts.markOnce(r.id); if (r.res && st.opts.spend) st.opts.spend(r.res, r.resn);
   const c = riderComp(st, r), x = DT.rollComponent(c, { crit: st.crit, reroll: [] });
   let g = st.groups.find(y => y.type === c.type), idx;
   if (!g) { g = { type: c.type, parts: [], mode: "normal", notes: [] }; st.groups.push(g); }
@@ -464,7 +469,7 @@ function out(st) {
   const sp = st.spec, parts = [];
   if (sp.d20 && st.vals) {
     const mod = sp.d20.mod, ex = st.atkExtra.reduce((t, x) => t + x.total, 0);
-    parts.push({ label: st.nat === "20" ? "Natural 20!" : st.nat === "1" ? "Natural 1" : sp.d20.label, total: st.pick + mod + ex, bd: `[${st.pick}]${mod ? " " + sg(mod) : ""}${st.atkExtra.map(x => " + " + x.total).join("")}`, crit: st.nat === "20", fumble: st.nat === "1" });
+    parts.push({ label: st.nat === "20" ? "Natural 20!" : st.nat === "1" ? "Natural 1" : sp.d20.label, total: st.pick + mod + ex, bd: `[${st.pick}]${mod ? " " + sg(mod) : ""}${st.atkExtra.map(x => plus(x.total)).join("")}`, crit: st.nat === "20", fumble: st.nat === "1" });
   }
   (sp.info || []).forEach(p => parts.push(p));
   if (st.hasRolledDmg) {

@@ -5,6 +5,7 @@ import { allImages } from "./dmimages.js";
 import { cleanTimer } from "./duration.js";
 import { parseProfs } from "./rules.js";
 import { settle } from "./lifestate.js";
+import { linkItems } from "./magic.js";
 import { repairLevels } from "./levelfix.js";
 import { cleanShop } from "./shopdata.js";
 import { physOf, physFilled } from "./phys.js";
@@ -110,6 +111,7 @@ export function normalize(c, library) {
   delete out.weapons;
   out.equipment = { ...(c.equipment || {}) };
   Object.keys(out.equipment).forEach(k => { if (!out.inventory.some(i => i.id === out.equipment[k])) delete out.equipment[k]; });
+  if (library) linkItems(out, library.weapons || []); // attunement and weapon numbers of magic items the rules know
   out.masteries = c.masteries || [];
   out.choices = c.choices || {};
   out.lineageGranted = c.lineageGranted || [];
@@ -147,7 +149,7 @@ export function normalize(c, library) {
   settle(out); // three failed saves is death, even in a save that stopped before the certificate
   out.hpRoll = c.hpRoll && c.hpRoll.level ? { level: Number(c.hpRoll.level), v: Number(c.hpRoll.v) } : undefined;
   out.custom = (Array.isArray(c.custom) ? c.custom : []).filter(x => x && x.id && x.t).map(x => ({ id: x.id, t: x.t, v: Number(x.v) || 0, label: String(x.label || "Custom").slice(0, 40), kind: x.kind ? String(x.kind).slice(0, 12) : undefined }));
-  out.spellfx = (Array.isArray(c.spellfx) ? c.spellfx : []).filter(x => x && x.id && x.name && Array.isArray(x.effects)).slice(0, 12).map(x => ({ id: String(x.id), name: String(x.name).slice(0, 60), level: Number(x.level) || 0, conc: !!x.conc, ...(x.other ? { other: true } : {}), ...cleanTimer(x), effects: x.effects.filter(e => e && typeof e === "object" && typeof e.t === "string").slice(0, 12) }));
+  out.spellfx = (Array.isArray(c.spellfx) ? c.spellfx : []).filter(x => x && x.id && x.name && Array.isArray(x.effects)).slice(0, 12).map(x => ({ id: String(x.id), name: String(x.name).slice(0, 60), level: Number(x.level) || 0, conc: !!x.conc, ...(x.other ? { other: true } : {}), ...(x.item ? { item: String(x.item) } : {}), ...(x.pick ? { pick: String(x.pick).slice(0, 40) } : {}), ...cleanTimer(x), effects: x.effects.filter(e => e && typeof e === "object" && typeof e.t === "string").slice(0, 12) }));
   if (typeof out.concentration === "string") out.concentration = spellName(out.concentration);
   out.spellfx = out.spellfx.map(x => spellName(x.name) === x.name ? x : { ...x, name: spellName(x.name) });
   if (out.plan && out.plan.levels) for (const e of Object.values(out.plan.levels)) for (const k of ["spells", "cantrips"]) if (e && Array.isArray(e[k])) e[k] = e[k].map(spellName);
