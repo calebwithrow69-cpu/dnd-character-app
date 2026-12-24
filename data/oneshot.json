@@ -26,7 +26,7 @@
    "s": [
     "Tap the green HP bar. Type the number. Tap [Damage] or [Heal].",
     "Temporary hit points: same place, tap [Temp HP].",
-    "Potion of Healing: Play tab, Bonus, [Use]."
+    "Potion of Healing: Play tab, Bonus, [Use], then [Drink]. The HP is added for you."
    ]
   },
   {
@@ -39,7 +39,7 @@
    "t": "Limited uses",
    "s": [
     "Each dot is one use left. On a phone: Play tab, More. On a laptop: left side of the Play tab.",
-    "Tap a dot to spend it. Tap it again to get it back.",
+    "The buttons spend them for you. To fix a mistake, tap the dot.",
     "[Short rest] and [Long rest] are under the dots."
    ]
   }
@@ -75,14 +75,14 @@
      "t": "Superiority Dice: 4 dots, back on a short rest",
      "s": [
       "Disarming Attack: on a hit, tap it before [Roll damage]. It adds 1d8 and spends a dot. The target saves, Strength DC 15, or drops what it holds.",
-      "Commander's Strike: give up one of your attacks. An ally attacks right now and adds 1d8 damage. Tap a dot.",
-      "Sweeping Attack: after a hit up close, a second enemy beside the first takes 1d8. Tap a dot."
+      "Commander's Strike: give up one of your attacks. An ally attacks right now and adds the damage you roll. Tap [Use].",
+      "Sweeping Attack: after a hit up close, a second enemy beside the first takes 1d8. Tap [Use]."
      ]
     },
     {
      "t": "Once per rest",
      "s": [
-      "Action Surge: tap [Use], then tap [Action] at the top to refill it. Throw twice more.",
+      "Action Surge: tap [Use]. Your Action comes back. Throw twice more.",
       "Second Wind: tap [Use]. It heals you as a Bonus Action."
      ]
     },
@@ -226,14 +226,14 @@
       "used": 0,
       "max": 4,
       "name": "Superiority Dice",
-      "note": "d8. Maneuver save DC 15"
+      "note": ""
      }
     ],
     "inventory": [
      {
       "qty": 1,
       "notes": "Uncommon magic item: a Returning Weapon (+1, flies back to your hand after every throw). Trident numbers with Bludgeoning damage. It is the same shield you wear, so it weighs nothing extra.",
-      "id": "vp9nybe1",
+      "id": "r30xyo5j",
       "name": "Maple Shield Throw",
       "weapon": {
        "dice": "1d8",
@@ -243,24 +243,14 @@
        "mastery": "Topple",
        "cat": "Martial",
        "ability": null,
-       "magic": 1,
-       "effects": [
-        {
-         "t": "dmg",
-         "v": "1d8",
-         "rider": true,
-         "name": "Disarming Attack",
-         "note": "Spends 1 Superiority Die. DC 15 Strength save or the target drops one held object.",
-         "res": "Superiority Dice"
-        }
-       ]
+       "magic": 1
       },
       "weight": 0
      },
      {
       "qty": 1,
       "notes": "Splint Armor. Disadvantage on Stealth.",
-      "id": "6unfjedx",
+      "id": "x469qhjs",
       "name": "Maple Scale Suit (Splint)",
       "armor": {
        "type": "Splint Armor"
@@ -270,56 +260,56 @@
      {
       "qty": 1,
       "notes": "An ordinary Shield (+2 AC). The magic is in the throw.",
-      "id": "a03ao9io",
+      "id": "0o5yk65i",
       "name": "Maple Leaf Shield",
       "weight": 6
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "g95aq9aj",
+      "id": "cv89uuo4",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "yrzj9831",
+      "id": "0pj2vj84",
       "name": "Healer's Kit"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "58m9fopd",
+      "id": "vrljbfmr",
       "name": "Traveler's Clothes"
      },
      {
       "qty": 1,
       "notes": "For sketching.",
-      "id": "ajr7f3f1",
+      "id": "nq262amd",
       "name": "Painter's Supplies"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "w3fl1cal",
+      "id": "4jvh0s57",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "f77w8l3q",
+      "id": "rnqlyjzj",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "muhca07j",
+      "id": "7budfing",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "a96nybrx",
+      "id": "xtzmkizt",
       "name": "Waterskin"
      }
     ],
@@ -332,7 +322,7 @@
     },
     "wielded": "",
     "furyChoice": "",
-    "classFeatureNotes": "Maneuvers: Commander's Strike, Disarming Attack, Sweeping Attack\nStudent of War: History, Painter's Supplies",
+    "classFeatureNotes": "Student of War: History, Painter's Supplies",
     "alignment": "Lawful Good",
     "appearance": "Red and white scale-patterned armor, a maple leaf on the chest, little wings painted on the helmet. Carries a round shield with a maple leaf in the middle.",
     "backstory": "Steve Dodgers was too small for the army and signed up anyway, five times. An army alchemist gave him an experimental syrup. It worked. He spent one war hitting people with a shield, fell into a frozen lake, and thawed out seventy years later with excellent posture. He still says sorry before every throw.",
@@ -347,9 +337,9 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "main": "vp9nybe1",
-     "off": "a03ao9io",
-     "armor": "6unfjedx"
+     "main": "r30xyo5j",
+     "off": "0o5yk65i",
+     "armor": "x469qhjs"
     },
     "masteries": [
      "Maple Shield Throw",
@@ -357,13 +347,19 @@
      "Javelin",
      "Warhammer"
     ],
-    "choices": {},
+    "choices": {
+     "Maneuvers": [
+      "Commander's Strike",
+      "Disarming Attack",
+      "Sweeping Attack"
+     ]
+    },
     "lineageGranted": [],
     "inspiration": true,
     "hotbar": [
      {
       "kind": "attack",
-      "id": "vp9nybe1"
+      "id": "r30xyo5j"
      },
      {
       "kind": "ability",
@@ -559,13 +555,13 @@
      "t": "Up close",
      "s": [
       "Open the Sheet tab. Under Weapons and damage, tap [Attack] beside Spider Punch.",
-      "If you did not swing this turn, add Spider Kick the same way. It is your Bonus Action."
+      "If you did not swing this turn, add a Spider Kick: Play tab, Light weapon extra attack, [Attack]. It is your Bonus Action."
      ]
     },
     {
      "t": "Instead of swinging",
      "s": [
-      "Dodge: tell the DM. Every attack against you has Disadvantage. Tap [Bonus Action] at the top to mark it used.",
+      "Dodge: tap [Use] beside Dodgy. Every attack against you has Disadvantage.",
       "Web an enemy: a 5 ft patch, Dexterity save DC 15 or Restrained. Tap a Web spell dot. You have 2.",
       "Pull a loose object to your hand from 30 ft."
      ]
@@ -704,7 +700,7 @@
       "used": 0,
       "max": 2,
       "name": "Web spell",
-      "note": "From Webbing: 5-ft cube, DC 15 Dexterity save, 1 minute. Swinging costs nothing",
+      "note": "",
       "shortRegain": 1
      }
     ],
@@ -712,37 +708,37 @@
      {
       "qty": 1,
       "notes": "",
-      "id": "p5x96fyb",
+      "id": "f7r0f69u",
       "name": "Calligrapher's Supplies"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "n5pbmqu3",
+      "id": "w9zhhkwz",
       "name": "Fine Clothes"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "q11dmrlt",
+      "id": "ryopyq47",
       "name": "Lamp"
      },
      {
       "qty": 1,
       "notes": "3 flasks",
-      "id": "o98gyzeg",
+      "id": "0g9llp7b",
       "name": "Oil"
      },
      {
       "qty": 1,
       "notes": "12 sheets",
-      "id": "kiaqw8p2",
+      "id": "prt0hmuu",
       "name": "Parchment"
      },
      {
       "qty": 1,
       "notes": "Uncommon magic item: a Weapon of Warning, made by Steel Man. You and allies within 30 ft have Advantage on initiative, and you all wake up when a fight starts. Hand Crossbow numbers with Bludgeoning damage.",
-      "id": "2io9z4q8",
+      "id": "u89f7x74",
       "name": "Web-Shooter",
       "weapon": {
        "dice": "1d6",
@@ -773,14 +769,14 @@
      {
       "qty": 20,
       "notes": "Refills for the Web-Shooter. Crossbow Bolts under the label.",
-      "id": "oua2mra4",
+      "id": "1fhx5r7m",
       "name": "Webs (refill)",
       "weight": 0.05
      },
      {
       "qty": 1,
       "notes": "Shortsword numbers with Bludgeoning damage. An ordinary Unarmed Strike cannot use Sneak Attack; this can.",
-      "id": "tk627r32",
+      "id": "cp2p0vob",
       "name": "Spider Punch",
       "weapon": {
        "dice": "1d6",
@@ -797,7 +793,7 @@
      {
       "qty": 1,
       "notes": "Bonus Action after a Spider Punch. Shortsword numbers with Bludgeoning damage.",
-      "id": "0xsv8qz2",
+      "id": "ehykelof",
       "name": "Spider Kick",
       "weapon": {
        "dice": "1d6",
@@ -814,7 +810,7 @@
      {
       "qty": 1,
       "notes": "Your Uncommon item. The subclass only gets wall crawling at level 9, so these cover it until then.",
-      "id": "i8xln16u",
+      "id": "q833mvzp",
       "name": "Slippers of Spider Climbing",
       "magic": 1,
       "attune": true,
@@ -823,55 +819,55 @@
      {
       "qty": 1,
       "notes": "The suit. Machine washable.",
-      "id": "qz3jiy97",
+      "id": "n3s24oth",
       "name": "Costume"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "8b6sxqbs",
+      "id": "fn5hnwzq",
       "name": "Thieves' Tools"
      },
      {
       "qty": 1,
       "notes": "For fixing the Web-Shooter.",
-      "id": "7ykr8sjd",
+      "id": "z8ygb52a",
       "name": "Tinker's Tools"
      },
      {
       "qty": 1,
       "notes": "For brewing web fluid.",
-      "id": "5diiw881",
+      "id": "pijb9yet",
       "name": "Alchemist's Supplies"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "j5w2y904",
+      "id": "b0rdcuo7",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "plmplcnl",
+      "id": "ayv6j2qg",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "28zcm1qt",
+      "id": "kheut77m",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "mki3a09g",
+      "id": "6oxudnqp",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "ud2fv1k2",
+      "id": "zvndow8r",
       "name": "Waterskin"
      }
     ],
@@ -882,7 +878,7 @@
      "gp": 53,
      "pp": 42
     },
-    "wielded": "2io9z4q8",
+    "wielded": "u89f7x74",
     "furyChoice": "",
     "classFeatureNotes": "Altered: Altered: Natural Armor\nAltered: Natural Armor ability: Dexterity",
     "alignment": "Neutral Good",
@@ -899,10 +895,10 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "main": "tk627r32",
-     "off": "0xsv8qz2",
-     "ranged": "2io9z4q8",
-     "boots": "i8xln16u"
+     "main": "cp2p0vob",
+     "off": "ehykelof",
+     "ranged": "u89f7x74",
+     "boots": "q833mvzp"
     },
     "masteries": [
      "Web-Shooter",
@@ -922,11 +918,11 @@
     "hotbar": [
      {
       "kind": "attack",
-      "id": "2io9z4q8"
+      "id": "u89f7x74"
      },
      {
       "kind": "attack",
-      "id": "tk627r32"
+      "id": "cp2p0vob"
      },
      {
       "kind": "ability",
@@ -1109,7 +1105,7 @@
     {
      "t": "First turn",
      "s": [
-      "Tap [Activate] beside Rage, then [Use Rage]. It is a Bonus Action.",
+      "Tap [Activate] beside Rage. Pick Monstrosity and Maddening Fumes, then [Use Rage]. It is a Bonus Action.",
       "Tell the DM you turn big and green: Large, reach 10 ft.",
       "Tell the DM your fumes are on: enemies within 30 ft move at half speed and save, Wisdom DC 14, or have Disadvantage against everyone but you."
      ],
@@ -1118,8 +1114,9 @@
     {
      "t": "Every turn",
      "s": [
+      "Tap [Activate] beside Reckless Attack. You get Advantage, and enemies get it against you.",
       "Tap [Attack] beside Unarmed Strike. Do it twice.",
-      "Tap [Advantage] before [Roll d20]. That is Reckless Attack. Enemies get Advantage against you too.",
+      "Miss by 2 or less? Tap Monstrosity to add 2. Once a turn.",
       "On your first hit, tap Hulking Figure for 1d4 more. You can also push the target 5 ft.",
       "Leap up to 30 ft for 10 ft of movement."
      ],
@@ -1140,8 +1137,8 @@
     {
      "t": "Other serums",
      "s": [
-      "Pick a different one when you Rage. Nothing to tap.",
-      "Reconstruction: at the start of each turn, spend a Hit Die to heal 1d12 + 3.",
+      "Pick a different one when you Rage. To switch in the middle of a Rage, tap [Change] beside Volatile Serum. It costs your Action.",
+      "Reconstruction: at the start of each turn, tap [Use] beside it. It spends a Hit Die and heals 1d12 + 3.",
       "Ferocity: a hit also lets you attack a second enemy beside the first."
      ]
     },
@@ -1275,31 +1272,31 @@
      {
       "qty": 1,
       "notes": "",
-      "id": "5jm0oqag",
+      "id": "5hf4nes3",
       "name": "Alchemist's Supplies"
      },
      {
       "qty": 1,
       "notes": "Broken.",
-      "id": "p80b9u1a",
+      "id": "ivwyco2u",
       "name": "Manacles"
      },
      {
       "qty": 1,
       "notes": "Does not help.",
-      "id": "4gvw2wox",
+      "id": "zepxd6jn",
       "name": "Perfume"
      },
      {
       "qty": 1,
       "notes": "Ruined every single time.",
-      "id": "nzpc3s4j",
+      "id": "1wsa175i",
       "name": "Travler's Clothes (with hooded cloak)"
      },
      {
       "qty": 1,
       "notes": "An improvised weapon: 1d4, range 20/60. Tavern Brawler gives proficiency. Whatever is nearby. Ask the DM for more dice if it really is a car.",
-      "id": "586z0153",
+      "id": "43zaho98",
       "name": "Thrown Car",
       "weight": 0,
       "weapon": {
@@ -1316,7 +1313,7 @@
      {
       "qty": 1,
       "notes": "A Greatclub. It says STOP.",
-      "id": "82iy0h8d",
+      "id": "3xx2gfbv",
       "name": "Street Sign",
       "weapon": {
        "dice": "1d8",
@@ -1332,76 +1329,41 @@
      },
      {
       "qty": 1,
-      "notes": "Your Uncommon item, worn as indestructible purple shorts. The Hulking Figure bonuses (1d4 and Intimidation) are attached here because the app does not add them by itself.",
-      "id": "xrg18hgq",
+      "notes": "Your Uncommon item, worn as indestructible purple shorts.",
+      "id": "1dxn74aa",
       "name": "Boots of Striding and Springing",
       "magic": 1,
       "attune": true,
-      "attuned": true,
-      "effects": [
-       {
-        "t": "dmg",
-        "v": "1d4",
-        "rider": true,
-        "once": true,
-        "allAttacks": true,
-        "name": "Hulking Figure",
-        "note": "Once per turn, Unarmed Strike. Bludgeoning damage.",
-        "when": {
-         "wield": "unarmed"
-        }
-       },
-       {
-        "t": "skill.intimidation",
-        "v": {
-         "abil": "str"
-        },
-        "name": "Hulking Figure"
-       },
-       {
-        "t": "skill.performance",
-        "v": {
-         "abil": "str"
-        },
-        "name": "Hulking Figure"
-       },
-       {
-        "t": "skill.persuasion",
-        "v": {
-         "abil": "str"
-        },
-        "name": "Hulking Figure"
-       }
-      ]
+      "attuned": true
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "w1aon1i1",
+      "id": "48l5g8bs",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "5a0z7kuy",
+      "id": "2thn5jmo",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "h05kr43v",
+      "id": "fopgj085",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "92j4x99x",
+      "id": "xeghdtnw",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "dh05mirq",
+      "id": "chm1dqth",
       "name": "Waterskin"
      }
     ],
@@ -1412,7 +1374,7 @@
      "gp": 50,
      "pp": 55
     },
-    "wielded": "586z0153",
+    "wielded": "43zaho98",
     "furyChoice": "",
     "classFeatureNotes": "Altered: Altered: Natural Weapons\nPrimal Knowledge: Perception\nImplant: Alchemical Injector",
     "alignment": "Chaotic Neutral",
@@ -1429,7 +1391,7 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "boots": "xrg18hgq"
+     "boots": "1dxn74aa"
     },
     "masteries": [
      "Street Sign",
@@ -1632,7 +1594,7 @@
      "s": [
       "Tap [Attack] beside Lightning Launcher. Do it twice. Range 90 ft.",
       "On your first hit, tap Launcher, extra bolt for 1d6 more.",
-      "Repulsor push: one enemy within 30 ft saves, Strength DC 15, or moves 5 ft where you want. Tap [Bonus Action] at the top to mark it used."
+      "Repulsor push: tap [Use] beside Telekinetic Shove. One enemy within 30 ft saves, Strength DC 15, or moves 5 ft where you want."
      ],
      "n": true
     },
@@ -1875,13 +1837,6 @@
      {
       "reset": "long",
       "used": 0,
-      "max": 4,
-      "name": "Giant Stature",
-      "note": "Dreadnaught model"
-     },
-     {
-      "reset": "long",
-      "used": 0,
       "max": 1,
       "name": "Drain Magic Item",
       "note": ""
@@ -1912,50 +1867,36 @@
      {
       "qty": 1,
       "notes": "",
-      "id": "jk3838jh",
+      "id": "nsivl5j1",
       "name": "Playing Card Set"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "otsw8c9v",
+      "id": "8yg5xzvi",
       "name": "Fine Clothes"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "3xoiivm1",
+      "id": "94moj9uo",
       "name": "Perfume"
      },
      {
       "qty": 1,
-      "notes": "Armor +1, made with your plan, and your Arcane Armor: no Strength requirement, and it cannot be removed against your will. The Launcher's extra 1d6 is attached here because the app does not roll it by itself.",
-      "id": "16edi4r7",
+      "notes": "Armor +1, made with your plan, and your Arcane Armor: no Strength requirement, and it cannot be removed against your will.",
+      "id": "1mc6kdsg",
       "name": "Steel Suit (Plate Armor +1)",
       "armor": {
        "type": "Plate Armor"
       },
       "weight": 65,
-      "magic": 1,
-      "effects": [
-       {
-        "t": "dmg",
-        "v": "1d6",
-        "rider": true,
-        "once": true,
-        "allAttacks": true,
-        "name": "Launcher, extra bolt",
-        "note": "Once per turn. Lightning damage.",
-        "when": {
-         "via": "Lightning Launcher"
-        }
-       }
-      ]
+      "magic": 1
      },
      {
       "qty": 1,
       "notes": "Your Uncommon item. Jet boots.",
-      "id": "loewgl7o",
+      "id": "5vehouhe",
       "name": "Winged Boots",
       "magic": 1,
       "attune": true,
@@ -1964,7 +1905,7 @@
      {
       "qty": 1,
       "notes": "The glowing chest reactor. Made with your plan. As a Bonus Action, get back one used slot (1st to 3rd level). Works once a day.",
-      "id": "gpczsz7r",
+      "id": "pgt3fxxk",
       "name": "Spell-Refueling Ring",
       "weight": 0,
       "slot": "ring",
@@ -1974,49 +1915,49 @@
      {
       "qty": 1,
       "notes": "Needed to change the suit's model.",
-      "id": "y4i3czk5",
+      "id": "7uv178lm",
       "name": "Smith's Tools"
      },
      {
       "qty": 1,
       "notes": "Needed for Replicate Magic Item.",
-      "id": "nfn1ssy8",
+      "id": "fyhljc1h",
       "name": "Tinker's Tools"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "wtad9q4s",
+      "id": "c49rx8r8",
       "name": "Thieves' Tools"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "w4wlm5wk",
+      "id": "xeyq5z4d",
       "name": "Potion of Healing"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "3nywx7q7",
+      "id": "1fqd5ny8",
       "name": "Backpack"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "tscjpu4h",
+      "id": "vrr224k7",
       "name": "Bedroll"
      },
      {
       "qty": 3,
       "notes": "",
-      "id": "ext2985w",
+      "id": "1td8bvyh",
       "name": "Rations"
      },
      {
       "qty": 1,
       "notes": "",
-      "id": "g0s4ur1o",
+      "id": "wktmr9br",
       "name": "Waterskin"
      }
     ],
@@ -2044,9 +1985,9 @@
     "physAsked": true,
     "allies": "",
     "equipment": {
-     "armor": "16edi4r7",
-     "boots": "loewgl7o",
-     "ring1": "gpczsz7r"
+     "armor": "1mc6kdsg",
+     "boots": "5vehouhe",
+     "ring1": "pgt3fxxk"
     },
     "masteries": [],
     "choices": {

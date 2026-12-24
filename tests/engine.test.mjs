@@ -362,7 +362,7 @@ if (existsSync(new URL("../data/library.json", import.meta.url))) {
     eq(names(mk({ class: "Wizard", level: 1, feats: ["Hero"] })).filter(r => r[0] === "Heroic Intervention"), [["Heroic Intervention", 2, "short"]]);
     eq(LIB.species.find(s2 => s2.name === "Goliath").trackers.map(t2 => t2.name), ["Giant Ancestry", "Large Form"]); // hand-made ones are left alone
     const g = mk({ class: "Druid", level: 5, species: "Human" }); ensureLuck(g); eq(g.resources.map(r => r.name), ["Wild Shape", "Wild Resurgence"]);
-    const w = mk({ class: "Fighter", level: 9, subclass: "Battle Master" }); ensureLuck(w); eq(w.resources.map(r => r.name).sort(), ["Action Surge", "Indomitable", "Know Your Enemy", "Second Wind"].sort());
+    const w = mk({ class: "Fighter", level: 9, subclass: "Battle Master" }); ensureLuck(w); eq(w.resources.map(r => r.name).sort(), ["Action Surge", "Indomitable", "Know Your Enemy", "Second Wind", "Superiority Dice"].sort());
   }));
   t("weapon mastery pools follow the class text", () => withReal(() => {
     const ws = LIB.weapons.filter(w => w.mastery);
