@@ -9,7 +9,7 @@ export const TESTERS = "Caleb + group";
 export const CHANGELOG = [
   {
     v: "0.2.23",
-    date: "2026-12-24",
+    date: "2026-12-23",
     stage: "Beta",
     blurb: "Magic items and buff spells change the numbers.",
     groups: [
