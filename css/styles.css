@@ -5653,6 +5653,9 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .dmlabrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.dmlabrow label{display:flex;align-items:center;gap:8px;font:500 .8rem var(--label);color:var(--muted)}.dmlabrow .f{width:72px}
 .dmact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel)}
 .dmacth{min-width:0;display:flex;flex-direction:column;gap:2px}.dmacth p{margin:0}
+.dmacth>b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.dmacth>b>.chipbtn{margin-left:auto}.dmuse[aria-pressed="false"]{opacity:1;color:var(--muted);border-style:dashed}.dmspd{margin-top:6px;font-weight:500}
+.dmctrs{display:flex;flex-direction:column;gap:4px;margin-top:10px}.dmctr{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 .85rem var(--label)}.dmlabrow .dmctr{font-weight:500;color:var(--muted)}.dmctr .dmstep b{min-width:2.8em}
+.dmctrnew{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px;align-items:end}
 .dmact .btnrow{margin:0;flex-wrap:nowrap}.dmact .dmactx{grid-column:1/-1;margin:4px 0 0}
 .dmclamp:not(.open){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dmfwd svg{transform:rotate(180deg)}

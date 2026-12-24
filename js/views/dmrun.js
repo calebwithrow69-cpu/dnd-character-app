@@ -12,6 +12,7 @@ import { imageFor } from "../dmimages.js";
 import { portrait } from "./dmview.js";
 import { statBlock } from "./statblock.js";
 import * as mf from "../monfx.js";
+import * as mt from "../montrack.js";
 import { CONDITIONS } from "../dmmode.js";
 
 const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
@@ -22,12 +23,12 @@ export function runSel(cb, ui) {
   return cb.rows.find(r => r.id === ui.sel) || cur || cb.rows[0] || null;
 }
 
-function listRow(r, party, sel, turn, n) {
+function listRow(r, party, sel, turn, n, leg) {
   const pct = Math.round(100 * r.cur / Math.max(1, r.hp)), friend = dm.isFriend(r);
   const side = friend ? (r.kind === "pc" ? "Party" : "Ally") : "Enemy";
   const state = r.out ? (r.kind === "pc" ? "Out" : "Defeated") : r.cur === 0 ? "Down" : "";
   const tags = (r.boss ? `<i class="tag">Boss</i>` : "") + (r.hid ? `<i class="tag">Hidden</i>` : "") + (state ? `<i class="tag">${state}</i>` : "");
-  const on = r.conds.map(c => esc(c.n)).concat(r.conc ? ["Concentrating"] : []), conds = on.length ? `<span class="dmi-sub">${on.join(" \u00b7 ")}</span>` : "";
+  const on = r.conds.map(c => esc(c.n)).concat(r.conc ? ["Concentrating"] : [], leg ? [leg] : []), conds = on.length ? `<span class="dmi-sub">${on.join(" \u00b7 ")}</span>` : "";
   return `<div class="dmi${sel ? " on" : ""}${turn ? " turn" : ""}${r.out ? " out" : ""}${friend ? " friend" : " foe"}"${turn ? ` aria-current="true"` : ""}>
     <span class="dmi-n" aria-label="Position ${n}">${n}</span>
     <button class="dmi-main" data-a="dmSel" data-id="${esc(r.id)}" aria-pressed="${sel}">
@@ -38,24 +39,44 @@ function listRow(r, party, sel, turn, n) {
     <button class="iconbtn dmi-eye" data-a="dmHideRow" data-id="${esc(r.id)}" aria-pressed="${!!r.hid}" aria-label="${r.hid ? "Show" : "Hide"} ${esc(r.name)} on table">${r.hid ? ICONS.eyeoff || "H" : ICONS.eye || "S"}</button></div>`;
 }
 
+// A use left or spent, as a chip: a tap spends one, a tap on an empty one fills it again.
+function useChip(r, key, lim, name, count = "") {
+  const left = mt.leftOf(r, key, lim.max), last = r.roll && r.roll[key];
+  const word = lim.kind === "die" ? (left ? "Ready" : last ? `Rolled ${last}, needs ${lim.min}${lim.min < 6 ? "+" : ""}` : "Used") : lim.kind === "turn" ? (left ? "Ready" : "Used") : `${left} of ${lim.max} left`;
+  const text = count ? `${esc(name)} ${left}/${lim.max}` : word;
+  return `<button class="chip chipbtn sm dmuse" data-a="dmUse" data-k="${esc(key)}" data-n="${lim.max}" aria-pressed="${left > 0}" aria-label="${esc(name)}: ${word}">${text}</button>`;
+}
+const stepper = (label, v, max, attrs, word) => `<div class="dmctr"><span>${esc(label)}</span><span class="dmstep"><button class="iconbtn" ${attrs} data-v="-1" aria-label="${word} less">${ICONS.minus}</button><b>${v}/${max}</b><button class="iconbtn" ${attrs} data-v="1" aria-label="${word} more">${ICONS.plus}</button></span></div>`;
+
 function actionRow(r, a, i, group, md, plus) {
-  const p = parseAction(a), key = group + ":" + i, use = a.u ? ` <em class="sub2">${esc(a.u)}</em>` : "";
+  const p = parseAction(a), key = group + ":" + i, uk = mt.keyOf(group, a.n), lim = mt.limitOf(a), leg = group === "l" && !mt.INTRO.test(a.n);
+  const spells = mt.spellsPerDay(a).map(x => useChip(r, uk + "/" + x.n, { kind: "day", max: x.max }, x.n, true)).join("");
+  const label = a.u ? a.u.replace(/^Recharge (\d)-\1$/, "Recharge $1") : "", use = (label ? ` <em class="sub2">${esc(label)}</em>` : "") + (lim ? useChip(r, uk, lim, a.n) : ""), daily = spells ? `<span class="dmchips dmspd">${spells}</span>` : "";
   const long = a.d.length > 150, text = long ? `<button class="btn sm ghost" data-a="dmActText" data-k="${key}" aria-expanded="false">Text</button>` : "";
-  if (!rollable(p)) return `<div class="dmact"><div class="dmacth"><b>${esc(a.n)}${use}</b><p class="sub2 dmclamp" data-k="${key}">${esc(a.d)}</p></div>${text ? `<div class="btnrow">${text}</div>` : ""}</div>`;
+  if (!rollable(p)) return `<div class="dmact"><div class="dmacth"><b>${esc(a.n)}${use}</b>${daily}<p class="sub2 dmclamp" data-k="${key}">${esc(a.d)}</p></div>${text || leg ? `<div class="btnrow">${leg ? `<button class="btn sm" data-a="dmLegUse" data-i="${i}">Use</button>` : ""}${text}</div>` : ""}</div>`;
   const tag = [p.atk != null ? `${sgn(p.atk + plus)} to hit` : p.save ? `${p.save.ab.toUpperCase()} save DC ${p.save.dc}` : "", p.reach, p.dmg.filter(d => !d.cond).map(d => d.dice + " " + d.type).join(" + ")].filter(Boolean).join(" \u00b7 ");
-  return `<div class="dmact"><div class="dmacth"><b>${esc(a.n)}${use}</b><span class="sub2">${esc(tag)}</span></div>
-    <div class="btnrow">${p.atk != null ? `<button class="btn sm pri" data-a="dmRollAtk" data-g="${group}" data-i="${i}">Attack</button>` : ""}${p.dmg.some(d => !d.cond) ? `<button class="btn sm" data-a="dmRollDmg" data-g="${group}" data-i="${i}">Damage</button>` : ""}<button class="btn sm ghost" data-a="dmActText" data-k="${key}" aria-expanded="false">Text</button></div>
+  return `<div class="dmact"><div class="dmacth"><b>${esc(a.n)}${use}</b>${daily}<span class="sub2">${esc(tag)}</span></div>
+    <div class="btnrow">${p.atk != null ? `<button class="btn sm pri" data-a="dmRollAtk" data-g="${group}" data-i="${i}">Attack</button>` : ""}${p.dmg.some(d => !d.cond) ? `<button class="btn sm" data-a="dmRollDmg" data-g="${group}" data-i="${i}">Damage</button>` : ""}${leg && p.atk == null && !p.dmg.some(d => !d.cond) ? `<button class="btn sm" data-a="dmLegUse" data-i="${i}">Use</button>` : ""}<button class="btn sm ghost" data-a="dmActText" data-k="${key}" aria-expanded="false">Text</button></div>
     <p class="sub2 dmactx" hidden data-k="${key}">${esc(a.d)}</p></div>`;
+}
+
+// Counters sit with the health: helmet cracks, copies left, or anything the DM added under Edit.
+export const playersIn = cb => (cb ? cb.rows.filter(x => x.kind === "pc").length : 0);
+function counterList(s, m, r) {
+  const l = mt.counters(m, r, playersIn(s.d.combat));
+  return l.length ? `<div class="dmctrs">${l.map(c => stepper(c.n, c.v, c.max, `data-a="dmCount" data-k="${esc(c.key)}"`, esc(c.n))).join("")}</div>` : "";
 }
 
 // What the creature can do on its turn, ready to roll.
 function actGroup(r, m, mods, ui) {
+  const lmax = mt.legendaryMax(m), tr = (m.traits || []).filter(e => mt.limitOf(e));
   const md = mf.modeFor(mods, "atk", ui.adv || ""), plus = mf.bonusFor(mods, "atk");
-  const list = (title, l, g) => (l && l.length ? `${title ? `<h5 class="dmlab">${title}</h5>` : ""}${l.map((a, i) => actionRow(r, a, i, g, md, plus)).join("")}` : "");
+  const list = (title, l, g) => (l && l.length ? `${title ? `<h5 class="dmlab">${title}</h5>` : ""}${l.map((a, i) => (a ? actionRow(r, a, i, g, md, plus) : "")).join("")}` : "");
   const adv = `<div class="seg dmadv" role="group" aria-label="Rolls">${[["", "Normal"], ["adv", "Advantage"], ["dis", "Disadvantage"]].map(([v, l]) => `<button data-a="dmAdv" data-v="${v}" aria-pressed="${(ui.adv || "") === v}">${l}</button>`).join("")}</div>`;
   return `<div class="dmacts"><div class="dmlabrow"><h5 class="dmlab">Actions</h5>${adv}</div>${ui.lastCrit ? `<p class="sbcrit">Next damage is a critical hit <button class="chip chipbtn" data-a="dmCritClear">Clear</button></p>` : ""}
     ${md.mode && !ui.adv ? `<p class="sub2">${md.mode === "adv" ? "Advantage" : "Disadvantage"}: ${esc((md.mode === "adv" ? md.adv : md.dis).join(", "))}</p>` : ""}
-    ${list("", m.actions, "a")}${list("Bonus actions", m.bonus, "b")}${list("Reactions", m.reactions, "r")}${list("Legendary actions", m.legendary, "l")}</div>`;
+    ${list("", m.actions, "a")}${list("Bonus actions", m.bonus, "b")}${list("Reactions", m.reactions, "r")}${lmax ? `<div class="dmlabrow"><h5 class="dmlab">Legendary actions</h5>${stepper("Left", mt.leftOf(r, mt.LEG, lmax), lmax, 'data-a="dmLegStep"', "Legendary Actions")}</div>` : ""}${list("", (m.legendary || []).map(e => (mt.INTRO.test(e.n) ? null : e)), "l")}
+    ${tr.length ? `<h5 class="dmlab">Limited traits</h5>${tr.map(e => actionRow(r, e, (m.traits || []).indexOf(e), "t", md, plus)).join("")}` : ""}</div>`;
 }
 
 const OLD_GRP = { tv: "edit", tools: "edit" };
@@ -77,7 +98,7 @@ export function pane(app, s, r, cur) {
   const GI = { act: ICONS.sword, sb: ICONS.book, fx: ICONS.bolt, edit: ICONS.edit };
   const tabs = `<div class="seg dmgrp" role="group" aria-label="Creature">${groups.map(([k, l]) => `<button data-a="dmGrp" data-v="${k}" aria-pressed="${grp === k}"><i aria-hidden="true">${GI[k]}</i>${l}</button>`).join("")}</div>`;
   const body = grp === "act" ? actGroup(r, m, mods, ui) : grp === "sb" ? statBlock(app, s, m, r) : grp === "fx" ? fxGroup(r, mods, m, ui) : editGroup(r);
-  return `<div class="dmpane"><section class="dmsec dmid">${head}${apply}${typeBlock(r, mods, m, ui)}</section>
+  return `<div class="dmpane"><section class="dmsec dmid">${head}${apply}${typeBlock(r, mods, m, ui)}${counterList(s, m, r)}</section>
     ${tabs}<div class="dmbody">${body}</div></div>`;
 }
 
@@ -133,6 +154,9 @@ function editGroup(r) {
   return `<div class="stack"><h5 class="dmlab">This creature</h5>
     <div class="btnrow dmtools"><button class="btn" data-a="dmEditOpen" data-id="${esc(r.id)}">Edit stats</button><button class="btn" data-a="dmRowOpen" data-id="${esc(r.id)}">Names and note</button>${r.kind === "pc" ? "" : `<button class="btn" data-a="dmDup">Duplicate</button><button class="btn${r.ally ? " pri" : ""}" data-a="dmAlly" aria-pressed="${!!r.ally}">Ally</button>`}</div>
     ${r.note ? `<p class="sub2">${esc(r.note)}</p>` : ""}
+    <h5 class="dmlab">Counters</h5>
+    ${(r.ctr || []).map(c => `<div class="dmctr"><span>${esc(c.n)}</span><button class="btn sm ghost" data-a="dmCtrDel" data-n="${esc(c.n)}">Remove</button></div>`).join("")}
+    <div class="dmctrnew"><label class="field"><span class="lab">Name</span><input class="f" id="dm-ctrn" maxlength="30" autocomplete="off" data-enter="dmCtrAdd"></label><label class="field"><span class="lab">Full at</span><input class="f num" id="dm-ctrm" type="number" inputmode="numeric" min="1" max="99" placeholder="5" data-enter="dmCtrAdd"></label><button class="btn sm" data-a="dmCtrAdd">Add</button></div>
     <h5 class="dmlab">On the TV</h5>
     <div class="btnrow"><button class="btn" data-a="dmHideRow" data-id="${esc(r.id)}" aria-pressed="${!!r.hid}">${r.hid ? "Show on TV" : "Hide from TV"}</button></div>
     ${r.kind === "pc" ? "" : tvGroup(r)}</div>`;
@@ -146,6 +170,9 @@ function addPanel(app, s) {
     <button class="btn sm" data-a="dmPcOpen">New player</button>
     ${finder(app, s, "fight")}</div></section>`;
 }
+
+// "Legendary 2 left", so the DM sees it while the players take their turns.
+function legLeft(app, r) { const m = !r.out && r.kind === "mon" && r.mid ? monsterIndex(app).get(r.mid) : null, max = m ? mt.legendaryMax(m) : 0; return max ? `Legendary ${mt.leftOf(r, mt.LEG, max)} left` : ""; }
 
 export function renderDmRun(app, s) {
   const cb = s.d.combat, ui = s.ui, sel = runSel(cb, ui), party = s.d.party;
@@ -163,7 +190,7 @@ export function renderDmRun(app, s) {
         <button class="btn ghost" data-a="dmFightsOpen">${ic("book")}Saves</button>
         <button class="btn ghost" data-a="dmScreenOpen" aria-label="Table screen options">${ic("eye")}Screen</button>
         <button class="btn ghost" data-a="dmEndCombat">${ic("stop")}End fight</button></span></div></div>`;
-  const list = cb.rows.map((r, k) => listRow(r, party, sel && sel.id === r.id, r.id === curId, k + 1)).join("");
+  const list = cb.rows.map((r, k) => listRow(r, party, sel && sel.id === r.id, r.id === curId, k + 1, legLeft(app, r))).join("");
   return `<div class="dmf">${bar}${ui.add ? addPanel(app, s) : ""}
     <div class="dmf-grid"><div class="dmf-list" role="list" aria-label="Initiative order">${list}<p class="sub2 dmf-count">${nE} ${nE === 1 ? "enemy" : "enemies"} standing</p></div>
     <div class="dmf-side">${app.modal && app.modal.type === "dmQuick" ? "" : sel ? pane(app, s, sel, sel.id === curId) : `<p class="sub2 dmnone">Add creatures or players.</p>`}</div></div></div>`;

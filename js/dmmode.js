@@ -7,6 +7,7 @@
 
 import { newHit, cleanHit } from "./tvfx.js";
 import { cleanFx } from "./monfx.js";
+import { cleanUse, cleanCounters } from "./montrack.js";
 
 export const KEY = "dnd-dm-mode-v1";
 export const CODE_PREFIX = "CRP1.";
@@ -131,9 +132,11 @@ export function makeRow(o) {
     init: o.init == null || o.init === "" ? null : num(o.init, -20, 60, 0), bonus: num(o.bonus, -10, 30, 0),
     hp, cur: num(o.cur, 0, hp, hp), start: num(o.start == null ? o.cur : o.start, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
     conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 12),
-    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40), fx: cleanFx(o.fx)
+    conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40), fx: cleanFx(o.fx), ...trackOf(o)
   };
 }
+// Uses spent, last recharge rolls and added counters; left out when there are none.
+const trackOf = o => { const use = cleanUse(o.use), roll = cleanUse(o.roll), ctr = cleanCounters(o.ctr); return { ...(Object.keys(use).length ? { use } : {}), ...(Object.keys(roll).length ? { roll } : {}), ...(ctr.length ? { ctr } : {}) }; };
 const persOk = p => { const k = String(p || "").toLowerCase(); return ["calm","brute","trickster","undead","dragon","arcane"].includes(k) ? k : ""; };
 export const rowFromCard = (card, fx) => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead, fx: fx || [] });
 export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, fx: cr.fx, conc: cr.conc, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
@@ -505,6 +508,7 @@ export function cleanMon(m) {
   o.abil = m.abil.map(x => num(x, 1, 30, 10)); o.hp = num(m.hp, 1, 99999, 1); o.ac = num(m.ac, 0, 60, 10); o.xp = num(m.xp, 0, 1e8, 0);
   ["traits", "actions", "bonus", "reactions", "legendary"].forEach(k => { o[k] = ents(m[k]); });
   if (m.presets) o.presets = cleanFx(m.presets); // effects of its own, offered first under Conditions; `start` names the ones that are on from the start
+  if (m.counters) o.counters = cleanCounters(m.counters);
   if (m.start) o.start = (Array.isArray(m.start) ? m.start : []).map(n => txt(n, 30)).filter(Boolean).slice(0, 12);
   return o;
 }

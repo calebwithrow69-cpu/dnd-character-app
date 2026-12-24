@@ -111,7 +111,7 @@ import { plannerEnv, planSource } from "./views/planner.js";
 import { buildsOf, findBuild } from "./views/builds.js";
 import * as BLD from "./builds.js";
 import { osOn, osFind, renderOneshot } from "./views/oneshot.js"; // temporary
-import { openPack } from "./dmpack.js";
+import { openPack, topUpPack } from "./dmpack.js";
 import { collectExtra, restoreExtra, hasMore, restoredText } from "./backup.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
@@ -232,7 +232,7 @@ async function init() {
   }
 
   fetch("data/seed-gandork.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.seedGandork = d; if (APP.screen === "roster" || APP.screen === "home") render(); }).catch(() => { });
-  fetch("data/oneshot.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.oneshot = d; if (APP.screen === "home" || (APP.screen === "sheet" && !APP.modal && !APP.roll)) render(); }).catch(() => { }); // temporary: ready-made characters
+  fetch("data/oneshot.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.oneshot = d; if (d && d.dm && !APP.dmm) topUpPack(d.dm); if (APP.screen === "home" || (APP.screen === "sheet" && !APP.modal && !APP.roll)) render(); }).catch(() => { }); // temporary: ready-made characters
   fetch("data/seed-rylan.json").then(r => (r.ok ? r.json() : null)).then(d => { APP.seedRylan = d; if (APP.screen === "roster" || APP.screen === "home") render(); }).catch(() => { });
 
   APP.screen = "home";

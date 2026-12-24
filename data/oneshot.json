@@ -212,7 +212,13 @@
      "wis": 6
     },
     "senses": "Passive Perception 13",
-    "startConc": true
+    "startConc": true,
+    "counters": [
+     {
+      "n": "Copies",
+      "max": 3
+     }
+    ]
    },
    {
     "align": "",
@@ -315,6 +321,13 @@
     ],
     "start": [
      "Helmet"
+    ],
+    "counters": [
+     {
+      "n": "Helmet cracks",
+      "plus": 1,
+      "off": "Helmet"
+     }
     ]
    },
    {
