@@ -99,11 +99,13 @@ function typeBlock(r, mods, m, ui) {
 function fxGroup(r, mods, m, ui) {
   const has = n => r.conds.find(c => c.n === n), fx = r.fx || [], open = !!ui.fxOpen;
   const active = mods.parts.length ? `<ul class="fxlist">${mods.parts.map(p => `<li class="fxc ${p.dir}"><b>${esc(p.src)}</b> <span>${esc(p.text)}${p.r != null ? ` \u00b7 ${p.r} rd` : ""}</span></li>`).join("")}</ul>` : "";
-  return `<div class="stack dmfxg">${active}
+  const names = l => [...new Set((l || []).map(p => p.n))], own = names(m && m.presets);
+  const chips = l => l.map(n => `<button class="chip chipbtn" data-a="dmFxPreset" data-n="${esc(n)}" aria-pressed="${fx.some(f => f.n === n)}">${esc(n)}</button>`).join("");
+  return `<div class="stack dmfxg">${active}${own.length ? `<h5 class="dmlab">Special</h5><div class="dmchips">${chips(own)}</div>` : ""}
     <div class="dmlabrow"><h5 class="dmlab">Conditions</h5><label>Rounds <input class="f num" id="dm-rounds" type="number" inputmode="numeric" min="1" max="99" placeholder="-"></label></div>
     <div class="dmchips"><button class="chip chipbtn dmconc" data-a="dmConc" aria-pressed="${!!r.conc}">Concentrating</button>${CONDITIONS.map(n => { const c = has(n), imm = mf.condImmune(m, n); return `<button class="chip chipbtn${imm ? " imm" : ""}" data-a="dmCond" data-n="${n}" aria-pressed="${!!c}" title="${imm ? "Immune" : ""}">${imm ? `<i class="rb c" aria-label="immune">C</i>` : ""}${n}${c && c.r != null ? " " + c.r : ""}</button>`; }).join("")}</div>
     <h5 class="dmlab">Effects</h5>
-    <div class="dmchips">${[...new Set(mf.PRESETS.map(p => p.n))].map(n => `<button class="chip chipbtn" data-a="dmFxPreset" data-n="${esc(n)}" aria-pressed="${fx.some(f => f.n === n)}">${esc(n)}</button>`).join("")}<button class="chip chipbtn" data-a="dmFxOpen" aria-expanded="${open}">${ICONS.plus} Custom</button></div>
+    <div class="dmchips">${chips(names(mf.PRESETS).filter(n => !own.includes(n)))}<button class="chip chipbtn" data-a="dmFxOpen" aria-expanded="${open}">${ICONS.plus} Custom</button></div>
     ${fx.length ? `<ul class="fxlist">${fx.map((f, i) => `<li><span><b>${esc(f.n)}</b> ${esc(mf.fxText(f))}${f.r != null ? ` \u00b7 ${f.r} rd` : ""}</span><button class="iconbtn" data-a="dmFxDel" data-i="${i}" aria-label="Remove ${esc(f.n)}">${ICONS.trash}</button></li>`).join("")}</ul>` : ""}
     <div class="stack"${open ? "" : " hidden"}><div class="grid2"><label class="field"><span class="lab">Name</span><input class="f" id="dm-fxn" maxlength="30" autocomplete="off"></label>
       <label class="field"><span class="lab">Changes</span><select class="f" id="dm-fxt">${mf.CFX.map(x => `<option value="${x.id}">${x.label}</option>`).join("")}</select></label></div>

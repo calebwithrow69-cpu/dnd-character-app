@@ -1,6 +1,725 @@
 {
  "on": true,
  "title": "Level 6 game",
+ "dm": {
+  "id": "goldpenny",
+  "name": "Goldpenny robbery",
+  "mons": [
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "for 4 heroes",
+    "skills": {},
+    "dr": [
+     "slashing",
+     "piercing",
+     "bludgeoning",
+     "fire",
+     "cold",
+     "thunder",
+     "acid",
+     "poison",
+     "necrotic",
+     "radiant",
+     "psychic",
+     "force"
+    ],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "8",
+    "xp": 3900,
+    "pb": 3,
+    "traits": [
+     {
+      "n": "Legendary Resistance",
+      "d": "If he fails a saving throw, he can choose to succeed instead.",
+      "u": "1/Day"
+     },
+     {
+      "n": "Weakness: water and Lightning",
+      "d": "Dry, the way he starts, he has Resistance to all damage except Lightning. Solid, he takes full damage, his Speed is 10 feet, and he can't use Pour or Swallow. A burst hose wheel makes him Solid until the end of his next turn: there are two, AC 10, and any hit bursts one from any range, or a hero beside it uses an action. Lightning damage makes him Solid until the start of that hero's next turn, no save."
+     },
+     {
+      "n": "Tell the players",
+      "d": "He is dry sand: your damage is halved. Lightning damage, or bursting a blue hose wheel (AC 10), makes him solid."
+     },
+     {
+      "n": "At half HP",
+      "d": "The whole floor is Difficult Terrain and sand climbs to the hostages' necks. Two hero actions beside the hostages dig them all out, no roll. Bursting a hose wheel also frees them."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Multiattack",
+      "d": "He makes two Sand Fist attacks."
+     },
+     {
+      "n": "Sand Fist",
+      "d": "Melee Attack Roll: +7, reach 15 ft. Hit: 11 (2d6 + 4) Bludgeoning damage."
+     },
+     {
+      "n": "Sandblast",
+      "u": "Recharge 4-6",
+      "d": "In place of Multiattack. Constitution Saving Throw: DC 14, each creature in a 15-foot Cone. Failure: 14 (4d6) Slashing damage, and the target is Blinded until the end of its next turn. Success: Half damage only."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [
+     {
+      "n": "Legendary Action Uses",
+      "d": "2 each round. Use one right after a hero's turn. They come back at the start of his turn."
+     },
+     {
+      "n": "Fist",
+      "d": "Melee Attack Roll: +7, reach 15 ft. Hit: 7 (1d6 + 4) Bludgeoning damage."
+     },
+     {
+      "n": "Pour",
+      "d": "He moves up to 20 feet through any gap without provoking Opportunity Attacks. Not while Solid."
+     },
+     {
+      "n": "Swallow",
+      "d": "Strength Saving Throw: DC 14, one creature within 10 feet. Failure: Restrained, waist deep. To get out: an action and DC 14 Athletics or Acrobatics, or an ally pulls them free. One creature at a time. Not while Solid."
+     }
+    ],
+    "id": "u-gp-dustman",
+    "name": "The Dustman",
+    "size": "Large",
+    "type": "elemental",
+    "ac": 14,
+    "hp": 110,
+    "speed": "30 ft.",
+    "init": 1,
+    "abil": [
+     18,
+     12,
+     18,
+     10,
+     12,
+     10
+    ],
+    "saves": {
+     "str": 7,
+     "con": 7
+    },
+    "senses": "Passive Perception 11",
+    "presets": [
+     {
+      "n": "Solid",
+      "r": 1,
+      "t": "nores",
+      "v": 1
+     },
+     {
+      "n": "Solid",
+      "r": 1,
+      "t": "speed",
+      "v": -20
+     }
+    ]
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "for 4 heroes",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "8",
+    "xp": 3900,
+    "pb": 3,
+    "traits": [
+     {
+      "n": "Legendary Resistance",
+      "d": "If he fails a saving throw, he can choose to succeed instead.",
+      "u": "1/Day"
+     },
+     {
+      "n": "Weakness: Concentration",
+      "d": "Every time he takes damage he makes a Constitution save (+5) against DC 10, or half the damage if that is higher. Legendary Resistance doesn't work on it. It breaks with no save if he is Grappled, Restrained, Prone, or hit by Disarming Attack. When it breaks he drops to the floor, the room stops turning, his copies vanish, and he has no Legendary Actions or Folding Room. It all comes back at the end of his next turn, except the copies."
+     },
+     {
+      "n": "Tell the players",
+      "d": "He is Concentrating. Every time he takes damage he has to save, and if he fails, his magic stops. Grappled, Restrained or Prone breaks it at once."
+     },
+     {
+      "n": "The room turns",
+      "d": "At the start of rounds 2 and 3, while he is Concentrating, a different wall becomes the floor. Dexterity Saving Throw: DC 14, everyone except him. Failure: 7 (2d6) Bludgeoning damage and Prone. Spider Boy just walks."
+     },
+     {
+      "n": "At half HP",
+      "d": "He makes three copies. When an attack hits him, roll 1d6 for each copy left: if any die shows 3 or more, the attack destroys one copy instead. Magic Missile, Shatter, Thunderwave and Heat Metal ignore the copies. So does everyone once a hero passes DC 13 Perception with the Search action, or puts Faerie Fire on him."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Multiattack",
+      "d": "He makes two Crimson Lash attacks."
+     },
+     {
+      "n": "Crimson Lash",
+      "d": "Melee or Ranged Attack Roll: +7, reach 5 ft. or range 60 ft. Hit: 11 (2d6 + 4) Force damage."
+     },
+     {
+      "n": "Folding Room",
+      "u": "Recharge 4-6",
+      "d": "In place of Multiattack. Dexterity Saving Throw: DC 14, up to three creatures he can see. Failure: 14 (4d6) Force damage, and he moves the target up to 20 feet. Success: Half damage only."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [
+     {
+      "n": "Legendary Action Uses",
+      "d": "2 each round. Use one right after a hero's turn. They come back at the start of his turn."
+     },
+     {
+      "n": "Lash",
+      "d": "Ranged Attack Roll: +7, range 60 ft. Hit: 8 (1d8 + 4) Force damage."
+     },
+     {
+      "n": "Doorway",
+      "d": "He steps through a portal to any point within 30 feet without provoking Opportunity Attacks."
+     },
+     {
+      "n": "Redirect",
+      "d": "Right after an attack misses him, it comes out of a portal at another hero. Ranged Attack Roll: +7. Hit: 8 (1d8 + 4) Force damage."
+     }
+    ],
+    "id": "u-gp-peculiar",
+    "name": "Professor Peculiar",
+    "size": "Medium",
+    "type": "humanoid",
+    "ac": 15,
+    "hp": 105,
+    "speed": "Fly 30 ft. (hover)",
+    "init": 2,
+    "abil": [
+     10,
+     14,
+     14,
+     20,
+     16,
+     16
+    ],
+    "saves": {
+     "con": 5,
+     "int": 8,
+     "wis": 6
+    },
+    "senses": "Passive Perception 13",
+    "startConc": true
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "for 4 heroes",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "8",
+    "xp": 3900,
+    "pb": 3,
+    "traits": [
+     {
+      "n": "Legendary Resistance",
+      "d": "If he fails a saving throw, he can choose to succeed instead. Gone once the helmet breaks.",
+      "u": "1/Day"
+     },
+     {
+      "n": "Weakness: the helmet breaks",
+      "d": "While the helmet is on, every hit deals 5 less damage, and he can't be knocked Prone, pushed, Grappled, Restrained, slowed or disarmed. Each time a hero uses something that would do one of those, it has no effect but the helmet takes 1 crack: no save, no extra roll, and an attack still has to hit. Each hero can cause 1 crack per turn. It breaks at 5 cracks for 4 heroes, one more than the number of players. Broken, he takes full damage and all of it works on him."
+     },
+     {
+      "n": "Crash",
+      "d": "If his Charge ends at a wall or press, the helmet takes 2 cracks and he is Stunned until the end of his next turn."
+     },
+     {
+      "n": "Tell the players",
+      "d": "He ignores being knocked down, pushed, webbed or grabbed. But every time you try, his helmet cracks. When it breaks, all of that works."
+     },
+     {
+      "n": "At half HP",
+      "d": "He charges through a wall and opens a gap into room 14 or 25. Steam bursts from the pipes: a 10-foot patch deals 7 (2d6) Fire damage to anyone entering it."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Multiattack",
+      "d": "He makes two Hammer Fist attacks."
+     },
+     {
+      "n": "Hammer Fist",
+      "d": "Melee Attack Roll: +7, reach 10 ft. Hit: 13 (2d8 + 4) Bludgeoning damage."
+     },
+     {
+      "n": "Charge",
+      "u": "every other turn",
+      "d": "He points down a straight line 10 feet wide at the end of one turn. On his next turn he runs it to the first solid wall, in place of Multiattack. Dexterity Saving Throw: DC 14, everyone still in the line. Failure: 14 (4d6) Bludgeoning damage and Prone. Success: Half damage only. A hero in the line can make a DC 17 Strength save instead: on a success they take no damage, the Charge stops there, and it counts as a Crash. The Bulk has Advantage on it while Raging."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [
+     {
+      "n": "Legendary Action Uses",
+      "d": "2 each round. Use one right after a hero's turn. They come back at the start of his turn."
+     },
+     {
+      "n": "Backhand",
+      "d": "Melee Attack Roll: +7, reach 10 ft. Hit: 8 (1d8 + 4) Bludgeoning damage."
+     },
+     {
+      "n": "Shoulder Through",
+      "d": "He moves up to 15 feet through machinery or people without provoking Opportunity Attacks."
+     },
+     {
+      "n": "Stomp",
+      "d": "Strength Saving Throw: DC 14, each creature within 5 feet. Failure: Prone."
+     }
+    ],
+    "id": "u-gp-juggerknight",
+    "name": "The Juggerknight",
+    "size": "Large",
+    "type": "humanoid",
+    "ac": 15,
+    "hp": 110,
+    "speed": "40 ft.",
+    "init": 2,
+    "abil": [
+     20,
+     8,
+     20,
+     10,
+     8,
+     12
+    ],
+    "saves": {
+     "str": 8,
+     "con": 8
+    },
+    "senses": "Passive Perception 9",
+    "presets": [
+     {
+      "n": "Helmet",
+      "r": null,
+      "t": "soak",
+      "v": 5
+     }
+    ],
+    "start": [
+     "Helmet"
+    ]
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "for 4 heroes",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "8",
+    "xp": 3900,
+    "pb": 3,
+    "traits": [
+     {
+      "n": "Legendary Resistance",
+      "d": "If he fails a saving throw, he can choose to succeed instead.",
+      "u": "1/Day"
+     },
+     {
+      "n": "Weakness: the field",
+      "d": "While his field is up he has AC 17, flies, and can use Pull, Turn Aside and Iron Storm. When it goes down he drops to the floor, has AC 14 and none of those, until the end of his next turn. Each time he takes Lightning or Thunder damage he makes a DC 15 Constitution save (+6) and a failure drops it. Prone or Restrained drops it with no roll. Heat Metal on his helmet keeps it down while the spell lasts."
+     },
+     {
+      "n": "Power box",
+      "d": "On the north wall, AC 15, 20 HP. Destroy it and the field never comes back. If the junction in room 11 was cut earlier, he has no Iron Storm. If room 23 was cut, he has 1 Legendary Action each round."
+     },
+     {
+      "n": "Tell the players",
+      "d": "His magnetic field holds him up and shields him. Lightning, Thunder, a trip or a web can knock it down. So can smashing the yellow power box on the wall."
+     },
+     {
+      "n": "At half HP",
+      "d": "He gains 20 Temporary Hit Points and the walls fold inward. At the end of each round the room is one square smaller on every side. Anyone at the edge takes 7 (2d6) Bludgeoning damage and is pushed in."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Multiattack",
+      "d": "He makes two Iron Shard attacks."
+     },
+     {
+      "n": "Iron Shard",
+      "d": "Ranged Attack Roll: +7, range 60 ft. Hit: 13 (2d8 + 4) Piercing damage."
+     },
+     {
+      "n": "Iron Storm",
+      "u": "Recharge 5-6",
+      "d": "In place of Multiattack. Dexterity Saving Throw: DC 15, each creature in a 10-foot-radius Sphere within 90 feet. Failure: 17 (5d6) Slashing damage. Success: Half damage."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [
+     {
+      "n": "Legendary Action Uses",
+      "d": "2 each round. Use one right after a hero's turn. They come back at the start of his turn."
+     },
+     {
+      "n": "Shard",
+      "d": "Ranged Attack Roll: +7, range 60 ft. Hit: 9 (1d10 + 4) Piercing damage."
+     },
+     {
+      "n": "Pull",
+      "d": "Strength Saving Throw: DC 14, one creature in metal armor (Captain Canada or Steel Man). Failure: he moves it 15 feet in any direction, including up."
+     },
+     {
+      "n": "Turn Aside",
+      "d": "The next metal weapon attack against him has Disadvantage. Fists, webs and spells are not affected."
+     }
+    ],
+    "id": "u-gp-magnet",
+    "name": "Baron Magnet",
+    "size": "Medium",
+    "type": "humanoid",
+    "ac": 17,
+    "hp": 140,
+    "speed": "30 ft., Fly 30 ft. (hover)",
+    "init": 2,
+    "abil": [
+     10,
+     14,
+     16,
+     18,
+     16,
+     20
+    ],
+    "saves": {
+     "con": 6,
+     "wis": 6
+    },
+    "senses": "Passive Perception 13",
+    "presets": [
+     {
+      "n": "Field down",
+      "r": 1,
+      "t": "ac",
+      "v": -3
+     }
+    ]
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "1/4",
+    "xp": 50,
+    "pb": 2,
+    "traits": [
+     {
+      "n": "Drops at once",
+      "d": "Any hit or failed save drops one."
+     },
+     {
+      "n": "Runs for help",
+      "d": "If one escapes, the Alarm goes up by 1. A patrol is 4 of them."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Saber",
+      "d": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Slashing damage."
+     },
+     {
+      "n": "Rifle",
+      "d": "Ranged Attack Roll: +5, range 60 ft. Hit: 7 (1d8 + 3) Piercing damage."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [],
+    "id": "u-gp-guard",
+    "name": "Polar Guard",
+    "size": "Medium",
+    "type": "humanoid",
+    "ac": 14,
+    "hp": 1,
+    "speed": "30 ft.",
+    "init": 0,
+    "abil": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "saves": {}
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "1",
+    "xp": 200,
+    "pb": 2,
+    "traits": [
+     {
+      "n": "Disarm",
+      "d": "From beside it: DC 14 Thieves' Tools. A lever in the control room, room 23, turns off every turret."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Multiattack",
+      "d": "It makes two Shot attacks."
+     },
+     {
+      "n": "Shot",
+      "d": "Ranged Attack Roll: +6, range 60 ft. Hit: 8 (2d4 + 3) Piercing damage."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [],
+    "id": "u-gp-turret",
+    "name": "Turret",
+    "size": "Medium",
+    "type": "construct",
+    "ac": 16,
+    "hp": 20,
+    "speed": "0 ft.",
+    "init": 0,
+    "abil": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "saves": {}
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [
+     "poison"
+    ],
+    "ci": [],
+    "cr": "2",
+    "xp": 450,
+    "pb": 2,
+    "traits": [
+     {
+      "n": "Lightning",
+      "d": "Lightning damage stops it for one round."
+     },
+     {
+      "n": "Stands down",
+      "d": "For a staff badge, or DC 15 Arcana."
+     }
+    ],
+    "actions": [
+     {
+      "n": "Multiattack",
+      "d": "It makes two Slam attacks."
+     },
+     {
+      "n": "Slam",
+      "d": "Melee Attack Roll: +6, reach 5 ft. Hit: 9 (2d6 + 2) Bludgeoning damage."
+     }
+    ],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [],
+    "id": "u-gp-sentinel",
+    "name": "Brass Sentinel",
+    "size": "Medium",
+    "type": "construct",
+    "ac": 17,
+    "hp": 40,
+    "speed": "30 ft.",
+    "init": 0,
+    "abil": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "saves": {}
+   },
+   {
+    "align": "",
+    "acNote": "",
+    "hpRoll": "",
+    "skills": {},
+    "dr": [],
+    "dv": [],
+    "di": [],
+    "ci": [],
+    "cr": "0",
+    "xp": 0,
+    "pb": 2,
+    "traits": [
+     {
+      "n": "Magnet's field",
+      "d": "Destroy it and his field never comes back."
+     }
+    ],
+    "actions": [],
+    "bonus": [],
+    "reactions": [],
+    "legendary": [],
+    "id": "u-gp-box",
+    "name": "Power Box",
+    "size": "Small",
+    "type": "object",
+    "ac": 15,
+    "hp": 20,
+    "speed": "0 ft.",
+    "init": -10,
+    "abil": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "saves": {}
+   }
+  ],
+  "encs": [
+   {
+    "name": "Boss: The Dustman (room 7)",
+    "picks": [
+     {
+      "id": "u-gp-dustman",
+      "qty": 1,
+      "boss": true,
+      "pers": "brute"
+     }
+    ]
+   },
+   {
+    "name": "Boss: Professor Peculiar (room 16)",
+    "picks": [
+     {
+      "id": "u-gp-peculiar",
+      "qty": 1,
+      "boss": true,
+      "pers": "arcane"
+     }
+    ]
+   },
+   {
+    "name": "Boss: The Juggerknight (room 13)",
+    "picks": [
+     {
+      "id": "u-gp-juggerknight",
+      "qty": 1,
+      "boss": true,
+      "pers": "brute"
+     }
+    ]
+   },
+   {
+    "name": "Boss: Baron Magnet (room 19)",
+    "picks": [
+     {
+      "id": "u-gp-magnet",
+      "qty": 1,
+      "boss": true,
+      "pers": "calm"
+     }
+    ]
+   },
+   {
+    "name": "Patrol: 4 Polar Guards",
+    "picks": [
+     {
+      "id": "u-gp-guard",
+      "qty": 4
+     }
+    ]
+   },
+   {
+    "name": "Room 5: loading dock",
+    "picks": [
+     {
+      "id": "u-gp-guard",
+      "qty": 4
+     },
+     {
+      "id": "u-gp-turret",
+      "qty": 1
+     }
+    ]
+   },
+   {
+    "name": "Room 8 or 23: 2 Polar Guards",
+    "picks": [
+     {
+      "id": "u-gp-guard",
+      "qty": 2
+     }
+    ]
+   },
+   {
+    "name": "Room 14 or 25: Brass Sentinel",
+    "picks": [
+     {
+      "id": "u-gp-sentinel",
+      "qty": 1
+     }
+    ]
+   },
+   {
+    "name": "Room 12, 15 or 19: Turret",
+    "picks": [
+     {
+      "id": "u-gp-turret",
+      "qty": 1
+     }
+    ]
+   },
+   {
+    "name": "Room 20: antechamber turrets",
+    "picks": [
+     {
+      "id": "u-gp-turret",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
  "basics": [
   {
    "t": "Start a fight",

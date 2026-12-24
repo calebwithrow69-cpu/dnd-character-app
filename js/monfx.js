@@ -9,6 +9,7 @@ export const CFX = [
   { id: "adv.atk", label: "Advantage on attacks", k: "flag" }, { id: "dis.atk", label: "Disadvantage on attacks", k: "flag" },
   { id: "adv.save", label: "Advantage on saves", k: "flag" }, { id: "dis.save", label: "Disadvantage on saves", k: "flag" },
   { id: "adv.check", label: "Advantage on checks", k: "flag" }, { id: "dis.check", label: "Disadvantage on checks", k: "flag" },
+  { id: "soak", label: "Damage taken, less", k: "num" }, { id: "nores", label: "Resistances off", k: "flag" },
   { id: "res", label: "Resistance", k: "type" }, { id: "vuln", label: "Vulnerability", k: "type" }, { id: "imm", label: "Immunity", k: "type" }
 ];
 export const PRESETS = [
@@ -32,6 +33,7 @@ export function cleanFx(list) {
 // A short word for a custom effect ("AC +2", "Resists fire").
 export function fxText(f) {
   const t = TARGET[f.t]; if (!t) return "";
+  if (f.t === "soak") return `Takes ${f.v} less damage`;
   if (t.k === "num") return f.t === "speedx" ? "Speed x" + f.v : `${t.label.replace(", feet", "")} ${f.v >= 0 ? "+" : ""}${f.v}`;
   if (t.k === "type") return (f.t === "res" ? "Resists " : f.t === "vuln" ? "Vulnerable to " : "Immune to ") + f.ty;
   return t.label;
@@ -40,7 +42,7 @@ export function fxText(f) {
 const push = (o, k, src) => { (o[k] = o[k] || []).push(src); };
 // Everything the row's conditions and effects change right now.
 export function modsOf(row) {
-  const m = { ac: 0, atk: 0, dmg: 0, save: 0, check: 0, init: 0, speed: 0, mul: 1, zero: [], half: [], adv: {}, dis: {}, fail: {}, res: [], vuln: [], imm: [], parts: [], others: [] };
+  const m = { ac: 0, atk: 0, dmg: 0, save: 0, check: 0, init: 0, speed: 0, soak: 0, nores: false, mul: 1, zero: [], half: [], adv: {}, dis: {}, fail: {}, res: [], vuln: [], imm: [], parts: [], others: [] };
   const conds = (row && row.conds) || [];
   conds.forEach(c => {
     const info = COND_INFO[c.n]; if (!info) return;
@@ -57,7 +59,8 @@ export function modsOf(row) {
     const t = TARGET[f.t]; if (!t) return;
     if (t.k === "num") {
       if (f.t === "speedx") m.mul *= f.v; else m[f.t] += f.v;
-    } else if (t.k === "flag") { const [w, k] = f.t.split("."); push(w === "adv" ? m.adv : m.dis, k, f.n); }
+    } else if (f.t === "nores") m.nores = true;
+    else if (t.k === "flag") { const [w, k] = f.t.split("."); push(w === "adv" ? m.adv : m.dis, k, f.n); }
     else if (t.k === "type") (f.t === "res" ? m.res : f.t === "vuln" ? m.vuln : m.imm).push(f.ty);
     const dir = t.k === "num" ? (f.t === "speedx" ? (f.v >= 1 ? "up" : "down") : f.v >= 0 ? "up" : "down") : t.k === "flag" ? (f.t.startsWith("adv") ? "up" : "down") : f.t === "vuln" ? "down" : "up";
     m.parts.push({ src: f.n, text: fxText(f), dir, r: f.r });
@@ -89,14 +92,18 @@ export function speedNow(mon, m) {
     return { ...x, now: ft };
   });
 }
-// resist | vuln | immune | both | "" and the damage that gets through.
+const most = (mon, m) => new Set((m.nores ? [] : (mon && mon.dr) || []).concat(m.res)).size >= TYPES.length - 1;
+// resist | vuln | immune | both | "" and the damage that gets through. A flat reduction comes off first, then resistance and vulnerability.
+// "Resistances off" cancels the stat block's own resistances, not ones added during the fight.
 export function takeDamage(mon, m, amount, type) {
   const t = String(type || "").toLowerCase(), has = (arr, extra) => (arr || []).includes(t) || extra.includes(t);
-  const imm = has(mon && mon.di, m.imm), res = has(mon && mon.dr, m.res), vul = has(mon && mon.dv, m.vuln);
-  if (!t) return { n: amount, mode: "" };
+  const imm = has(mon && mon.di, m.imm), res = has(m.nores ? [] : mon && mon.dr, m.res), vul = has(mon && mon.dv, m.vuln);
+  const less = Math.min(amount, Math.max(0, m.soak || 0)), sk = less ? { less } : {}; amount -= less;
+  if (!t && most(mon, m)) return { n: Math.floor(amount / 2), mode: "resist", ...sk }; // no type picked: halved when it resists all types but one
+  if (!t) return { n: amount, mode: "", ...sk };
   if (imm) return { n: 0, mode: "immune" };
   let n = amount; if (res) n = Math.floor(n / 2); if (vul) n *= 2;
-  return { n, mode: res && vul ? "both" : res ? "resist" : vul ? "vuln" : "" };
+  return { n, mode: res && vul ? "both" : res ? "resist" : vul ? "vuln" : "", ...sk };
 }
 // Per damage type: how this creature takes it.
 export function typeModes(mon, m) {

@@ -111,6 +111,7 @@ import { plannerEnv, planSource } from "./views/planner.js";
 import { buildsOf, findBuild } from "./views/builds.js";
 import * as BLD from "./builds.js";
 import { osOn, osFind, renderOneshot } from "./views/oneshot.js"; // temporary
+import { openPack } from "./dmpack.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
@@ -1756,6 +1757,11 @@ const ACTIONS = {
   tourSkip() { skipTour(); },
   tourLater(el) { tourMark(el.dataset.id, "skipped"); render(); },
   tourNoop() {},
+  osDm() {
+    const cards = APP.oneshot.chars.map(x => { const c = store.normalize(JSON.parse(JSON.stringify(x.char)), APP.library); return dmData.makeCard(c, deriveCharacter(c)); });
+    if (!openPack(APP.oneshot.dm, cards)) { toast("Campaign limit reached"); return; }
+    ACTIONS.goDmMode();
+  },
   osOpen() { APP.osSel = null; APP.screen = "oneshot"; APP.char = null; render(); window.scrollTo(0, 0); },
   osSel(el) { APP.osSel = el.dataset.id; render(); window.scrollTo(0, 0); },
   osBack() { APP.osSel = null; render(); window.scrollTo(0, 0); },

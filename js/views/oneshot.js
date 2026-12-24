@@ -2,10 +2,12 @@
 // guide that names the buttons to tap, and the Play tab gets a Guide button for these characters.
 // Everything comes from data/oneshot.json. To remove it for players, set "on": false there. To delete it, drop this
 // file, that file and every "oneshot" / "os..." line in app.js, home.js, play.js, modals.js, popupkind.js and styles.css.
+// The DM half is `dm` in the same file: a ready-made campaign (js/dmpack.js), opened from Home > Dungeon Master.
 // Characters already picked are ordinary saved characters and stay on the device either way. ASCII only.
 import { esc, topbar, modalShell, ICONS } from "../ui.js";
 import { emblem, emblemFor } from "../emblems.js";
 import { getCharacter } from "../store.js";
+import { hasPack } from "../dmpack.js";
 import { glance } from "./home.js";
 
 export const osOn = app => !!(app.oneshot && app.oneshot.on && Array.isArray(app.oneshot.chars) && app.oneshot.chars.length);
@@ -45,6 +47,11 @@ export function renderOneshot(app) {
       <span class="os-line">${esc(o.line)}</span>
       <span class="os-good">${o.good.map(g => `<i>${esc(g)}</i>`).join("")}</span>
       ${nums(app, o)}</button>`).join("")}</div></main>`;
+}
+// The same card on the DM side of Home. It adds the campaign and opens it; after that the campaign is in the list, so the card goes.
+export function osDmCard(app) {
+  const p = osOn(app) && app.oneshot.dm; if (!p || hasPack(p)) return "";
+  return `<button class="os-home press" data-a="osDm"><span class="os-hi">${ICONS.star}</span><span class="grow"><b>${esc(app.oneshot.title)}</b><small>Add the campaign: ${p.encs.length} encounters, ${p.mons.length} stat blocks</small></span><i class="os-go" aria-hidden="true">&rsaquo;</i></button>`;
 }
 export const osGuideBtn = app => (app.char && osFind(app, app.char.id) ? `<button class="btn sm os-gb" data-a="osGuide">Guide</button>` : "");
 export function osGuideModal(app) {

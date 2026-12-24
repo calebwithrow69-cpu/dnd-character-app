@@ -2,7 +2,7 @@
 // The finder is shared with the running fight's Add panel (mode "fight" adds straight into the fight). ASCII only.
 import { esc, ICONS } from "../ui.js";
 import * as dm from "../dmmode.js";
-import { bestiary } from "./dmmode.js";
+import { bestiary, encLoad } from "./dmmode.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey, PERSONALITIES } from "../tvfx.js";
 import { portrait } from "./dmview.js";
@@ -59,8 +59,9 @@ export function renderDmSetup(app, s) {
   const nP = Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).length, nE = d.enc.picks.reduce((n, p) => n + p.qty, 0);
   const levels = dm.encounterLevels(d), xp = dm.encounterXp(d), r = dm.rate(levels, xp), top = dm.partyBudget(levels, "high") || 1;
   const saved = (d.encs || []).map(x => `<div class="dmfr"><span class="dmfr-n"><b>${esc(x.name)}</b><span>${x.picks.reduce((n, p) => n + p.qty, 0)} creatures${x.picks.some(p => p.boss) ? " \u00b7 boss" : ""}</span></span>
-      <button class="btn sm pri" data-a="dmEncLoad" data-id="${esc(x.id)}">Load</button><button class="btn sm ghost" data-a="dmEncDel" data-id="${esc(x.id)}">${ui.confirm === "enc:" + x.id ? "Sure?" : "Delete"}</button></div>`).join("");
+      <button class="btn sm ghost" data-a="dmEncDel" data-id="${esc(x.id)}">${ui.confirm === "enc:" + x.id ? "Sure?" : "Delete"}</button></div>`).join("");
   return `<div class="dmsetup">
+    ${encLoad(d)}
     <section class="panel"><div class="panel-head"><h2>Players</h2><span class="sub2">${nP} in this fight</span></div><div class="panel-body">${partyStrip(s)}</div></section>
     <section class="panel"><div class="panel-head"><h2>Enemies</h2>
       <span class="chip dmrate ${r.tier}" title="Encounter budget">${xp ? esc(r.label) + " \u00b7 " + fmt(xp) + " XP" : "Empty"}</span></div><div class="panel-body stack">

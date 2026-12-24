@@ -104,11 +104,13 @@ export function sanitizeCreature(o) {
   const name = txt(o.name, 60); if (!name) return null;
   const cr = CRS.includes(String(o.cr)) ? String(o.cr) : "";
   const xp = o.xp === "" || o.xp == null ? (cr ? crXp(cr) : 0) : num(o.xp, 0, 1e6, 0);
-  return { id: txt(o.id, 40) || uid(), name, cr, xp, hp: num(o.hp, 1, 99999, 1), ac: num(o.ac, 0, 60, 10), init: num(o.init, -10, 30, 0), note: txt(o.note, 300), mid: txt(o.mid, 60) };
+  return { id: txt(o.id, 40) || uid(), name, cr, xp, hp: num(o.hp, 1, 99999, 1), ac: num(o.ac, 0, 60, 10), init: num(o.init, -10, 30, 0), note: txt(o.note, 300), mid: txt(o.mid, 60), ...startOf(o) };
 }
+// What a creature begins every fight with: effects that are on (fx) and Concentration.
+const startOf = o => { const fx = cleanFx(o.fx); return { ...(fx.length ? { fx } : {}), ...(o.conc ? { conc: true } : {}) }; };
 // ---- bestiary (library.monsters, SRD 5.2) in the creature shape
 export const abilMod = v => Math.floor((Number(v) - 10) / 2);
-export const monsterCreature = m => sanitizeCreature({ id: "m:" + m.id, name: m.name, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, init: m.init != null ? m.init : abilMod(m.abil[1]), mid: m.id });
+export const monsterCreature = m => sanitizeCreature({ id: "m:" + m.id, name: m.name, cr: m.cr, xp: m.xp, hp: m.hp, ac: m.ac, init: m.init != null ? m.init : abilMod(m.abil[1]), mid: m.id, fx: (m.presets || []).filter(p => (m.start || []).includes(p.n)), conc: m.startConc });
 const crNum = cr => (cr === "1/8" ? 0.125 : cr === "1/4" ? 0.25 : cr === "1/2" ? 0.5 : Number(cr) || 0);
 export const CR_BANDS = [["all", "Any CR", 0, 99], ["low", "Up to 1", 0, 1], ["mid", "2 to 4", 2, 4], ["high", "5 to 10", 5, 10], ["epic", "11 to 16", 11, 16], ["top", "17 and up", 17, 99]];
 // Filter and sort monsters (or creature-book entries). `q` matches name or type, `cr` is a CR_BANDS key, `type` an exact type.
@@ -134,7 +136,7 @@ export function makeRow(o) {
 }
 const persOk = p => { const k = String(p || "").toLowerCase(); return ["calm","brute","trickster","undead","dragon","arcane"].includes(k) ? k : ""; };
 export const rowFromCard = (card, fx) => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead, fx: fx || [] });
-export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
+export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, fx: cr.fx, conc: cr.conc, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
 
 // Initiative order: highest first, then the higher bonus, then the order they were added.
 export function sortRows(cb) {
@@ -315,9 +317,9 @@ export function setActive(id, store = ST()) {
   const ix = readIndex(store); if (!ix.list.some(x => x.id === id)) return ix;
   ix.active = id; const c = ix.list.find(x => x.id === id); c.at = Date.now(); writeIndex(ix, store); return ix;
 }
-export function createCampaign(name, store = ST()) {
+export function createCampaign(name, store = ST(), fixed = "") {
   const ix = readIndex(store); if (ix.list.length >= 60) return null;
-  const id = uid(); ix.list.push({ id, name: cname(name) === "Campaign" ? "Campaign " + (ix.list.length + 1) : cname(name), at: Date.now() }); ix.active = id; writeIndex(ix, store);
+  const id = fixed || uid(); ix.list.push({ id, name: cname(name) === "Campaign" ? "Campaign " + (ix.list.length + 1) : cname(name), at: Date.now() }); ix.active = id; writeIndex(ix, store);
   save(blank(), store, id); return id;
 }
 export function renameCampaign(id, name, store = ST()) { const ix = readIndex(store), c = ix.list.find(x => x.id === id); if (!c) return false; c.name = cname(name); return writeIndex(ix, store); }
@@ -345,7 +347,7 @@ export function campaignGlance(c, store = ST()) { const d = load(store, c.id); r
 // Backups carry every campaign's party and creatures.
 export function exportAll(store = ST()) {
   const ix = readIndex(store);
-  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs }; }).filter(c => Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length);
+  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons }; }).filter(c => c.mons.length || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length);
 }
 export function mergeAll(list, store = ST()) {
   if (!Array.isArray(list)) return 0; let n = 0;
@@ -362,6 +364,7 @@ export function mergeImport(d, o) {
   const x = clean(o);
   Object.values(x.party).forEach(c => { const mine = d.party[c.id]; if (!mine || mine.at < c.at) d.party[c.id] = c; });
   x.creatures.forEach(c => { if (!d.creatures.some(m => m.id === c.id)) d.creatures.push(c); });
+  x.mons.forEach(m => { if (d.mons.length < MAX_MONS && !d.mons.some(y => y.id === m.id)) d.mons.push(m); });
   Object.keys(x.marks).forEach(k => { if (!d.marks[k]) d.marks[k] = x.marks[k]; });
   x.encs.forEach(e => { if (d.encs.length < MAX_ENCS && !d.encs.some(y => y.id === e.id || y.name.toLowerCase() === e.name.toLowerCase())) d.encs.push(e); });
   return d;
@@ -496,6 +499,8 @@ export function cleanMon(m) {
   o.id = txt(m.id, 40) || "u-" + uid(); o.name = txt(m.name, 60);
   o.abil = m.abil.map(x => num(x, 1, 30, 10)); o.hp = num(m.hp, 1, 99999, 1); o.ac = num(m.ac, 0, 60, 10); o.xp = num(m.xp, 0, 1e8, 0);
   ["traits", "actions", "bonus", "reactions", "legendary"].forEach(k => { o[k] = ents(m[k]); });
+  if (m.presets) o.presets = cleanFx(m.presets); // effects of its own, offered first under Conditions; `start` names the ones that are on from the start
+  if (m.start) o.start = (Array.isArray(m.start) ? m.start : []).map(n => txt(n, 30)).filter(Boolean).slice(0, 12);
   return o;
 }
 // Add a flat bonus to every attack roll and damage roll written in an action's text: "Attack Roll: +7" and "11 (2d6 + 4) Slashing damage".

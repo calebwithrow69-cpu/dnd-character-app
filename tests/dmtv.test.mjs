@@ -59,7 +59,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   await pg.fill("#dm-encname", "Gnoll raid"); await syn("dmEncSave"); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => APP.dmm.d.encs.length === 1 && APP.dmm.d.encs[0].picks.length === 2), w + " encounter saved");
   await pg.evaluate(() => { APP.dmm.d.enc.picks = []; window.CR.render(); });
-  await syn("dmEncLoad", { id: await pg.evaluate(() => APP.dmm.d.encs[0].id) }); await pg.waitForTimeout(150);
+  await pg.selectOption('[data-dmf="b-load"]', await pg.evaluate(() => APP.dmm.d.encs[0].id)); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => APP.dmm.d.enc.picks.length === 2 && APP.dmm.d.enc.picks[1].boss === true && APP.dmm.d.enc.picks[1].grp === "Gnoll"), w + " encounter loaded with boss and group");
   await pg.evaluate(() => { APP.dmm.d.enc.picks = []; APP.dmm.d.combat = window.__cb; APP.dmm.ui.csub = "run"; window.CR.render(); });
   // DM pane: types, boss, image controls

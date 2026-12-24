@@ -4657,7 +4657,7 @@ html:has(.dmmode){scrollbar-gutter:stable}
 .dmpc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border:2px solid var(--line);border-radius:var(--radius-sm);background:var(--panel2);color:inherit;font:inherit;cursor:pointer;min-width:0;opacity:.55}
 .dmpc.on,.dmaddp .dmpc{opacity:1;border-color:var(--accent,#35618f)}
 .dmpc.add{opacity:1;border-style:dashed}
-.dmpc b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmpc b{max-width:100%;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 .dmpc > span:last-child{font-size:.75rem;color:var(--muted)}
 .dmpc-pic{width:52px;height:64px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--line-soft);position:relative}
 .dmpc-pic img{width:100%;height:100%;object-fit:cover}
@@ -4669,6 +4669,7 @@ html:has(.dmmode){scrollbar-gutter:stable}
 .dmfr:first-child{border-top:0}
 .dmfr-n{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer}
 .dmfr-n b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmfr-n .tag{margin-left:8px}
 .dmfr-n span{font-size:.78rem;color:var(--muted)}
 .dmstep{display:inline-flex;align-items:center;gap:2px}
 .dmstep b{min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}
@@ -5666,9 +5667,10 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
   .dmgrp button i{display:none!important}
   .dmact{grid-template-columns:minmax(0,1fr)}
 }
+.dmi-name{white-space:normal;line-height:1.2}
 .dmi-name>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dmacts .dmadv{width:auto}.dmacts .dmadv button{padding-inline:14px;font-size:.75rem}
-.dmdt .chipbtn{display:inline-flex;align-items:center;gap:4px}
+.dmdt .chipbtn,.dmchips .chipbtn{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
 @media (max-width:560px){
   .dmf-list .dmi{grid-template-columns:minmax(0,1fr) 46px auto;gap:6px}.dmi-n{display:none}
   .dmf-list .dmi .dmi-init{width:46px;grid-column:2}.dmf-list .dmi .dmi-eye{grid-column:3}

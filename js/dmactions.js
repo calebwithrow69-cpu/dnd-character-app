@@ -71,7 +71,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; }
     const u = S().ui; if (type) u.dtype = type; const base = Math.floor(a / div); if (div > 1 && base < 1) { toast("Half rounds down to 0"); return; }
     const t = mf.takeDamage(monOf(r) || {}, mf.modsOf(r), base, u.dtype), c = dm.damage(r, t.n); dm.recordHit(S().d.combat, r, "dmg", t.n, u.dtype);
-    const why = { immune: `immune to ${u.dtype}`, resist: `resists ${u.dtype}`, vuln: `vulnerable to ${u.dtype}`, both: `resists and is vulnerable to ${u.dtype}` }[t.mode];
+    const why = { immune: `immune to ${u.dtype}`, resist: u.dtype ? `resists ${u.dtype}` : "resists most damage", vuln: `vulnerable to ${u.dtype}`, both: `resists and is vulnerable to ${u.dtype}` }[t.mode] || (t.less ? `${t.less} less` : "");
     u.dtype = ""; u.amt = ""; document.getElementById("dm-wamt").value = ""; redraw(); refocus();
     toast((c ? `${r.name} takes ${t.n}. Concentration DC ${c.dc}` : `${r.name} takes ${t.n}`) + (why ? ` (${why})` : div > 1 ? " (half)" : ""));
   };
@@ -176,7 +176,6 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmWHalf() { hitSel(2); },
     // ---- saved encounters
     dmEncSave() { const name = String(val("dm-encname") || "").trim(); if (!name) { toast("Name it first"); return; } const r = dm.saveEncounter(S().d, name); if (!r) { toast("Pick creatures first"); return; } redraw(); toast(`Saved ${r.name}`); },
-    dmEncLoad(el) { if (dm.loadEncounter(S().d, el.dataset.id)) { redraw(); toast("Encounter loaded"); } },
     dmEncDel(el) { if (!ask("enc:" + el.dataset.id)) return; dm.deleteEncounter(S().d, el.dataset.id); redraw(); },
 
     dmCampOpen() { openModal({ type: "dmCamps" }); },
@@ -310,7 +309,8 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       if (!f.length) { toast("Pick a type for that effect"); return; }
       r.fx = (r.fx || []).concat(f).slice(0, 12); redraw();
     },
-    dmFxPreset(el) { const r = sel(); if (!r) return; const add = mf.PRESETS.filter(p => p.n === el.dataset.n); r.fx = (r.fx || []).filter(f => f.n !== el.dataset.n).concat(mf.cleanFx(add)).slice(0, 12); redraw(); },
+    // A tap switches it on, a second tap off. A creature can bring presets of its own (monster `presets`).
+    dmFxPreset(el) { const r = sel(), n = el.dataset.n; if (!r) return; const on = (r.fx || []).some(f => f.n === n), own = ((monOf(r) || {}).presets || []).filter(p => p.n === n), add = own.length ? own : mf.PRESETS.filter(p => p.n === n); r.fx = (r.fx || []).filter(f => f.n !== n).concat(on ? [] : mf.cleanFx(add)).slice(0, 12); redraw(); },
     dmFxDel(el) { const r = sel(); if (!r) return; r.fx = (r.fx || []).filter((f, i) => i !== +el.dataset.i); redraw(); },
     dmTab(el) { const s = S(); s.ui.tab = el.dataset.v; s.ui.msg = ""; s.ui.confirm = ""; setConfirm(""); render(); },
 
@@ -399,7 +399,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       if (f === "init") { const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === el.dataset.id); if (!r) return; const v = parseInt(el.value, 10); r.init = Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null; dm.sortRows(cb); redraw(); }
       else if (f === "encn") { s.d.enc.n = Math.max(1, Math.min(12, parseInt(el.value, 10) || 1)); redraw(); }
       else if (f === "enclv") { s.d.enc.lv = Math.max(1, Math.min(20, parseInt(el.value, 10) || 1)); redraw(); }
-      else if (f === "b-load") { if (el.value && dm.loadEncounter(s.d, el.value)) { redraw(); toast("Encounter loaded"); } }
+      else if (f === "b-load") { if (el.value && dm.loadEncounter(s.d, el.value)) { const e = s.d.encs.find(x => x.id === el.value); redraw(); toast(e.name + " loaded"); } }
       else if (f === "b-note") { dm.editMark(s.d, el.dataset.id, { note: el.value }); persist(); }
       else if (f.startsWith("b-")) { s.ui[f.slice(2)] = el.value; s.ui.limit = 40; render(); }
       else if (f === "rwxp" || f === "rwgp") rwLive(el, false);

@@ -53,7 +53,7 @@ export function statBlock(app, s, mon, row) {
     ${mon.noAbil ? "" : `<div class="sbabs">${AB.map(cell).join("")}</div>
     <div class="sbrule"></div>`}
     ${line("Skills", skills.join(", "))}${imm("Resistances", "r", mon.dr, m.res)}${imm("Vulnerabilities", "v", mon.dv, m.vuln)}${imm("Immunities", "i", mon.di, m.imm)}${imm("Condition Immunities", "c", mon.ci, [])}
-    ${line("Senses", esc(mon.senses || "None"))}${line("Languages", esc(mon.langs || "None"))}
+    ${mon.senses == null ? "" : line("Senses", esc(mon.senses || "None"))}${mon.langs == null ? "" : line("Languages", esc(mon.langs || "None"))}
     ${mon.summon ? "" : mon.companion ? `<p class="sbl"><b>CR</b> None; PB equals your Proficiency Bonus</p>` : `<p class="sbl"><b>CR</b> ${esc(mon.cr)} (XP ${mon.xp.toLocaleString("en-US")}${mon.xpLair ? `, or ${mon.xpLair.toLocaleString("en-US")} in lair` : ""}; PB ${sgn(mon.pb)})</p>`}
     ${mon.gear ? line("Gear", esc(mon.gear)) : ""}
     ${entries("Traits", mon.traits, at)}${entries("Actions", mon.actions, at)}${entries("Bonus Actions", mon.bonus, at)}${entries("Reactions", mon.reactions, at)}${entries("Legendary Actions", mon.legendary, at)}

@@ -8,7 +8,7 @@ import { cuPendingCount } from "./contentupdate.js";
 import { safariAtRisk } from "../kv.js";
 import * as dm from "../dmmode.js";
 import { emblem, emblemFor } from "../emblems.js";
-import { osCard } from "./oneshot.js";
+import { osCard, osDmCard } from "./oneshot.js";
 
 const ICON = {
   download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
@@ -166,7 +166,7 @@ export function renderHome(app) {
         </div>
       </aside>
       <section class="hsec hm-list" aria-label="${mode === "dm" ? "Campaigns" : "Characters"}">
-        ${mode === "player" ? osCard(app) : ""}
+        ${mode === "player" ? osCard(app) : osDmCard(app)}
         <div class="hm-lh${(mode === "dm" ? dm.readIndex().list.length : n) < GRID_SEARCH_MIN && !(app.homeQ || "").trim() ? " nosearch" : ""}"><h2 class="hm-ltitle">${mode === "dm" ? "Campaigns" : "Characters"}</h2><input class="f hsearch" id="home-q" data-query="homeq" type="search" placeholder="${mode === "dm" ? "Search campaigns" : "Search characters"}" aria-label="${mode === "dm" ? "Search campaigns" : "Search characters"}" value="${esc(app.homeQ || "")}" autocomplete="off">
           <button class="btn pri sm hm-new-b" ${mode === "dm" ? 'data-a="homeCampNew"' : 'data-a="newCharHome"'}>${ic("plus", 16)}<span>New</span></button></div>
         ${mode === "player" && nDead ? `<div class="seg hlife" role="group" aria-label="Characters"><button data-a="homeLife" data-v="living" aria-pressed="${tab === "living"}">Living <em>${n}</em></button><button data-a="homeLife" data-v="dead" aria-pressed="${tab === "dead"}">Fallen <em>${nDead}</em></button></div>` : ""}

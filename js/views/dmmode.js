@@ -54,6 +54,9 @@ export function bestiary(app) {
   return out;
 }
 
+// Load a saved encounter: the same dropdown in fight setup and in the Bestiary.
+export const encLoad = d => d.encs.length ? `<label class="field"><span class="lab">Load encounter</span><select class="f" data-dmf="b-load"><option value="">Choose</option>${d.encs.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}</select></label>` : "";
+
 // ------------------------------------------------------------------ shell
 export function renderDmMode(app) {
   const s = app.dmm, ui = s.ui, d = s.d;

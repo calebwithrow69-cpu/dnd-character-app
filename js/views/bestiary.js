@@ -2,7 +2,7 @@
 import { esc, ICONS } from "../ui.js";
 import * as dm from "../dmmode.js";
 import * as bs from "../bestiary.js";
-import { bestiary, monsterIndex } from "./dmmode.js";
+import { bestiary, monsterIndex, encLoad } from "./dmmode.js";
 import { statBlock } from "./statblock.js";
 
 const fmt = n => Number(n).toLocaleString("en-US");
@@ -28,7 +28,7 @@ function encounterBar(app, s) {
       ${picks.length ? `<button class="btn sm ghost" data-a="dmEncClear">Clear</button>${live ? `<button class="btn sm pri" data-a="dmEncToCombat">Add all to fight</button>` : `<button class="btn sm pri" data-a="dmTab" data-v="combat">Fight setup</button>`}` : ""}
     </div>
     ${picks.length ? `<div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save</button></div>` : ""}
-    ${d.encs.length ? `<label class="field"><span class="lab">Saved encounters</span><select class="f" data-dmf="b-load"><option value="">Load...</option>${d.encs.map(e => opt(e.id, e.name + " (" + e.picks.reduce((n, p) => n + p.qty, 0) + ")", "")).join("")}</select></label>` : ""}
+    ${encLoad(d)}
   </div></section>`;
 }
 

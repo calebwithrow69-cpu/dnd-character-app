@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.20";
+export const VERSION = "0.2.21";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.21",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "DM mode: a ready campaign for the level 6 game.",
+    groups: [
+      { title: "DM mode", items: [
+        "Home, Dungeon Master: the level 6 game adds its own campaign with stat blocks, saved encounters and the party.",
+        "Load encounter sits at the top of fight setup.",
+        "A creature can have effects of its own, under Conditions, Special.",
+        "A second tap on an effect turns it off.",
+        "New custom effects: Damage taken, less and Resistances off.",
+        "Backups include your own stat blocks.",
+        "Long names wrap in the fight list and party cards."
+      ] }
+    ]
+  },
   {
     v: "0.2.20",
     date: "2026-12-23",
