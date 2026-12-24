@@ -112,6 +112,7 @@ import { buildsOf, findBuild } from "./views/builds.js";
 import * as BLD from "./builds.js";
 import { osOn, osFind, renderOneshot } from "./views/oneshot.js"; // temporary
 import { openPack } from "./dmpack.js";
+import { collectExtra, restoreExtra, hasMore, restoredText } from "./backup.js";
 import { setEffectsSource, syncHp, abilScore } from "./effects.js";
 import { setCapacityHooks } from "./capacity.js";
 import { fxList as fxListHtml, SPELL_FX } from "./views/effects.js";
@@ -1143,6 +1144,7 @@ function exportChars(ids, label) {
   const payload = store.backupPayload(ids);
   if (!ids) { const d = notes.load(notesStore); if (d.notes.length) payload.notes = notes.exportData(d); }
   if (!ids) { const all = dmData.exportAll(); if (all.length) { payload.dmc = all; const m = all.find(c => c.id === "main"); if (m) payload.dm = { party: m.party, creatures: m.creatures }; } }
+  if (!ids) { const x = collectExtra(); if (Object.keys(x).length) payload.extra = x; }
   shareOrDownload(`character-runner-${safe}-${stamp}.json`, JSON.stringify(payload, null, 1));
 }
 function importPrompt() {
@@ -1154,12 +1156,14 @@ function importPrompt() {
     try {
       const text = await f.text();
       let chars = [];
-      try { chars = store.parseImport(text); } catch (err) { if (!/"notes"/.test(text)) throw err; }
+      try { chars = store.parseImport(text); } catch (err) { if (!hasMore(text)) throw err; }
       chars.forEach(c => store.saveCharacter(store.normalize(c, APP.library)));
       try { const j = JSON.parse(text); if (j && j.notes) { const d = notes.load(notesStore); notes.mergeImport(d, j.notes); notes.save(d, notesStore); APP.nb = null; syncNoteLevel(d); } } catch (err) { /* notes are optional */ }
-      try { const j = JSON.parse(text); if (j && j.dmc) dmData.mergeAll(j.dmc); else if (j && j.dm) { const d = dmData.load(localStorage, "main"); dmData.mergeImport(d, j.dm); dmData.save(d, localStorage, "main"); } } catch (err) { /* DM data is optional */ }
+      const got = { characters: chars.length, campaigns: 0 };
+      try { const j = JSON.parse(text); if (j && j.extra) { Object.assign(got, restoreExtra(j.extra)); APP.builds = BLD.load(); APP.marks = null; setRules(); } } catch (err) { /* builds and rulesets are optional */ }
+      try { const j = JSON.parse(text); if (j && j.dmc) { got.campaigns = dmData.mergeAll(j.dmc); APP.dmm = null; } else if (j && j.dm) { const d = dmData.load(localStorage, "main"); dmData.mergeImport(d, j.dm); dmData.save(d, localStorage, "main"); } } catch (err) { /* DM data is optional */ }
       const pics = await importPortraits(store.parsePortraits(text)); await importImages(store.parseDmImages(text));
-      toast(`Restored ${chars.length} character${chars.length === 1 ? "" : "s"}${pics ? ` and ${pics} portrait${pics === 1 ? "" : "s"}` : ""}`);
+      toast(restoredText({ ...got, portraits: pics }));
       APP.modal = null; APP.screen = fromGuide ? "home" : "roster"; APP.char = null; store.setActiveId(null);
       render();
     } catch (e) { toast(e.message || "Couldn't read that file"); }

@@ -344,10 +344,11 @@ export function save(d, store = ST(), id) {
 }
 // Facts for the Home grid: name, last used, size of the party.
 export function campaignGlance(c, store = ST()) { const d = load(store, c.id); return { id: c.id, name: c.name, at: c.at, n: Object.keys(d.party).length, round: d.combat ? d.combat.round : 0 }; }
-// Backups carry every campaign's party and creatures.
+// Backups carry every campaign: party, creatures, stat blocks, encounters, saved fights and the fight in progress.
+const restFight = cb => { if (!cb || !cb.rows.length || cb.over) return null; const c = JSON.parse(JSON.stringify(cb)); delete c.hit; return c; };
 export function exportAll(store = ST()) {
   const ix = readIndex(store);
-  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons }; }).filter(c => c.mons.length || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length);
+  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons, fights: d.fights, combat: restFight(d.combat), pcfx: d.pcfx, table: d.table, opts: d.opts }; }).filter(c => c.mons.length || c.fights.length || c.combat || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length);
 }
 export function mergeAll(list, store = ST()) {
   if (!Array.isArray(list)) return 0; let n = 0;
@@ -359,9 +360,13 @@ export function mergeAll(list, store = ST()) {
   return n;
 }
 export const exportData = d => JSON.parse(JSON.stringify(d));
-// A restore adds cards and creatures it does not have; the running combat and encounter on this device stay.
+// A restore adds what this device does not have. A fight in progress here stays; the backup's one is used only when there is none.
 export function mergeImport(d, o) {
-  const x = clean(o);
+  const x = clean(o), empty = !d.combat && !d.fights.length && !Object.keys(d.party).length && !d.creatures.length && !d.encs.length && !d.mons.length;
+  if (empty) { if (o && o.table) d.table = x.table; if (o && o.opts) d.opts = x.opts; }
+  x.fights.forEach(f => { const i = d.fights.findIndex(y => y.id === f.id); if (i >= 0) { if (f.at > d.fights[i].at) d.fights[i] = f; } else if (d.fights.length < MAX_FIGHTS && !d.fights.some(y => y.name.toLowerCase() === f.name.toLowerCase() && y.at >= f.at)) d.fights.push(f); });
+  if (!d.combat && x.combat) d.combat = x.combat;
+  Object.keys(x.pcfx).forEach(k => { if (!d.pcfx[k]) d.pcfx[k] = x.pcfx[k]; });
   Object.values(x.party).forEach(c => { const mine = d.party[c.id]; if (!mine || mine.at < c.at) d.party[c.id] = c; });
   x.creatures.forEach(c => { if (!d.creatures.some(m => m.id === c.id)) d.creatures.push(c); });
   x.mons.forEach(m => { if (d.mons.length < MAX_MONS && !d.mons.some(y => y.id === m.id)) d.mons.push(m); });
