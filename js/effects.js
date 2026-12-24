@@ -8,6 +8,7 @@
 
 import { conditionEffects } from "./conditions.js";
 import { encumbranceEffects } from "./encumbrance.js";
+import { live } from "./duration.js";
 let SRC = () => null;
 // fn returns { feats, classes, subclasses, species, effectsV } or null while rules are locked.
 export function setEffectsSource(fn) { SRC = fn; }
@@ -182,7 +183,7 @@ export function evalCond(w, ctx = {}, c = {}) {
   if (w.hpBelow != null) ok = ok && (c.hp ? c.hp.cur / Math.max(1, c.hp.max) : 1) < w.hpBelow;
   if (w.level) ok = ok && (w.level.gte == null || (c.level || 1) >= w.level.gte) && (w.level.lte == null || (c.level || 1) <= w.level.lte);
   if (w.class) ok = ok && c.class === w.class;
-  if (w.toggle) ok = ok && ((x.toggles || (c.active || []).map(a => a.id)).some(id => String(id).includes(w.toggle)));
+  if (w.toggle) ok = ok && ((x.toggles || live(c.active).map(a => a.id)).some(id => String(id).includes(w.toggle)));
   if (w.condition) ok = ok && ((c.conditions || []).includes(w.condition) || (x.conditions || []).includes(w.condition));
   if (w.uses) { const r = (c.resources || []).find(q => q.name === w.uses.id); ok = ok && !!r && r.max - r.used >= (w.uses.gte == null ? 1 : w.uses.gte); }
   return ok;
@@ -193,7 +194,7 @@ export const whenOk = (w, ctx) => evalCond(w, ctx || {}, {}); // older name (no 
 export function collectEffects(c) {
   const s = SRC(), out = [];
   const add = (label, list) => (list || []).forEach(e => { if (e && e.t && (e.lv || 0) <= (c.level || 1)) out.push({ ...e, src: e.name || label }); });
-  (c.spellfx || []).forEach(sf => (sf.effects || []).forEach(e => { if (e && e.t) out.push({ ...e, src: sf.name, spellfx: sf.id, temp: true }); }));
+  live(c.spellfx).forEach(sf => (sf.effects || []).forEach(e => { if (e && e.t) out.push({ ...e, src: sf.name, spellfx: sf.id, temp: true }); }));
   (c.custom || []).forEach(e => { if (e && e.t) out.push({ t: e.t, v: Number(e.v) || 0, src: e.label || "Custom", custom: true, id: e.id, temp: true }); });
   conditionEffects(c).forEach(e => out.push({ ...e, temp: true }));
   encumbranceEffects(c).forEach(e => out.push({ ...e, temp: true }));
@@ -206,7 +207,8 @@ export function collectEffects(c) {
   ((sub && sub.features) || []).forEach(f => { if (f.lv <= (c.level || 1)) add(f.name, f.effects); });
   const sp = s.species.find(x => x.name === c.species);
   if (sp) add(sp.name, sp.effects);
-  return out;
+  const sig = e => [e.t, e.op || "add", e.src, JSON.stringify(e.v), JSON.stringify(e.when)].join("|"), own = new Set(out.filter(e => !e.item).map(sig));
+  return out.filter(e => !(e.item && e.name && own.has(sig(e)))); // one bonus with the same name counts once, wherever it is written
 }
 
 const applies = (e, c, ctx) => evalCond(e.when, ctx, c);

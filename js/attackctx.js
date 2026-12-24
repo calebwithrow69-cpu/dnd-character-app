@@ -3,6 +3,7 @@
 // Pure, no DOM. ASCII only.
 import { abilScore, unarmedOptions, abilAlts, diceAverage, fxStat } from "./effects.js";
 import { armorStats, itemById, wearKind } from "./gear.js";
+import { live } from "./duration.js";
 
 // Attacks you can make with one Attack action (Extra Attack and its upgrades come from the rules as `attacks` effects).
 export const attacksPerAction = c => Math.max(1, fxStat(c, "attacks", 1).total);
@@ -25,9 +26,10 @@ const heldWeapons = c => {
 };
 
 // Context for one weapon (an object from c.inventory[].weapon, or a virtual unarmed one).
-export function attackCtx(char, weapon) {
+// `over.dual`: this swing is the extra attack with a second weapon, wherever the weapon is worn.
+export function attackCtx(char, weapon, over) {
   const props = weapon.props || "", eq = char.equipment || {}, inv = char.inventory || [];
-  const toggles = (char.active || []).map(a => a.id);
+  const toggles = live(char.active).map(a => a.id);
   const held = heldWeapons(char);
   // What is worn: effects that need "no armor, no shield" (Martial Arts) read these.
   const armorItem = itemById(char, eq.armor), offItem = itemById(char, eq.off), as = armorItem ? armorStats(armorItem) : null;
@@ -54,7 +56,7 @@ export function attackCtx(char, weapon) {
     melee, ranged: !melee, twoHanded, oneHanded: !has(props, /two-handed/i), alone: !other, light, finesse: has(props, /finesse/i),
     thrown: has(props, /thrown/i), versatile, monk: !!monk,
     // the extra attack with a second Light weapon (no ability modifier on its damage unless negative)
-    dual: !!(isOff && other && light && has(other.weapon.props, /\blight\b/i))
+    dual: !!(over && over.dual) || !!(isOff && other && light && has(other.weapon.props, /\blight\b/i))
   };
   const attack = ["weapon", melee ? "melee" : "ranged"];
   const abilKey = pick({ wield, attack });

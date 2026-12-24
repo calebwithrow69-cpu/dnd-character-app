@@ -104,3 +104,6 @@ export function applyDieRules(r, rules) {
   r.rolls = r.groups.flatMap(g => g.kept);
   return notes;
 }
+
+// The most a formula can roll: every die at its top face.
+export const maxOf = f => { const r = rollFormula(f); return r ? r.mod + r.groups.reduce((t, g) => t + (g.sign > 0 ? g.kept.length * g.sides : -g.kept.length), 0) : 0; };

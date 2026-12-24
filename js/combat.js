@@ -7,7 +7,9 @@ import { attacksOf } from "./gear.js";
 import { optionNames, optionGroup } from "./progression.js";
 import { parseSpecies, classifyText } from "./species.js";
 import { variantDef, stripVariantText } from "./choices.js";
-import { evalDice, abilScore } from "./effects.js";
+import { evalDice, evalExpr, abilScore, evalCond } from "./effects.js";
+import { live } from "./duration.js";
+import { ownText, ownToggle, turnRounds, grantsAction, bonusStd, strikes, tempGain, isRageMode, rageModes, poolCost, poolWord, leadPara, lastsOnYou } from "./interactions.js";
 
 export const COSTS = ["Action", "Bonus", "Reaction", "Passive"];
 export const COST_LABEL = { Action: "Action", Bonus: "Bonus Action", Reaction: "Reaction", Passive: "Passive", Other: "Other" };
@@ -15,13 +17,13 @@ const DOWN = ["Incapacitated", "Stunned", "Paralyzed", "Unconscious", "Petrified
 
 // Which kind of action a block of rules text uses: the earliest mention wins.
 export function costOfText(text) {
-  const t = String(text || "").replace(/\u2019/g, "'");
+  const full = String(text || "").replace(/\u2019/g, "'"), t = ownText(full);
   if (classifyText(t).kind !== "active") return "Passive";
   // Grants an extra action rather than costing one (Action Surge): takes no action of its own.
   if (/\b(?:take|get|have) (?:one |an )?additional action\b/i.test(t)) return "Other";
   const hits = [["Bonus", /\bBonus Action\b/], ["Reaction", /\bReaction\b/], ["Action", /\b(?:Magic action|as an action|Use an action)\b/i]]
     .map(([k, re]) => [k, t.search(re)]).filter(h => h[1] >= 0).sort((a, b) => a[1] - b[1]);
-  return hits.length ? hits[0][0] : "Other";
+  return hits.length ? hits[0][0] : t !== full ? "Passive" : "Other"; // nothing left once the parts that ride on another ability are gone
 }
 // True when the text describes something that stays on for a while (Rage, Wild Shape,
 // Bladesong...), as opposed to a one-shot like Action Surge or Second Wind.
@@ -36,6 +38,10 @@ function costOfSpell(time) {
 }
 
 const LEAD = /^([A-Z][\w'-]*(?: [A-Za-z][\w'-]*){0,4})\.\s+(?=\S)/;
+
+export const RAGE = "f:Barbarian:Rage";
+// True when using the entry switches something on until it ends (Rage, Reckless Attack), rather than a one-shot.
+export const staysOn = e => e.type === "feature" && e.kind === "Ability" && e.cost !== "Passive" && !e.spell && !e.swapMode && !(e.std || []).length && !e.strikes && (e.own || e.on || (e.data ? false : e.soft ? lastsOnYou(e.text) : isSustained(e.text)));
 
 export function turnBlock(c, turn, cost, isAttack) {
   if (!["Action", "Bonus", "Reaction"].includes(cost)) return "";
@@ -62,12 +68,22 @@ function boonRoll(text, c) {
 export function buildCombat(app, c, d) {
   const L = app.library, turn = app.turn;
   const out = [];
-  const add = e => out.push({ res: null, block: "", ...e });
+  // An ability halfway through its attacks (Flurry of Blows, 1 of 2) is not blocked by what the first one spent.
+  const add = e => out.push({ res: null, block: "", ...e, ...(turn && turn.free && turn.free.id === e.id ? { block: "", more: turn.free.n } : {}) });
+  // What the button does besides spending: standard actions as a Bonus Action, attacks outside the Attack action, giving the Action back.
+  const does = (text, cost) => ({ std: cost === "Bonus" ? bonusStd(text) : [], strikes: cost === "Bonus" || cost === "Reaction" ? strikes(text) : null, refill: grantsAction(text), temp: tempGain(text), rounds: turnRounds(text) });
   const resFor = name => {
     const n = name.toLowerCase();
     const i = c.resources.findIndex(r => r.name.toLowerCase() === n || r.name.toLowerCase().includes(n) || n.includes(r.name.toLowerCase()));
     return i < 0 ? null : { i, cur: c.resources[i].max - c.resources[i].used, max: c.resources[i].max, reset: c.resources[i].reset };
   };
+  // An ability without a counter of its own may spend a shared one ("expend 1 Focus Point", "a use of your Channel Divinity").
+  const resOf = (name, text) => {
+    const own = resFor(name), p = own ? null : poolCost(text), i = p ? c.resources.findIndex(r => r.name === p.name) : -1;
+    return own || (i < 0 ? null : { i, cur: c.resources[i].max - c.resources[i].used, max: c.resources[i].max, reset: c.resources[i].reset, n: p.n, pool: p.name });
+  };
+  const outOf = r => !r || r.cur >= (r.n || 1) ? "" : r.pool ? `Needs ${poolWord(r.pool, r.n)}. Back on a ${r.reset === "short" ? "short or long" : "long"} rest.` : `No uses left. Back on a ${r.reset === "short" ? "short or long" : "long"} rest.`;
+  const spend = r => r ? { a: "useRes", i: r.i, n: r.n || 1 } : null;
 
   // Attacks
   attacksOf(c).forEach(it => {
@@ -107,28 +123,51 @@ export function buildCombat(app, c, d) {
     ...((cls?.features) || []).filter(f => f.lv <= c.level && (!hide.has(f.name) || chosen.has(f.name))).map(f => ({ ...f, from: c.class, kind: "classFeature" })),
     ...((sub?.features) || []).filter(f => f.lv <= c.level && !f.intro).map(f => ({ ...f, from: c.subclass, kind: "subclassFeature" }))
   ];
+  const rolls = ((sub && sub.features) || []).concat((cls && cls.features) || []).flatMap(f => (f.actions || []).map(a => ({ ...a, lv: a.lv || f.lv })));
+  // Temporary HP another feature adds when you use this one (Circle Forms on Wild Shape, Vitality of the Tree on Rage).
+  const bonusTemp = host => ["Rage", "Wild Shape"].includes(host) ? feats.filter(f => f.name !== host && f.text.includes(host) && costOfText(f.text) === "Passive").map(f => tempGain(f.text)).find(Boolean) : null;
+  const raging = live(c.active).some(a => a.id === RAGE), modes = rageModes(feats);
   feats.forEach(f => {
-    const cost = costOfText(f.text), res = resFor(f.name);
+    const own = ownToggle(f), mode = isRageMode(f), swap = mode && /\bas an Action\b/i.test(f.text);
+    let cost = f.noUse ? "Passive" : mode ? (swap ? "Action" : "Passive") : costOfText(f.text);
+    if (cost === "Passive" && own) cost = "Other"; // free, but it switches something on (Reckless Attack)
+    // Rolls the rules already list for this feature (Deflect Redirect) take the points themselves.
+    const listed = f.noUse || !!f.actions || rolls.some(a => a.lv === f.lv && a.res === (poolCost(f.text) || {}).name);
+    const res = mode && !swap ? null : listed ? resFor(f.name) : resOf(f.name, f.text);
+    // Something to spend means something to press, even when it takes no action.
+    const soft = cost === "Passive" && !!res && !mode && !f.noUse && (!!res.pool || c.resources[res.i].name === f.name);
+    if (soft) cost = "Other";
     let block = turnBlock(c, turn, cost, false);
-    if (!block && res && res.cur <= 0) block = `No uses left. Back on a ${res.reset === "short" ? "short or long" : "long"} rest.`;
-    add({ id: "f:" + f.from + ":" + f.name, name: f.name, cost, src: f.from + " " + f.lv, type: "feature", lv: f.lv, kind: cost === "Passive" ? "Trait" : "Ability",
+    if (mode && swap && !raging) block = "Picked when you Rage.";
+    if (!block) block = outOf(res);
+    const id = "f:" + f.from + ":" + f.name;
+    add({ ...does(f.text, cost), temp: f.picks || rolls.some(a => a.temp && a.lv === f.lv) ? null : bonusTemp(f.name) || tempGain(f.text), own: !!own, soft, swapMode: swap, modes: id === RAGE || swap ? modes : [], id, name: f.name, cost, src: f.from + " " + f.lv, type: "feature", lv: f.lv, kind: cost === "Passive" ? "Trait" : "Ability",
       block, res, text: f.text, detail: { kind: f.kind, name: f.name, from: f.from }, resIdx: res ? res.i : null,
-      act: res ? { a: "useRes", i: res.i } : null });
+      act: spend(res) });
   });
 
+  const tempOf = t => { if (!t) return null; const x = { times: 0, per: "", abil: "", ...t, dice: (evalDice(t.dice, c) || "").replace(/^0$/, "") }; return x.dice || x.times || x.abil ? x : null; };
+  const pickText = (f, name) => { for (const p of f.picks || []) { const o = (p.options || []).find(x => x.v === name); if (o) return o.text || ""; } return leadPara(f.text, name); };
   // Data-driven rolls on a feature (`actions` in the rules: Energy Blast, Guard Breaker, Deflect redirect...).
-  // { name, cost, dice: Expr, mod: "dex", type, label, note, res: "Focus Points", save: "Dexterity", dcAbil: "wis", half: true, lv }
+  // { name, cost, dice: Expr, mod: "dex" or ["str", "dex"] (the better), flat: Expr, type, label, note, res: "Focus Points", save: "Dexterity", dcAbil: "wis", half: true, lv, when }
+  // Instead of a roll: std: ["dash"] standard actions, strikes: n + with: "unarmed" + plus: "1d8" attacks, heal: { hd | dice, abil, over },
+  // apply: ["disengage", "dodge"] both at once, fx: { t: "ac" } the roll becomes a bonus until your next turn.
+  // on: 1 switches the ability on for that many rounds (next: true until your next attack). swing: true uses one attack of the Attack action.
+  // of: the paragraph of the feature's text that describes it, when its name differs.
   [...((cls?.features) || []).map(f => ({ ...f, from: c.class })), ...((sub?.features) || []).map(f => ({ ...f, from: c.subclass }))]
-    .filter(f => f.lv <= c.level && f.actions).forEach(f => f.actions.filter(a => (a.lv || f.lv || 1) <= c.level).forEach(a => {
-      const res = a.res ? resFor(a.res) : null, cost = a.cost || "Other";
-      let block = turnBlock(c, turn, cost, false);
-      if (!block && res && res.cur <= 0) block = `No ${a.res} left. Back on a ${res.reset === "short" ? "short or long" : "long"} rest.`;
-      const modv = a.mod ? Math.floor((Number(abilScore(c, a.mod) || 10) - 10) / 2) : 0;
+    .filter(f => f.lv <= c.level && f.actions).forEach(f => f.actions.filter(a => (a.lv || f.lv || 1) <= c.level && evalCond(a.when, {}, c)).forEach(a => {
+      const res = a.res ? resFor(a.res) : null, cost = a.cost || "Other"; // `swing`: takes the place of one attack
+      let block = a.swing ? turnBlock(c, turn, "Action", true) : turnBlock(c, turn, cost, false);
+      if (res && a.res !== a.name) { res.pool = c.resources[res.i].name; res.n = a.n || 1; }
+      if (!block) block = outOf(res);
+      const mods = [].concat(a.mod || []).map(k => ({ k, v: Math.floor((Number(abilScore(c, k) || 10) - 10) / 2) })).sort((x, y) => y.v - x.v), best = mods[0];
+      const modv = (best ? best.v : 0) + (a.flat ? evalExpr(a.flat, c) : 0);
       const dice = evalDice(a.dice, c);
       const dc = a.dcAbil ? 8 + d.prof + Math.floor((Number(abilScore(c, a.dcAbil) || 10) - 10) / 2) : null;
-      const note = [a.save && dc != null ? `${a.save} save DC ${dc}${a.half ? ", half on a success" : ""}` : "", a.mod ? `includes your ${a.mod.toUpperCase()} modifier` : "", a.note || ""].filter(Boolean).join(" \u00b7 ");
-      add({ id: "a:" + f.from + ":" + a.name, name: a.name, cost, src: f.from + " " + (a.lv || f.lv), type: "feature", lv: a.lv || f.lv, kind: "Ability", block, res, text: a.text || "",
-        act: { a: "rollBoon", dice: dice || String(modv), mod: dice ? modv : 0, type: a.type || "", label: a.label || "Damage", note, title: a.name, res: res ? res.i : "" } });
+      const note = [a.save && dc != null ? `${a.save} save DC ${dc}${a.half ? ", half on a success" : ""}` : "", best ? `includes your ${best.k.toUpperCase()} modifier` : "", a.note || ""].filter(Boolean).join(" \u00b7 ");
+      add({ id: "a:" + f.from + ":" + a.name, name: a.name, cost, src: f.from + " " + (a.lv || f.lv), type: "feature", lv: a.lv || f.lv, kind: "Ability", block, res, text: a.text || pickText(f, a.of || a.name) || a.note || "",
+        std: a.std || [], strikes: a.strikes ? { n: evalExpr(a.strikes, c), kind: a.with || "unarmed", plus: evalDice(a.plus, c) || "" } : null, apply: a.apply || null, fx: a.fx ? { t: a.fx.t, dice } : null, next: !!a.next, refill: false, temp: tempOf(a.temp), heal: a.heal || null, swing: !!a.swing, on: !!a.on, rounds: a.on > 0 ? a.on : 0, own: false, data: true,
+        act: a.std || a.strikes || a.heal || a.apply || a.fx || !a.dice && !a.mod ? spend(res) : { a: "rollBoon", dice: dice || String(modv), mod: dice ? modv : 0, type: a.type || "", label: a.label || "Damage", note, title: a.name, res: res ? res.i : "", n: res ? res.n || 1 : 1 } });
     }));
 
   // Species traits
@@ -155,11 +194,10 @@ export function buildCombat(app, c, d) {
         return;
       }
     }
-    const cost = t.kind === "active" ? costOfText(t.body) : "Passive", res = resFor(t.name);
-    let block = turnBlock(c, turn, cost, false);
-    if (!block && res && res.cur <= 0) block = `No uses left. Back on a ${res.reset === "short" ? "short or long" : "long"} rest.`;
-    add({ id: "t:" + t.name, name: t.name, cost, src: c.species, type: "feature", kind: cost === "Passive" ? "Trait" : "Ability", block, res,
-      text: t.body, act: res ? { a: "useRes", i: res.i } : null });
+    const cost = t.kind === "active" ? costOfText(t.body) : "Passive", res = resOf(t.name, t.body);
+    const block = turnBlock(c, turn, cost, false) || outOf(res);
+    add({ ...does(t.body, cost), id: "t:" + t.name, name: t.name, cost, src: c.species, type: "feature", kind: cost === "Passive" ? "Trait" : "Ability", block, res,
+      text: t.body, act: spend(res) });
   });
 
   // Feats (each named paragraph is its own entry, like Hew in Great Weapon Master)
@@ -172,11 +210,9 @@ export function buildCombat(app, c, d) {
       const m = LEAD.exec(p);
       if (!m || /^Ability Score Increase$/i.test(m[1])) return;
       any = true;
-      const cost = costOfText(p), res = resFor(m[1]);
-      let block = turnBlock(c, turn, cost, false);
-      if (!block && res && res.cur <= 0) block = "No uses left.";
-      add({ id: "ft:" + name + ":" + m[1], name: m[1], cost, src: name, type: "feature", kind: cost === "Passive" ? "Trait" : "Ability", block, res,
-        text: p.slice(m[0].length), act: res ? { a: "useRes", i: res.i } : null });
+      const cost = costOfText(p), res = resOf(m[1], p), block = turnBlock(c, turn, cost, false) || outOf(res);
+      add({ ...does(p.slice(m[0].length), cost), id: "ft:" + name + ":" + m[1], name: m[1], cost, src: name, type: "feature", kind: cost === "Passive" ? "Trait" : "Ability", block, res,
+        text: p.slice(m[0].length), act: spend(res) });
     });
     if (!any) {
       const cost = costOfText(f.text);

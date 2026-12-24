@@ -21,7 +21,7 @@ export const SPELL_FX = [
   { name: "Shield", t: "ac", v: 5, note: "Until your next turn" },
   { name: "Longstrider", t: "speed", v: 10, note: "1 hour" }
 ];
-const tLabel = t => { const f = FX_TARGETS.find(x => x[0] === t); if (f) return f[1]; const m = /^abil\.(\w+)$/.exec(t); return m ? ABILITY_LABEL[m[1]] + " score" : t; };
+export const tLabel = t => { const f = FX_TARGETS.find(x => x[0] === t); if (f) return f[1]; const m = /^abil\.(\w+)$/.exec(t); return m ? ABILITY_LABEL[m[1]] + " score" : t; };
 const sg = n => (n > 0 ? "+" : "") + n;
 const match = (q, ...s) => !q || s.join(" ").toLowerCase().includes(q);
 
@@ -99,7 +99,7 @@ export function effectInfo(c, kind, id) {
   if (kind === "exh") { if (!(c.exhaustion > 0)) return null; const r = exhaustionRows(c.exhaustion);
     return { name: "Exhaustion " + c.exhaustion, icon: conditionIcon("Exhaustion"), type: "Condition", ...r, gloss: "condition:Exhaustion", step: true }; }
   if (kind === "active") { const a = (c.active || []).find(x => x.id === id); if (!a) return null;
-    return { name: a.name, icon: fxIcon("active"), type: "Active ability", rows: [], more: true, src: a.src, timer: a, tile: a.id }; }
+    return { name: a.name, icon: fxIcon("active"), type: "Active ability", rows: [], more: true, src: a.src, timer: a, tile: a.tile || a.id }; }
   if (kind === "conc") { if (!c.concentration) return null;
     return { name: c.concentration, icon: fxIcon("conc"), type: "Concentrating", rows: [{ dir: "flat", term: "Concentrating", scope: "on " + c.concentration, applied: false, tip: "Ends if you cast another Concentration spell, are Incapacitated, or fail a Constitution save after taking damage." }], more: true, gloss: "spell:" + c.concentration }; }
   if (kind === "spellfx") { const x = (c.spellfx || []).find(y => y.id === id); if (!x) return null;

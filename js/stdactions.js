@@ -6,7 +6,7 @@
 
 export const STD_FLOW = {
   dash: { kind: "info", steps: ["Your Speed is added to your movement again this turn.", "Difficult terrain still costs extra."],
-    effect: (c, d) => ({ name: "Dash", effects: [{ t: "speed", v: d.speed }] }), done: d => `Speed ${d.speed * 2} ft this turn` },
+    effect: (c, d) => ({ name: "Dash", effects: [{ t: "speed", v: d.speed }] }), done: d => `Speed ${d.speed} ft this turn` },
   disengage: { kind: "info", steps: ["Your movement does not provoke Opportunity Attacks for the rest of the turn."],
     effect: () => ({ name: "Disengage", effects: [] }), done: () => "No Opportunity Attacks this turn" },
   dodge: { kind: "info", steps: ["Attack rolls against you have Disadvantage if you can see the attacker.", "You have Advantage on Dexterity saves.", "Ends at the start of your next turn, or if you are Incapacitated or your Speed is 0."],

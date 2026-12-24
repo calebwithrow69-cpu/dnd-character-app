@@ -491,7 +491,7 @@ export function startRoll(spec, opts) {
   $(".rc-title").textContent = spec.title;
   $(".rc-sub").textContent = spec.sub || ((spec.d20 && spec.d20.parts) || []).map(p => `${p.label} ${p.v > 0 ? "+" : "\u2212"}${Math.abs(p.v)}`).join(" \u00b7 ");
   $(".rs-line").textContent = ""; $(".rs-line").classList.remove("on"); $(".rs-banner").textContent = ""; $(".rs-note").textContent = ""; $(".rs-note").classList.remove("on"); $(".rc-fxs").textContent = "";
-  $(".rs-cracks").innerHTML = ""; $(".rc-types").textContent = ""; $(".rc-total b").textContent = "\u2014"; $(".rc-save").textContent = ""; $(".rs-tmp").textContent = ""; $(".rs-tmp").hidden = true; $(".rc-live").textContent = "";
+  $(".rs-cracks").innerHTML = ""; $(".rc-types").textContent = ""; $(".rc-total b").textContent = "\u2014"; $(".rc-total small").textContent = "Total"; $(".rc-atot").hidden = true; $('[data-s="dmg"] .rc-sum').textContent = ""; $(".rc-save").textContent = ""; $(".rs-tmp").textContent = ""; $(".rs-tmp").hidden = true; $(".rc-live").textContent = "";
   const dice = $$(".rs-die"); dice.forEach((e, i) => { e.className = "rs-die idle" + (i ? " rs-d2" : ""); e.querySelector(".rs-num").textContent = "20"; }); dice[0].hidden = !spec.d20; dice[1].hidden = true;
   const sc = $(".rc-wrap"); if (sc) sc.scrollTop = 0;
   paint();

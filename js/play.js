@@ -3,6 +3,7 @@
 // has. Builds on combat.js so the costs, blocks and resources stay in one place.
 // The standard-action wording below is a short summary, not rules text.
 import { buildCombat, turnBlock } from "./combat.js";
+import { isUnarmedId, unarmedWeapons } from "./attackctx.js";
 import { itemCategory, weaponsOf, itemById } from "./gear.js";
 import { findByName, findFeat } from "./data.js";
 import { optionNames, optionGroup, tableCounts } from "./progression.js";
@@ -33,8 +34,8 @@ const STD = [
   { id: "utilize", name: "Utilize", cost: "Action", text: "Use a non-magical object that needs an action, such as a lever, a tool or a mechanism." },
   { id: "grapple", name: "Grapple", cost: "Action", text: "Unarmed Strike option. The target makes a Strength or Dexterity save against DC 8 + your Strength modifier + Proficiency Bonus, or becomes Grappled." },
   { id: "shove", name: "Shove", cost: "Action", text: "Unarmed Strike option. The target makes a Strength or Dexterity save against DC 8 + your Strength modifier + Proficiency Bonus, or you push it 5 feet or knock it Prone." },
-  { id: "offhand", name: "Light weapon extra attack", cost: "Bonus", text: "After you take the Attack action with a Light weapon, make one extra attack with a different Light weapon as a Bonus Action. You do not add your ability modifier to its damage unless it is negative." },
-  { id: "oa", name: "Opportunity Attack", cost: "Reaction", text: "When a creature you can see leaves your reach without Disengaging, use your Reaction to make one melee attack against it." },
+  { id: "offhand", name: "Light weapon extra attack", cost: "Bonus", strikes: { n: 1, kind: "dual", light: true }, text: "After you take the Attack action with a Light weapon, make one extra attack with a different Light weapon as a Bonus Action. You do not add your ability modifier to its damage unless it is negative." },
+  { id: "oa", name: "Opportunity Attack", cost: "Reaction", strikes: { n: 1, kind: "melee" }, text: "When a creature you can see leaves your reach without Disengaging, use your Reaction to make one melee attack against it." },
   { id: "interact", name: "Interact with an object", cost: "Other", text: "Once per turn you can interact with one object or feature as part of another action or your movement, such as opening a door or drawing a weapon." }
 ];
 
@@ -54,6 +55,24 @@ export function wieldedId(c) {
   if (main && ws.some(w => w.id === main)) return main;
   return ws.length ? ws[0].id : "";
 }
+
+const isLight = it => /\blight\b/i.test((it && it.weapon && it.weapon.props) || ""), isMelee = it => it.weapon.kind !== "Ranged";
+// The weapons an attack from an ability can use (see `kind` in interactions.js): what is in hand, plus Unarmed Strike where allowed.
+export function strikeOptions(c, s) {
+  const ws = weaponsOf(c).filter(w => !isUnarmedId(w.id)), held = ws.find(w => w.id === wieldedId(c)), off = ws.find(w => c.equipment && w.id === c.equipment.off && w !== held);
+  const bare = unarmedWeapons(c).slice(0, 1);
+  if (s.kind === "unarmed") return bare;
+  if (s.kind === "dual") {
+    const fits = w => isMelee(w) ? (s.light ? isLight(w) : !/two-handed/i.test(w.weapon.props || "")) : s.light && isLight(w);
+    if (s.light && !isLight(held)) return [];
+    if (off && fits(off)) return [off];
+    return ws.filter(w => fits(w) && (w !== held || (w.qty || 1) > 1));
+  }
+  const inHand = [held, off].filter(Boolean);
+  return s.kind === "weapon" ? inHand : s.kind === "any" ? [...inHand, ...bare] : [...inHand.filter(isMelee), ...bare];
+}
+// Nick (a mastery): the extra attack with a second Light weapon is part of the Attack action.
+const hasNick = (c, ws) => ws.some(w => w && w.weapon && w.weapon.mastery === "Nick" && (c.masteries || []).includes(w.name));
 
 // First sentence of a rules text, for the line under a name.
 export function gist(text, max = 118) {
@@ -126,6 +145,7 @@ export function playEntries(app, c, d) {
   const raw = buildCombat(app, c, d);
   const featKids = new Map();
   const luckI = (c.resources || []).findIndex(r => r.name === "Luck Points");
+  // Feat abilities with an action cost sit with the other abilities of that cost; the feat keeps the rest.
   raw.forEach(e0 => {
     const e = { ...e0, type: e0.type || "feature" };
     if (e.type === "attack" && e.weaponId && !e.unarmed && e.weaponId !== wid) return;
@@ -138,6 +158,7 @@ export function playEntries(app, c, d) {
         e.block = r.max - r.used <= 0 ? "No Luck Points left. They come back on a long rest." : "";
       }
       if (!featKids.has(fname)) featKids.set(fname, []);
+      if (["Action", "Bonus", "Reaction"].includes(e.cost) && fname !== "Lucky" && e.src !== "Feat") { e.sub = subOf(app, c, d, e); out.push(e); return; }
       if (e.src !== "Feat") { e.sub = subOf(app, c, d, e); featKids.get(fname).push(e); }
       return;
     }
@@ -178,7 +199,14 @@ export function playEntries(app, c, d) {
       text: it.notes || (cat === "potion" ? "Drinking a potion takes a Bonus Action." : "Uses the action its spell needs."), act: { a: "useItem", id: it.id }, itemId: it.id,
       sub: healingFormula(it.name) ? `Heals ${healingFormula(it.name)}` : gist(it.notes) });
   });
-  STD.forEach(s => out.push({ id: "std:" + s.id, name: s.name, cost: s.cost, src: "Standard", type: "std", kind: "Ability", block: turnBlock(c, turn, s.cost, false), text: s.text, act: null, sub: gist(s.text) }));
+  STD.forEach(s => {
+    const opts = s.strikes ? strikeOptions(c, s.strikes) : null;
+    if (s.id === "offhand" && !opts.length) return; // only with a second Light weapon
+    const nick = s.id === "offhand" && hasNick(c, [itemById(c, wid), ...opts]), cost = nick ? "Other" : s.cost;
+    const used = nick && turn && turn.on && turn.once && turn.once["std:offhand"];
+    out.push({ id: "std:" + s.id, name: s.name, cost, src: "Standard", type: "std", kind: "Ability", nick, block: used ? "Already made this turn." : turnBlock(c, turn, cost, false),
+      text: s.text, act: null, strikes: s.strikes || null, sub: gist(s.text) });
+  });
   return out;
 }
 

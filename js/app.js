@@ -10,14 +10,17 @@ import { mountHp, unmountHp, applyHp as hpFx } from "./hpbar.js";
 import { findTile } from "./views/character.js";
 import { trayFormula } from "./views/stats.js";
 import { newStats, recordRoll, summaryTiles } from "./combatstats.js";
-import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds } from "./duration.js";
-import { isSustained } from "./combat.js";
+import { startTimers, clearTimers, arm, tick, parseRounds, parseAbilityRounds, live, isOn } from "./duration.js";
+import { staysOn, RAGE } from "./combat.js";
+import { modeId, modeEntries } from "./interactions.js";
+import { drinkWays } from "./views/usewin.js";
 import { attacksPerAction } from "./attackctx.js";
 import { playRollStage, rollStageOpen } from "./rollstage.js";
 import { startRoll, rollCardOpen } from "./rollcard.js";
 import { inferType, typesIn } from "./damagetypes.js";
+import { tLabel } from "./views/effects.js";
 import { swipeDir, swipeOk, hasHScroll } from "./swipe.js";
-import { playShow, healingFormula, SOURCES } from "./play.js";
+import { playShow, playEntries, healingFormula, strikeOptions, SOURCES } from "./play.js";
 import { captureLevel, diffLevel, deLevel } from "./levelfix.js";
 import { ridersFor, rerollsFor, ensureLuck, shortRestRefill } from "./riders.js";
 import { VERSION, CHANGELOG } from "./changelog.js";
@@ -119,7 +122,7 @@ import { parsePack, packable } from "./packs.js";
 import { put as stashPutRaw, take as stashTake, stashOf, checkPut, kindOf } from "./containers.js";
 import { qtyOf } from "./weights.js";
 import { SLOTS, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem } from "./gear.js";
-import { rollFormula, describeGroups, spin } from "./dice.js";
+import { rollFormula, describeGroups, spin, maxOf } from "./dice.js";
 import { analyzeSpell, castDice } from "./spells.js";
 import { deriveCharacter, weaponNumbers, abilityMod, fmtMod, ABILITY_LABEL, slotRows, standardArray, hpAverageGain, rollDie, ABILITIES, xpForLevel, speciesSize } from "./rules.js";
 
@@ -503,7 +506,7 @@ function renderOnce() {
 // Spell effects that need concentration end with it.
 function dropConcFx() {
   const c = APP.char;
-  if (c && c.spellfx && c.spellfx.some(x => x.conc && !x.other) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc || x.other); syncHp(c); save(); }
+  if (c && c.spellfx && live(c.spellfx).some(x => x.conc && !x.other) && !c.concentration) { c.spellfx = c.spellfx.filter(x => !x.conc || x.other); syncHp(c); save(); }
 }
 // A summon bound to a spell ends when you stop concentrating on it.
 function endLapsedSummons() {
@@ -764,19 +767,63 @@ const PREF_TOGGLES = {
 
 // ---------------- play mode helpers ----------------
 // An attack uses one swing of the Attack action; when the swings run out the Action is spent.
-// The off-hand attack with a second Light weapon is a Bonus Action instead.
+// The off-hand attack with a second Light weapon is a Bonus Action instead, and an attack given by an ability
+// (`spend`: Opportunity Attack, War Priest) uses what that ability costs.
 const inCombat = () => !!(APP.turn.on && APP.turn.round > 0);
-function attackSpent(c, offhand) {
+function attackSpent(c, offhand, spend) {
   const t = APP.turn; if (!inCombat()) return;
+  if (spend) { if (spend !== "free") t.spent[spend] = true; return; }
   if (offhand) { t.spent.Bonus = true; return; }
   if (t.spent.Action === true) return;
   t.attacks = (t.attacks || 0) + 1;
   t.spent.Action = t.attacks >= attacksPerAction(c) ? true : "attack";
 }
 function markSpent(e) {
+  if (e.swing) { attackSpent(APP.char); return; }
   if (inCombat() && ["Action", "Bonus", "Reaction"].includes(e.cost) && e.act?.a !== "attackRoll") APP.turn.spent[e.cost] = true;
 }
+const spendRes = e => { if (e.act && e.act.a === "useRes") ACTIONS.useRes({ dataset: { i: e.act.i, n: e.act.n } }); };
+// The entry that keeps an ability switched on. `next` ends with your next attack roll (Feinting Attack), the rest with their rounds.
+const switchOf = e => ({ id: e.id, name: e.name, src: e.src, rounds: parseAbilityRounds(e.text) || e.rounds || undefined, ...(e.next ? { next: true } : {}) });
+function resetTurn() { const t = APP.turn; t.spent = {}; t.attacks = 0; t.once = {}; t.free = null; }
+// Healing you give yourself: wakes you from 0 HP and counts in the combat summary. Returns what was really regained.
+function healSelf(amt) {
+  const c = APP.char, before = c.hp.cur;
+  if (c.hp.cur <= 0) c.deathSaves = { success: 0, fail: 0 };
+  c.hp.cur = Math.min(c.hp.max, c.hp.cur + amt);
+  if (inCombat() && APP.turn.stats) APP.turn.stats.healed += Math.max(0, c.hp.cur - before);
+  return c.hp.cur - before;
+}
+// Temporary Hit Points an ability gives you on use. They do not stack: the higher amount stays.
+function gainTemp(e) {
+  const g = e.temp, c = APP.char; if (!g) return "";
+  const r = g.dice ? rollFormula(g.dice) : null, per = g.per === "pb" ? deriveCharacter(c).prof : c.level || 1;
+  const mod = g.abil ? Math.floor((Number(c.abilities[g.abil] || 10) - 10) / 2) : 0, flat = Math.floor((g.times || 0) * per) + mod;
+  const n = Math.max(1, (r ? r.total : 0) + flat);
+  if (r) showRoll(e.name, [{ label: "Temporary HP", total: n, bd: `${g.dice} [${r.rolls.join(", ")}]${flat ? ` + ${flat}` : ""}` }]);
+  if (n <= c.hp.temp) return `Temp HP stays at ${c.hp.temp}`;
+  c.hp.temp = n; return `${n} temp HP`;
+}
+// Attacks given by an ability. One weapon to pick from and nothing limited to spend: straight to the dice.
+function startStrike(e) {
+  const opts = strikeOptions(APP.char, e.strikes);
+  if (!opts.length) { toast("No weapon in hand"); return; }
+  if (e.more || (opts.length === 1 && !(e.res && e.res.max != null))) { strikeWith(e, opts[0].id); return; }
+  openModal({ type: "strike", id: e.id });
+}
+function strikeWith(e, itemId) {
+  const s = e.strikes, first = !e.more, left = (e.more || s.n) - 1;
+  if (APP.modal) closeModal();
+  ACTIONS.attackRoll({ dataset: { id: itemId, spend: first && e.cost !== "Other" ? e.cost : "free", title: e.name, dice: s.dice, dtype: s.dtype, dual: s.kind === "dual" ? "1" : "", plus: s.plus }, after: () => {
+    if (first) spendRes(e);
+    if (e.nick && inCombat()) { APP.turn.once = APP.turn.once || {}; APP.turn.once[e.id] = true; }
+    APP.turn.free = left > 0 ? { id: e.id, n: left } : null;
+    if (left > 0) toast(`${e.name}: ${left} attack${left === 1 ? "" : "s"} left`);
+  } });
+}
 function useEntry(e) {
+  if (e.strikes) { startStrike(e); return; }
+  if (e.std && e.std.length) { openModal({ type: "stdFlow", id: "std:" + e.std[0], ids: e.std, as: e.id, skill: null }); return; }
   if (e.type === "std" && flowOf(e.id)) { openModal({ type: "stdFlow", id: e.id, skill: null }); return; }
   if (e.type === "std") {
     markSpent(e);
@@ -784,57 +831,79 @@ function useEntry(e) {
     render(); return;
   }
   if (e.type === "spell") { APP._castFor = e; openCastFlow(e.name, null); return; }
+  if (e.type === "item" && healingFormula(e.name)) { openModal({ type: "drink", id: e.itemId }); return; }
   markSpent(e);
-  if (e.type === "item") {
-    const it = (APP.char.inventory || []).find(x => x.id === e.itemId);
-    const f = it && healingFormula(it.name);
-    if (it && f) {
-      it.qty = Math.max(0, (it.qty || 0) - 1);
-      const r = rollFormula(f);
-      save();
-      showRoll(it.name, [{ label: "Healing", total: r.total, bd: `${f} [${r.rolls.join(", ")}]` }]);
-      return;
-    }
+  if (e.apply) { // several standard actions in one go
+    const c = APP.char, d = deriveCharacter(c);
+    e.apply.forEach(id => { const x = flowOf(id), fx = x && x.effect ? x.effect(c, d) : null; if (fx) { c.spellfx = [...(c.spellfx || []).filter(y => y.name !== fx.name), arm({ id: store.newId(), name: fx.name, conc: false, effects: fx.effects, rounds: 1 }, inCombat())]; } });
+    spendRes(e); toast([`${e.name} used`, gainTemp(e)].filter(Boolean).join(", ")); saveAndRender(); return;
+  }
+  if (e.fx) { // the roll is a bonus until your next turn
+    const c = APP.char, r = rollFormula(e.fx.dice); spendRes(e);
+    c.spellfx = [...(c.spellfx || []).filter(y => y.name !== e.name), arm({ id: store.newId(), name: e.name, conc: false, effects: [{ t: e.fx.t, v: r.total }], rounds: 1 }, inCombat())];
+    showRoll(e.name, [{ label: `${tLabel(e.fx.t)} bonus`, total: r.total, bd: `${e.fx.dice} [${r.rolls.join(", ")}]` }]);
+    toast(`${e.name}: +${r.total} ${tLabel(e.fx.t)}`); saveAndRender(); return;
+  }
+  if (e.heal) {
+    const c = APP.char, hd = c.hitDice, f = e.heal.hd ? "1d" + hd.die : e.heal.dice, r = rollFormula(f), mod = e.heal.abil ? Math.floor((Number(c.abilities[e.heal.abil] || 10) - 10) / 2) : 0;
+    if (e.heal.hd) { if (hd.total - hd.spent <= 0) { toast("No Hit Dice left"); return; } hd.spent += 1; }
+    const amt = Math.max(1, r.total + mod), got = healSelf(amt), over = e.heal.over ? amt - got : 0;
+    if (over > c.hp.temp) c.hp.temp = over;
+    showRoll(e.name, [{ label: "Healing", total: amt, bd: `${f} [${r.rolls.join(", ")}]${mod ? ` + ${mod}` : ""}` }]);
+    toast(`${e.name}: +${got} HP${over > 0 ? `, ${c.hp.temp} temp HP` : ""}`); saveAndRender(); return;
   }
   if (e.type === "feature" && /^Second Wind$/i.test(e.name) && APP.char) {
-    if (e.act && e.act.a === "useRes") ACTIONS.useRes({ dataset: { i: e.act.i } });
-    const c = APP.char, r = rollFormula("1d10"), amt = r.total + (c.level || 1), before = c.hp.cur;
-    if (c.hp.cur <= 0) c.deathSaves = { success: 0, fail: 0 };
-    c.hp.cur = Math.min(c.hp.max, c.hp.cur + amt);
-    if (inCombat() && APP.turn.stats) APP.turn.stats.healed += Math.max(0, c.hp.cur - before);
+    spendRes(e);
+    const c = APP.char, r = rollFormula("1d10"), amt = r.total + (c.level || 1), got = healSelf(amt);
     showRoll("Second Wind", [{ label: "Healing", total: amt, bd: `1d10 [${r.rolls.join(", ")}] + ${c.level}` }]);
-    toast(`Second Wind: +${c.hp.cur - before} HP`); saveAndRender(); return;
+    toast(`Second Wind: +${got} HP`); saveAndRender(); return;
   }
   if (e.act && ACTIONS[e.act.a]) {
-    if (e.act.a === "useRes") { ACTIONS.useRes({ dataset: { i: e.act.i } }); toast(`Used ${e.name}`); render(); }
+    if (e.act.a === "useRes") {
+      spendRes(e);
+      if (e.refill && inCombat()) { delete APP.turn.spent.Action; APP.turn.attacks = 0; toast(`${e.name}: Action back`); }
+      else toast([`Used ${e.name}`, gainTemp(e)].filter(Boolean).join(", "));
+      saveAndRender();
+    }
     else if (e.act.a === "rollBoon") ACTIONS.rollBoon({ dataset: { ...e.act } });
     else ACTIONS[e.act.a]({ dataset: { id: e.act.id, name: e.act.name, close: "1" } });
-  } else { toast(`Used ${e.name}`); render(); }
+  } else { toast([`Used ${e.name}`, gainTemp(e)].filter(Boolean).join(", ")); saveAndRender(); }
 }
-// One entry point for an ability's button: Activate/Use, or End when it is already on. Anything that
-// spends a tracked use asks first and says what it will spend.
-function sustainedEntry(e) { return e.kind === "Ability" && e.type === "feature" && e.cost !== "Passive" && !e.spell && isSustained(e.text); }
-function activateEntry(e, confirmed) {
+// One entry point for an ability's button: Activate/Use, or End when it is already on. One window at most:
+// it names the cost and holds any choice (a weapon, a standard action, what the Rage brings), then the dice.
+function activateEntry(e, confirmed, picks) {
   const c = APP.char;
-  if ((c.active || []).some(a => a.id === e.id)) { doToggle(e); return; }
+  if (isOn(c, e.id)) { doToggle(e); return; }
   if (e.block) { toast(e.block); return; }
-  if (e.res && e.res.max != null && !confirmed) { openModal({ type: "confirmUse", id: e.id }); return; }
-  if (sustainedEntry(e)) {
-    if (e.act && e.act.a === "useRes") ACTIONS.useRes({ dataset: { i: e.act.i } });
+  if (e.strikes || (e.std && e.std.length)) { useEntry(e); return; }
+  const modes = e.modes || [];
+  if (!confirmed && ((e.res && e.res.max != null) || modes.length)) {
+    const on = live(c.active).map(a => a.id), last = (APP.lastModes || {})[c.id] || {};
+    const pre = Object.fromEntries(modes.map(m => [m.key, (m.options.find(o => on.includes(modeId(m.key, o.name))) || m.options.find(o => o.name === last[m.key]) || m.options[0]).name]));
+    openModal({ type: modes.length ? "usePick" : "confirmUse", id: e.id, modes: pre }); return;
+  }
+  if (modes.length) {
+    APP.lastModes = { ...(APP.lastModes || {}), [c.id]: picks };
+    const keys = modes.map(m => modeId(m.key, "")), chosen = modeEntries(modes, picks, RAGE);
+    c.active = live(c.active).filter(a => !keys.some(k => a.id.startsWith(k)));
+    if (e.swapMode) { markSpent(e); c.active.push(...chosen); chosen.forEach(a => queuePop("fx:" + a.id)); toast(`${chosen.map(a => a.name).join(", ")} on`); saveAndRender(); return; }
+    e.then = chosen;
+  }
+  if (staysOn(e)) {
+    spendRes(e);
     doToggle(e); return;
   }
   useEntry(e);
 }
 function doToggle(e) {
-  const c = APP.char;
-  c.active = c.active || [];
-  const i = c.active.findIndex(a => a.id === e.id);
-  if (i >= 0) { c.active.splice(i, 1); toast(`${e.name} off`); saveAndRender(); return true; }
+  const c = APP.char, on = isOn(c, e.id);
+  c.active = live((c.active || []).filter(a => a.id !== e.id));
+  if (on) { toast(`${e.name} off`); saveAndRender(); return true; }
   if (e.block) { toast(e.block); return false; }
   markSpent(e);
-  c.active.push(arm({ id: e.id, name: e.name, src: e.src, rounds: parseAbilityRounds(e.text) || undefined }, inCombat()));
+  c.active.push(arm(switchOf(e), inCombat()), ...(e.then || []));
   queuePop("fx:" + e.id);
-  toast(`${e.name} on`); saveAndRender();
+  toast([`${[e.name, ...(e.then || []).map(a => a.name)].join(", ")} on`, gainTemp(e)].filter(Boolean).join(", ")); saveAndRender();
   return true;
 }
 
@@ -1889,21 +1958,21 @@ const ACTIONS = {
   classicSub(el) { APP.classicSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   charSub(el) { APP.charSub = el.dataset.sub; render(); window.scrollTo(0, 0); },
   turnPip(el) { const s = APP.turn.spent, k = el.dataset.k; if (s[k]) { delete s[k]; if (k === "Action") APP.turn.attacks = 0; } else s[k] = true; render(); },
-  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
+  combatStart() { APP.prefs.turns = true; savePrefs(); APP.turn.on = true; APP.turn.round = 1; resetTurn(); APP.turn.stats = newStats(); if (APP.char) { startTimers(APP.char); save(); } render(); toast("Combat started"); },
   turnNext() {
-    APP.turn.round += 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
-    const ended = APP.char ? tick(APP.char, 1) : []; if (APP.char) save();
-    render(); if (ended.length) toast(`${ended.join(", ")} ended`);
+    APP.turn.round += 1; resetTurn();
+    const ended = APP.char ? tick(APP.char, 1) : []; if (APP.char) { syncHp(APP.char); save(); }
+    render(); if (ended.length) toast(`${[...new Set(ended)].join(", ")} ended`);
   },
   turnBack() {
     if (APP.turn.round <= 1) return;
-    APP.turn.round -= 1; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {};
-    if (APP.char) { tick(APP.char, -1); save(); } render();
+    APP.turn.round -= 1; resetTurn();
+    if (APP.char) { tick(APP.char, -1); syncHp(APP.char); save(); } render();
   },
   turnEnd() {
     APP._ask = { title: "End combat?", body: `Round ${APP.turn.round} ends. Action, Bonus Action and Reaction reset, and effect timers stop.`, yes: "End combat", no: "Keep going", run: () => {
       const rounds = APP.turn.round, st = APP.turn.stats || newStats();
-      APP.turn.round = 0; APP.turn.spent = {}; APP.turn.attacks = 0; APP.turn.once = {}; APP.turn.stats = null;
+      APP.turn.round = 0; resetTurn(); APP.turn.stats = null;
       if (APP.char) { clearTimers(APP.char); save(); }
       APP._sum = { tiles: summaryTiles(st, rounds) }; openModal({ type: "combatSummary" });
     } };
@@ -1915,8 +1984,9 @@ const ACTIONS = {
   openTile(el) { openModal({ type: "tile", id: el.dataset.id }); },
   useRes(el) {
     const r = APP.char.resources[+el.dataset.i];
-    if (!r || r.max - r.used <= 0) { toast("No uses left"); return; }
-    r.used += 1; save();
+    const n = +el.dataset.n || 1;
+    if (!r || r.max - r.used < n) { toast("No uses left"); return; }
+    r.used += n; save();
   },
   tileUse() {
     const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, APP.modal && APP.modal.id);
@@ -1928,8 +1998,27 @@ const ACTIONS = {
     useEntry(e);
   },
   confirmUseGo() {
+    const c = APP.char, m = APP.modal || {}, e = findTile(APP, c, deriveCharacter(c), m.id);
+    closeModal(); if (e) activateEntry(e, true, m.modes || {});
+  },
+  modePick(el) { APP.modal.modes = { ...APP.modal.modes, [el.dataset.k]: el.dataset.v }; render(); },
+  strikeGo(el) {
     const c = APP.char, e = findTile(APP, c, deriveCharacter(c), APP.modal && APP.modal.id);
-    closeModal(); if (e) activateEntry(e, true);
+    if (e && !e.block) strikeWith(e, el.dataset.id);
+  },
+  drinkHow(el) { APP.modal.how = el.dataset.k; render(); },
+  // Drink adds the healing to your HP; Give shows it for the DM or the other player to add.
+  drinkGo(el) {
+    const c = APP.char, m = APP.modal, it = itemById(c, m.id), f = it && healingFormula(it.name); if (!f || (it.qty || 0) <= 0) return;
+    const way = drinkWays(APP, c, m.how), full = way.how === "Action"; if (way.block) { toast(way.block); return; }
+    const give = el.dataset.k === "give", r = full ? null : rollFormula(f), amt = full ? maxOf(f) : r.total;
+    it.qty -= 1;
+    if (it.qty === 0 && slotOf(c, it.id)) unequip(it.id, true);
+    markSpent({ cost: full ? "Action" : "Bonus" });
+    const got = give ? 0 : healSelf(amt);
+    closeModal();
+    if (r) showRoll(it.name, [{ label: "Healing", total: amt, bd: `${f} [${r.rolls.join(", ")}]` }]);
+    toast(give ? `${it.name}: gave ${amt} HP` : `${it.name}: +${got} HP`); saveAndRender();
   },
   toggleActive() {
     const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, APP.modal && APP.modal.id);
@@ -1937,28 +2026,31 @@ const ACTIONS = {
     if (doToggle(e)) closeModal();
   },
   stdPick(el) { APP.modal.skill = el.dataset.id; render(); },
+  stdWhich(el) { APP.modal.id = el.dataset.id; APP.modal.skill = null; render(); },
   stdGo() {
-    const c = APP.char, d = deriveCharacter(c), m = APP.modal, id = m.id, fl = flowOf(id), e = findTile(APP, c, d, id);
-    if (!fl || !e) return;
-    const spend = () => { markSpent(e); save(); };
+    const c = APP.char, d = deriveCharacter(c), m = APP.modal, id = m.id, fl = flowOf(id), e = findTile(APP, c, d, m.as || id), nm = (findTile(APP, c, d, id) || e || {}).name;
+    if (!fl || !e || e.block) return;
+    const pay = () => { markSpent(e); if (m.as) { spendRes(e); if (e.on) c.active = [...live(c.active).filter(a => a.id !== e.id), arm(switchOf(e), inCombat())]; } }, spend = () => { pay(); save(); };
     if (fl.kind === "check") {
       const opts = skillChoices(fl, d.skills), s = opts.find(x => x.id === m.skill) || opts[0]; if (!s) return;
       closeModal();
-      d20Test(`${e.name}: ${s.label}`, s.bonus, ["skill." + s.id, "skill.all", "check." + s.ability], fl.dc ? `DC ${fl.dc}` : "", { onRoll: spend });
+      d20Test(`${nm}: ${s.label}`, s.bonus, ["skill." + s.id, "skill.all", "check." + s.ability], fl.dc ? `DC ${fl.dc}` : "", { onRoll: spend });
       return;
     }
     const fx = fl.effect ? fl.effect(c, d) : null;
     if (fx) {
-      c.spellfx = (c.spellfx || []).filter(x => x.name !== fx.name);
+      // A second Dash in the same turn adds the same distance again; outside combat there are no turns, so it never piles up.
+      const same = live(c.spellfx).filter(x => x.name === fx.name), again = inCombat() && id === "std:dash" && same.length;
+      if (again) fx.effects = same[0].effects; else c.spellfx = (c.spellfx || []).filter(x => x.name !== fx.name);
       c.spellfx.push(arm({ id: store.newId(), name: fx.name, conc: false, effects: fx.effects, rounds: 1 }, inCombat()));
     }
-    markSpent(e); closeModal(); saveAndRender();
-    toast(fl.done ? fl.done(deriveCharacter(c)) : `${e.name} used`);
+    pay(); const temp = m.as ? gainTemp(e) : ""; closeModal(); saveAndRender();
+    toast([fl.done ? fl.done(deriveCharacter(c)) : `${nm} used`, temp].filter(Boolean).join(", "));
   },
   playUse(el) {
     const c = APP.char, d = deriveCharacter(c), e = findTile(APP, c, d, el.dataset.id);
     if (!e) return;
-    if (e.block && !(c.active || []).some(a => a.id === e.id)) {
+    if (e.block && !isOn(c, e.id)) {
       toast(e.block);
       const row = document.querySelector(`[data-row="${CSS.escape(el.dataset.id)}"]`);
       if (row) { row.classList.remove("nope"); void row.offsetWidth; row.classList.add("nope"); }
@@ -2891,7 +2983,7 @@ const ACTIONS = {
     const c = APP.char, k = el.dataset.kind, id = el.dataset.id, back = effectSnap(c);
     if (k === "cond") c.conditions = c.conditions.filter(x => x !== id);
     else if (k === "exh") c.exhaustion = 0;
-    else if (k === "active") c.active = (c.active || []).filter(a => a.id !== id);
+    else if (k === "active") c.active = live((c.active || []).filter(a => a.id !== id));
     else if (k === "conc") c.concentration = null;
     else if (k === "spellfx") { ACTIONS.spellfxEnd({ dataset: { id } }); closeModal(); return; }
     else if (k === "custom") { c.custom = (c.custom || []).filter(x => x.id !== id); syncHp(c); }
@@ -2948,7 +3040,7 @@ const ACTIONS = {
   // a boon that rolls dice when used (Stone's Endurance, Storm's Thunder...)
   rollBoon(el) {
     const c = APP.char, d = el.dataset;
-    if (d.res !== "" && d.res != null) { const r = c.resources[+d.res]; if (r) { if (r.max - r.used <= 0) { toast("No uses left"); return; } r.used += 1; save(); } }
+    if (d.res !== "" && d.res != null) { const r = c.resources[+d.res]; const n = +d.n || 1; if (r) { if (r.max - r.used < n) { toast("No uses left"); return; } r.used += n; save(); } }
     rollSpec({ title: d.title, dmg: { dice: d.dice, mod: +d.mod || 0, type: d.type || "", label: d.label || "Roll" }, notes: d.note || "" });
   },
   rollSpellAttack() { d20Test("Spell attack", deriveCharacter(APP.char).spellInfo.attackBonus, ["atk"]); },
@@ -3396,6 +3488,7 @@ const ACTIONS = {
     const c = APP.char, it = itemById(c, el.dataset.id);
     if (!it) return;
     if ((it.qty || 0) <= 0) { toast(`No ${it.name} left`); return; }
+    if (healingFormula(it.name)) { openModal({ type: "drink", id: it.id }); return; }
     it.qty -= 1;
     if (it.qty === 0 && slotOf(c, it.id)) unequip(it.id, true);
     closeModal(); saveAndRender();
@@ -3455,7 +3548,10 @@ const ACTIONS = {
       openModal({ type: "itemMenu", id: h.id });
       return;
     }
-    if (h.kind === "ability") { openModal({ type: "detail", kind: "classFeature", name: h.name, from: c.class }); }
+    if (h.kind === "ability") {
+      const e = playEntries(APP, c, deriveCharacter(c)).find(x => x.type === "feature" && x.name === h.name);
+      openModal(e ? { type: "tile", id: e.id } : { type: "detail", kind: "classFeature", name: h.name, from: c.class });
+    }
   },
   // Remove has no confirm: the Undo toast puts the item back where it was (bag spot, worn slot, hotbar spot, pack contents).
   removeItem(el) {
@@ -3497,9 +3593,11 @@ const ACTIONS = {
   attackRoll(el) {
     if (el.dataset && el.dataset.close && APP.modal) closeModal();
     const c = APP.char, it = itemById(c, el.dataset.id); if (!it || !it.weapon) return;
-    const w = it.weapon, d = deriveCharacter(c);
+    const o = el.dataset, w = it.weapon, d = deriveCharacter(c);
     if (w.ammo && w.ammo.cur <= 0) { toast(`Out of ${w.ammo.name}`); return; }
-    const n = weaponNumbers(w, c), exh = c.exhaustion * 2;
+    const n = weaponNumbers(w, c, o.dual ? { dual: true } : null), exh = c.exhaustion * 2;
+    if (o.dice) n.dice = o.dice;
+    if (o.plus) n.extraDice.push({ src: o.title, dice: o.plus, dtype: "" });
     const pb = APP.gwm && c.feats.includes("Great Weapon Master") && /heavy/i.test(w.props || "") ? d.prof : 0;
     const mastery = w.mastery && (c.masteries || []).includes(it.name) ? `mastery: ${w.mastery}` : (w.via ? `using ${w.via}` : "");
     const rid = ridersFor(APP, c, d, { kind: "weapon", melee: !!(n.ctx && n.ctx.wield && n.ctx.wield.melee) });
@@ -3510,13 +3608,13 @@ const ACTIONS = {
     const fxNotes = [...n.parts.atk.filter(p => p[1]).map(p => `${p[0]} ${p[1] > 0 ? "+" : ""}${p[1]} to hit`), ...n.parts.dmg.filter(p => p[1]).map(p => `${p[0]} ${typeof p[1] === "number" && p[1] > 0 ? "+" : ""}${p[1]} damage`),
       ...n.reroll.map(r => r.as ? `${r.src}: ${r.atMost >= 2 ? "1s and 2s" : "1s"} count as ${r.as}` : `${r.src}: reroll ${r.atMost >= 2 ? "1s and 2s" : "1s"}`), ...(adv ? [`${(adv === "adv" ? n.adv : n.dis).join(", ")}: ${adv === "adv" ? "advantage" : "disadvantage"}`] : [])];
     rollSpec({
-      title: `${it.name} attack${w.ammo ? ` \u00b7 ${w.ammo.cur - 1} ${w.ammo.name} left` : ""}`,
+      title: `${o.title ? `${o.title}: ${it.name}` : `${it.name} attack`}${w.ammo ? ` \u00b7 ${w.ammo.cur - 1} ${w.ammo.name} left` : ""}`,
       weapon: true,
       d20: { mod: n.toHit - exh, label: "To hit", adv, parts: n.parts.atk.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })) },
-      dmg: { dice: n.dice, mod: n.dmgMod + pb, type: w.dtype || "", label: "Damage", reroll: n.reroll, extras: n.extraDice.map((x, i) => ({ id: "xd" + i, src: x.src, dice: x.dice, type: x.dtype || inferType(x.src, "", w.dtype) })), parts: [...n.parts.dmg.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })), ...n.extraDice.map(x => ({ label: x.src, dice: x.dice }))] },
+      dmg: { dice: n.dice, mod: n.dmgMod + pb, type: o.dtype || w.dtype || "", label: "Damage", reroll: n.reroll, extras: n.extraDice.map((x, i) => ({ id: "xd" + i, src: x.src, dice: x.dice, type: x.dtype || inferType(x.src, "", w.dtype) })), parts: [...n.parts.dmg.filter(p => typeof p[1] === "number" && p[1]).map(p => ({ label: p[0], v: p[1] })), ...n.extraDice.map(x => ({ label: x.src, dice: x.dice }))] },
       riders: rid,
       notes: [pb ? `includes +${pb} Heavy Weapon Mastery on a hit` : "", mastery, ...fxNotes].filter(Boolean).join(" \u00b7 ")
-    }, { onRoll: () => { if (w.ammo && w.ammo.cur > 0) w.ammo.cur -= 1; attackSpent(c, n.ctx.wield.dual); save(); } });
+    }, { onRoll: () => { if (w.ammo && w.ammo.cur > 0) w.ammo.cur -= 1; attackSpent(c, n.ctx.wield.dual, o.spend); if (el.after) el.after(); if (live(c.active).some(a => a.next)) c.active = c.active.filter(a => !a.next); save(); } });
   },
   starryArrow() {
     const c = APP.char, d = deriveCharacter(c), si = d.spellInfo; if (!si) return;

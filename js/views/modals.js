@@ -40,7 +40,9 @@ import { renderCastFlow } from "./castflow.js";
 import { renderStdFlow } from "./stdflow.js";
 import { restOptions, rationsHave, rationsNeed, restReminders, restAutoGains, restPlan } from "../rest.js";
 import { hpParts, FX_TARGETS } from "../effects.js";
-import { COST_LABEL, isSustained } from "../combat.js";
+import { COST_LABEL, staysOn } from "../combat.js";
+import { isOn as activeNow } from "../duration.js";
+import { renderConfirmUse, renderStrike, renderDrink } from "./usewin.js";
 import { wieldedId } from "../play.js";
 import { weaponNumbers } from "../rules.js";
 import { renderSubclassPage } from "./subclass.js";
@@ -114,11 +116,11 @@ function renderModalInner(app) {
       const e = findTile(app, c, deriveCharacter(c), m.id);
       if (!e) return modalShell("Not found", "", `<button class="btn" data-a="closeModal">Done</button>`);
       const text = e.detail ? detailFor(app, e.detail.kind, e.detail.name, null, e.detail.from).body : formatText(e.text || "");
-      const verb = e.src === "Attack" ? "Attack" : e.spell ? (e.src === "Cantrip" ? "Cast" : "Cast...") : e.res ? "Use (spend 1)" : "Use";
+      const verb = e.src === "Attack" ? "Attack" : e.spell ? (e.src === "Cantrip" ? "Cast" : "Cast...") : e.strikes ? "Attack" : e.swapMode ? "Change" : "Use";
       const usable = e.cost !== "Passive" && (e.act || e.type === "feature" || ["Action", "Bonus", "Reaction"].includes(e.cost));
-      const isOn = (c.active || []).some(a => a.id === e.id);
-      const canToggle = e.cost !== "Passive" && !e.spell && e.src !== "Attack" && (isOn || isSustained(e.text));
-      const body = `<div class="tilehead"><span class="tag amber">${COST_LABEL[e.cost]}</span><span class="tag">${esc(e.src)}</span>${e.conc ? `<span class="tag blue">Concentration</span>` : ""}${isOn ? `<span class="tag green">Active</span>` : ""}${e.res && e.res.max != null ? `<span class="tag">${e.res.cur}/${e.res.max} left</span>` : ""}</div>
+      const isOn = activeNow(c, e.id);
+      const canToggle = isOn || staysOn(e);
+      const body = `<div class="tilehead"><span class="tag amber">${e.own && e.cost === "Other" ? "Free" : COST_LABEL[e.cost]}</span><span class="tag">${esc(e.src)}</span>${e.conc ? `<span class="tag blue">Concentration</span>` : ""}${isOn ? `<span class="tag green">Active</span>` : ""}${e.res && e.res.max != null ? `<span class="tag">${e.res.cur}/${e.res.max} left</span>` : ""}</div>
         ${e.block ? `<div class="tilewhy" role="note"><b>Can't use this right now</b><span>${esc(e.block)}</span></div>` : ""}
         ${text}${e.cost !== "Passive" && !e.detail ? `<p class="sub2" style="margin-top:10px">Action type is read from the text.</p>` : ""}`;
       return modalShell(e.name, body, `<button class="btn" data-a="closeModal">Done</button>${favBtn(c, e)}${isOn ? `<button class="btn pri" data-a="toggleActive">End</button>` : usable ? `<button class="btn pri" data-a="tileUse" ${e.block ? "disabled" : ""}>${canToggle ? "Activate" : verb}</button>` : ""}`);
@@ -417,15 +419,10 @@ function renderModalInner(app) {
         `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="finishShortRest">Finish short rest</button>`);
     }
 
-    case "confirmUse": {
-      const e = findTile(app, c, deriveCharacter(c), m.id);
-      if (!e) return modalShell("Not found", "", `<button class="btn" data-a="closeModal">Done</button>`);
-      const cost = e.cost === "Bonus" ? "Bonus Action" : e.cost === "Action" ? "Action" : e.cost === "Reaction" ? "Reaction" : "";
-      const r = e.res, after = r ? r.cur - 1 : 0;
-      return modalShell(`Use ${e.name}?`,
-        `<p>This spends <b>1 use</b> of ${esc(e.name)}.${r ? ` You have <b>${r.cur} of ${r.max}</b> left, so <b>${after}</b> after this.` : ""}</p>${cost ? `<p class="sub2">It also uses your ${cost}.</p>` : ""}`,
-        `<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="confirmUseGo">Use ${esc(e.name)}</button>`);
-    }
+    case "confirmUse": return renderConfirmUse(app, c, m);
+    case "usePick": return renderConfirmUse(app, c, m);
+    case "strike": return renderStrike(app, c, m);
+    case "drink": return renderDrink(app, c, m);
 
     case "delevel": {
       const hasUndo = (c.levelLog || []).some(e => e.level === c.level && e.undo);

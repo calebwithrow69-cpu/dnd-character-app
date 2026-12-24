@@ -32,17 +32,25 @@ const timed = c => [...(c.spellfx || []).map(x => ["spellfx", x]), ...(c.active 
 // A combat starts: every timed effect gets its full length.
 export function startTimers(c) { timed(c).forEach(([, x]) => { x.left = x.rounds; }); }
 // A combat ends: nothing counts down any more.
-export function clearTimers(c) { [...(c.spellfx || []), ...(c.active || [])].forEach(x => { delete x.left; }); }
+// An effect whose rounds ran out no longer counts. It stays in the save for one turn so Back can bring it back, then it is dropped.
+// Something switched on by another ability (`with`: a serum with Rage) goes when that ability goes.
+export const live = list => { const on = (list || []).filter(x => x && !(x.rounds > 0 && x.left === 0)); return on.filter(x => !x.with || on.some(y => y.id === x.with)); };
+export const isOn = (c, id) => live(c && c.active).some(a => a.id === id);
+export function dropEnded(c) { ["spellfx", "active"].forEach(k => { if (Array.isArray(c[k])) c[k] = live(c[k]); }); }
+export function clearTimers(c) { dropEnded(c); [...(c.spellfx || []), ...(c.active || [])].forEach(x => { delete x.left; }); }
 // A new effect joins a running combat with its full length.
 export function arm(x, inCombat) { if (x.rounds > 0 && inCombat) x.left = x.rounds; else delete x.left; return x; }
 // Next turn (step 1) or Back turn (step -1). Returns the names that just reached 0.
 export function tick(c, step) {
+  if (step > 0) dropEnded(c);
   const ended = [];
   timed(c).forEach(([, x]) => {
     if (!(x.left >= 0)) return;
     const before = x.left;
     x.left = Math.max(0, Math.min(x.rounds, before - step));
-    if (before > 0 && x.left === 0) ended.push(x.name);
+    const base = String(x.name || "").replace(/ \(level \d+\)$/, ""), mine = x.conc && !x.other;
+    if (before > 0 && x.left === 0) { ended.push(x.name); if (mine && c.concentration === base) c.concentration = null; }
+    if (before === 0 && x.left > 0 && mine && !c.concentration) c.concentration = base; // Back undoes it
   });
   return ended;
 }

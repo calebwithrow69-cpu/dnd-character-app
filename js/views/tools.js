@@ -3,6 +3,7 @@ import { esc, modalShell, sheetRow, sheetShell, sheetFold } from "../ui.js";
 import { smRail } from "./summons.js";
 import { rollsTab } from "./stats.js";
 import { condNotes } from "../conditions.js";
+import { live } from "../duration.js";
 
 const P = {
   list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -52,7 +53,7 @@ export function toolState(c, id) {
   const hp = c.hp || { cur: 0, max: 0, temp: 0 }, h = c.hitDice || { total: 0, spent: 0 };
   switch (id) {
     case "dice": return "d20, damage dice, initiative";
-    case "cond": { const n = (c.conditions || []).length + (c.exhaustion > 0 ? 1 : 0) + (c.active || []).length; return n ? `${n} active` : "None active"; }
+    case "cond": { const n = (c.conditions || []).length + (c.exhaustion > 0 ? 1 : 0) + live(c.active).length; return n ? `${n} active` : "None active"; }
     case "calc": return "Quick math";
     case "hp": return `${hp.cur}/${hp.max}${hp.temp ? ` +${hp.temp} temp` : ""}`;
     case "rest": return `Hit dice ${Math.max(0, (h.total || 0) - (h.spent || 0))}/${h.total || 0}`;

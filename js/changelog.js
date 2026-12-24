@@ -2,11 +2,37 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.18";
+export const VERSION = "0.2.19";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.19",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "Ability buttons now do what the ability does.",
+    groups: [
+      { title: "Buttons", items: [
+        "Reckless Attack has an Activate button. It ends at Next turn.",
+        "Rage asks which serum, compound, animal or beast form comes with it.",
+        "Action Surge gives your Action back.",
+        "Opportunity Attack, the Light weapon extra attack, War Priest and similar abilities roll the attack.",
+        "Cunning Action, Dodgy and similar abilities open Dash, Hide or Dodge as a Bonus Action.",
+        "Channel Divinity, Focus Points, Sorcery Points, Bardic Inspiration and Wild Shape are spent by the abilities that use them.",
+        "Temporary HP from Adrenaline Rush, Wild Shape and similar abilities is added for you.",
+        "Healing potions open a window: Drink adds the HP, Give rolls it for someone else.",
+        "Feat abilities that cost an action sit with your other actions."
+      ] },
+      { title: "Fixes", items: [
+        "Timed effects stop when their time runs out. Dash and Rage used to stay on.",
+        "Concentration ends with the spell's timer.",
+        "The same bonus from an item and a feat counts once.",
+        "Dash shows the right Speed: 60 ft, not 120.",
+        "A new roll no longer shows the last roll's numbers."
+      ] }
+    ]
+  },
   {
     v: "0.2.18",
     date: "2026-12-23",

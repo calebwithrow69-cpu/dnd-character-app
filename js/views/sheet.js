@@ -12,6 +12,7 @@ import { here as navHere, top as navTop, label as navLabel, sheetPath, MAIN_SUB 
 import { tabIsNew, markTabSeen } from "../tabsseen.js";
 import { esc, topbar, tabBanner, ICONS, formatText, conditionIcon, glossaryEntry, infoRow, fxIcon, hotbarToggle, kRow, kGroup, snipOf } from "../ui.js";
 import { summary as spellSummary } from "../spellfx.js";
+import { live } from "../duration.js";
 import { deriveCharacter, fmtMod, weaponNumbers, parseList } from "../rules.js";
 import { findFeat, enabledSpells, allWeapons, allItems, enabledFeats, findByName } from "../data.js";
 import { SLOTS, itemById, slotOf, slotsOf, attacksOf, itemCategory, categoryRank } from "../gear.js";
@@ -93,10 +94,10 @@ export function renderSheet(app) {
   const fxChip = (cls, kind, id, icon, name, title) => `<span class="chip ${cls}"${cls === "fx" ? ` data-pop="fx:${esc(id)}"` : ""}><button class="chip-main" data-a="effectOpen" data-kind="${kind}" data-id="${esc(id)}" aria-label="${esc(name)}" title="${esc(title || name)}">${icon}<span class="fxn">${esc(name)}</span></button></span>`;
   const dyingName = c.deathSaves.fail >= 3 ? "Dead" : c.deathSaves.success >= 3 ? "Stable" : "Dying";
   const baseN = n => String(n).replace(/ \(level \d+\)$/, "");
-  const mineFx = c.concentration ? (c.spellfx || []).filter(x => x.conc && !x.other && baseN(x.name) === c.concentration) : [];
-  const restFx = (c.spellfx || []).filter(x => !mineFx.includes(x));
+  const mineFx = c.concentration ? live(c.spellfx).filter(x => x.conc && !x.other && baseN(x.name) === c.concentration) : [];
+  const restFx = live(c.spellfx).filter(x => !mineFx.includes(x));
   const concGroup = c.concentration ? `<span class="concwrap">${fxChip("conc", "conc", "conc", fxIcon("conc"), "Concentration", "Concentrating on " + c.concentration)}${mineFx.length ? mineFx.map(x => fxChip("cond", "spellfx", x.id, fxIcon("spell"), x.name, spellSummary(x.effects))).join("") : `<span class="concname">${esc(c.concentration)}</span>`}</span>` : "";
-  const condBar = `<div class="condbar" aria-label="Active effects">${dying ? fxChip("cond", "dying", "dying", conditionIcon("Unconscious"), dyingName) : ""}${(c.active || []).map(a => fxChip("fx", "active", a.id, fxIcon("active"), a.name)).join("")}${concGroup}${c.conditions.map(x => fxChip("cond", "cond", x, conditionIcon(x), x, condLine(x))).join("")}${c.exhaustion > 0 ? fxChip("cond", "exh", "exh", conditionIcon("Exhaustion"), "Exhaustion " + c.exhaustion) : ""}${restFx.map(x => fxChip("cond", "spellfx", x.id, fxIcon("spell"), x.name, spellSummary(x.effects) + (x.other ? " (someone else concentrates)" : ""))).join("")}${(c.custom || []).map(x => fxChip("cond", "custom", x.id, fxIcon("custom"), x.label)).join("")}<button class="chip addcond" data-a="openConditions" aria-label="Active effects">${ICONS.plus}<span class="fxn">Effects</span></button></div>`;
+  const condBar = `<div class="condbar" aria-label="Active effects">${dying ? fxChip("cond", "dying", "dying", conditionIcon("Unconscious"), dyingName) : ""}${live(c.active).map(a => fxChip("fx", "active", a.id, fxIcon("active"), a.name)).join("")}${concGroup}${c.conditions.map(x => fxChip("cond", "cond", x, conditionIcon(x), x, condLine(x))).join("")}${c.exhaustion > 0 ? fxChip("cond", "exh", "exh", conditionIcon("Exhaustion"), "Exhaustion " + c.exhaustion) : ""}${restFx.map(x => fxChip("cond", "spellfx", x.id, fxIcon("spell"), x.name, spellSummary(x.effects) + (x.other ? " (someone else concentrates)" : ""))).join("")}${(c.custom || []).map(x => fxChip("cond", "custom", x.id, fxIcon("custom"), x.label)).join("")}<button class="chip addcond" data-a="openConditions" aria-label="Active effects">${ICONS.plus}<span class="fxn">Effects</span></button></div>`;
 
   const xpPct = c.level >= 20 ? 100 : Math.max(0, Math.min(100, Math.round(((c.xp || 0) - xpForLevel(c.level)) / Math.max(1, xpForLevel(c.level + 1) - xpForLevel(c.level)) * 100)));
   const xpReady = c.level < 20 && (c.xp || 0) >= xpForLevel(c.level + 1);

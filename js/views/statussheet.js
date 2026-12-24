@@ -2,6 +2,7 @@
 import { esc, modalShell } from "../ui.js";
 import { fmtMod, xpForLevel } from "../rules.js";
 import { fxClass } from "../statfx.js";
+import { live } from "../duration.js";
 
 const sw = (k, label, on) => `<div class="setrow"><div class="setinfo"><div class="setlabel">${esc(label)}</div></div><button class="switch" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${esc(label)}" data-a="togglePref" data-k="${k}"><i></i></button></div>`;
 
@@ -12,7 +13,7 @@ export function statusMods(p) {
 export function renderStatusSheet(app, c, d, sfx) {
   const xp = c.xp || 0, next = c.level >= 20 ? null : xpForLevel(c.level + 1);
   const num = (v, l, a, cls = "") => `<button class="ssnum" ${a}><b class="${cls}">${v}</b><span>${l}</span></button>`;
-  const fx = [...(c.conditions || []).map(x => esc(String(x))), ...(c.exhaustion > 0 ? ["Exhaustion " + c.exhaustion] : []), ...(c.active || []).map(a => esc(a.name || "Effect"))];
+  const fx = [...(c.conditions || []).map(x => esc(String(x))), ...(c.exhaustion > 0 ? ["Exhaustion " + c.exhaustion] : []), ...live(c.active).map(a => esc(a.name || "Effect"))];
   return modalShell("Status", `<div class="stack ssheet">
     <section><h3 class="sshd">Experience</h3><button class="ssxp" data-a="openLevelMenu"><b>Level ${c.level}</b><span>${next ? `${xp.toLocaleString()} / ${next.toLocaleString()} XP` : "Max level"}</span></button></section>
     <section><h3 class="sshd">Quick stats</h3><div class="ssgrid">${num(fmtMod(d.initiative), "Initiative", 'data-a="rollInit"', fxClass(sfx, "init"))}${num(d.speed, "Speed", 'data-a="openBreakdown"', fxClass(sfx, "speed"))}${num(fmtMod(d.prof), "Proficiency", "disabled")}${num(d.passivePerception, "Passive Perc.", 'data-term="Passive Perception"', fxClass(sfx, "pp"))}</div></section>

@@ -4,6 +4,7 @@
 // ASCII only.
 import { findByName } from "./data.js";
 import { trackersOf } from "./effects.js";
+import { live } from "./duration.js";
 import { slotRows } from "./rules.js";
 
 export const pbOf = level => Math.ceil((level || 1) / 4) + 1;
@@ -58,7 +59,7 @@ function hasFeature(app, c, name) {
   return pool.some(f => f.name === name && f.lv <= c.level) || (c.feats || []).includes(name);
 }
 
-export function starryOn(c) { return (c.active || []).some(a => /Starry Form/.test(a.id)); }
+export function starryOn(c) { return live(c.active).some(a => /Starry Form/.test(a.id)); }
 
 // Smite spells: a Bonus Action taken right after a melee hit, so the prompt belongs on a weapon roll.
 // die = the die size; base = dice at the spell's own level; one more die per slot level above it.

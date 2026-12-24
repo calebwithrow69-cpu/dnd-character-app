@@ -205,9 +205,9 @@ export function deriveCharacter(char) {
 
 // Attack: d20 + ability + proficiency + magic. Damage: dice + ability + magic.
 // (Proficiency never adds to damage.)
-export function weaponNumbers(weapon, char) {
+export function weaponNumbers(weapon, char, over) {
   const d = deriveCharacter(char);
-  const ctx = attackCtx(char, weapon);
+  const ctx = attackCtx(char, weapon, over);
   const abil = ctx.abilMod;
   const magic = Number(weapon.magic || 0);
   const proficient = weapon.prof !== false;
