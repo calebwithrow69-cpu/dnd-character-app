@@ -3,7 +3,7 @@
 // with no dice), so Cancel anywhere before that leaves everything as it was.
 import { esc, formatText } from "../ui.js";
 import { findByName } from "../data.js";
-import { analyzeSpell, castDice } from "../spells.js";
+import { analyzeSpell, castRoll, rollText, plural } from "../spells.js";
 import { slotRows, deriveCharacter, fmtMod } from "../rules.js";
 import { spellIcon } from "./spellicon.js";
 import { componentNote } from "../spellinfo.js";
@@ -30,11 +30,10 @@ export function castSteps(sp, info, si, c, lvl) {
   const out = [], slotLevel = lvl > 0 ? lvl : sp.level;
   if (info.attack) out.push({ t: "atk", k: "Attack roll", v: si ? fmtMod(si.attackBonus) : "?", s: info.attack });
   if (info.save) out.push({ t: "save", k: `${info.save} save`, v: si ? `DC ${si.dc}` : "DC ?", s: "The target rolls" });
-  const fx = info.damage || info.heal;
-  if (fx) {
-    const dice = castDice(fx.dice, info, { charLevel: c.level, slotLevel, spellLevel: sp.level });
-    const mod = (fx.flat || 0) + (fx.addMod && si ? si.mod : 0);
-    out.push({ t: info.heal ? "heal" : "dmg", k: info.heal ? "Healing" : "Damage", v: dice + (mod ? (mod > 0 ? "+" : "\u2212") + Math.abs(mod) : ""), s: info.damage ? info.damage.type : "" });
+  const r = castRoll(info, { charLevel: c.level, slotLevel, spellLevel: sp.level }, si ? si.mod : 0);
+  if (r) {
+    if (r.split && out[0]) out[0].s = `${plural(r)}, one roll each`;
+    out.push({ t: r.heal ? "heal" : "dmg", k: r.heal ? "Healing" : r.split ? `Damage per ${r.word}` : "Damage", v: rollText(r), s: r.heal ? "" : [[r.type, ...r.more.map(x => x.type)].filter(Boolean).join(" and "), r.each ? `${plural(r)}, ${r.each} each` : ""].filter(Boolean).join(", ") });
     if (info.save && info.damage) out.push({ t: "half", k: "Target saves", v: info.half ? "Half" : "None", s: info.half ? "Half damage" : "No damage" });
   }
   return out;

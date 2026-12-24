@@ -29,7 +29,7 @@ export function attackRows(char, library, d) {
   };
   const cantrips = ((char.spellcasting || {}).spells || []).map(s => (library.spells || []).find(x => x.name === s.name)).filter(s => s && s.level === 0).map(s => {
     const b = spellNumberBits(s, char.level, d.castInfo), hit = b.length > 1 && /^[^H]*\d+d\d+/.test(b[b.length - 1]) ? b : null;
-    return hit && { name: s.name, atk: /DC/.test(hit[0]) ? hit[0].replace(" save", "") : hit[0].split(" ")[0], dmg: hit[hit.length - 1].replace(/ [a-z]/, x => x.toUpperCase()), note: s.range || "" };
+    return hit && { name: s.name, atk: /DC/.test(hit[0]) ? hit[0].replace(" save", "") : hit[0].split(" ")[0], dmg: hit[hit.length - 1].replace(/(\d ?)([a-z]{3,})/g, (m, a, w) => (/^(rays?|beams?)$/.test(w) ? m : a + w[0].toUpperCase() + w.slice(1))), note: s.range || "" };
   }).filter(Boolean);
   return [...all.filter(w => !plain.includes(w)).map(row), ...cantrips, ...plain.map(row)];
 }

@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.21";
+export const VERSION = "0.2.22";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.22",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "Spells roll all of their dice.",
+    groups: [
+      { title: "Spell damage", items: [
+        "Magic Missile rolls every dart: 3d4+3, not 1d4+1.",
+        "Scorching Ray and Eldritch Blast roll each ray or beam in turn, on one casting.",
+        "Chromatic Orb, Spiritual Weapon, Flame Blade, Sorcerous Burst and Dragon's Breath roll damage.",
+        "Toll the Dead, Sword Burst, Create Bonfire, Lightning Lure and other cantrips grow at levels 5, 11 and 17.",
+        "Flame Strike, Ice Storm and Meteor Swarm roll both damage types.",
+        "More spells grow with a higher slot.",
+        "Prayer of Healing, Healing Spirit and Aura of Vitality roll healing."
+      ] }
+    ]
+  },
   {
     v: "0.2.21",
     date: "2026-12-23",

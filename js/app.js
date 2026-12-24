@@ -124,7 +124,7 @@ import { put as stashPutRaw, take as stashTake, stashOf, checkPut, kindOf } from
 import { qtyOf } from "./weights.js";
 import { SLOTS, itemById, fits, fitsOk, slotOf, slotsOf, wearKind, attunedCount, makeItem } from "./gear.js";
 import { rollFormula, describeGroups, spin, maxOf } from "./dice.js";
-import { analyzeSpell, castDice } from "./spells.js";
+import { analyzeSpell, castRoll, plural } from "./spells.js";
 import { deriveCharacter, weaponNumbers, abilityMod, fmtMod, ABILITY_LABEL, slotRows, standardArray, hpAverageGain, rollDie, ABILITIES, xpForLevel, speciesSize } from "./rules.js";
 
 const LS_PREFS = "dnd-prefs-v1";
@@ -3893,7 +3893,8 @@ function gainTempHp(n) {
   if (n <= hp.temp) { toast(`Temp HP kept at ${hp.temp}`); return false; }
   hp.temp = n; save(); toast(`+${n} temp HP`); return true;
 }
-function spellRoll(sp, slotLevel, how, onRoll) {
+// Rays and beams are separate attacks: `shot` counts them, and closing one card opens the next. Cancel there stops.
+function spellRoll(sp, slotLevel, how, onRoll, shot = 1) {
   if (!sp) return false;
   const c = APP.char, info = analyzeSpell(sp), d = deriveCharacter(c), si = d.castInfo;
   if (!si || (!info.attack && !info.save && !info.damage && !info.heal)) return false;
@@ -3902,19 +3903,22 @@ function spellRoll(sp, slotLevel, how, onRoll) {
   const altBits = [];
   if (info.attack) spec.d20 = { mod: si.attackBonus - c.exhaustion * 2, label: info.attack };
   if (info.save) spec.info.push({ label: `${info.save} save`, total: si.dc, bd: `DC${info.half ? " \u00b7 half damage on a success" : ""}` });
-  const fx = info.damage || info.heal;
-  if (fx) {
-    const dice = castDice(fx.dice, info, opts);
-    spec.dmg = { dice, mod: (fx.flat || 0) + (fx.addMod ? si.mod : 0), type: info.heal ? "healing" : info.damage ? info.damage.type || "" : "", label: info.heal ? "Healing" : "Damage" };
+  const r = castRoll(info, opts, si.mod), fx = info.damage || info.heal;
+  if (r) {
+    const dice = r.dice;
+    spec.dmg = { dice, mod: r.mod, type: r.type, label: r.heal ? "Healing" : "Damage", extras: r.more.map(x => ({ src: sp.name, dice: x.dice, type: x.type })) };
+    if (r.split) spec.title += ` \u00b7 ${r.word} ${shot} of ${r.count}`;
+    if (r.each) altBits.push(`${plural(r)}, ${r.each} each`);
     if (info.tempFrac && info.damage) spec.dmg.tempFrac = info.tempFrac;
     if (info.save && info.damage) spec.dmg.save = { ab: info.save, dc: si.dc, half: !!info.half };
     if (slotLevel > sp.level && info.upcast) altBits.push(`upcast at level ${slotLevel}`);
-    if (sp.level === 0 && info.cantripScale && dice !== fx.dice) altBits.push(`${dice} at your level`);
+    if (sp.level === 0 && dice !== fx.dice) altBits.push(`${dice} at your level`);
   }
-  spec.riders = ridersFor(APP, c, d, { kind: "spell", cantrip: sp.level === 0, heal: !!info.heal });
+  spec.riders = ridersFor(APP, c, d, { kind: "spell", cantrip: sp.level === 0, heal: !!(r && r.heal) });
   if (!spec.d20) spec.riders.pre = [];
   spec.notes = altBits.join(" \u00b7 ");
-  rollSpec(spec, { onRoll, gainTemp: gainTempHp });
+  const next = r && r.split && shot < r.count ? () => setTimeout(() => { if (APP.char === c && !rollCardOpen()) spellRoll(sp, slotLevel, how, null, shot + 1); }, 60) : null;
+  rollSpec(spec, { onRoll, gainTemp: gainTempHp, onCommit: next });
   return true;
 }
 

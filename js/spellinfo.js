@@ -1,5 +1,5 @@
 // What a spell's text says about its area, its role and its numbers. Pure (no DOM).
-import { analyzeSpell, castDice } from "./spells.js";
+import { analyzeSpell, castRoll, rollText, plural } from "./spells.js";
 import { fmtMod } from "./rules.js";
 
 // The numbers a spell row shows, same order everywhere: attack bonus, save DC, damage or healing. [] when the text has none.
@@ -8,12 +8,8 @@ export function spellNumberBits(ref, charLevel, si) {
   const a = analyzeSpell(ref), bits = [];
   if (si && a.attack) bits.push(`${fmtMod(si.attackBonus)} ${a.attack.toLowerCase()}`);
   if (si && a.save) bits.push(`${a.save.slice(0, 3)} save DC ${si.dc}`);
-  const fx = a.damage || a.heal;
-  if (fx) {
-    const dice = castDice(fx.dice, a, { charLevel, slotLevel: ref.level, spellLevel: ref.level });
-    const mod = (fx.flat || 0) + (fx.addMod && si ? si.mod : 0);
-    bits.push(a.heal ? `Heals ${dice}${mod ? "+" + mod : ""}` : `${dice}${mod ? "+" + mod : ""} ${String(fx.type || "").toLowerCase()}`.trim());
-  }
+  const r = castRoll(a, { charLevel, slotLevel: ref.level, spellLevel: ref.level }, si ? si.mod : 0), low = x => String(x || "").toLowerCase();
+  if (r) bits.push(r.heal ? `Heals ${rollText(r)}` : [rollText({ ...r, more: [] }) + " " + low(r.type), ...r.more.map(x => x.dice + " " + low(x.type))].join(" + ").trim() + (r.split ? `, ${plural(r)}` : ""));
   return bits;
 }
 
@@ -109,12 +105,12 @@ export function spellFacts(sp) {
 
 // Damage or healing by slot level (leveled spells) or by character level (cantrips): [[label, dice]], or [] when the text has no scaling.
 export function scaleRows(sp) {
-  const a = analyzeSpell(sp), base = a.damage ? a.damage.dice : a.heal ? a.heal.dice : "";
-  if (!base) return [];
-  if (sp.level === 0) return a.cantripScale ? [1, 5, 11, 17].map(l => ["Level " + l, castDice(base, a, { charLevel: l, slotLevel: 0, spellLevel: 0 })]) : [];
-  if (!a.upcast) return [];
+  const a = analyzeSpell(sp), at = o => { const r = castRoll(a, o); return r && (r.split ? `${r.count} x ${rollText(r)}` : rollText(r)); };
+  if (!a.damage && !a.heal) return [];
+  if (sp.level === 0) return a.cantripScale || (a.shots && a.shots.cantrip) ? [1, 5, 11, 17].map(l => ["Level " + l, at({ charLevel: l, slotLevel: 0, spellLevel: 0 })]) : [];
+  if (at({ charLevel: 1, slotLevel: 9, spellLevel: Math.min(8, sp.level) }) === at({ charLevel: 1, slotLevel: sp.level, spellLevel: sp.level })) return [];
   const out = [];
-  for (let l = sp.level; l <= 9; l++) out.push([["", "1st", "2nd", "3rd"][l] || l + "th", castDice(base, a, { charLevel: 1, slotLevel: l, spellLevel: sp.level })]);
+  for (let l = sp.level; l <= 9; l++) out.push([["", "1st", "2nd", "3rd"][l] || l + "th", at({ charLevel: 1, slotLevel: l, spellLevel: sp.level })]);
   return out;
 }
 
