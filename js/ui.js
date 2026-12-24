@@ -72,7 +72,7 @@ export function setSpellNames(names) {
 const CELL = /\t+| {2,}/, isRow = l => CELL.test(l.trim());
 // A "table" in the book text is a title line, then rows whose cells are split
 // by tabs/runs of spaces (or "3rd level: a, b" lines under a "... Spells" title).
-function splitTables(p) {
+export function splitTables(p) {
   const ls = p.split("\n"), out = []; let buf = [];
   const flush = () => { if (buf.length) out.push({ t: "text", s: buf.join("\n") }); buf = []; };
   for (let i = 0; i < ls.length; i++) {

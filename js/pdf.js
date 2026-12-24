@@ -6,7 +6,9 @@ import { profsString, deriveCharacter, weaponNumbers, SKILLS, ABILITIES, ABILITY
 import { parseSpecies } from "./species.js";
 import { optionGroup, optionNames } from "./progression.js";
 import { dateStamp } from "./ui.js";
-import { appendReference } from "./refpdf.js";
+import { appendReference, isFiller } from "./refpdf.js";
+import { attacksOf } from "./gear.js";
+import { spellNumberBits } from "./spellinfo.js";
 
 const PAGE_W = 612, PAGE_H = 792, M = 28;
 
@@ -15,6 +17,41 @@ const clean = t => String(t == null ? "" : t)
   .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014\u2212]/g, "-").replace(/\u2026/g, "...")
   .replace(/[\u00b7\u2022]/g, "-").replace(/\u2192/g, "->").replace(/\u00d7/g, "x").replace(/\u2713/g, "x")
   .replace(/[^\x09\x0a\x20-\x7e\xa0-\xff]/g, "?");
+
+// What both layouts write in the attack table: carried weapons, attacks from features and armor, damage cantrips, then a plain Unarmed Strike.
+export function attackRows(char, library, d) {
+  const signed = v => fmtMod(v).replace("\u2212", "-"), all = attacksOf(char), plain = all.filter(w => w.id === "unarmed:base");
+  const row = it => {
+    const w = it.weapon, n = weaponNumbers(w, char), extra = (n.extraDice || []).map(x => " + " + x.dice).join("");
+    const riders = ((n.riders || {}).dmg || []).filter(r => !r.res && (r.dice || r.flat)).map(r => `${r.src} +${r.dice || r.flat}${r.once ? " once a turn" : ""}`); // damage that costs a use is not part of the attack
+    return { name: it.name, atk: signed(n.toHit), dmg: `${n.dice}${n.dmgMod ? (n.dmgMod > 0 ? "+" : "") + n.dmgMod : ""}${extra} ${String(w.dtype || "").replace(/^[a-z]/, x => x.toUpperCase())}`.trim(),
+      note: [[w.mastery && (char.masteries || []).includes(it.name) ? w.mastery : "", w.props].filter(Boolean).join(", "), ...riders].filter(Boolean).join("; ") };
+  };
+  const cantrips = ((char.spellcasting || {}).spells || []).map(s => (library.spells || []).find(x => x.name === s.name)).filter(s => s && s.level === 0).map(s => {
+    const b = spellNumberBits(s, char.level, d.castInfo), hit = b.length > 1 && /^[^H]*\d+d\d+/.test(b[b.length - 1]) ? b : null;
+    return hit && { name: s.name, atk: /DC/.test(hit[0]) ? hit[0].replace(" save", "") : hit[0].split(" ")[0], dmg: hit[hit.length - 1].replace(/ [a-z]/, x => x.toUpperCase()), note: s.range || "" };
+  }).filter(Boolean);
+  return [...all.filter(w => !plain.includes(w)).map(row), ...cantrips, ...plain.map(row)];
+}
+// The player's picks inside a feature ("Maneuvers: ..."), sorted to the box of the feature they belong to.
+export function pickLines(char, cls, sub) {
+  const out = { cls: [], sub: [], species: [], feat: {} }, skip = (optionGroup(cls) || {}).key;
+  Object.entries(char.choices || {}).forEach(([key, vals]) => {
+    const list = [].concat(vals || []).filter(Boolean).map(v => ABILITY_LABEL[v] || v); if (!list.length || key === skip) return;
+    const [from, label] = key.includes(": ") ? key.split(/: (.*)/) : ["", key], text = (label === from ? "" : label + ": ") + list.join(", ");
+    if ((char.feats || []).includes(from)) (out.feat[from] = out.feat[from] || []).push(text);
+    else if (from) out.species.push(text);
+    else if (((sub && sub.features) || []).some(f => (f.lv || 1) <= char.level && (f.name + "\n" + (f.text || "")).includes(key))) out.sub.push(text);
+    else out.cls.push(text);
+  });
+  return out;
+}
+// Training in words: what the sheet has a box for goes in that box.
+export function training(char) {
+  const segs = String(char.profsText || "").split(/\.\s+|\n/).map(x => x.trim().replace(/\.$/, "")).filter(Boolean), arms = segs.filter(x => /weapon/i.test(x));
+  const base = profsString({ profs: { ...(char.profs || {}), armor: [] } });
+  return { weapons: [base, ...arms].filter(Boolean).join(". "), tools: segs.filter(x => !arms.includes(x)).map(x => x.replace(/^Tools:\s*/i, "")).join(", ") };
+}
 
 // Largest font size (<= max) at which the text should fit a box
 function fitSize(text, w, h, max = 9, min = 5.5) {
@@ -137,14 +174,14 @@ export async function buildSheetPdf(PDFLib, char, library, campaign) {
   let ry = 132;
   label("Weapons and damage", RX, ry);
   ry += 9;
-  const weps = (char.inventory || []).filter(i => i.weapon).slice(0, 7);
+  const weps = attackRows(char, library, d).slice(0, 7);
   const cols = [[0, 74, "Name"], [74, 30, "Atk"], [104, RW - 104, "Damage"]];
   cols.forEach(([ox, w, t]) => label(t, RX + ox + 2, ry, 5.5));
   ry += 8;
   for (let i = 0; i < 7; i++) {
     const it = weps[i];
     let atk = "", dmg = "";
-    if (it) { const wn = weaponNumbers(it.weapon, char); atk = signed(wn.toHit); dmg = `${wn.dice}${wn.dmgMod ? (wn.dmgMod > 0 ? "+" : "") + wn.dmgMod : ""} ${it.weapon.dtype || ""}`.trim(); }
+    if (it) { atk = it.atk; dmg = it.dmg; }
     field("w_name" + i, RX, ry, 74, 16, it ? it.name : "", { size: 7 });
     field("w_atk" + i, RX + 74, ry, 30, 16, atk, { size: 8, align: "center" });
     field("w_dmg" + i, RX + 104, ry, RW - 104, 16, dmg, { size: 7 });
@@ -164,7 +201,7 @@ export async function buildSheetPdf(PDFLib, char, library, campaign) {
     const col = (lv - 1) % 3, rowi = Math.floor((lv - 1) / 3);
     const x0 = RX + col * Math.floor(RW / 3), y0 = ry + rowi * 30;
     label("Level " + lv, x0, y0, 5.5);
-    field("slots_" + lv, x0, y0 + 8, Math.floor(RW / 3) - 4, 16, row ? `${row.max} / ${(char.spellcasting.slotsUsed || [])[lv] || 0}` : "-", { size: 8, align: "center" });
+    field("slots_" + lv, x0, y0 + 8, Math.floor(RW / 3) - 4, 16, row ? `${row.max} / ${(char.spellcasting.slotsUsed || [])[lv - 1] || 0}` : "-", { size: 8, align: "center" });
   }
   ry += 96;
   const known = (char.spellcasting.spells || []);
@@ -179,15 +216,16 @@ export async function buildSheetPdf(PDFLib, char, library, campaign) {
   const feat = (list, lvl) => list.filter(f => (f.lv || f.level || 1) <= lvl).map(f => f.name);
   const grp = cls ? optionGroup(cls) : null;
   const optSet = cls ? optionNames(cls) : new Set();
-  const classFeatures = feat(cls ? cls.features || [] : [], char.level).filter(nm => !optSet.has(nm));
+  const classFeatures = feat(cls ? cls.features || [] : [], char.level).filter(nm => !optSet.has(nm) && !isFiller(nm));
   const chosenOpts = grp ? ((char.choices || {})[grp.key] || []) : [];
   if (chosenOpts.length) classFeatures.push(`${grp.label}: ${chosenOpts.join(", ")}`);
   const sub = (library.subclasses || []).find(s => s.cls === char.class && s.name === char.subclass);
   const subFeatures = sub ? (sub.features || []).filter(f => !f.intro && (f.lv || 1) <= char.level).map(f => f.name) : [];
-  const traits = sp ? parseSpecies(sp).traits.filter(t => t.level <= char.level).map(t => t.name) : [];
+  const picks = pickLines(char, cls, sub); classFeatures.push(...picks.cls); subFeatures.push(...picks.sub);
+  const traits = (sp ? parseSpecies(sp).traits.filter(t => t.level <= char.level).map(t => t.name) : []).concat(picks.species);
   const bottomTop = 640, bh = PAGE_H - M - bottomTop;
   const half = (PAGE_W - 2 * M - 8) / 2;
-  cap("Class features", "class_features", M, bottomTop + 8, half, bh - 8, [...classFeatures, ...subFeatures.map(x => x + " (subclass)")].join(", ") || "None", { multiline: true });
+  cap("Class features", "class_features", M, bottomTop + 8, half, bh - 8, [...classFeatures, ...subFeatures.map(x => (x.includes(": ") ? x : x + " (subclass)"))].join(", ") || "None", { multiline: true });
   cap("Species traits", "species_traits", M + half + 8, bottomTop + 8, half, bh - 8, traits.join(", ") || "None", { multiline: true });
 
   // ---------------- page 2
@@ -255,7 +293,8 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
     if (o.multi) {
       let size = o.size || 8.5, lines = wrap(text, size, w);
       while (size > 5 && lines.length * size * 1.15 > h) { size -= 0.5; lines = wrap(text, size, w); }
-      lines.forEach((l, i) => { const yy = top - size - i * size * 1.15; if (yy > top - h - 2) page.drawText(l, { x: X, y: yy, size, font, color: ink }); });
+      const top0 = o.low ? Math.min(top, top - h + lines.length * size * 1.15 + 1.5) : top; // low: the last line sits on the box's bottom line
+      lines.forEach((l, i) => { const yy = top0 - size - i * size * 1.15; if (yy > top - h - 2) page.drawText(l, { x: X, y: yy, size, font, color: ink }); });
       return;
     }
     let size = o.size || Math.min(12, Math.max(6, h * 0.78));
@@ -273,11 +312,11 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
   // ---------------- page 1
   await newPage(tpl.pages[0]);
   line("name", 40, 46, 375, char.name, { size: 13 });
-  line("background", 40, 79, 216, char.background); line("class", 229, 79, 390, char.class);
-  line("species", 40, 111, 216, char.species); line("subclass", 229, 111, 390, char.subclass || "");
+  line("background", 40, 79, 216, char.background); line("class", 229, 79, 374, char.class);
+  line("species", 40, 111, 216, char.species); line("subclass", 229, 111, 374, char.subclass || "");
   line("level", 400, 72, 442, String(char.level), { align: "c", size: 11 }); line("xp", 395, 104, 450, String(char.xp || 0), { align: "c", size: 10 });
   box("ac", 490, 44, 546, 98, String(d.ac), { align: "c", size: 24 });
-  if (char.ac && char.ac.shield) diamond(518, 116, true);
+  if (d.acInfo ? d.acInfo.shield : char.ac && char.ac.shield) diamond(518, 116, true);
   box("hp_cur", 580, 56, 655, 108, String(char.hp.cur), { align: "c", size: 24 });
   line("hp_temp", 670, 76, 736, char.hp.temp ? String(char.hp.temp) : "", { align: "c", size: 11 }); line("hp_max", 670, 108, 736, String(char.hp.max), { align: "c", size: 11 });
   line("hd_spent", 752, 76, 810, String(char.hitDice.spent || 0), { align: "c", size: 11, keep: true }); line("hd_max", 752, 108, 810, `${char.hitDice.total} d${char.hitDice.die}`, { align: "c", size: 10 });
@@ -285,9 +324,9 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
 
   box("prof", 62, 205, 116, 262, signed(d.prof), { align: "c", size: 24 });
   box("inspiration", 70, 888, 106, 922, char.inspiration ? "X" : "", { align: "c", size: 16 });
-  const tiles = [["init", 346, signed(d.initiative)], ["speed", 484, `${d.speed} ft`], ["size", 633, char.size || "Medium"], ["pp", 773, String(d.passivePerception)]];
+  const tiles = [["init", 346, signed(d.initiative)], ["speed", 484, `${d.speed} ft`], ["size", 626, char.size || "Medium"], ["pp", 773, String(d.passivePerception)]];
   const tw = [117, 130, 128, 128];
-  tiles.forEach(([k, x, v], i) => box(k, x, 198, x + tw[i], 232, v, { align: "c", size: 15 }));
+  tiles.forEach(([k, x, v], i) => box(k, x, 198, x + tw[i], 232, v, { align: "c", size: k === "size" ? 12 : 15 }));
 
   const H = { str: 300, dex: 480, con: 704, int: 183, wis: 448, cha: 714 };
   const RIGHT = new Set(["int", "wis", "cha"]);
@@ -305,29 +344,30 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
     });
   }
 
-  const weps = (char.inventory || []).filter(i => i.weapon).slice(0, 6), rowY = [325, 355, 384, 414, 443, 473];
-  weps.forEach((it, i) => {
-    const wn = weaponNumbers(it.weapon, char), y = rowY[i];
-    const props = [it.weapon.mastery, it.weapon.props].filter(Boolean).join(", ");
-    line("w_name" + i, 348, y, 508, it.name, { size: 9 }); line("w_atk" + i, 514, y, 580, signed(wn.toHit), { align: "c", size: 9 });
-    line("w_dmg" + i, 587, y, 700, `${wn.dice}${wn.dmgMod ? (wn.dmgMod > 0 ? "+" : "") + wn.dmgMod : ""} ${it.weapon.dtype || ""}`.trim(), { size: 8 });
-    line("w_note" + i, 706, y, 893, props, { size: 7 });
+  const rowY = [325, 355, 384, 414, 443, 473];
+  attackRows(char, library, d).slice(0, 6).forEach((r, i) => {
+    const y = rowY[i];
+    line("w_name" + i, 348, y, 508, r.name, { size: 9 }); line("w_atk" + i, 514, y, 580, r.atk, { align: "c", size: 9 });
+    box("w_dmg" + i, 587, y - 26, 700, y, r.dmg, { multi: true, low: true, size: 8 });
+    box("w_note" + i, 706, y - 26, 893, y, r.note, { multi: true, low: true, size: 7 });
   });
 
   const grp = cls ? optionGroup(cls) : null, optSet = cls ? optionNames(cls) : new Set();
-  const classF = (cls ? cls.features || [] : []).filter(f => (f.lv || 1) <= char.level && !optSet.has(f.name)).map(f => `${f.name} (${f.lv || 1})`);
+  const classF = (cls ? cls.features || [] : []).filter(f => (f.lv || 1) <= char.level && !optSet.has(f.name) && !isFiller(f.name)).map(f => `${f.name} (${f.lv || 1})`);
   const chosenOpts = grp ? ((char.choices || {})[grp.key] || []) : [];
   if (chosenOpts.length) classF.push(`${grp.label}: ${chosenOpts.join(", ")}`);
   const sub = (library.subclasses || []).find(x => x.cls === char.class && x.name === char.subclass);
   const subF = sub ? (sub.features || []).filter(f => !f.intro && f.name && (f.lv || 1) <= char.level).map(f => `${f.name} (${f.lv})`) : [];
+  const picks = pickLines(char, cls, sub); classF.push(...picks.cls); subF.push(...picks.sub);
   box("class_f", 350, 542, 616, 846, classF.join("\n"), { multi: true });
   box("sub_f", 628, 542, 895, 846, (sub ? char.subclass + "\n" : "") + subF.join("\n"), { multi: true });
   const traits = sp ? parseSpecies(sp).traits.filter(t => t.level <= char.level).map(t => t.name) : [];
-  box("species_t", 350, 906, 596, 1158, traits.join("\n"), { multi: true });
-  box("feats", 632, 906, 893, 1158, (char.feats || []).join("\n"), { multi: true });
-  const profs = profsString(char);
-  [["light", 96], ["medium", 147], ["heavy", 208], ["shield", 273]].forEach(([w, x]) => diamond(x, 990, ((char.profs || {}).armor || []).includes(w)));
-  box("profs", 26, 1024, 316, 1100, profs, { multi: true, size: 8 });
+  box("species_t", 350, 906, 596, 1158, traits.concat(picks.species).join("\n"), { multi: true });
+  box("feats", 632, 906, 893, 1158, (char.feats || []).flatMap(f => { const p = picks.feat[f] || [], own = p.filter(x => !x.includes(": ")); return [f + (own.length ? ": " + own.join(", ") : ""), ...p.filter(x => !own.includes(x))]; }).join("\n"), { multi: true });
+  const tr = training(char);
+  [["light", 97], ["medium", 149], ["heavy", 216], ["shield", 273]].forEach(([w, x]) => diamond(x, 990, ((char.profs || {}).armor || []).includes(w)));
+  box("profs", 26, 1022, 316, 1096, tr.weapons, { multi: true, size: 8 });
+  box("tools", 26, 1110, 316, 1146, tr.tools, { multi: true, size: 8 });
 
   // ---------------- page 2
   await newPage(tpl.pages[1]);
@@ -337,12 +377,12 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
     box("sp_mod", 24, 70, 72, 108, signed(si.mod), { align: "c", size: 16 });
     box("sp_dc", 24, 112, 72, 150, String(si.dc), { align: "c", size: 16 });
     box("sp_atk", 24, 154, 72, 192, signed(si.attackBonus), { align: "c", size: 16 });
-    const cols = [[287, 311], [421, 442], [542, 560]], ys = [139, 160, 181], dia = [4, 3, 3, 3, 3, 2, 2, 1, 1];
+    const cols = [[287, 311], [421, 444], [542, 565]], ys = [139, 160, 181], dia = [4, 3, 3, 3, 3, 2, 2, 1, 1];
     for (let lv = 1; lv <= 9; lv++) {
       const row = si.slots.find(r => r.level === lv), c = cols[Math.floor((lv - 1) / 3)], y = ys[(lv - 1) % 3];
-      line("slot_t" + lv, c[0] - 12, y + 3, c[0] + 12, row ? String(row.max) : "", { align: "c", size: 8 });
+      box("slot_t" + lv, c[0] - 12, y - 11, c[0] + 12, y + 5, row ? String(row.max) : "", { align: "c", size: 8 });
       const used = (char.spellcasting.slotsUsed || [])[lv - 1] || 0;
-      for (let i = 0; i < dia[lv - 1]; i++) if (row && i < row.max) diamond(c[1] + 8 + i * 13.5, y - 1, i < used);
+      for (let i = 0; i < dia[lv - 1]; i++) if (row && i < row.max) diamond(c[1] + i * 14.4, y - 1, i < used);
     }
   }
   const known = char.spellcasting.spells || [];
@@ -352,7 +392,7 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
     const y = 283 + i * 29.65;
     box("sl_lv" + i, 28, y - 14, 58, y + 4, r.level ? String(r.level) : "C", { align: "c", size: 9 });
     box("sl_nm" + i, 66, y - 14, 228, y + 4, r.name + (s.always ? " *" : ""), { size: 9 });
-    box("sl_ti" + i, 236, y - 14, 282, y + 4, String(r.time || "").split(/,| or /)[0].replace(/^1 /, "").replace(/bonus action/i, "Bonus").replace(/^action/i, "Action").replace(/^reaction/i, "Reaction"), { size: 6.5 });
+    box("sl_ti" + i, 236, y - 14, 282, y + 4, String(r.time || "").split(/,| or /)[0].replace(/^1 (?=action|bonus|reaction)/i, "").replace(/bonus action/i, "Bonus").replace(/^action/i, "Action").replace(/^reaction/i, "Reaction"), { size: 6.5 });
     box("sl_rg" + i, 288, y - 14, 352, y + 4, r.range || "", { size: 7 });
     diamond(372, y, !!r.conc); diamond(406, y, !!r.ritual); diamond(440, y, /\bM\b/.test(r.comp || ""));
     box("sl_nt" + i, 466, y - 14, 598, y + 4, r.dur && r.dur !== "Instantaneous" ? r.dur.replace("Concentration, up to ", "Conc. ") : "", { size: 6.5 });
@@ -364,6 +404,7 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
   box("languages", 630, 522, 895, 574, char.languages || "", { multi: true, size: 8 });
   const inv = (char.inventory || []).map(i => `${i.qty > 1 ? i.qty + " x " : ""}${i.name}`);
   box("equipment", 630, 628, 895, 894, inv.join("\n"), { multi: true, size: 8 });
+  (char.inventory || []).filter(i => i.attuned).slice(0, 3).forEach((it, i) => { const y = 922 + i * 30.6; diamond(647, y, true); line("attune" + i, 660, y + 10, 893, it.name, { size: 9 }); });
   const c = char.coins || {};
   ["cp", "sp", "ep", "gp", "pp"].forEach((k, i) => box("coin_" + k, 631 + i * 54.4, 1078, 676 + i * 54.4, 1102, String(c[k] || 0), { align: "c", size: 11, keep: true }));
   return await doc.save();

@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.19";
+export const VERSION = "0.2.20";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.20",
+    date: "2026-12-23",
+    stage: "Beta",
+    blurb: "Character PDF fixes.",
+    groups: [
+      { title: "Character PDF", items: [
+        "Attacks from armor, features and cantrips are listed, not only carried weapons.",
+        "Maneuvers, magic item plans, armor model and other picks are listed with their feature.",
+        "Attuned items, tools and the shield mark are filled in.",
+        "Tables in the rules pages print as tables.",
+        "Notes written on gear print at the end.",
+        "Armor training and spell slot marks line up with their boxes."
+      ] }
+    ]
+  },
   {
     v: "0.2.19",
     date: "2026-12-23",
