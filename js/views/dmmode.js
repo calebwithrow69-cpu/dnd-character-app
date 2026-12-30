@@ -8,6 +8,7 @@ import { renderDmRun, resChips, pane } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
 import { renderBestiary, bestUi, markBox } from "./bestiary.js";
+import { genModal } from "./foegen.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey, DTYPES, DTYPE_LIST } from "../tvfx.js";
 import { portrait } from "./dmview.js";
@@ -230,6 +231,7 @@ export function renderDmModal(app) {
   if (!s) return "";
   if (m.type === "dmRow") return rowModal(s, m);
   if (m.type === "dmCreature") return creatureModal(s, m);
+  if (m.type === "dmGen") return genModal(app, s);
   if (m.type === "dmMon") return monModal(app, s, m);
   if (m.type === "dmPc") return pcModal(app, s, m);
   if (m.type === "dmInit") return initModal(s);

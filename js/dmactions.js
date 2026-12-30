@@ -6,6 +6,8 @@ import { groupKey, normType } from "./tvfx.js";
 import { dmUiDefault, setConfirm, monsterIndex, rewardPlan, rewardTable, rewardEach } from "./views/dmmode.js";
 import { runSel, RES_STEPS, resOf, playersIn } from "./views/dmrun.js";
 import { found, bestUi, wide } from "./views/bestiary.js";
+import { genDefault, oddsText } from "./views/foegen.js";
+import { templates, makeFoes } from "./foegen.js";
 import { sample, buildGroup } from "./bestiary.js";
 import { parseAction } from "./dmattacks.js";
 import * as mf from "./monfx.js";
@@ -432,6 +434,11 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       else if (f === "enclv") { s.d.enc.lv = Math.max(1, Math.min(20, parseInt(el.value, 10) || 1)); redraw(); }
       else if (f === "b-load") { if (el.value && dm.loadEncounter(s.d, el.value)) { const e = s.d.encs.find(x => x.id === el.value); redraw(); toast(e.name + " loaded"); } }
       else if (f === "b-note") { dm.editMark(s.d, el.dataset.id, { note: el.value }); persist(); }
+      else if (f.startsWith("g-")) {
+        const g = s.ui.gen, k = f.slice(2); if (!g) return;
+        if (k.startsWith("a:")) { g.armor[k.slice(2)] = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0)); const o = document.getElementById("gen-odds"); if (o) o.textContent = oddsText(g.armor); }
+        else { g[k] = el.value; g.out = []; render(); }
+      }
       else if (f.startsWith("b-")) { s.ui[f.slice(2)] = el.value; s.ui.limit = 40; render(); }
       else if (f === "rwxp" || f === "rwgp") rwLive(el, false);
       else if (f === "cr") { const xp = document.getElementById("dc-xp"); if (xp && el.value) xp.value = dm.crXp(el.value); }
@@ -446,6 +453,20 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmEncClear() { S().d.enc.picks = []; redraw(); },
     dmEncToCombat() { const s = S(); dm.addEncounterToCombat(s.d); dm.rollNew(s.d.combat); s.ui.tab = "combat"; s.ui.csub = "run"; redraw(); },
     dmCreatureNew() { openModal({ type: "dmCreature", id: "" }); },
+    dmGenOpen() { const u = S().ui; if (!u.gen) u.gen = genDefault(); openModal({ type: "dmGen" }); },
+    dmGenArmor() { const g = S().ui.gen; g.armorOpen = !g.armorOpen; },
+    dmGenBalance() { const g = S().ui.gen; g.balance = !g.balance; g.out = []; render(); },
+    dmGenRun() {
+      const g = S().ui.gen, template = templates(APP.library).find(t => t.name === g.template);
+      g.out = makeFoes(APP.library, { ...g, template }, g.count); g.armorOpen = false; render();
+      const first = document.querySelector(".gen-foe"); if (first) first.scrollIntoView({ block: "start" });
+    },
+    dmGenSave() {
+      const s = S(), g = s.ui.gen; if (!g.out.length) return;
+      if (s.d.mons.length + g.out.length > dm.MAX_MONS) { toast(`Custom monster limit is ${dm.MAX_MONS}`); return; }
+      const made = g.out.map(m => dm.cleanMon({ ...m, id: "" })).filter(Boolean);
+      s.d.mons.push(...made); g.out = []; closeModal(); persist(); render(); toast(`${made.length} saved to Mine`);
+    },
     dmCreatureEdit(el) { openModal({ type: "dmCreature", id: el.dataset.id }); },
     dmCreatureSave(el) {
       const c = dm.sanitizeCreature({ id: el.dataset.id || undefined, name: val("dc-n"), cr: val("dc-cr"), xp: val("dc-xp"), hp: val("dc-hp"), ac: val("dc-ac"), init: val("dc-in"), note: val("dc-nt") });

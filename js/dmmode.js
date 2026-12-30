@@ -47,7 +47,8 @@ export const CR_XP = {
   "11": 7200, "12": 8400, "13": 10000, "14": 11500, "15": 13000, "16": 15000, "17": 18000, "18": 20000, "19": 22000, "20": 25000, "21": 33000, "22": 41000,
   "23": 50000, "24": 62000, "25": 75000, "26": 90000, "27": 105000, "28": 120000, "29": 135000, "30": 155000
 };
-export const CRS = Object.keys(CR_XP);
+// Object keys list whole numbers first, so the fractions are put back in order.
+export const CRS = ["0", "1/8", "1/4", "1/2"].concat(Array.from({ length: 30 }, (_, i) => String(i + 1)));
 export const crXp = cr => (cr in CR_XP ? CR_XP[cr] : null);
 
 // ---------------------------------------------------------------- party cards (a player's snapshot)

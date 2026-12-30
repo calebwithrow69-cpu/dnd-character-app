@@ -5535,6 +5535,12 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 
 /* ===== 0.2.12 DM Bestiary tab ===== */
 .dmmode > .bst{max-width:1240px}
+.gen-armor summary,.gen-foe summary{cursor:pointer;min-height:var(--tap);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+.gen-armor summary{font-weight:600}
+.gen-weights{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;align-items:end}
+.gen-weights .field{margin:0}
+.gen-foe{border-top:1px solid var(--line)}
+.sbe{white-space:pre-line}
 .bst-main{min-width:0;max-width:900px;margin-inline:auto}
 .bst-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}

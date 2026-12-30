@@ -1,0 +1,173 @@
+// Humanoid enemy generator (pure, no DOM). Species, role, CR and weighted armor in; stat blocks in the bestiary's monster shape out. ASCII only.
+// Numbers per CR are medians of the SRD 5.2 monsters, smoothed. Role abilities are the app's own; species traits are copied from the rules.
+// Armor sets AC. With `balance` on, HP moves to hold the target CR (2 AC is worth one CR step). With it off, HP follows the CR
+// and the block carries the CR its numbers add up to.
+import { CRS, crXp, abilMod } from "./dmmode.js";
+import { parseSpecies } from "./species.js";
+
+// CR index -> [PB, AC, HP, attack bonus, damage per round], CR 0 to 20.
+const TABLE = [
+  [2, 12, 3, 2, 2], [2, 12, 9, 4, 5], [2, 12, 14, 4, 6], [2, 12, 22, 4, 8],
+  [2, 13, 27, 5, 11], [2, 13, 45, 5, 16], [2, 14, 60, 5, 23], [2, 14, 82, 6, 28], [3, 15, 102, 7, 33], [3, 15, 118, 7, 39],
+  [3, 15, 130, 7, 45], [3, 16, 140, 7, 53], [4, 16, 160, 9, 57], [4, 17, 175, 9, 61], [4, 17, 190, 10, 66], [4, 17, 200, 10, 72],
+  [5, 17, 205, 11, 75], [5, 18, 210, 11, 78], [5, 18, 220, 12, 80], [5, 18, 235, 12, 85], [6, 19, 250, 13, 88], [6, 19, 265, 13, 90],
+  [6, 19, 285, 14, 92], [6, 20, 330, 14, 95]
+];
+export const GEN_CRS = CRS.slice(0, TABLE.length);
+const crNum = i => (i < 4 ? [0, 0.125, 0.25, 0.5][i] : i - 3);
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const lerp = (col, x) => { const i = clamp(x, 0, TABLE.length - 1), a = Math.floor(i), b = Math.ceil(i); return TABLE[a][col] + (TABLE[b][col] - TABLE[a][col]) * (i - a); };
+const place = (col, v) => { if (v <= TABLE[0][col]) return 0; for (let i = 1; i < TABLE.length; i++) if (v <= TABLE[i][col]) return i - 1 + (v - TABLE[i - 1][col]) / (TABLE[i][col] - TABLE[i - 1][col] || 1); return TABLE.length - 1; };
+
+// name: [base AC, most Dex that counts]
+export const ARMORS = {
+  "None": [10, 9], "Leather": [11, 9], "Studded Leather": [12, 9], "Hide": [12, 2], "Chain Shirt": [13, 2], "Scale Mail": [14, 2],
+  "Breastplate": [14, 2], "Half Plate": [15, 2], "Chain Mail": [16, 0], "Splint": [17, 0], "Plate": [18, 0]
+};
+export const DEFAULT_ARMOR = { "Plate": 40, "Half Plate": 40, "Chain Mail": 20 };
+
+// name: [dice count, die, damage type, reach in ft or ranged "80/320", finesse]
+const W = {
+  Greataxe: [1, 12, "Slashing", 5], Longsword: [1, 8, "Slashing", 5], Warhammer: [1, 8, "Bludgeoning", 5], Battleaxe: [1, 8, "Slashing", 5],
+  Glaive: [1, 10, "Slashing", 10], Scimitar: [1, 6, "Slashing", 5, 1], Shortsword: [1, 6, "Piercing", 5, 1], Rapier: [1, 8, "Piercing", 5, 1],
+  Longbow: [1, 8, "Piercing", "150/600", 1], "Heavy Crossbow": [1, 10, "Piercing", "100/400", 1], Shortbow: [1, 6, "Piercing", "80/320", 1], Dagger: [1, 4, "Piercing", 5, 1]
+};
+
+const entry = (n, d, u) => (u ? { n, d, u } : { n, d });
+export const ROLES = {
+  warrior: { label: "Warrior", abil: [3, 1, 2, 0, 0, 0], saves: ["str", "con"], skills: ["Athletics", "Perception"], weapons: ["Longsword", "Battleaxe", "Warhammer"], shield: 0.5,
+    bonus: c => [entry("Second Wind", `The ${c.who} regains ${c.roll(1, 10, c.level)} Hit Points.`, "1/Day")] },
+  brute: { label: "Brute", abil: [3, 1, 3, -1, 0, 0], saves: ["str", "con"], skills: ["Athletics"], weapons: ["Greataxe", "Glaive"], shield: 0,
+    bonus: c => [entry("Reckless", `Until the start of its next turn, the ${c.who} has Advantage on Strength-based attack rolls, and attack rolls against it have Advantage.`)] },
+  skirmisher: { label: "Skirmisher", abil: [0, 3, 1, 0, 1, 0], saves: ["dex", "int"], skills: ["Stealth", "Acrobatics"], weapons: ["Scimitar", "Shortsword", "Rapier"], shield: 0,
+    bonus: c => [entry("Cunning Action", `The ${c.who} takes the Dash, Disengage, or Hide action.`)] },
+  archer: { label: "Archer", abil: [0, 3, 1, 0, 2, 0], saves: ["dex", "wis"], skills: ["Perception", "Stealth"], weapons: ["Longbow", "Heavy Crossbow", "Shortbow"], shield: 0, ranged: true,
+    bonus: c => [entry("Steady Aim", `The ${c.who} has Advantage on its next attack roll this turn. It can't use this if it has moved this turn, and its Speed is 0 until the turn ends.`)] },
+  defender: { label: "Defender", abil: [3, 0, 3, 0, 1, 0], saves: ["str", "con"], skills: ["Athletics"], weapons: ["Longsword", "Warhammer"], shield: 1,
+    reactions: c => [entry("Protection", `When a creature the ${c.who} can see attacks an ally within 5 feet of it, the ${c.who} imposes Disadvantage on that attack roll.`)] },
+  leader: { label: "Leader", abil: [2, 0, 2, 0, 1, 3], saves: ["wis", "cha"], skills: ["Intimidation", "Persuasion"], weapons: ["Longsword", "Rapier"], shield: 0.5,
+    bonus: c => [entry("Rally", `One ally the ${c.who} can see within 30 feet gains ${c.roll(1, 6, c.pb)} Temporary Hit Points.`, "3/Day")] },
+  caster: { label: "Caster", abil: [-1, 2, 1, 3, 1, 0], saves: ["int", "wis"], skills: ["Arcana", "Perception"], weapons: [], shield: 0 }
+};
+
+export const THEMES = [["random", "Random"], ["fire", "Fire"], ["frost", "Frost"], ["storm", "Storm"], ["necro", "Necromancy"], ["heal", "Healing"], ["support", "Support"], ["control", "Control"]];
+const HEALS = /regains? (a number of )?(\d|Hit Points)/i;
+const MATCH = {
+  fire: s => /\bFire damage/.test(s.text) || /\b(fire|flam|burn)/i.test(s.name),
+  frost: s => /\bCold damage/.test(s.text) || /\b(frost|ice|sleet)\b/i.test(s.name),
+  storm: s => /\b(Lightning|Thunder) damage/.test(s.text) || /\b(lightning|thunder|storm|gust|wind)/i.test(s.name),
+  necro: s => /\bNecrotic damage/.test(s.text) || (s.school === "Necromancy" && !HEALS.test(s.text)),
+  heal: s => HEALS.test(s.text) && !/\bNecrotic damage/.test(s.text),
+  support: s => (s.school === "Abjuration" || s.school === "Enchantment" || s.school === "Transmutation") && /Advantage|Temporary Hit Points|bonus to|Resistance|add(s)? (a )?d4/i.test(s.text),
+  control: s => /(Restrained|Prone|Stunned|Paralyzed|Frightened|Incapacitated|Charmed|Blinded) condition|Difficult Terrain/.test(s.text)
+};
+const BURST = { fire: "Fire", frost: "Cold", storm: "Lightning", necro: "Necrotic", heal: "Radiant" };
+export const themeSpells = (spells, theme) => (MATCH[theme] ? spells.filter(s => MATCH[theme]({ name: s.name || "", text: s.text || "", school: s.school || "" })) : spells.slice());
+export const spellCap = cr => clamp(Math.ceil((cr + 2) / 2), 1, 9);
+
+const pickOne = (list, rng) => list[Math.floor(rng() * list.length)];
+function take(list, n, rng) { const pool = list.slice(), out = []; while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]); return out; }
+export function rollArmor(weights, rng = Math.random) {
+  const list = Object.entries(weights || {}).filter(([k, v]) => ARMORS[k] && v > 0), total = list.reduce((s, [, v]) => s + Number(v), 0);
+  if (!total) return "None";
+  let r = rng() * total; for (const [k, v] of list) { r -= v; if (r < 0) return k; }
+  return list[list.length - 1][0];
+}
+
+// Spells per day, as 2024 stat blocks list them: cantrips At Will, then 2/Day and 1/Day.
+function spellList(spells, theme, cr, rng) {
+  const pool = themeSpells(spells, theme), top = spellCap(cr);
+  const at = take(pool.filter(s => s.level === 0), 3, rng);
+  const high = take(pool.filter(s => s.level > 0 && s.level >= top - 1 && s.level <= top), cr >= 2 ? 1 : 0, rng);
+  const low = take(pool.filter(s => s.level > 0 && s.level <= top && !high.includes(s)), cr >= 4 ? 3 : 2, rng);
+  const two = low, one = high;
+  return [["At Will", at], ["2/Day each", two], ["1/Day each", one]].filter(x => x[1].length).map(([k, l]) => `${k}: ${l.map(s => s.name).sort().join(", ")}`);
+}
+
+// Species traits that matter in a fight, copied as written.
+const SKIP = /^(Trance|Skillful|Versatile|Resourceful|Darkvision|Stonecunning|Gnomish Lineage|Elven Lineage|Fiendish Legacy|Keen Senses|Draconic Ancestry)$/i;
+const FIGHTS = /advantage|resistance|bonus action|reaction|magic action|hit point|damage|condition|speed|move/i;
+function speciesBits(sp) {
+  if (!sp) return { traits: [], speed: 30, size: "Medium", dark: 0 };
+  const p = parseSpecies(sp), fact = k => (p.facts.find(f => f.k.toLowerCase() === k) || {}).v || "";
+  const dv = p.traits.find(t => t.name === "Darkvision"), dm = dv && /(\d+) f(ee|oo)t/i.exec(dv.body);
+  return {
+    traits: p.traits.filter(t => !SKIP.test(t.name) && t.level <= 1 && FIGHTS.test(t.body) && t.body.length < 600).slice(0, 3).map(t => entry(t.name, t.body)),
+    speed: parseInt(sp.speed || fact("speed"), 10) || 30, size: /^small/i.test(String(sp.size || fact("size"))) ? "Small" : "Medium", dark: dm ? Number(dm[1]) : 0
+  };
+}
+// Species in the rules, plus goblinoids taken from their stat blocks when the rules have no such species.
+export function templates(library) {
+  const out = (library.species || []).map(s => ({ name: s.name, species: s }));
+  [["Goblin", "goblin warrior"], ["Hobgoblin", "hobgoblin warrior"]].forEach(([name, mon]) => {
+    if (out.some(t => t.name.toLowerCase() === name.toLowerCase())) return;
+    const m = (library.monsters || []).find(x => x.name.toLowerCase() === mon); if (m) out.push({ name, mon: m });
+  });
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const AB = ["str", "dex", "con", "int", "wis", "cha"];
+const SKILL_AB = { Athletics: 0, Acrobatics: 1, Stealth: 1, Arcana: 3, Perception: 4, Intimidation: 5, Persuasion: 5 };
+const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
+const dice = (n, d, flat) => `${Math.max(1, Math.floor(n * (d + 1) / 2 + flat))} (${n}d${d}${flat ? ` ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}` : ""})`;
+const COUNT = ["", "one", "two", "three", "four"];
+
+// opts: { template, role, cr, armor: {name: weight}, theme, balance, name }
+export function makeFoe(library, opts, rng = Math.random) {
+  const role = ROLES[opts.role] || ROLES.warrior, ci = Math.max(0, GEN_CRS.indexOf(String(opts.cr))), cr = crNum(ci);
+  const [pb, expAc, , atk] = TABLE[ci], dpr = TABLE[ci][4];
+  const t = opts.template || {}, sp = t.mon ? { traits: (t.mon.bonus || []).slice(0, 1), speed: parseInt(t.mon.speed, 10) || 30, size: t.mon.size || "Small", dark: 60 } : speciesBits(t.species);
+  const mainMod = clamp(atk - pb, 0, 8);
+  const scores = role.abil.map(a => clamp(10 + (a >= 3 ? mainMod : a) * 2 + (a >= 3 ? 1 : 0), 6, 26)), mods = scores.map(abilMod);
+  const worn = rollArmor(opts.armor, rng), shield = rng() < role.shield;
+  const [base, maxDex] = ARMORS[worn], ac = base + Math.min(mods[1], maxDex) + (shield ? 2 : 0);
+
+  const balance = opts.balance !== false, acSteps = (ac - expAc) / 2;
+  const hp = Math.max(1, Math.round(lerp(2, ci - (balance ? acSteps : 0))));
+  const attacks = cr >= 11 ? 3 : cr >= 2 ? 2 : 1;
+  const who = String(opts.name || role.label).toLowerCase().replace(/\s+\d+$/, "");
+  const ctx = { who, pb, level: Math.max(1, Math.ceil(cr)), roll: (n, d, f) => dice(n, d, f) };
+
+  const actions = [], per = dpr / attacks;
+  const swing = (wname, mod) => {
+    const w = W[wname], far = typeof w[3] === "string", die = w[1];
+    const n = Math.max(1, Math.round((per - mod) / ((die + 1) / 2)));
+    return entry(wname, `${far ? "Ranged" : "Melee"} Attack Roll: ${sgn(mod + pb)}, ${far ? "range" : "reach"} ${w[3]} ft. Hit: ${dice(n, die, mod)} ${w[2]} damage.`);
+  };
+  let spellEntry = null, mainName;
+  if (opts.role === "caster") {
+    const type = BURST[opts.theme] || "Force", mod = mods[3], n = Math.max(1, Math.round((per - mod) / 5.5));
+    mainName = "Arcane Burst";
+    actions.push(entry(mainName, `Melee or Ranged Attack Roll: ${sgn(mod + pb)}, reach 5 ft. or range 120 ft. Hit: ${dice(n, 10, mod)} ${type} damage.`));
+    const lines = spellList(library.spells || [], opts.theme, cr, rng);
+    if (lines.length) spellEntry = entry("Spellcasting", `The ${who} casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC ${8 + pb + mod}, ${sgn(pb + mod)} to hit with spell attacks):\n${lines.join("\n")}`);
+  } else {
+    const main = pickOne(role.weapons, rng), w = W[main], mod = w[4] ? Math.max(mods[0], mods[1]) : mods[0];
+    mainName = main; actions.push(swing(main, mod));
+    const side = role.ranged ? "Shortsword" : "Shortbow";
+    actions.push(swing(side, role.ranged ? mods[1] : Math.max(mods[0], mods[1])));
+  }
+  if (attacks > 1) actions.unshift(entry("Multiattack", `The ${who} makes ${COUNT[attacks]} ${mainName} attacks.`));
+  if (spellEntry) actions.push(spellEntry);
+
+  // The CR the numbers add up to: defence from HP and AC, offence from damage and attack bonus.
+  const def = place(2, hp) + acSteps, off = place(4, dpr) + (mainMod + pb - atk) / 2;
+  const real = clamp(Math.round((def + off) / 2), 0, TABLE.length - 1);
+  const shownCr = balance && Math.abs(real - ci) <= 1 ? String(opts.cr) : GEN_CRS[real];
+
+  const saves = {}; role.saves.forEach(a => { saves[a] = mods[AB.indexOf(a)] + pb; });
+  const skills = {}; role.skills.forEach(k => { skills[k] = mods[SKILL_AB[k]] + pb; });
+  const passive = 10 + (skills.Perception != null ? skills.Perception : mods[4]);
+  return {
+    name: opts.name || `${t.name || "Humanoid"} ${role.label}`, type: "Humanoid", size: sp.size, ac,
+    acNote: [worn === "None" ? "" : worn, shield ? "Shield" : ""].filter(Boolean).join(", "), hp, init: mods[1], speed: `${sp.speed} ft.`, abil: scores, saves, skills,
+    senses: (sp.dark ? `Darkvision ${sp.dark}, ` : "") + `Passive Perception ${passive}`, langs: "Common",
+    cr: shownCr, xp: crXp(shownCr), pb: TABLE[GEN_CRS.indexOf(shownCr)][0], gear: [worn === "None" ? "" : worn, shield ? "Shield" : "", opts.role === "caster" ? "" : mainName].filter(Boolean).join(", "),
+    traits: sp.traits, actions, bonus: (role.bonus ? role.bonus(ctx) : []).concat(), reactions: role.reactions ? role.reactions(ctx) : [], custom: true
+  };
+}
+export function makeFoes(library, opts, count, rng = Math.random) {
+  const n = clamp(Math.round(count) || 1, 1, 12), t = opts.template || {}, role = ROLES[opts.role] || ROLES.warrior;
+  const base = `${t.name || "Humanoid"} ${role.label}`;
+  return Array.from({ length: n }, (_, i) => makeFoe(library, { ...opts, name: n > 1 ? `${base} ${i + 1}` : base }, rng));
+}
