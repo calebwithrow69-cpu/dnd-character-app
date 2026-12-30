@@ -100,7 +100,7 @@ export function renderBestiary(app, s) {
     <div class="panel"><div class="panel-head bst-head"><h2>${list.length} ${list.length === 1 ? "creature" : "creatures"}</h2><span class="bst-row">
       <select class="f bst-sort" data-dmf="b-sort" aria-label="Sort by">${bs.SORTS.map(o => opt(o[0], o[1], ui.sort)).join("")}</select>
       <button class="btn sm" data-a="dmBDir" aria-label="${ui.desc ? "Descending" : "Ascending"}">${ui.desc ? "\u2193" : "\u2191"}</button>
-      <button class="btn sm" data-a="dmBDraw"${list.length ? "" : " disabled"}>Draw 3</button><button class="btn sm" data-a="dmCreatureNew">New</button><button class="btn sm" data-a="dmGenOpen"${lib ? "" : " disabled"}>Generate</button></span></div>
+      <button class="btn sm" data-a="dmBDraw"${list.length ? "" : " disabled"}>Draw 3</button><button class="btn sm" data-a="dmCreatureNew">New</button></span></div>
       <div class="panel-body flush">${shown.length ? shown.map(m => row(s, m, top, live)).join("") : `<p class="sub2 bst-none">${empty}</p>`}</div></div>
     ${list.length > shown.length ? `<button class="btn block" data-a="dmMore">Show more (${list.length - shown.length})</button>` : ""}
   </div>${wide() ? pane(app, s, list) : ""}</div>`;

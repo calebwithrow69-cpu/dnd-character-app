@@ -2,11 +2,31 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.24";
+export const VERSION = "0.2.25";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.25",
+    date: "2026-12-30",
+    stage: "Beta",
+    blurb: "DM Studio.",
+    groups: [
+      { title: "DM Studio", items: [
+        "Make enemies in the Studio tab.",
+        "Give enemies a name, or use random names.",
+        "Change AC, HP, weapons and traits.",
+        "See each change in the live stat block.",
+        "Undo, redo and copy enemies.",
+        "Save and load versions of an enemy.",
+        "Separate laptop and phone layouts.",
+        "Change or delete saved enemies.",
+        "Heavy armor at low CR keeps at least half the HP. Fixed.",
+        "Saved stat blocks keep their line breaks. Fixed."
+      ] }
+    ]
+  },
   {
     v: "0.2.24",
     date: "2026-12-30",

@@ -5,6 +5,7 @@
 //   combat   the running fight, or null
 // Nothing here touches characters. ASCII only.
 
+import { MAX_VERS } from "./monver.js";
 import { newHit, cleanHit } from "./tvfx.js";
 import { cleanFx } from "./monfx.js";
 import { cleanUse, cleanCounters } from "./montrack.js";
@@ -16,6 +17,8 @@ export const CODE_PREFIX = "CRP1.";
 const num = (v, lo, hi, d = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const txt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
 const uid = () => Math.random().toString(36).slice(2, 10);
+// Stat block text keeps its line breaks (spell lists are written one line per use).
+const long = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
 const AB = ["str", "dex", "con", "int", "wis", "cha"];
 
 // ---------------------------------------------------------------- 2024 DMG XP budget (per character)
@@ -503,7 +506,7 @@ export const guessHp = (hd, level, conMod = 1) => { const h = num(hd, 4, 20, 8),
 export const MAX_MONS = 60;
 export function cleanMon(m) {
   if (!m || typeof m !== "object" || !txt(m.name, 60) || !Array.isArray(m.abil) || m.abil.length !== 6) return null;
-  const ents = l => (Array.isArray(l) ? l : []).slice(0, 40).map(e => ({ n: txt(e && e.n, 80), d: txt(e && e.d, 4000), ...(e && e.u ? { u: txt(e.u, 40) } : {}) })).filter(e => e.n || e.d);
+  const ents = l => (Array.isArray(l) ? l : []).slice(0, 40).map(e => ({ n: txt(e && e.n, 80), d: long(e && e.d, 4000), ...(e && e.u ? { u: txt(e.u, 40) } : {}) })).filter(e => e.n || e.d);
   const o = { ...m };
   o.id = txt(m.id, 40) || "u-" + uid(); o.name = txt(m.name, 60);
   o.abil = m.abil.map(x => num(x, 1, 30, 10)); o.hp = num(m.hp, 1, 99999, 1); o.ac = num(m.ac, 0, 60, 10); o.xp = num(m.xp, 0, 1e8, 0);
@@ -511,8 +514,15 @@ export function cleanMon(m) {
   if (m.presets) o.presets = cleanFx(m.presets); // effects of its own, offered first under Conditions; `start` names the ones that are on from the start
   if (m.counters) o.counters = cleanCounters(m.counters);
   if (m.start) o.start = (Array.isArray(m.start) ? m.start : []).map(n => txt(n, 30)).filter(Boolean).slice(0, 12);
+  if (m.vers) o.vers = cleanVers(m.vers); else delete o.vers;
   return o;
 }
+// Studio versions of one enemy: each holds a full copy without its own id or versions (js/monver.js).
+const cleanVers = list => (Array.isArray(list) ? list : []).map(v => {
+  const c = v && v.m && cleanMon({ ...v.m, vers: null }); if (!c) return null;
+  const { id, ...m } = c;
+  return { id: txt(v.id, 24) || uid(), name: txt(v.name, 40) || "Version", at: num(v.at, 0, 4e12, 0), m, ...(v.auto ? { auto: true } : {}) };
+}).filter(Boolean).slice(0, MAX_VERS + 1);
 // Add a flat bonus to every attack roll and damage roll written in an action's text: "Attack Roll: +7" and "11 (2d6 + 4) Slashing damage".
 export function bakeBonus(text, atk, dmg) {
   let t = String(text || "");
@@ -523,7 +533,7 @@ export function bakeBonus(text, atk, dmg) {
 }
 export function customFrom(mon, row, atk, dmg) {
   const cp = JSON.parse(JSON.stringify(mon)), bk = l => (l || []).map(e => ({ ...e, d: bakeBonus(e.d, atk, dmg) }));
-  cp.id = "u-" + uid(); cp.name = row.name; cp.hp = row.hp; cp.ac = row.ac; cp.hpRoll = ""; cp.init = row.bonus;
+  delete cp.vers; cp.id = "u-" + uid(); cp.name = row.name; cp.hp = row.hp; cp.ac = row.ac; cp.hpRoll = ""; cp.init = row.bonus;
   cp.actions = bk(cp.actions); cp.bonus = bk(cp.bonus); cp.reactions = bk(cp.reactions); cp.legendary = bk(cp.legendary); cp.custom = true;
   return cleanMon(cp);
 }

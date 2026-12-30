@@ -6,8 +6,10 @@ import { groupKey, normType } from "./tvfx.js";
 import { dmUiDefault, setConfirm, monsterIndex, rewardPlan, rewardTable, rewardEach } from "./views/dmmode.js";
 import { runSel, RES_STEPS, resOf, playersIn } from "./views/dmrun.js";
 import { found, bestUi, wide } from "./views/bestiary.js";
-import { genDefault, oddsText } from "./views/foegen.js";
-import { templates, makeFoes } from "./foegen.js";
+import { oddsText, studioState, picked, weaponsFor, traitRows } from "./views/studioparts.js";
+import { WIDE } from "./views/studio.js";
+import * as ver from "./monver.js";
+import * as fg from "./foegen.js";
 import { sample, buildGroup } from "./bestiary.js";
 import { parseAction } from "./dmattacks.js";
 import * as mf from "./monfx.js";
@@ -26,6 +28,39 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const snap = () => { const cb = S() && S().d.combat; if (!cb) return; UNDO.push(JSON.stringify({ round: cb.round, turn: cb.turn, started: cb.started, rows: cb.rows })); if (UNDO.length > 40) UNDO.shift(); if (S().ui) S().ui.undoN = UNDO.length; };
   const persist = () => { if (!dm.save(S().d)) toast("Storage full. Export a backup"); };
   const redraw = () => { persist(); render(); };
+  // One change to the enemy open in Studio. A saved enemy is stored at once. A name change waits to redraw so the next tap lands.
+  const studioKeep = (g, m) => { if (g.out.includes(m)) m.changed = true; else persist(); };
+  const change = (f, draw = true) => {
+    const s = S(), g = s.ui.gen, m = picked(s); if (!m) return;
+    const before = JSON.stringify(ver.body(m)); if (f(m) === false || JSON.stringify(ver.body(m)) === before) return;
+    g.undo.push(before); if (g.undo.length > 30) g.undo.shift();
+    g.redo = []; g.prev = before; studioKeep(g, m);
+    if (draw) render();
+  };
+  // Undo and Redo: move one snapshot from one list to the other.
+  const travel = (from, to) => {
+    const s = S(), g = s.ui.gen, m = g && picked(s); if (!m || !g[from].length) return;
+    const now = JSON.stringify(ver.body(m)); g[to].push(now); g.prev = now;
+    ver.putBody(m, JSON.parse(g[from].pop())); studioKeep(g, m); render();
+  };
+  // Open an enemy in Studio. Its state at this moment is what changed lines are compared with.
+  const openEnemy = id => {
+    const g = studioState(S()); Object.assign(g, { sel: id, q: "", undo: [], redo: [], prev: "", tab: "edit", vname: "", vtrash: null, enter: "open" });
+    g.base = JSON.stringify(ver.body(picked(S()) || {})); S().ui.lastCrit = false; render(); window.scrollTo(0, 0);
+  };
+  // A version needs a saved enemy: a new one is saved first.
+  const savedEnemy = () => {
+    const s = S(), m = picked(s); if (!m) return null;
+    if (s.ui.gen.out.includes(m) && !keep([m])) return null;
+    return picked(s);
+  };
+  // Move new enemies into the saved list. The id stays, so the open enemy stays open.
+  const keep = list => {
+    const s = S(), g = s.ui.gen;
+    if (s.d.mons.length + list.length > dm.MAX_MONS) { toast(`The limit is ${dm.MAX_MONS} saved enemies`); return 0; }
+    const made = list.map(m => { const { changed, ...rest } = m; return dm.cleanMon(rest); }).filter(Boolean);
+    s.d.mons.push(...made); g.out = g.out.filter(m => !list.includes(m)); persist(); render(); return made.length;
+  };
   const findPick = el => S().d.enc.picks.find(x => x.cid === el.dataset.id && !!x.boss === (el.dataset.boss === "1"));
   const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 3500); return false; };
   const rewardRefresh = s => { const t = document.getElementById("dm-rw-tbl"), o = document.getElementById("dm-rw-out"); if (!t || !o) return; const p = rewardPlan(s.d); t.innerHTML = rewardTable(p, s.d); o.innerHTML = rewardEach(p, s); };
@@ -118,6 +153,19 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   if (typeof document !== "undefined" && !window.__dmInit) {
     window.__dmInit = true;
     const rowOf = el => { const cb = APP.dmm && APP.dmm.d.combat; return cb && cb.rows.find(r => r.id === el.dataset.id); };
+    // Studio: the layout follows the window width, and Ctrl or Cmd with Z or Y undoes and redoes outside a text field.
+    if (typeof matchMedia === "function") matchMedia(WIDE).addEventListener("change", () => { if (APP.screen === "dmmode" && APP.dmm && APP.dmm.ui.tab === "studio") render(); });
+    document.addEventListener("keydown", e => {
+      const k = String(e.key).toLowerCase(), g = APP.dmm && APP.dmm.ui.gen;
+      if (!(e.ctrlKey || e.metaKey) || (k !== "z" && k !== "y") || APP.screen !== "dmmode" || APP.modal || !g || !g.sel || APP.dmm.ui.tab !== "studio") return;
+      if (e.target && e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault(); document.querySelector(`[data-a="${k === "y" || e.shiftKey ? "dmStRedo" : "dmStUndo"}"]`)?.click();
+    });
+    // Studio trait search: only the results are drawn again, so the field keeps focus.
+    document.addEventListener("input", e => {
+      const t = e.target; if (!t || t.id !== "st-q" || !APP.dmm || !APP.dmm.ui.gen) return;
+      APP.dmm.ui.gen.q = t.value; const box = document.getElementById("st-results"); if (box) box.innerHTML = traitRows(APP, t.value);
+    });
     // Initiative boxes (the sheet and the list): every keystroke goes to the fight and is saved, so the table screen follows as you type.
     document.addEventListener("input", e => {
       const a = e.target; if (a && a.id === "dm-wamt" && APP.dmm) APP.dmm.ui.amt = a.value;
@@ -298,7 +346,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmCtrDel(el) { const r = sel(); if (!r) return; r.ctr = (r.ctr || []).filter(c => c.n !== el.dataset.n); if (r.use) delete r.use["c:" + el.dataset.n]; redraw(); },
     // ---- interactive stat block
     sbRoll(el) {
-      const d = el.dataset, s = S(), u = s.ui, cb = s.d.combat, r = (d.r && cb ? cb.rows.find(x => x.id === d.r) : null) || (d.r && APP.char && (APP.char.summons || []).find(x => x.id === d.r)) || null, m = mf.modsOf(r || { conds: [], fx: [] }), who = r ? r.name : (monsterIndex(APP).get(d.mid) || {}).name || "Creature";
+      const d = el.dataset, s = S(), u = s.ui, cb = s.d.combat, r = (d.r && cb ? cb.rows.find(x => x.id === d.r) : null) || (d.r && APP.char && (APP.char.summons || []).find(x => x.id === d.r)) || null, m = mf.modsOf(r || { conds: [], fx: [] }), who = r ? r.name : (monsterIndex(APP).get(d.mid) || (u.gen && u.gen.out.find(x => x.id === d.mid)) || {}).name || "Creature";
       const key = d.k === "atk" ? "atk" : d.k === "save" ? "save." + d.ab : d.k === "check" ? "check." + d.ab : d.k === "skill" ? "check." + (d.ab || SKILL_AB[d.l] || "str") : d.k === "init" ? "init" : "";
       if (d.k === "dmg") {
         const fx = m.dmg, f = /^(\d*d\d+)([+-]\d+)?$/.exec(String(d.d || "")), crit = !!u.lastCrit;
@@ -437,7 +485,12 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       else if (f.startsWith("g-")) {
         const g = s.ui.gen, k = f.slice(2); if (!g) return;
         if (k.startsWith("a:")) { g.armor[k.slice(2)] = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0)); const o = document.getElementById("gen-odds"); if (o) o.textContent = oddsText(g.armor); }
-        else { g[k] = el.value; g.out = []; render(); }
+        else if (k === "title") g.title = el.value;
+        else if (k === "name") { const name = el.value.trim(); if (name) change(m => { m.name = name.slice(0, 60); }, false); }
+        else if (k === "vname") g.vname = el.value;
+        else if (k === "ac" || k === "hp") { if (el.value.trim() !== "") change(m => fg.setNumber(m, k, Number(el.value)), false); }
+        else if (k.startsWith("w:")) { const w = weaponsFor(APP).find(x => x.name === el.value); if (w) change(m => fg.setWeapon(m, Number(k.slice(2)), w)); }
+        else { g[k] = el.value; render(); }
       }
       else if (f.startsWith("b-")) { s.ui[f.slice(2)] = el.value; s.ui.limit = 40; render(); }
       else if (f === "rwxp" || f === "rwgp") rwLive(el, false);
@@ -453,20 +506,58 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmEncClear() { S().d.enc.picks = []; redraw(); },
     dmEncToCombat() { const s = S(); dm.addEncounterToCombat(s.d); dm.rollNew(s.d.combat); s.ui.tab = "combat"; s.ui.csub = "run"; redraw(); },
     dmCreatureNew() { openModal({ type: "dmCreature", id: "" }); },
-    dmGenOpen() { const u = S().ui; if (!u.gen) u.gen = genDefault(); openModal({ type: "dmGen" }); },
     dmGenArmor() { const g = S().ui.gen; g.armorOpen = !g.armorOpen; },
-    dmGenBalance() { const g = S().ui.gen; g.balance = !g.balance; g.out = []; render(); },
+    dmGenBalance() { const g = S().ui.gen; g.balance = !g.balance; render(); },
+    dmGenNames() { const g = S().ui.gen; g.randomNames = !g.randomNames; render(); },
+    // A new batch replaces the enemies that were not changed. Changed ones stay.
     dmGenRun() {
-      const g = S().ui.gen, template = templates(APP.library).find(t => t.name === g.template);
-      g.out = makeFoes(APP.library, { ...g, template }, g.count); g.armorOpen = false; render();
-      const first = document.querySelector(".gen-foe"); if (first) first.scrollIntoView({ block: "start" });
+      const g = studioState(S()), template = fg.templates(APP.library).find(t => t.name === g.template);
+      const made = fg.makeFoes(APP.library, { ...g, template }, g.count).map(m => ({ ...m, id: "d-" + Math.random().toString(36).slice(2, 10) }));
+      g.out = g.out.filter(m => m.changed).concat(made); g.armorOpen = false; g.sel = ""; g.enter = "made"; render();
     },
     dmGenSave() {
       const s = S(), g = s.ui.gen; if (!g.out.length) return;
-      if (s.d.mons.length + g.out.length > dm.MAX_MONS) { toast(`Custom monster limit is ${dm.MAX_MONS}`); return; }
-      const made = g.out.map(m => dm.cleanMon({ ...m, id: "" })).filter(Boolean);
-      s.d.mons.push(...made); g.out = []; closeModal(); persist(); render(); toast(`${made.length} saved to Mine`);
+      const n = keep(g.out); if (n) toast(`${n} ${n === 1 ? "enemy" : "enemies"} saved`);
     },
+    dmStSave() { const m = picked(S()); if (m && keep([m])) toast("Enemy saved"); },
+    dmStOpen(el) { openEnemy(el.dataset.id); },
+    dmStClose() { const g = S().ui.gen; g.sel = ""; g.enter = "close"; render(); },
+    dmStTab(el) { const g = S().ui.gen; if (g.tab === el.dataset.v) return; g.tab = el.dataset.v; g.enter = "tab"; render(); window.scrollTo(0, 0); },
+    dmStUndo() { travel("undo", "redo"); },
+    dmStRedo() { travel("redo", "undo"); },
+    dmStStep(el) { const [k, n] = el.dataset.v.split(":"); change(m => fg.setNumber(m, k, m[k] + Number(n))); },
+    dmStCopy() {
+      const s = S(), m = picked(s); if (!m) return;
+      if (s.d.mons.length >= dm.MAX_MONS) { toast(`The limit is ${dm.MAX_MONS} saved enemies`); return; }
+      const made = dm.cleanMon({ ...ver.body(m), id: "u-" + Math.random().toString(36).slice(2, 10), name: `${m.name.slice(0, 55)} copy` });
+      s.d.mons.push(made); persist(); openEnemy(made.id); toast("Copy saved");
+    },
+    dmVerSave() {
+      const g = S().ui.gen, m = savedEnemy(); if (!m) return;
+      const v = ver.addVersion(m, g.vname); if (!v) return;
+      g.vname = ""; g.newVer = v.id; redraw(); toast("Version saved");
+    },
+    dmVerLoad(el) { change(m => (ver.loadVersion(m, el.dataset.id) ? undefined : false)); },
+    dmVerDelete(el) {
+      const g = S().ui.gen, m = picked(S()), t = m && ver.removeVersion(m, el.dataset.id); if (!t) return;
+      g.vtrash = { mid: m.id, t }; redraw();
+    },
+    dmVerRestore() {
+      const g = S().ui.gen, m = picked(S()); if (!m || !g.vtrash || g.vtrash.mid !== m.id) return;
+      if (!ver.restoreVersion(m, g.vtrash.t)) { toast("Delete a version first"); return; }
+      g.vtrash = null; redraw();
+    },
+    dmStUnweapon(el) { change(m => fg.setWeapon(m, Number(el.dataset.v), null)); },
+    dmStRemove(el) { const [sec, i] = el.dataset.v.split(":"); change(m => m[sec].splice(Number(i), 1)); },
+    dmStTrait(el) {
+      const t = fg.traitLibrary(APP.library).find(x => x.n === el.dataset.v); if (!t) return;
+      change(m => { if (!fg.addTrait(m, t)) { toast("This enemy has that trait"); return false; } });
+    },
+    dmStDelete(el) {
+      const d = S().d, g = studioState(S()), i = d.mons.findIndex(m => m.id === el.dataset.id); if (i < 0) return;
+      g.trash = { m: d.mons[i], i }; d.mons.splice(i, 1); if (g.sel === el.dataset.id) g.sel = ""; redraw();
+    },
+    dmStRestore() { const d = S().d, g = S().ui.gen; if (!g.trash) return; d.mons.splice(g.trash.i, 0, g.trash.m); g.trash = null; redraw(); },
     dmCreatureEdit(el) { openModal({ type: "dmCreature", id: el.dataset.id }); },
     dmCreatureSave(el) {
       const c = dm.sanitizeCreature({ id: el.dataset.id || undefined, name: val("dc-n"), cr: val("dc-cr"), xp: val("dc-xp"), hp: val("dc-hp"), ac: val("dc-ac"), init: val("dc-in"), note: val("dc-nt") });

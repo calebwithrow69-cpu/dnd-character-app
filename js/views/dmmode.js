@@ -8,15 +8,16 @@ import { renderDmRun, resChips, pane } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
 import { renderBestiary, bestUi, markBox } from "./bestiary.js";
-import { genModal } from "./foegen.js";
+import { renderStudio } from "./studio.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey, DTYPES, DTYPE_LIST } from "../tvfx.js";
 import { portrait } from "./dmview.js";
 
 export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", ...bestUi(), limit: 40, cview: "work", add: false, qty: {}, pcOff: [] });
 const PEOPLE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2 .6 3.3 2.4 3.6 6"/></svg>`;
+const ANVIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13c0 3-2.5 5-6 5v3l2 3H8l2-3v-3C6.5 11 4 9 3 7h5zM6 20h13"/></svg>`;
 const TV = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`;
-export const DM_TABS = [["combat", "Combat", ICONS.sword], ["bestiary", "Bestiary", ICONS.book], ["party", "Party", PEOPLE]];
+export const DM_TABS = [["combat", "Combat", ICONS.sword], ["bestiary", "Bestiary", ICONS.book], ["studio", "Studio", ANVIL], ["party", "Party", PEOPLE]];
 // Combat sub-tabs. Run is the live workspace; the others were top-level tabs before.
 export const COMBAT_SUBS = [["run", "Fight"], ["xp", "XP results"]];
 const OLD_TAB = { encounters: "run", rewards: "xp" };
@@ -66,7 +67,7 @@ export function renderDmMode(app) {
   if (!DM_TABS.some(t => t[0] === ui.tab)) ui.tab = "combat";
   if (!COMBAT_SUBS.some(t => t[0] === ui.csub)) ui.csub = "run";
   if (ui.csub === "xp" && !d.combat) ui.csub = "run";
-  const body = { party: partyTab, combat: combatTab, bestiary: renderBestiary }[ui.tab](app, s);
+  const body = { party: partyTab, combat: combatTab, bestiary: renderBestiary, studio: renderStudio }[ui.tab](app, s);
   const cards = Object.values(d.party), avg = cards.length ? Math.round(cards.reduce((a, c) => a + c.level, 0) / cards.length * 10) / 10 : null;
   const xp = dm.encounterXp(d);
   return `<div class="sheetview dmview">
@@ -231,7 +232,6 @@ export function renderDmModal(app) {
   if (!s) return "";
   if (m.type === "dmRow") return rowModal(s, m);
   if (m.type === "dmCreature") return creatureModal(s, m);
-  if (m.type === "dmGen") return genModal(app, s);
   if (m.type === "dmMon") return monModal(app, s, m);
   if (m.type === "dmPc") return pcModal(app, s, m);
   if (m.type === "dmInit") return initModal(s);

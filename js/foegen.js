@@ -4,6 +4,7 @@
 // and the block carries the CR its numbers add up to.
 import { CRS, crXp, abilMod } from "./dmmode.js";
 import { parseSpecies } from "./species.js";
+import { generateName } from "./namegen.js";
 
 // CR index -> [PB, AC, HP, attack bonus, damage per round], CR 0 to 20.
 const TABLE = [
@@ -36,17 +37,17 @@ const W = {
 const entry = (n, d, u) => (u ? { n, d, u } : { n, d });
 export const ROLES = {
   warrior: { label: "Warrior", abil: [3, 1, 2, 0, 0, 0], saves: ["str", "con"], skills: ["Athletics", "Perception"], weapons: ["Longsword", "Battleaxe", "Warhammer"], shield: 0.5,
-    bonus: c => [entry("Second Wind", `The ${c.who} regains ${c.roll(1, 10, c.level)} Hit Points.`, "1/Day")] },
+    bonus: c => [entry("Second Wind", `The ${c.who} gets back ${c.roll(1, 10, c.level)} Hit Points.`, "1/Day")] },
   brute: { label: "Brute", abil: [3, 1, 3, -1, 0, 0], saves: ["str", "con"], skills: ["Athletics"], weapons: ["Greataxe", "Glaive"], shield: 0,
-    bonus: c => [entry("Reckless", `Until the start of its next turn, the ${c.who} has Advantage on Strength-based attack rolls, and attack rolls against it have Advantage.`)] },
+    bonus: c => [entry("Reckless", `Until the start of its next turn, the ${c.who} has Advantage on attack rolls that use Strength. Attack rolls against it also have Advantage.`)] },
   skirmisher: { label: "Skirmisher", abil: [0, 3, 1, 0, 1, 0], saves: ["dex", "int"], skills: ["Stealth", "Acrobatics"], weapons: ["Scimitar", "Shortsword", "Rapier"], shield: 0,
-    bonus: c => [entry("Cunning Action", `The ${c.who} takes the Dash, Disengage, or Hide action.`)] },
+    bonus: c => [entry("Cunning Action", `The ${c.who} uses the Dash, Disengage, or Hide action.`)] },
   archer: { label: "Archer", abil: [0, 3, 1, 0, 2, 0], saves: ["dex", "wis"], skills: ["Perception", "Stealth"], weapons: ["Longbow", "Heavy Crossbow", "Shortbow"], shield: 0, ranged: true,
-    bonus: c => [entry("Steady Aim", `The ${c.who} has Advantage on its next attack roll this turn. It can't use this if it has moved this turn, and its Speed is 0 until the turn ends.`)] },
+    bonus: c => [entry("Steady Aim", `The ${c.who} has Advantage on its next attack roll in this turn. It cannot use this after it moves. Its Speed is 0 until the turn ends.`)] },
   defender: { label: "Defender", abil: [3, 0, 3, 0, 1, 0], saves: ["str", "con"], skills: ["Athletics"], weapons: ["Longsword", "Warhammer"], shield: 1,
-    reactions: c => [entry("Protection", `When a creature the ${c.who} can see attacks an ally within 5 feet of it, the ${c.who} imposes Disadvantage on that attack roll.`)] },
+    reactions: c => [entry("Protection", `An enemy that the ${c.who} can see attacks an ally within 5 feet. The ${c.who} gives Disadvantage to that attack roll.`)] },
   leader: { label: "Leader", abil: [2, 0, 2, 0, 1, 3], saves: ["wis", "cha"], skills: ["Intimidation", "Persuasion"], weapons: ["Longsword", "Rapier"], shield: 0.5,
-    bonus: c => [entry("Rally", `One ally the ${c.who} can see within 30 feet gains ${c.roll(1, 6, c.pb)} Temporary Hit Points.`, "3/Day")] },
+    bonus: c => [entry("Rally", `The ${c.who} chooses one ally that it can see within 30 feet. That ally gets ${c.roll(1, 6, c.pb)} Temporary Hit Points.`, "3/Day")] },
   caster: { label: "Caster", abil: [-1, 2, 1, 3, 1, 0], saves: ["int", "wis"], skills: ["Arcana", "Perception"], weapons: [], shield: 0 }
 };
 
@@ -123,9 +124,10 @@ export function makeFoe(library, opts, rng = Math.random) {
   const [base, maxDex] = ARMORS[worn], ac = base + Math.min(mods[1], maxDex) + (shield ? 2 : 0);
 
   const balance = opts.balance !== false, acSteps = (ac - expAc) / 2;
-  const hp = Math.max(1, Math.round(lerp(2, ci - (balance ? acSteps : 0))));
+  // Armor never takes more than half the HP of the CR. The block then shows the higher CR.
+  const hp = Math.max(1, Math.round(lerp(2, ci - (balance ? acSteps : 0))), balance ? Math.round(TABLE[ci][2] / 2) : 0);
   const attacks = cr >= 11 ? 3 : cr >= 2 ? 2 : 1;
-  const who = String(opts.name || role.label).toLowerCase().replace(/\s+\d+$/, "");
+  const who = `${t.name || "humanoid"} ${role.label}`.toLowerCase();
   const ctx = { who, pb, level: Math.max(1, Math.ceil(cr)), roll: (n, d, f) => dice(n, d, f) };
 
   const actions = [], per = dpr / attacks;
@@ -140,7 +142,7 @@ export function makeFoe(library, opts, rng = Math.random) {
     mainName = "Arcane Burst";
     actions.push(entry(mainName, `Melee or Ranged Attack Roll: ${sgn(mod + pb)}, reach 5 ft. or range 120 ft. Hit: ${dice(n, 10, mod)} ${type} damage.`));
     const lines = spellList(library.spells || [], opts.theme, cr, rng);
-    if (lines.length) spellEntry = entry("Spellcasting", `The ${who} casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC ${8 + pb + mod}, ${sgn(pb + mod)} to hit with spell attacks):\n${lines.join("\n")}`);
+    if (lines.length) spellEntry = entry("Spellcasting", `The ${who} casts one of these spells. It does not need Material components. Intelligence is its spellcasting ability (spell save DC ${8 + pb + mod}, ${sgn(pb + mod)} to hit with spell attacks):\n${lines.join("\n")}`);
   } else {
     const main = pickOne(role.weapons, rng), w = W[main], mod = w[4] ? Math.max(mods[0], mods[1]) : mods[0];
     mainName = main; actions.push(swing(main, mod));
@@ -163,11 +165,84 @@ export function makeFoe(library, opts, rng = Math.random) {
     acNote: [worn === "None" ? "" : worn, shield ? "Shield" : ""].filter(Boolean).join(", "), hp, init: mods[1], speed: `${sp.speed} ft.`, abil: scores, saves, skills,
     senses: (sp.dark ? `Darkvision ${sp.dark}, ` : "") + `Passive Perception ${passive}`, langs: "Common",
     cr: shownCr, xp: crXp(shownCr), pb: TABLE[GEN_CRS.indexOf(shownCr)][0], gear: [worn === "None" ? "" : worn, shield ? "Shield" : "", opts.role === "caster" ? "" : mainName].filter(Boolean).join(", "),
-    traits: sp.traits, actions, bonus: (role.bonus ? role.bonus(ctx) : []).concat(), reactions: role.reactions ? role.reactions(ctx) : [], custom: true
+    traits: sp.traits, actions, bonus: role.bonus ? role.bonus(ctx) : [], reactions: role.reactions ? role.reactions(ctx) : [], custom: true,
+    gen: { role: opts.role in ROLES ? opts.role : "warrior", species: t.name || "", cr: ci, attacks, who }
   };
 }
 export function makeFoes(library, opts, count, rng = Math.random) {
   const n = clamp(Math.round(count) || 1, 1, 12), t = opts.template || {}, role = ROLES[opts.role] || ROLES.warrior;
   const base = `${t.name || "Humanoid"} ${role.label}`;
-  return Array.from({ length: n }, (_, i) => makeFoe(library, { ...opts, name: n > 1 ? `${base} ${i + 1}` : base }, rng));
+  const own = String(opts.title || "").trim().slice(0, 50);
+  return Array.from({ length: n }, (_, i) => {
+    const random = opts.randomNames && !own ? generateName(t.name || "Human", { seed: Math.floor(rng() * 1e9) }) : "";
+    const name = random || (n > 1 ? `${own || base} ${i + 1}` : own || base);
+    return makeFoe(library, { ...opts, name }, rng);
+  });
+}
+
+// ---- changes to a made enemy
+// Weapons from the rules and the campaign. The built-in list is for rules that have none.
+export function weaponList(library, extra = []) {
+  const seen = new Map();
+  [...((library && library.weapons) || []), ...extra].forEach(w => {
+    const d = /(\d+)d(\d+)/.exec(String(w.dice || "")); if (!w.name || !d) return;
+    const p = `${w.props || ""} ${w.kind || ""} ${w.range || ""}`, ranged = /ammunition|ranged/i.test(p), far = /(\d+)\s*\/\s*(\d+)/.exec(p);
+    seen.set(w.name, { name: w.name, n: +d[1], die: +d[2], type: w.dtype || "Bludgeoning", ranged, range: far ? `${far[1]}/${far[2]}` : ranged ? "80/320" : /\breach\b/i.test(p) ? 10 : 5, finesse: /finesse/i.test(p), two: /two-handed/i.test(p) });
+  });
+  if (!((library && library.weapons) || []).length) Object.entries(W).forEach(([name, w]) => { const ranged = typeof w[3] === "string"; seen.set(name, { name, n: w[0], die: w[1], type: w[2], ranged, range: w[3], finesse: !ranged && !!w[4], two: /Greataxe|Glaive|Longbow|Heavy Crossbow/.test(name) }); });
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+// Damage per hit follows the CR, so a different weapon keeps the CR.
+export function weaponEntry(m, w) {
+  const g = m.gen || {}, ci = g.cr != null ? g.cr : Math.max(0, GEN_CRS.indexOf(String(m.cr)));
+  const attacks = g.attacks || ((m.actions || []).some(a => a.n === "Multiattack") ? 2 : 1);
+  const str = abilMod(m.abil[0]), dex = abilMod(m.abil[1]), mod = w.finesse ? Math.max(str, dex) : w.ranged ? dex : str, pb = m.pb || TABLE[ci][0];
+  const avg = w.n * (w.die + 1) / 2, k = Math.max(1, Math.round((TABLE[ci][4] / attacks - mod) / avg));
+  return entry(w.name, `${w.ranged ? "Ranged" : "Melee"} Attack Roll: ${sgn(mod + pb)}, ${w.ranged ? "range" : "reach"} ${w.range} ft. Hit: ${dice(k * w.n, w.die, mod)} ${w.type} damage.`);
+}
+export const isWeapon = (e, list) => /Attack Roll:/.test(e.d) && list.some(w => w.name === e.n);
+const gearOf = m => String(m.gear || "").split(",").map(x => x.trim()).filter(Boolean);
+// at = index in actions, or -1 to add. w = null removes.
+export function setWeapon(m, at, w) {
+  const old = at >= 0 ? m.actions[at] : null, gear = gearOf(m).filter(x => !old || x !== old.n);
+  if (w) {
+    if (old) m.actions[at] = weaponEntry(m, w);
+    else { const end = m.actions.findIndex(a => a.n === "Spellcasting"); m.actions.splice(end < 0 ? m.actions.length : end, 0, weaponEntry(m, w)); }
+    gear.push(w.name);
+  } else if (old) m.actions.splice(at, 1);
+  m.gear = [...new Set(gear)].join(", ");
+  const i = m.actions.findIndex(a => a.n === "Multiattack");
+  if (i >= 0 && old && m.actions[i].d.includes(` ${old.n} attacks`)) {
+    const next = w ? w.name : (m.actions.find(a => a.n !== "Multiattack" && /Attack Roll:/.test(a.d)) || {}).n;
+    if (next) m.actions[i] = entry("Multiattack", m.actions[i].d.replace(` ${old.n} attacks`, ` ${next} attacks`)); else m.actions.splice(i, 1);
+  }
+}
+export const shieldClash = (m, list) => /Shield/.test(m.acNote || "") && m.actions.some(a => list.some(w => w.two && w.name === a.n));
+
+export const SECTIONS = [["traits", "Trait"], ["bonus", "Bonus Action"], ["reactions", "Reaction"]];
+// Every trait the rules hold: species, role abilities and monster stat blocks. Text is copied as written. One entry for each name.
+const libCache = new WeakMap();
+export function traitLibrary(library) {
+  let out = libCache.get(library); if (out) return out;
+  const seen = new Map(), add = (sec, e, from) => { if (e.n && e.d && !/spellcasting/i.test(e.n) && !seen.has(e.n.toLowerCase())) seen.set(e.n.toLowerCase(), { sec, n: e.n, d: e.d, ...(e.u ? { u: e.u } : {}), from }); };
+  (library.species || []).forEach(s => parseSpecies(s).traits.forEach(t => add("traits", { n: t.name, d: t.body }, s.name)));
+  const humans = [...(library.monsters || [])].sort((a, b) => (String(b.type).toLowerCase() === "humanoid") - (String(a.type).toLowerCase() === "humanoid"));
+  humans.forEach(m => SECTIONS.forEach(([sec]) => (m[sec] || []).forEach(e => add(sec, e, m.name))));
+  out = [...seen.values()].sort((a, b) => a.n.localeCompare(b.n)); libCache.set(library, out); return out;
+}
+export function findTraits(library, q, max = 12) {
+  const k = String(q || "").trim().toLowerCase(), all = traitLibrary(library);
+  return (k ? all.filter(t => `${t.n} ${t.d} ${t.from}`.toLowerCase().includes(k)).sort((a, b) => b.n.toLowerCase().includes(k) - a.n.toLowerCase().includes(k)) : all).slice(0, max);
+}
+export function addTrait(m, t) {
+  const list = m[t.sec] || (m[t.sec] = []); if (list.some(e => e.n === t.n)) return false;
+  list.push(t.u ? { n: t.n, d: t.d, u: t.u } : entry(t.n, t.d)); return true;
+}
+
+// AC and HP set by hand. The written Hit Dice no longer fit a changed HP, so they are removed.
+export function setNumber(m, key, value) {
+  if (!Number.isFinite(value)) return false;
+  const v = Math.round(Math.max(1, Math.min(key === "ac" ? 40 : 9999, value)));
+  if (m[key] === v) return false;
+  m[key] = v; if (key === "hp") m.hpRoll = "";
 }

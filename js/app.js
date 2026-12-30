@@ -380,6 +380,8 @@ function maybeAutoTour() {
 function syncBarHeight() {
   const b = document.querySelector(".stickybar");
   document.documentElement.style.setProperty("--sbar-h", b ? b.offsetHeight + "px" : "0px");
+  const t = document.querySelector(".topbar");
+  document.documentElement.style.setProperty("--top-h", t ? t.offsetHeight + "px" : "0px");
 }
 function syncHelpBtn() {
   const old = document.getElementById("help-btn");
@@ -488,6 +490,11 @@ function syncHistory() {
     else if (!inApp() && !APP.modal && guarded && APP.screen === "home") ownBack();
   } catch (e) { }
 }
+// Panes that scroll by themselves stay where they were. data-keep names the content, so new content starts at the top.
+function keepScroll() {
+  const at = [".st-view", ".st-results"].map(q => { const el = document.querySelector(q); return el && el.scrollTop ? [q, el.dataset.keep || "", el.scrollTop] : null; }).filter(Boolean);
+  return () => at.forEach(([q, key, top]) => { const el = document.querySelector(q); if (el && (el.dataset.keep || "") === key) el.scrollTop = top; });
+}
 function renderOnce() {
   APP.nav = navStep(APP.nav || navBlank(), navHere(APP), APP._navBack); APP._navBack = false;
   persistLevelUp();
@@ -495,7 +502,9 @@ function renderOnce() {
   const ae = document.activeElement, fsel = focusSelector(ae);
   const caret = fsel && isTextish(ae) ? [ae.selectionStart, ae.selectionEnd] : null;
   pendingRender = false;
+  const scrolled = keepScroll();
   renderNow();
+  scrolled();
   maybeStorageIntro();
   maybeAutoTour();
   maybePhys();
