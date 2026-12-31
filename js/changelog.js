@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.26";
+export const VERSION = "0.2.27";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.27",
+    date: "2026-12-30",
+    stage: "Beta",
+    blurb: "Add Gandork in Debug mode.",
+    groups: [
+      { title: "Manage", items: [
+        "Add Gandork shows only in Debug mode.",
+        "Adding again makes a new copy."
+      ] }
+    ]
+  },
   {
     v: "0.2.26",
     date: "2026-12-30",

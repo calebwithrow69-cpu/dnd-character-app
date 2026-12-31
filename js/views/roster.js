@@ -7,7 +7,7 @@ const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 export function renderRoster(app) {
   const all = listCharacters(), living = all.filter(c => !c.dead), dead = all.filter(c => c.dead);
   const tab = app.regTab === "dead" && dead.length ? "dead" : "living";
-  const seedAvailable = app.seedGandork && !all.some(c => c.id === app.seedGandork.id);
+  const seedAvailable = app.seedGandork && app.prefs && app.prefs.debug;
   const rylanAvailable = app.seedRylan && !all.some(c => c.id === app.seedRylan.id);
   const recent = (app.prefs && app.prefs.recent) || {};
   const list = (tab === "dead" ? dead.slice().sort((a, b) => String(b.dead.at || "").localeCompare(String(a.dead.at || "")))

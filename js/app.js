@@ -1723,7 +1723,9 @@ const ACTIONS = {
   },
   importGandork() {
     if (!APP.seedGandork) return;
-    store.saveCharacter(store.normalize(APP.seedGandork, APP.library));
+    const c = store.normalize(APP.seedGandork, APP.library);
+    if (store.listCharacters().some(x => x.id === c.id)) c.id = store.newId(); // never overwrite a saved Gandork
+    store.saveCharacter(c);
     toast("Added Gandork"); render();
   },
   importRylan() {
