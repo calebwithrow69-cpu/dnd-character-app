@@ -3,7 +3,7 @@
 import { esc } from "./ui.js";
 import { reducedMotion } from "./motion.js";
 
-const MS = 1400;
+const MS = 3000;
 let done = null;
 export const endLoading = () => { if (done) done(); };
 export function loading(title, steps) {

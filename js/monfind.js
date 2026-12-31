@@ -39,7 +39,7 @@ export function findMonsters(rows, f) {
   const q = f.q.trim().toLowerCase(), cr = /^cr\s*(\S+)$/.exec(q), lo = f.min === "" ? -1 : crNum(f.min), hi = f.max === "" ? 99 : crNum(f.max);
   const out = rows.filter(({ m, own }) => (f.src === "all" || (f.src === "saved") === own) && crNum(m.cr) >= lo && crNum(m.cr) <= hi
     && (!f.size || String(m.size || "").includes(f.size)) && (!f.type || String(m.type || "").startsWith(f.type))
-    && (cr ? String(m.cr) === cr[1] : !q || `${m.name} ${m.type}`.toLowerCase().includes(q)) && (!f.does.length || (d => f.does.every(k => d.has(k)))(does(m))));
+    && (cr ? String(m.cr) === cr[1] : !q || `${m.name} ${m.type} ${(m.tags || []).join(" ")}`.toLowerCase().includes(q)) && (!f.does.length || (d => f.does.every(k => d.has(k)))(does(m))));
   const name = (a, b) => a.m.name.localeCompare(b.m.name), starts = x => (q && x.m.name.toLowerCase().startsWith(q) ? 0 : 1);
   const by = { name: (a, b) => starts(a) - starts(b) || name(a, b), crlow: (a, b) => crNum(a.m.cr) - crNum(b.m.cr) || name(a, b),
     crhigh: (a, b) => crNum(b.m.cr) - crNum(a.m.cr) || name(a, b), hp: (a, b) => b.m.hp - a.m.hp || name(a, b), ac: (a, b) => b.m.ac - a.m.ac || name(a, b) };
