@@ -58,6 +58,7 @@ Where each rule came from: **[C]** Caleb decided it, with the date if he was ask
 6. **Two kinds of window:** a sheet for choosing or doing, a small centered dialog for a question. List each new one in `js/popupkind.js`. Never use the browser's own pop-ups. [T]
 7. **The same bottom bar on every phone screen:** Character, Notes, Glossary, More. New phone features go in More or a row's menu. [C]
 8. **Animation and sound mark events.** Nothing loops while idle. A tap plays one short, quiet sound, on by default. Both can be turned off, and reduced motion is respected through `js/motion.js`. [C for taps on by default, T for the rest]
+   - Exception: the Studio merge screen may float its two stat blocks while it waits for Merge. [C 2026-12-31]
 
 ## 5. How it talks
 

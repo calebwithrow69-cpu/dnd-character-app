@@ -2,11 +2,26 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.5.3";
+export const VERSION = "0.5.4";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.5.4",
+    date: "2026-12-31",
+    stage: "Beta",
+    blurb: "Studio has one frame, a new Create screen and one monster list.",
+    groups: [{ title: "Studio", items: [
+      "Saved monsters show in every campaign",
+      "Create shows all three ways to start",
+      "Load monster shows the stat block beside the list",
+      "Save and Export are at the top right",
+      "Export: PNG, PDF, monster file, text, print",
+      "Open a monster file on another device",
+      "New loading screen"
+    ] }]
+  },
   {
     v: "0.5.3",
     date: "2026-12-31",

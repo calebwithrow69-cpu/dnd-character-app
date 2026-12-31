@@ -23,7 +23,7 @@ export function restore(g) {
     g.hist = o.hist || {};
     if (!session()?.getItem(OPEN)) return g;
     const has = id => g.out.some(m => m.id === id);
-    ["view", "sel", "tool", "base", "mode", "mx", "find", "visit", "undo", "redo"].forEach(k => { if (o[k] !== undefined) g[k] = o[k]; });
+    ["view", "from", "sel", "tool", "base", "mode", "mx", "find", "visit", "undo", "redo"].forEach(k => { if (o[k] !== undefined) g[k] = o[k]; });
     if (g.sel && !has(g.sel)) g.sel = "";
   } catch (e) { /* a damaged entry is ignored */ }
   return g;
@@ -37,7 +37,7 @@ function write() {
     const out = g.out.filter(m => !m.peek || m.id === g.sel), ids = new Set(out.map(m => m.id));
     const hist = Object.fromEntries(Object.entries(g.hist).filter(([id]) => ids.has(id)));
     if (!out.length && !g.view) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify({ v: 1, out, hist, view: g.view, sel: g.sel, tool: g.tool, base: g.base, mode: g.mode, mx: g.mx, find: g.find, visit: g.visit, undo: g.undo.slice(-20), redo: g.redo.slice(-20) }));
+    else localStorage.setItem(KEY, JSON.stringify({ v: 1, out, hist, view: g.view, from: g.from, sel: g.sel, tool: g.tool, base: g.base, mode: g.mode, mx: g.mx, find: g.find, visit: g.visit, undo: g.undo.slice(-20), redo: g.redo.slice(-20) }));
     const s = session(); if (s) { if (g.view) s.setItem(OPEN, "1"); else s.removeItem(OPEN); }
     return true;
   } catch (e) { return false; }
