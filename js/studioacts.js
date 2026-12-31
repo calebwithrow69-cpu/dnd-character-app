@@ -40,14 +40,16 @@ export function morph(a, b) {
   if ((a.nodeName === "INPUT" || a.nodeName === "SELECT") && a.value !== b.value) a.value = b.value;
 }
 
-export function studioActions({ APP, S, render, persist, toast, closeModal, openModal }) {
+export function studioActions({ APP, S, render, toast, closeModal, openModal }) {
   const G = () => studioState(S()), body = m => JSON.stringify(ver.body(m));
   const on = () => APP.screen === "dmmode" && APP.dmm && APP.dmm.ui.tab === "studio" && !APP.modal;
   // A change stays in the working copy until Save.
-  const keepSaved = m => { if (G().out.includes(m)) { m.changed = true; delete m.peek; } else persist(); };
+  const keepSaved = m => { if (G().out.includes(m)) { m.changed = true; delete m.peek; } else if (savedOf(S(), m.id)) store(dm.putMons([m])); };
   const copyOf = m => JSON.parse(JSON.stringify(m));
+  // Take the new monster list from a write, or say why there is none.
+  const store = list => { if (list) S().d.mons = list; else toast("Not saved. Export a backup"); return !!list; };
   // Versions and the folder are organisation, not stat block changes: a saved monster gets them at once.
-  const sync = (m, key) => { const x = savedOf(S(), m.id); if (!x || x === m) return; if (m[key] === undefined) delete x[key]; else x[key] = copyOf(m[key]); persist(); };
+  const sync = (m, key) => { const x = savedOf(S(), m.id); if (!x || x === m) return; if (m[key] === undefined) delete x[key]; else x[key] = copyOf(m[key]); store(dm.putMons([x])); };
 
   // ---- drawing
   // flash = parts whose text changed light up once.
@@ -111,13 +113,10 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
   const keep = list => {
     const s = S(), more = list.filter(m => !savedOf(s, m.id)).length;
     if (s.d.mons.length + more > dm.MAX_MONS) { toast(`The limit is ${dm.MAX_MONS} saved enemies`); return 0; }
-    list.forEach(m => {
-      delete m.peek; delete m.changed; m.savedAt = Date.now();
-      const x = dm.cleanMon(copyOf(m)), i = s.d.mons.findIndex(y => y.id === m.id);
-      if (i >= 0) s.d.mons[i] = x; else s.d.mons.push(x);
-      ver.putBody(m, ver.body(x));
-    });
-    persist(); return list.length;
+    const made = list.map(m => { delete m.peek; delete m.changed; m.savedAt = Date.now(); return dm.cleanMon(copyOf(m)); });
+    if (!store(dm.putMons(made))) return 0;
+    list.forEach((m, i) => ver.putBody(m, ver.body(made[i])));
+    return list.length;
   };
   // What Exit asks about: the monsters opened or made since Studio went full screen.
   const touched = () => unsavedList(S()).filter(m => G().visit.includes(m.id));
@@ -281,10 +280,10 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     swCopy() { const m = picked(S()); if (!m) return; addDraft({ ...ver.body(m), name: `${m.name.slice(0, 55)} copy` }); toast("Copy opened"); },
     swDelete(el) {
       const g = G(), d = S().d, id = el.dataset.id, i = d.mons.findIndex(m => m.id === id), draft = g.out.find(m => m.id === id); if (i < 0 && !draft) return;
-      g.trash = { m: i >= 0 ? d.mons.splice(i, 1)[0] : draft, i, draft: i < 0 }; g.out = g.out.filter(m => m.id !== id);
-      if (g.sel === id) Object.assign(g, { sel: "", pick: "" }); g.visit = g.visit.filter(x => x !== id); ["a", "b"].forEach(k => { if (g.mx[k] === id) g.mx[k] = ""; }); persist(); paint(false);
+      const gone = i >= 0 ? d.mons[i] : draft; if (i >= 0 && !store(dm.dropMon(id))) return; g.trash = { m: gone, i, draft: i < 0 }; g.out = g.out.filter(m => m.id !== id);
+      if (g.sel === id) Object.assign(g, { sel: "", pick: "" }); g.visit = g.visit.filter(x => x !== id); ["a", "b"].forEach(k => { if (g.mx[k] === id) g.mx[k] = ""; }); keepWork(); paint(false);
     },
-    swUndelete() { const g = G(), t = g.trash; if (!t) return; if (t.draft) g.out.push(t.m); else S().d.mons.splice(t.i, 0, t.m); g.trash = null; persist(); paint(false); },
+    swUndelete() { const g = G(), t = g.trash; if (!t) return; if (t.draft) g.out.push(t.m); else if (!store(dm.insertMon(t.m, t.i))) return; g.trash = null; keepWork(); paint(false); },
     // one part of the stat block
     swSize(el) { change(m => { m.size = el.dataset.v; }); },
     swDie(el) { editEntry(e => ({ d: ft.writeAttack(e.d, { die: +el.dataset.v }) })); },

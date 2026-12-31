@@ -35,7 +35,7 @@ t("counters: from the block with the player count, and the DM's own", () => {
 });
 t("an already added campaign gets the new counters, once, and keeps its changes", () => {
   const pack = JSON.parse(readFileSync(new URL("../data/oneshot.json", import.meta.url), "utf8")).dm, old = JSON.parse(JSON.stringify(pack)); old.mons.forEach(m => delete m.counters);
-  assert.equal(pk.topUpPack(pack), false); pk.openPack(old, []); const d = dm.load(undefined, pack.id), j = d.mons.find(m => /Jugger/.test(m.name)); j.hp = 77; dm.save(d, undefined, pack.id);
+  assert.equal(pk.topUpPack(pack), false); pk.openPack(old, []); const d = dm.load(undefined, pack.id), j = d.mons.find(m => /Jugger/.test(m.name)); j.hp = 77; dm.putMons([j]);
   assert.equal(pk.topUpPack(pack), true); const now = dm.load(undefined, pack.id).mons.find(m => /Jugger/.test(m.name)); assert.equal(now.counters[0].n, "Helmet cracks"); assert.equal(now.hp, 77); assert.equal(pk.topUpPack(pack), false);
 });
 if (process.env.CR_LIBRARY) t("every stat block in the rules reads cleanly", () => {

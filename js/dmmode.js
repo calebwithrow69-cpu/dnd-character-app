@@ -366,11 +366,79 @@ export function renameCampaign(id, name, store = ST()) { const ix = readIndex(st
 // The last campaign cannot be deleted; deleting "main" empties it instead of removing the entry.
 export function deleteCampaign(id, store = ST()) {
   const ix = readIndex(store); if (!ix.list.some(x => x.id === id)) return ix;
+  readMons(store); // its monsters are in the shared list before the record goes
   try { store.removeItem(keyFor(id)); } catch (e) { /* ignore */ }
   if (ix.list.length > 1) { ix.list = ix.list.filter(x => x.id !== id); if (ix.active === id) ix.active = ix.list[0].id; }
   writeIndex(ix, store); return ix;
 }
-export function load(store = ST(), id) { try { return clean(JSON.parse(store.getItem(keyFor(id || activeId(store))))); } catch (e) { return blank(); } }
+// ---------------------------------------------------------------- the monster list
+// One list for every campaign, under MONS_KEY. load() hands it out as d.mons. save() never writes it: a change goes through
+// putMons, addMons or dropMon, which read the list fresh, so an old copy in memory cannot overwrite it.
+// Before 0.5.4 each campaign kept its own list. The first read gathers them. The old lists stay in the campaign records,
+// untouched, so an older version of the app still shows them; what it adds later is taken in on the next start.
+export const MONS_KEY = "dnd-dm-monsters-v1";
+const parse = text => { try { return JSON.parse(text); } catch (e) { return null; } };
+const cleanList = list => (Array.isArray(list) ? list : []).map(cleanMon).filter(Boolean);
+const writeMons = (list, store) => {
+  const was = parse(store.getItem(MONS_KEY));
+  const seen = [...new Set([...((was && was.seen) || []), ...list.map(m => m.id)])].slice(-2000);
+  try { store.setItem(MONS_KEY, JSON.stringify({ v: 1, mons: list, seen })); return true; } catch (e) { return false; }
+};
+// Change every reference to a monster id inside one campaign record: its own list, `mid` fields and "m:<id>" picks.
+function renameRefs(o, from, to) {
+  if (Array.isArray(o)) { o.forEach((v, i) => { if (v === "m:" + from) o[i] = "m:" + to; else renameRefs(v, from, to); }); return; }
+  if (!o || typeof o !== "object") return;
+  Object.keys(o).forEach(k => {
+    const v = o[k];
+    if (k === "mid" && v === from) o[k] = to; else if (v === "m:" + from) o[k] = "m:" + to; else renameRefs(v, from, to);
+    if (k === "m:" + from) { o["m:" + to] = o[k]; delete o[k]; }
+  });
+}
+// `seen` holds every id the list has had, so a deleted monster does not come back from an old campaign record.
+function gather(store, have = [], seen = new Set()) {
+  const all = have.slice();
+  readIndex(store).list.forEach(c => {
+    const key = keyFor(c.id), rec = parse(store.getItem(key)); if (!rec || !Array.isArray(rec.mons)) return;
+    let renamed = false;
+    rec.mons.forEach(raw => {
+      const m = cleanMon(raw); if (!m || seen.has(m.id)) return;
+      const twin = all.find(x => x.id === m.id);
+      if (twin) {
+        if (JSON.stringify(twin) === JSON.stringify(m)) return;
+        // Two different monsters share an id: the later one gets a new one, and its campaign follows.
+        const id = "u-" + uid(); raw.id = id; renameRefs(rec, m.id, id); m.id = id; renamed = true;
+      }
+      all.push(m);
+    });
+    if (renamed) { try { store.setItem(key, JSON.stringify(rec)); } catch (e) { /* storage full: the list still holds both */ } }
+  });
+  return all;
+}
+export function readMons(store = ST()) {
+  if (!store) return [];
+  const o = parse(store.getItem(MONS_KEY));
+  if (!o || !Array.isArray(o.mons)) { swept.add(store); const all = gather(store); if (all.length) writeMons(all, store); return all; }
+  const list = cleanList(o.mons);
+  if (swept.has(store)) return list;
+  swept.add(store); // once per page load: take in monsters an older version added after the list was made
+  const all = gather(store, list, new Set(o.seen || list.map(m => m.id))); if (all.length > list.length) writeMons(all, store);
+  return all;
+}
+const swept = new WeakSet();
+// Each returns the new list, or null when it could not be written (storage full, or the list is full).
+const edit = (store, f) => { const list = readMons(store); if (f(list) === false) return null; return writeMons(list, store) ? list : null; };
+export const putMons = (mons, store = ST()) => edit(store, list => {
+  for (const m of cleanList(mons)) { const i = list.findIndex(x => x.id === m.id); if (i >= 0) list[i] = m; else if (list.length < MAX_MONS) list.push(m); else return false; }
+});
+export const addMons = (mons, store = ST()) => edit(store, list => { cleanList(mons).forEach(m => { if (list.length < MAX_MONS && !list.some(x => x.id === m.id)) list.push(m); }); });
+export const dropMon = (id, store = ST()) => edit(store, list => { const i = list.findIndex(x => x.id === id); if (i < 0) return false; list.splice(i, 1); });
+export const insertMon = (mon, at, store = ST()) => edit(store, list => { if (list.some(x => x.id === mon.id) || list.length >= MAX_MONS) return false; list.splice(Math.max(0, Math.min(at, list.length)), 0, cleanMon(mon)); });
+
+export function load(store = ST(), id) {
+  let d; try { d = clean(JSON.parse(store.getItem(keyFor(id || activeId(store))))); } catch (e) { d = blank(); }
+  try { d.mons = readMons(store); } catch (e) { /* no storage */ }
+  return d;
+}
 // Hit points carry from one fight to the next: a player row writes its HP, temp HP and conditions back to its party card.
 export function syncCards(d) {
   if (!d || !d.combat || !d.party) return;
@@ -380,29 +448,30 @@ export function syncCards(d) {
   });
 }
 export function save(d, store = ST(), id) {
-  try { syncCards(d); store.setItem(keyFor(id || activeId(store)), JSON.stringify(d)); const ix = readIndex(store), c = ix.list.find(x => x.id === (id || ix.active)); if (c) { c.at = Date.now(); writeIndex(ix, store); } return true; } catch (e) { return false; }
+  // The record keeps whatever monsters it already held; the shared list is written by putMons and friends only.
+  try { syncCards(d); const key = keyFor(id || activeId(store)), was = parse(store.getItem(key)); store.setItem(key, JSON.stringify({ ...d, mons: (was && was.mons) || [] })); const ix = readIndex(store), c = ix.list.find(x => x.id === (id || ix.active)); if (c) { c.at = Date.now(); writeIndex(ix, store); } return true; } catch (e) { return false; }
 }
 // Facts for the Home grid: name, last used, size of the party.
 export function campaignGlance(c, store = ST()) { const d = load(store, c.id); return { id: c.id, name: c.name, at: c.at, n: Object.keys(d.party).length, round: d.combat ? d.combat.round : 0 }; }
 // Backups carry every campaign: party, creatures, stat blocks, encounters, saved fights and the fight in progress.
 const restFight = cb => { if (!cb || !cb.rows.length || cb.over) return null; const c = JSON.parse(JSON.stringify(cb)); delete c.hit; return c; };
 export function exportAll(store = ST()) {
-  const ix = readIndex(store);
-  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons, fights: d.fights, combat: restFight(d.combat), pcfx: d.pcfx, table: d.table, opts: d.opts, rules: d.rules, walk: d.walk, away: d.away }; }).filter(c => c.mons.length || c.fights.length || c.combat || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length || JSON.stringify(c.rules) !== JSON.stringify(cleanRules()));
+  const ix = readIndex(store), shared = readMons(store);
+  return ix.list.map((c, i) => { const d = load(store, c.id); d.mons = i ? [] : shared; return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons, fights: d.fights, combat: restFight(d.combat), pcfx: d.pcfx, table: d.table, opts: d.opts, rules: d.rules, walk: d.walk, away: d.away }; }).filter(c => c.mons.length || c.fights.length || c.combat || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length || JSON.stringify(c.rules) !== JSON.stringify(cleanRules()));
 }
 export function mergeAll(list, store = ST()) {
   if (!Array.isArray(list)) return 0; let n = 0;
   list.slice(0, 60).forEach(o => {
     const id = txt(o && o.id, 24); if (!id) return;
     let ix = readIndex(store); if (!ix.list.some(x => x.id === id)) { ix.list.push({ id, name: cname(o.name), at: 0 }); writeIndex(ix, store); }
-    const d = load(store, id); mergeImport(d, o); save(d, store, id); n++;
+    const d = load(store, id); mergeImport(d, o); save(d, store, id); addMons(clean(o).mons, store); n++;
   });
   return n;
 }
 export const exportData = d => JSON.parse(JSON.stringify(d));
 // A restore adds what this device does not have. A fight in progress here stays; the backup's one is used only when there is none.
 export function mergeImport(d, o) {
-  const x = clean(o), empty = !d.combat && !d.fights.length && !Object.keys(d.party).length && !d.creatures.length && !d.encs.length && !d.mons.length;
+  const x = clean(o), empty = !d.combat && !d.fights.length && !Object.keys(d.party).length && !d.creatures.length && !d.encs.length;
   if (empty) { if (o && o.table) d.table = x.table; if (o && o.opts) d.opts = x.opts; if (o && o.rules) d.rules = x.rules; if (o && o.walk) d.walk = x.walk; if (o && o.away) d.away = x.away; }
   x.fights.forEach(f => { const i = d.fights.findIndex(y => y.id === f.id); if (i >= 0) { if (f.at > d.fights[i].at) d.fights[i] = f; } else if (d.fights.length < MAX_FIGHTS && !d.fights.some(y => y.name.toLowerCase() === f.name.toLowerCase() && y.at >= f.at)) d.fights.push(f); });
   if (!d.combat && x.combat) d.combat = x.combat;
@@ -548,7 +617,7 @@ export const abMod = n => Math.floor((n - 10) / 2);
 export const guessHp = (hd, level, conMod = 1) => { const h = num(hd, 4, 20, 8), l = num(level, 1, 20, 1); return Math.max(1, h + conMod + (l - 1) * Math.max(1, Math.floor(h / 2) + 1 + conMod)); };
 
 // ---- custom stat blocks (a monster the DM edited and saved on purpose): kept per campaign, id u-<slug>
-export const MAX_MONS = 60;
+export const MAX_MONS = 500; // one list for every campaign
 export function cleanMon(m) {
   if (!m || typeof m !== "object" || !txt(m.name, 60) || !Array.isArray(m.abil) || m.abil.length !== 6) return null;
   const ents = l => (Array.isArray(l) ? l : []).slice(0, 40).map(e => ({ n: txt(e && e.n, 80), d: long(e && e.d, 4000), ...(e && e.u ? { u: txt(e.u, 40) } : {}) })).filter(e => e.n || e.d);
