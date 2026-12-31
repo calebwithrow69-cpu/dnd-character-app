@@ -1,4 +1,4 @@
-// Studio panels New (enemies from a species, a role and an armor mix) and Merge (one monster from two). ASCII only.
+// Studio panels New (enemies from a species, a role and an armor mix) and Merge (a second monster into the open one). ASCII only.
 import { esc, ICONS } from "../ui.js";
 import * as fg from "../foegen.js";
 import * as p from "./studioparts.js";
@@ -25,12 +25,12 @@ export function makePanel(app, s, g) {
 }
 
 const facts = m => `<span class="sw-big">${esc(m.name)}</span><span class="sub2">CR ${esc(m.cr)} \u00b7 AC ${m.ac} \u00b7 HP ${m.hp}</span>`;
-// The Merge panel holds the two monsters; the result shows in the middle before it is created.
+// The Merge panel: the open monster is A, B is chosen here, and the result shows in the middle before it replaces A.
 export function mergePanel(app, s, g, mix) {
   const a = p.byId(app, s, g.mx.a), b = p.byId(app, s, g.mx.b);
-  const pair = `<div class="sw-pair">${slot("a", "A", a ? facts(a) : "", "monster", "Choose a monster", !!a)}<button class="iconbtn" data-a="swMixSwap" aria-label="Swap A and B"${a && b ? "" : " disabled"}>${ICONS.swap}</button>${slot("b", "B", b ? facts(b) : "", "monster", "Choose a monster", !!b)}</div>`;
+  const pair = `<div class="sw-pair">${slot("a", "This monster", a ? facts(a) : "", "none", "", false)}${slot("b", "Blend with", b ? facts(b) : "", "monster", "Choose a monster", !!b)}</div>`;
   if (!mix) return pair + p.shelf(app, s);
   const n = p.SECTIONS.reduce((x, [sec]) => x + (mix.all[sec] || []).length, 0);
-  return `${pair}${p.field("mixname", "Name", mix.all.name, 60)}<p class="sw-fact">${n - g.mx.off.length} of ${n} entries on</p><button class="btn pri block" data-a="swMixKeep">Create</button>`;
+  return `${pair}${p.field("mixname", "Name", mix.all.name, 60)}<p class="sw-fact">${n - g.mx.off.length} of ${n} entries on</p><button class="btn pri block" data-a="swMixKeep">Merge</button>`;
 }
-export const mergeBench = (g, mix) => (mix ? page(mix.all, g, null, { from: mix.from, off: g.mx.off }) : `<div class="sw-empty">Choose two monsters</div>`);
+export const mergeBench = (g, mix) => page(mix.all, g, null, { from: mix.from, off: g.mx.off });

@@ -412,7 +412,7 @@ export async function buildTemplateSheetPdf(PDFLib, char, library) {
 
 // ---- in the app: load pdf-lib once, build, download
 let loading = null;
-function loadLib() {
+export function loadLib() {
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
   if (!loading) loading = new Promise((ok, fail) => {
     const s = document.createElement("script");

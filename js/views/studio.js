@@ -15,5 +15,5 @@ const note = () => {
 export function renderStudio(app, s) {
   if (!isWide()) return note();
   const g = studioState(s);
-  return laptopStudio(app, s, g, g.mode === "edit" ? picked(s) : null);
+  return laptopStudio(app, s, g, picked(s));
 }

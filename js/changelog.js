@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.5.0",
+    date: "2026-12-31",
+    stage: "Beta",
+    blurb: "Studio tabs, sliders, history and file export.",
+    groups: [
+      { title: "Studio", items: [
+        "Tabs on the left: Gear, Traits, Tools, History, Details.",
+        "Tapping a stat edits only that stat.",
+        "Sliders replace dials.",
+        "History keeps the last 10 changes of a monster.",
+        "Merge adds a second monster into the open one.",
+        "The arrow beside Save makes a PNG or PDF."
+      ] }
+    ]
+  },
   {
     v: "0.4.0",
     date: "2026-12-30",

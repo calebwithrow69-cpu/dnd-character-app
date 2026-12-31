@@ -1,4 +1,4 @@
-// Studio pieces that every mode and both layouts share: state, the shelf of cards, the dials and the CR track.
+// Studio pieces that the panels share: state, the shelf of cards, the slider, the CR track and the wording of a change.
 // Text is Simplified Technical English. ASCII only.
 import { esc, ICONS } from "../ui.js";
 import * as fg from "../foegen.js";
@@ -8,11 +8,12 @@ import { CRS, crXp, cleanMon } from "../dmmode.js";
 import { sameBody } from "../monver.js";
 
 // tool = the open left panel ("" = none). mode = edit | merge. pick = the selected part of the stat block ("hp", "ab:0",
-// "actions:1"); the right panel shows it. shelf = the tab of the Open panel. base = the open monster as it was opened, ab =
-// show that one. crHome = the numbers before the last CR change, so CR can go back without drift. mx = the two monsters to
+// "actions:1"); the right panel shows it. shelf = the tab of the Open panel. base = the open monster as it was opened.
+// sub = the last panel used in each left tab. hist = the changes made to each monster, kept until Studio is left.
+// menu = the Save menu is open. crHome = the numbers before the last CR change, so CR can go back without drift. mx = the two monsters to
 // merge. out = working copies: a saved monster is changed here and written back by Save. folder, sort, hq = the project list.
 export const genDefault = () => ({ tool: "", crOpen: false, folder: "", sort: "recent", hq: "", mode: "edit", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
-  out: [], sel: "", pick: "", shelf: "monsters", q: "", limit: 60, swap: false, undo: [], redo: [], trash: null, base: "", ab: false, crHome: null, vname: "", vtrash: null,
+  out: [], sel: "", pick: "", shelf: "monsters", q: "", limit: 60, swap: false, undo: [], redo: [], trash: null, base: "", sub: {}, hist: {}, menu: false, crHome: null, vname: "", vtrash: null,
   mx: { a: "", b: "", cr: "", name: "", off: [] }, brush: "dr" });
 export const studioState = s => s.ui.gen || (s.ui.gen = genDefault());
 export const picked = s => { const g = studioState(s); return g.out.find(m => m.id === g.sel) || s.d.mons.find(m => m.id === g.sel) || null; };
@@ -45,7 +46,7 @@ export function entryAt(m, pick) {
 }
 
 // ---- shelf
-export const SHELVES = [["mine", "Mine", ICONS.star], ["monsters", "Monsters", ICONS.skull], ["weapons", "Weapons", ICONS.sword], ["armor", "Armor", ICONS.shield], ["traits", "Traits", ICONS.scroll]];
+export const SHELVES = [["mine", "Saved", ICONS.star], ["monsters", "Monsters", ICONS.skull], ["weapons", "Weapons", ICONS.sword], ["armor", "Armor", ICONS.shield], ["traits", "Traits", ICONS.scroll]];
 export const shelfTabs = g => (g.tool === "open" || g.tool === "merge" ? SHELVES.slice(0, 2) : []);
 export const shelfOf = g => (["weapons", "armor", "traits"].includes(g.tool) ? g.tool : g.shelf === "mine" ? "mine" : "monsters");
 const cardBtn = (kind, id, lead, name, sub, on, extra = "") => `<button class="sw-card${on ? " on" : ""}" data-a="swCard" data-kind="${kind}" data-id="${esc(id)}" data-drag="${kind}"${on ? ' aria-pressed="true"' : ""}><span class="sw-lead">${lead}</span><span class="sw-cn"><span class="sw-ct">${esc(name)}</span><span class="sub2">${sub}</span></span></button>${extra}`;
@@ -57,7 +58,8 @@ export function shelfCards(app, s) {
   const g = studioState(s), tab = shelfOf(g), q = g.q.trim().toLowerCase(), m = g.mode === "edit" ? picked(s) : null;
   let rows = [];
   if (tab === "mine" || tab === "monsters") {
-    const cr = /^cr\s*(\S+)$/.exec(q), list = (tab === "mine" ? mine(s) : book(app)).filter(([x]) => !x.noAbil);
+    // Saved shows saved monsters only; new ones are on the project list. Merge never offers the monster it merges into.
+    const cr = /^cr\s*(\S+)$/.exec(q), list = (tab === "mine" ? mine(s).filter(([x]) => savedOf(s, x.id)) : book(app)).filter(([x]) => !x.noAbil && !(g.tool === "merge" && x.id === g.sel));
     const found = cr ? list.filter(([x]) => String(x.cr) === cr[1]) : hits(list, q, ([x]) => `${x.name} ${x.type}`.toLowerCase());
     if (tab === "monsters") found.sort((a, b) => (q ? b[0].name.toLowerCase().startsWith(q) - a[0].name.toLowerCase().startsWith(q) : 0) || a[0].name.localeCompare(b[0].name));
     rows = found.map(([x, tag]) => monCard(g, x, tag));
@@ -79,11 +81,10 @@ export function shelf(app, s, tabs = true) {
     <ul class="sw-list" data-keep="${tab}">${shelfCards(app, s)}</ul>`;
 }
 
-// ---- dial: drag it, use the arrow keys, or type the number. t = how far round it is, 0 to 1.
-export const dial = (key, label, value, min, max, t = (value - min) / (max - min)) => `<div class="sw-dial"><button class="sw-knob" data-dial="${key}" role="slider" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}" style="--t:${Math.max(0, Math.min(1, t)).toFixed(3)}"><i></i></button>
-  <input class="f num" type="number" inputmode="numeric" min="${min}" max="${max}" data-dmf="g-n:${key}" value="${value}" aria-label="${label} number"><span class="lab">${label}</span></div>`;
+// ---- slider: drag it, click along it, use the arrow keys, or type the number.
+export const slider = (key, label, value, min, max) => `<div class="sw-slide"><span class="lab">${label}</span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-sl="${key}" aria-label="${label}"><input class="f num" type="number" inputmode="numeric" data-dmf="g-n:${key}" value="${value}" aria-label="${label} number"></div>`;
 export const chip = (a, v, label, on) => `<button class="chip chipbtn" data-a="${a}" data-v="${esc(v)}" aria-pressed="${!!on}">${label}</button>`;
-export const field = (key, label, value, max = 80) => `<label class="field"><span class="lab">${label}</span><input class="f" maxlength="${max}" value="${esc(value)}" data-dmf="g-${key}" autocomplete="off"></label>`;
+export const field = (key, label, value, max = 80, aria = "") => `<label class="field">${label ? `<span class="lab">${label}</span>` : ""}<input class="f" maxlength="${max}" value="${esc(value)}" data-dmf="g-${key}"${aria ? ` aria-label="${aria}"` : ""} autocomplete="off"></label>`;
 
 // ---- CR track. One column for each CR; its height is the HP of that CR. kind = make | edit | merge.
 const PEAK = Math.sqrt(fg.TABLE[fg.TABLE.length - 1][2]), LABELS = ["0", "1", "5", "10", "15", "20", "25", "30"];
@@ -109,4 +110,24 @@ export function mixed(app, s) {
   const from = {}; SECTIONS.forEach(([sec]) => (m[sec] || []).forEach(e => { const x = (a[sec] || []).some(o => o.n === e.n), y = (b[sec] || []).some(o => o.n === e.n); from[`${sec}:${e.n}`] = x && y ? "ab" : x ? "a" : y ? "b" : e.n === "Multiattack" ? "" : "b"; }));
   const made = { ...m, ...Object.fromEntries(SECTIONS.map(([sec]) => [sec, (m[sec] || []).filter(e => !mx.off.includes(`${sec}:${e.n}`))])) };
   return { a, b, all: { ...m, id: "" }, made: cleanMon({ ...made, id: "d-mix" }), from, avg: averageCr(a.cr, b.cr) };
+}
+
+// ---- one change in words, for the history list: [what, label]. Two changes with the same "what" in a row are one step.
+const ABIL = ["Str", "Dex", "Con", "Int", "Wis", "Cha"], FIELDS = [["name", "Name"], ["size", "Size"], ["type", "Type"], ["align", "Alignment"], ["speed", "Speed"], ["senses", "Senses"], ["langs", "Languages"]];
+export function changeOf(a, b) {
+  if (String(a.cr) !== String(b.cr)) return ["cr", `CR ${a.cr} to ${b.cr}`];
+  const added = [], removed = [], edited = [], more = l => (l.length > 1 ? ` and ${l.length - 1} more` : "");
+  SECTIONS.forEach(([sec]) => { const x = a[sec] || [], y = b[sec] || [];
+    y.forEach(e => { const o = x.find(q => q.n === e.n); if (!o) added.push(e.n); else if (o.d !== e.d) edited.push(e.n); });
+    x.forEach(e => { if (!y.some(q => q.n === e.n)) removed.push(e.n); }); });
+  if (added.length === 1 && removed.length === 1) return ["swap:" + added[0], `${removed[0]} to ${added[0]}`];
+  if (added.length) return ["add:" + added[0], `Added ${added[0]}${more(added)}`];
+  if (removed.length) return ["rm:" + removed[0], `Removed ${removed[0]}${more(removed)}`];
+  const i = ABIL.findIndex((_, n) => (a.abil || [])[n] !== (b.abil || [])[n]); if (i >= 0) return ["ab" + i, `${ABIL[i]} ${a.abil[i]} to ${b.abil[i]}`];
+  if (a.ac !== b.ac) return ["ac", `AC ${a.ac} to ${b.ac}`];
+  if (a.hp !== b.hp) return ["hp", `HP ${a.hp} to ${b.hp}`];
+  const f = FIELDS.find(([k]) => String(a[k] || "") !== String(b[k] || "")); if (f) return [f[0], `${f[1]} changed`];
+  if (["dr", "dv", "di", "ci"].some(k => String(a[k] || "") !== String(b[k] || ""))) return ["def", "Resistances changed"];
+  if (edited.length) return ["ed:" + edited[0], `Edited ${edited[0]}${more(edited)}`];
+  return ["other", "Changed"];
 }

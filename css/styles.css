@@ -5630,7 +5630,7 @@ body:has(.vstage.fx:not(.prev):not(.dmb)) #toast{display:none}
 .sw-none{padding:8px 2px}
 .sw-card{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;gap:10px;align-items:center;min-height:44px;padding:5px 10px 5px 6px;cursor:pointer;background:var(--sw-key);border:1px solid var(--sw-line);border-radius:var(--radius-sm);color:var(--ink);user-select:none;transition:border-color .15s,background-color .15s}
 @media (hover:hover){.sw-lap .sw-card{cursor:grab}.sw-card:hover,.sw-role:hover,.sw-foe:hover,.sw-slotb:hover{border-color:var(--sw-hot)}}
-:is(.sw-card,.sw-role,.sw-foe,.sw-slotb,.sw-knob,.sw-cols,.sw-fader):focus-visible{outline:2px solid var(--sw-hot);outline-offset:2px}
+:is(.sw-card,.sw-role,.sw-foe,.sw-slotb,.sw-cols,.sw-fader):focus-visible{outline:2px solid var(--sw-hot);outline-offset:2px}
 .sw-card.on{border-color:var(--sw-hot);box-shadow:inset 3px 0 0 var(--sw-hot)}
 .sw-card.sw-lift{opacity:.45}
 .sw-lead{flex:none;width:34px;display:grid;place-items:center;color:var(--sw-hot)}.sw-lead svg{width:20px;height:20px}
@@ -5666,26 +5666,25 @@ html[data-swdrag] *{cursor:grabbing!important}
 html[data-swdrag="weapon"] .sw-page,html[data-swdrag="armor"] .sw-page,html[data-swdrag="trait"] .sw-page{outline:2px dashed #1f6fd0;outline-offset:6px}
 .sw-adds{max-width:720px;margin:12px auto 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .sw-warn{max-width:720px;margin:0 auto 10px}
-.sw-was{position:relative}.sw-was>.sw-tag{position:sticky;top:0;z-index:2;display:table;margin:0 auto 8px;padding:4px 12px;background:var(--sw-hot);color:var(--amber-ink,#fff);border-radius:var(--radius-sm)}
 .sw-tag{font:700 .8rem var(--label);color:var(--muted)}
 .sw-empty{height:100%;min-height:200px;display:grid;place-items:center;border:2px dashed var(--faint);border-radius:var(--radius-md);font:600 1.1rem var(--sans);color:var(--muted);transition:border-color .15s,color .15s}
 .sw-bench.sw-over{box-shadow:inset 0 0 0 3px var(--sw-hot)}
 html[data-swdrag="monster"] .sw-empty{border-color:var(--sw-hot);color:var(--ink)}
 /* dials */
-@property --t{syntax:"<number>";inherits:true;initial-value:0}
 @property --v{syntax:"<number>";inherits:true;initial-value:0}
-.sw-dials{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:10px 8px}
-.sw-dials.three{grid-template-columns:repeat(3,1fr)}
-.sw-dials.three>.on{background:color-mix(in srgb,var(--sw-hot) 12%,transparent);border-radius:var(--radius-sm)}
-.sw-dial{display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0}
-.sw-dial .lab{font:600 .8rem var(--label);color:var(--muted)}
-.sw-dial input.f{width:70px;text-align:center;padding:4px;-moz-appearance:textfield;appearance:textfield;font-family:var(--label);font-weight:700}
-.sw-dial input.f::-webkit-inner-spin-button,.sw-dial input.f::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.sw-knob{all:unset;position:relative;width:60px;height:60px;border-radius:50%;cursor:ns-resize;touch-action:none;transition:--t .22s ease-out;
-  background:conic-gradient(from 225deg,var(--sw-hot) calc(var(--t)*270deg),var(--sw-line) 0 270deg,transparent 0)}
-.sw-knob::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--panel2);border:1px solid var(--sw-line)}
-.sw-knob i{position:absolute;left:50%;top:50%;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink);transform-origin:50% 0;transform:rotate(calc(45deg + var(--t)*270deg)) translateY(3px)}
-.sw-busy .sw-knob,.sw-busy .sw-head,.sw-busy .sw-fader i{transition:none}
+.sw-slide{display:grid;grid-template-columns:minmax(0,1fr) 64px;column-gap:8px;align-items:center}
+.sw-slide .lab{grid-column:1/-1;font:600 .8rem var(--label);color:var(--muted)}
+.sw-slide input[type=range]{width:100%;height:32px;margin:0;cursor:pointer;accent-color:var(--sw-hot)}
+.sw-slide input.f{width:64px;text-align:center;padding:4px;-moz-appearance:textfield;appearance:textfield;font-family:var(--label);font-weight:700}
+.sw-slide input.f::-webkit-inner-spin-button,.sw-slide input.f::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.sw-ab{padding:2px 4px;border-radius:var(--radius-sm)}.sw-ab.on{background:color-mix(in srgb,var(--sw-hot) 12%,transparent)}
+.sw-subtabs{flex:none}.sw-subtabs button span{padding:2px 0}
+.sw-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.sw-step{all:unset;box-sizing:border-box;display:flex;flex-direction:column;width:100%;padding:6px 10px;cursor:pointer;border:1px solid var(--sw-line);border-radius:var(--radius-sm)}
+.sw-step:hover{border-color:var(--sw-hot)}.sw-step[aria-current="true"]{background:var(--sw-key);border-color:var(--sw-hot)}.sw-step:focus-visible{outline:2px solid var(--sw-hot);outline-offset:2px}
+.sw-save{position:relative;display:flex;gap:1px}.sw-lap .sw-save .sw-more{min-width:32px;padding-inline:8px}
+.sw-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--sw-line);border-radius:var(--radius-sm);box-shadow:0 6px 18px #0004}
+.sw-busy .sw-head,.sw-busy .sw-fader i{transition:none}
 .sw-test{margin:0;padding:8px 10px;font-size:.95rem;border-width:0}
 .sw-chips.paint .chip em{font:700 .75rem var(--label)}
 .sw-chips.paint .dr{border-color:var(--blue)}.sw-chips.paint .di{border-color:var(--green)}.sw-chips.paint .dv{border-color:var(--red)}
