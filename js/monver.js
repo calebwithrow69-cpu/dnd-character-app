@@ -1,5 +1,4 @@
-// Studio history: a version is a named copy of one enemy, kept on the enemy (m.vers), so it is in backups. Also marks
-// the stat block lines that changed. Pure. ASCII only.
+// Studio history: a version is a named copy of one enemy, kept on the enemy (m.vers), so it is in backups. Pure. ASCII only.
 export const MAX_VERS = 8;
 const OWN = ["id", "vers", "changed"]; // not part of a version
 export function body(m) { const o = {}; Object.keys(m).forEach(k => { if (!OWN.includes(k)) o[k] = m[k]; }); return JSON.parse(JSON.stringify(o)); }
@@ -29,17 +28,3 @@ export function removeVersion(m, id) {
   return { i, v: m.vers.splice(i, 1)[0] };
 }
 export function restoreVersion(m, t) { if (t.v.auto ? (m.vers || []).some(v => v.auto) : !hasRoom(m)) return false; m.vers = m.vers || []; m.vers.splice(t.i, 0, t.v); return true; }
-
-// ---- changed lines. A line is one paragraph or the title of the stat block.
-const LINE = /<(p class="sb[el]"|h2)>([\s\S]*?)<\/(?:p|h2)>/g;
-const words = h => h.replace(/<[^>]*>/g, "");
-const had = html => new Set([...html.matchAll(LINE)].map(x => words(x[2])));
-// `open` = the stat block as it was opened (a gold edge stays), `before` = before the last change (one flash).
-export function markLines(html, open, before) {
-  const a = open ? had(open) : null, b = before ? had(before) : null;
-  return html.replace(LINE, (all, tag, inner) => {
-    const t = words(inner), cls = [a && !a.has(t) ? "st-changed" : "", b && !b.has(t) ? "st-fresh" : ""].filter(Boolean).join(" ");
-    if (!cls) return all;
-    return tag === "h2" ? all.replace("<h2>", `<h2 class="${cls}">`) : all.replace(`<${tag}>`, `<${tag.slice(0, -1)} ${cls}">`);
-  });
-}

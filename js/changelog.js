@@ -2,11 +2,30 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.25";
+export const VERSION = "0.2.26";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.26",
+    date: "2026-12-30",
+    stage: "Beta",
+    blurb: "A Studio with tools.",
+    groups: [
+      { title: "DM Studio", items: [
+        "Three modes: Make, Edit and Merge.",
+        "The stat block is the editor. Drag its numbers.",
+        "Drag weapons, armor and traits onto it.",
+        "Drag the CR track to raise or lower a monster.",
+        "Dials for attack, damage dice, bonus and save DC.",
+        "An armor mixer for new enemies.",
+        "Merge two monsters at their average CR.",
+        "Change a book monster in your own copy.",
+        "Open a Bestiary monster in the Studio."
+      ] }
+    ]
+  },
   {
     v: "0.2.25",
     date: "2026-12-30",

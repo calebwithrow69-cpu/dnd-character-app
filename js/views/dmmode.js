@@ -328,6 +328,7 @@ function monModal(app, s, m) {
   const foot = `<button class="btn" data-a="dmMonEnc">To encounter</button><button class="btn" data-a="dmMonCombat">To combat</button>${book ? "" : `<button class="btn pri" data-a="dmMonCopy">Copy to book</button>`}`;
   if (!mon) return modalShell(name, book ? `<p class="sub2">CR ${esc(book.cr || "?")} \u00b7 ${fmt(book.xp)} XP \u00b7 AC ${book.ac} \u00b7 HP ${book.hp}</p>${book.note ? `<p>${esc(book.note)}</p>` : ""}` : `<p class="sub2">Not in the bestiary.</p>`, foot);
   const cb = s.d.combat, row = m.rowId && cb ? cb.rows.find(x => x.id === m.rowId) : null;
-  const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn" data-a="dmEditOpen" data-id="${esc(row.id)}">Edit stats</button><button class="btn pri" data-a="closeModal">Done</button>` : foot;
+  const change = !row && !mon.noAbil ? `<button class="btn" data-a="dmStFrom" data-id="${esc(id)}">Change in Studio</button>` : "";
+  const foot2 = row ? `<button class="btn" data-a="dmQuickOpen" data-id="${esc(row.id)}">HP and conditions</button><button class="btn" data-a="dmEditOpen" data-id="${esc(row.id)}">Edit stats</button><button class="btn pri" data-a="closeModal">Done</button>` : change + foot;
   return modalShell(row ? row.name : name, (row ? "" : markBox(s, book ? book.id : "m:" + mon.id)) + statBlock(app, s, mon, row), foot2, "monmodal");
 }

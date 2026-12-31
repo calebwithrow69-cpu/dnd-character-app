@@ -26,12 +26,5 @@ t("versions stay through save, backup and import", () => {
 t("an old saved enemy has no versions field", () => assert.ok(!("vers" in foe())));
 t("an edited copy of a stat block does not take versions", () => { const m = foe(); v.addVersion(m, "A", 1); assert.ok(!("vers" in dm.customFrom(m, { name: "Orc 2", hp: 30, ac: 16, bonus: 1 }, 0, 0))); });
 t("hand-set HP drops the written dice; values are limited", () => { const m = foe(); setNumber(m, "hp", 45); assert.equal(m.hp, 45); assert.equal(m.hpRoll, ""); setNumber(m, "ac", 99); assert.equal(m.ac, 40); assert.equal(setNumber(m, "ac", 40), false); });
-t("changed lines are marked", () => {
-  const block = (name, hp, extra = "") => `<article><header><h2>${name}</h2></header><p class="sbl"><b>AC</b> 16</p><p class="sbl"><b>HP</b> ${hp}</p><p class="sbe"><b>Axe.</b> Hit</p>${extra}</article>`;
-  const out = v.markLines(block("Orc", 40), block("Orc", 30), block("Orc", 35));
-  assert.ok(out.includes('<p class="sbl st-changed st-fresh"><b>HP</b> 40')); assert.ok(out.includes('<p class="sbl"><b>AC</b>')); assert.ok(out.includes("<h2>Orc</h2>"));
-  assert.ok(v.markLines(block("Gruk", 30), block("Orc", 30), "").includes('<h2 class="st-changed">Gruk'));
-  assert.equal(v.markLines(block("Orc", 30), "", ""), block("Orc", 30));
-});
 t("saved stat block text keeps its lines", () => assert.equal(dm.cleanMon({ ...foe(), actions: [{ n: "Spellcasting", d: "At Will: Light\n1/Day: Sleep\u0007" }] }).actions[0].d, "At Will: Light\n1/Day: Sleep"));
 console.log(`monver: ${n} checks passed`);

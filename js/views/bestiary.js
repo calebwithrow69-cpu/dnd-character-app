@@ -82,6 +82,7 @@ function pane(app, s, list) {
   return `<aside class="bst-pane" aria-label="${esc(m.name)}"><div class="bst-row">
       <button class="btn sm pri" data-a="dmPickAddId" data-id="${id}">Add to encounter</button>${live ? `<button class="btn sm" data-a="dmBFight" data-id="${id}">Add to fight</button>` : ""}
       <button class="btn sm" data-a="dmBPin" data-id="${id}" aria-pressed="${!!pin}">${pin ? "Pinned" : "Pin"}</button>
+      ${m.block && !m.block.noAbil ? `<button class="btn sm" data-a="dmStFrom" data-id="${id}">Change in Studio</button>` : ""}
       <button class="btn sm ghost" data-a="dmMonOpen" data-id="${id}">Open window</button></div>
     ${markBox(s, m.id)}
     ${m.block ? statBlock(app, s, m.block, null) : `<p class="sub2">${meta(m)}</p>`}</aside>`;

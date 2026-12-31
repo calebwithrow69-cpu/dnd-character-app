@@ -6,15 +6,18 @@ import { CRS, crXp, abilMod } from "./dmmode.js";
 import { parseSpecies } from "./species.js";
 import { generateName } from "./namegen.js";
 
-// CR index -> [PB, AC, HP, attack bonus, damage per round], CR 0 to 20.
-const TABLE = [
+// CR index -> [PB, AC, HP, attack bonus, damage per round], CR 0 to 30. The rows above 20 are smoothed estimates: few monsters are that high.
+// The generator stops at CR 20; Studio uses the whole table to change a monster's CR.
+export const TABLE = [
   [2, 12, 3, 2, 2], [2, 12, 9, 4, 5], [2, 12, 14, 4, 6], [2, 12, 22, 4, 8],
   [2, 13, 27, 5, 11], [2, 13, 45, 5, 16], [2, 14, 60, 5, 23], [2, 14, 82, 6, 28], [3, 15, 102, 7, 33], [3, 15, 118, 7, 39],
   [3, 15, 130, 7, 45], [3, 16, 140, 7, 53], [4, 16, 160, 9, 57], [4, 17, 175, 9, 61], [4, 17, 190, 10, 66], [4, 17, 200, 10, 72],
   [5, 17, 205, 11, 75], [5, 18, 210, 11, 78], [5, 18, 220, 12, 80], [5, 18, 235, 12, 85], [6, 19, 250, 13, 88], [6, 19, 265, 13, 90],
-  [6, 19, 285, 14, 92], [6, 20, 330, 14, 95]
+  [6, 19, 285, 14, 92], [6, 20, 330, 14, 95],
+  [7, 20, 345, 15, 105], [7, 21, 420, 15, 115], [7, 22, 480, 16, 130], [7, 22, 525, 17, 145], [8, 22, 550, 17, 155],
+  [8, 23, 575, 17, 165], [8, 23, 600, 18, 180], [8, 23, 630, 18, 195], [9, 24, 665, 18, 210], [9, 25, 697, 19, 225]
 ];
-export const GEN_CRS = CRS.slice(0, TABLE.length);
+export const GEN_CRS = CRS.slice(0, 24);
 const crNum = i => (i < 4 ? [0, 0.125, 0.25, 0.5][i] : i - 3);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (col, x) => { const i = clamp(x, 0, TABLE.length - 1), a = Math.floor(i), b = Math.ceil(i); return TABLE[a][col] + (TABLE[b][col] - TABLE[a][col]) * (i - a); };
@@ -194,7 +197,7 @@ export function weaponList(library, extra = []) {
 }
 // Damage per hit follows the CR, so a different weapon keeps the CR.
 export function weaponEntry(m, w) {
-  const g = m.gen || {}, ci = g.cr != null ? g.cr : Math.max(0, GEN_CRS.indexOf(String(m.cr)));
+  const g = m.gen || {}, ci = g.cr != null ? g.cr : Math.max(0, CRS.indexOf(String(m.cr)));
   const attacks = g.attacks || ((m.actions || []).some(a => a.n === "Multiattack") ? 2 : 1);
   const str = abilMod(m.abil[0]), dex = abilMod(m.abil[1]), mod = w.finesse ? Math.max(str, dex) : w.ranged ? dex : str, pb = m.pb || TABLE[ci][0];
   const avg = w.n * (w.die + 1) / 2, k = Math.max(1, Math.round((TABLE[ci][4] / attacks - mod) / avg));

@@ -1,91 +1,101 @@
-// Studio pieces that the two layouts share (js/views/studiolaptop.js, js/views/studiophone.js): state, the maker form,
-// the enemy lists, the editor, versions and the live stat block. Text is Simplified Technical English. ASCII only.
+// Studio pieces that every mode and both layouts share: state, the shelf of cards, the dials and the CR track.
+// Text is Simplified Technical English. ASCII only.
 import { esc, ICONS } from "../ui.js";
 import * as fg from "../foegen.js";
-import { body, sameBody, markLines, hasRoom, MAX_VERS } from "../monver.js";
-import { statBlock } from "./statblock.js";
+import * as ft from "../foetools.js";
+import { mergeFoes, scaleTo, averageCr } from "../reshape.js";
+import { CRS, crXp, cleanMon } from "../dmmode.js";
 
-// base = the open enemy as it was opened, prev = before the last change, enter = which part moves on the next draw.
-export const genDefault = () => ({ template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, out: [], title: "", randomNames: false, sel: "", q: "", undo: [], redo: [], trash: null, base: "", prev: "", enter: "", tab: "edit", vname: "", vtrash: null, newVer: "" });
+// mode = make | edit | merge. pick = the selected part of the stat block ("hp", "ab:0", "actions:1"). shelf = its open tab.
+// base = the open monster as it was opened, ab = show that one. crHome = the numbers before the last CR change, so CR can go
+// back without drift. mx = the two monsters to merge. tray = the open tray on a phone.
+export const genDefault = () => ({ mode: "make", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
+  out: [], sel: "", pick: "", shelf: "monsters", q: "", limit: 60, swap: false, undo: [], redo: [], trash: null, base: "", ab: false, crHome: null, vname: "", vtrash: null,
+  mx: { a: "", b: "", cr: "", name: "", off: [] }, tray: "", brush: "dr" });
 export const studioState = s => s.ui.gen || (s.ui.gen = genDefault());
 export const picked = s => { const g = studioState(s); return g.out.find(m => m.id === g.sel) || s.d.mons.find(m => m.id === g.sel) || null; };
 export const weaponsFor = app => fg.weaponList(app.library || {}, (app.campaign && app.campaign.homebrew && app.campaign.homebrew.weapons) || []);
-const opt = (v, l, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? " selected" : ""}>${esc(l)}</option>`;
-const sel = (key, label, opts, cur) => `<label class="field"><span class="lab">${label}</span><select class="f" data-dmf="g-${key}">${opts.map(o => opt(o[0], o[1], cur)).join("")}</select></label>`;
-export const oddsText = a => Object.keys(fg.ARMORS).filter(k => a[k] > 0).map(k => `${k} ${a[k]}`).join(" \u00b7 ") || "None";
-const toggle = (a, label, on) => `<button class="chip chipbtn" data-a="${a}" aria-pressed="${on}">${label}</button>`;
-
-export function maker(app, g) {
+export const speciesFor = (app, g) => {
   const list = fg.templates(app.library || {});
   if (!list.some(t => t.name === g.template)) g.template = (list.find(t => t.name === "Human") || list[0] || {}).name || "";
-  return `<section class="panel"><div class="panel-head"><h2>Make enemies</h2></div><div class="panel-body stack">
-    <div class="grid2">${sel("template", "Species", list.map(t => [t.name, t.name]), g.template)}${sel("role", "Role", Object.entries(fg.ROLES).map(([k, r]) => [k, r.label]), g.role)}</div>
-    <div class="grid2">${sel("cr", "CR", fg.GEN_CRS.map(c => [c, c]), g.cr)}${sel("count", "Quantity", Array.from({ length: 12 }, (_, i) => [i + 1, i + 1]), g.count)}</div>
-    ${g.role === "caster" ? sel("theme", "Spell type", fg.THEMES, g.theme) : ""}
-    <label class="field"><span class="lab">Name</span><input class="f" maxlength="50" value="${esc(g.title)}" data-dmf="g-title" autocomplete="off"></label>
-    <details class="gen-armor"${g.armorOpen ? " open" : ""}><summary data-a="dmGenArmor"><span>Armor chance</span><span class="sub2" id="gen-odds">${esc(oddsText(g.armor))}</span></summary><div class="gen-weights">${Object.keys(fg.ARMORS).map(a => `<label class="field"><span class="lab">${a}</span><input class="f num" type="number" inputmode="numeric" min="0" max="100" value="${g.armor[a] || ""}" placeholder="0" data-dmf="g-a:${a}"></label>`).join("")}</div></details>
-    <div class="bst-row">${toggle("dmGenNames", "Use random names", g.randomNames)}${toggle("dmGenBalance", "Balance HP to CR", g.balance)}</div>
-    <button class="btn pri block" data-a="dmGenRun"${list.length ? "" : " disabled"}>Make</button></div></section>`;
+  return list;
+};
+const mine = s => [...studioState(s).out.map(m => [m, "Not saved"]), ...(s.d.mons || []).map(m => [m, "Saved"])];
+const book = app => ((app.library && app.library.monsters) || []).map(m => [m, ""]);
+export const pool = (app, s) => [...mine(s), ...book(app)].filter(([m]) => !m.noAbil);
+export const byId = (app, s, id) => (id && (pool(app, s).find(([m]) => m.id === id) || [])[0]) || null;
+
+// The selected action or trait: [section, index, entry].
+export const SECTIONS = [["traits", "Traits", "Trait"], ["actions", "Actions", "Action"], ["bonus", "Bonus Actions", "Bonus Action"], ["reactions", "Reactions", "Reaction"], ["legendary", "Legendary Actions", "Legendary Action"]];
+export function entryAt(m, pick) {
+  const [sec, i] = String(pick || "").split(":"), e = m && SECTIONS.some(x => x[0] === sec) && (m[sec] || [])[Number(i)];
+  return e ? [sec, Number(i), e] : null;
 }
 
-const meta = m => `CR ${esc(m.cr)} \u00b7 AC ${m.ac} \u00b7 HP ${m.hp}${m.acNote ? " \u00b7 " + esc(m.acNote) : ""}`;
-const row = (g, m, saved, change, i) => `<div class="rowline dmmrow bst-item${g.sel === m.id ? " on" : ""}${g.enter === "made" && !saved ? " st-add" : ""}" style="--i:${i}">
-  <button class="nm dmcname" data-a="dmStOpen" data-id="${esc(m.id)}"><span>${esc(m.name)}</span><span class="sub2">${meta(m)}</span></button>
-  <span class="bst-acts">${change ? `<button class="btn sm" data-a="dmStOpen" data-id="${esc(m.id)}" aria-label="Change ${esc(m.name)}">Change</button>` : ""}${saved ? `<button class="iconbtn" data-a="dmStDelete" data-id="${esc(m.id)}" aria-label="Delete ${esc(m.name)}">${ICONS.trash}</button>` : ""}</span></div>`;
-// `change` = show a Change button on each row (the laptop rail is narrow, so there the name opens the enemy).
-export function lists(s, g, change) {
-  const saved = s.d.mons || [];
-  return `${g.out.length ? `<section class="panel"><div class="panel-head"><h2>New enemies</h2><button class="btn sm pri" data-a="dmGenSave">Save all</button></div><div class="panel-body flush">${g.out.map((m, i) => row(g, m, false, change, i)).join("")}</div></section>` : ""}
-    ${saved.length || g.trash ? `<section class="panel"><div class="panel-head"><h2>Saved enemies</h2>${g.trash ? `<button class="btn sm" data-a="dmStRestore">Undo delete</button>` : ""}</div><div class="panel-body flush">${saved.map((m, i) => row(g, m, true, change, i)).join("")}</div></section>` : ""}`;
+// ---- shelf
+export const SHELVES = [["mine", "Mine", ICONS.star], ["monsters", "Monsters", ICONS.skull], ["weapons", "Weapons", ICONS.sword], ["armor", "Armor", ICONS.shield], ["traits", "Traits", ICONS.scroll]];
+export const shelfTabs = g => (g.mode === "edit" ? (g.sel ? SHELVES : SHELVES.slice(0, 2)) : g.mode === "merge" ? SHELVES.slice(0, 2) : []);
+export const shelfOf = g => (g.mode === "make" ? "species" : shelfTabs(g).some(t => t[0] === g.shelf) ? g.shelf : "monsters");
+const cardBtn = (kind, id, lead, name, sub, on, extra = "") => `<button class="sw-card${on ? " on" : ""}" data-a="swCard" data-kind="${kind}" data-id="${esc(id)}" data-drag="${kind}"${on ? ' aria-pressed="true"' : ""}><span class="sw-lead">${lead}</span><span class="sw-cn"><span class="sw-ct">${esc(name)}</span><span class="sub2">${sub}</span></span></button>${extra}`;
+const monCard = (g, m, tag) => cardBtn("monster", m.id, `<b><i>CR</i>${esc(m.cr)}</b>`, m.name, `${tag ? tag + " \u00b7 " : ""}AC ${m.ac} \u00b7 HP ${m.hp}`, g.mode === "edit" ? g.sel === m.id : g.mx.a === m.id || g.mx.b === m.id,
+  tag && g.mode === "edit" ? `<button class="iconbtn" data-a="swDelete" data-id="${esc(m.id)}" aria-label="Delete ${esc(m.name)}">${ICONS.trash}</button>` : "");
+const hits = (list, q, text) => (q ? list.filter(x => text(x).includes(q)) : list);
+
+export function shelfCards(app, s) {
+  const g = studioState(s), tab = shelfOf(g), q = g.q.trim().toLowerCase(), m = g.mode === "edit" ? picked(s) : null;
+  let rows = [];
+  if (tab === "species") rows = hits(speciesFor(app, g), q, t => t.name.toLowerCase()).map(t => cardBtn("species", t.name, ICONS.char, t.name, t.mon ? "From its stat block" : "Species", g.template === t.name));
+  else if (tab === "mine" || tab === "monsters") {
+    const cr = /^cr\s*(\S+)$/.exec(q), list = (tab === "mine" ? mine(s) : book(app)).filter(([x]) => !x.noAbil);
+    const found = cr ? list.filter(([x]) => String(x.cr) === cr[1]) : hits(list, q, ([x]) => `${x.name} ${x.type}`.toLowerCase());
+    if (tab === "monsters") found.sort((a, b) => (q ? b[0].name.toLowerCase().startsWith(q) - a[0].name.toLowerCase().startsWith(q) : 0) || a[0].name.localeCompare(b[0].name));
+    rows = found.map(([x, tag]) => monCard(g, x, tag));
+  }
+  else if (tab === "weapons") rows = hits(weaponsFor(app), q, w => `${w.name} ${w.type}`.toLowerCase()).map(w => cardBtn("weapon", w.name, w.ranged ? ICONS.bow : ICONS.sword, w.name, `${w.n}d${w.die} ${esc(w.type)}${w.two ? " \u00b7 Two-Handed" : ""}`, m && m.actions.some(a => a.n === w.name)));
+  else if (tab === "armor") rows = hits(Object.entries(fg.ARMORS), q, a => a[0].toLowerCase()).map(([n, a]) => cardBtn("armor", n, ICONS.shield, n === "None" ? "No armor" : n, `AC ${a[0]}${a[1] ? " + Dex" + (a[1] < 9 ? ` (max ${a[1]})` : "") : ""}`, m && ft.wornArmor(m) === n && n !== "None"));
+  else rows = fg.findTraits(app.library || {}, q, 400).map(t => cardBtn("trait", t.n, ICONS.scroll, t.n, `${esc(t.from)}</span><span class="sub2 sw-cd">${esc(t.d)}`, m && fg.SECTIONS.some(([sec]) => (m[sec] || []).some(e => e.n === t.n))));
+  const more = rows.length > g.limit;
+  return rows.slice(0, g.limit).map(r => `<li>${r}</li>`).join("") + (more ? `<li><button class="btn sm block" data-a="swMore">Show more</button></li>` : "") || `<li class="sub2 sw-none">${q ? "No results." : "None yet."}</li>`;
+}
+export const tabBar = g => { const tabs = shelfTabs(g), cur = shelfOf(g); return tabs.length ? `<div class="sw-tabs" role="group" aria-label="Shelf">${tabs.map(([id, label, icon]) => `<button data-a="swShelf" data-v="${id}" aria-pressed="${cur === id}">${icon}<span>${label}</span></button>`).join("")}</div>` : ""; };
+export function shelf(app, s, tabs = true) {
+  const g = studioState(s), tab = shelfOf(g), m = g.mode === "edit" ? picked(s) : null, sel = m && entryAt(m, g.pick);
+  const swap = tab === "weapons" && sel && sel[0] === "actions" && ft.isAttack(sel[2]);
+  return `${tabs ? tabBar(g) : ""}
+    <input class="f sw-q" type="search" id="sw-q" value="${esc(g.q)}" placeholder="${tab === "mine" || tab === "monsters" ? "Name, type or CR 5" : "Search"}" aria-label="Search the shelf" autocomplete="off">
+    ${swap ? `<div class="seg sw-swap" role="group" aria-label="Weapon"><button data-a="swSwap" data-v="" aria-pressed="${!g.swap}">Add</button><button data-a="swSwap" data-v="1" aria-pressed="${g.swap}">Replace ${esc(sel[2].n)}</button></div>` : ""}
+    ${tab === "mine" && g.trash ? `<button class="btn sm" data-a="swUndelete">Undo delete</button>` : ""}
+    <ul class="sw-list" data-keep="${tab}">${shelfCards(app, s)}</ul>`;
 }
 
-export const traitRows = (app, q) => fg.findTraits(app.library || {}, q).map(t => `<div class="rowline st-lib"><div class="nm"><span>${esc(t.n)}</span><span class="sub2">${esc(t.from)}</span><span class="sub2 st-text">${esc(t.d)}</span></div><button class="btn sm" data-a="dmStTrait" data-v="${esc(t.n)}" aria-label="Add ${esc(t.n)}">Add</button></div>`).join("") || `<p class="sub2 bst-none">No traits found.</p>`;
+// ---- dial: drag it, use the arrow keys, or type the number. t = how far round it is, 0 to 1.
+export const dial = (key, label, value, min, max, t = (value - min) / (max - min)) => `<div class="sw-dial"><button class="sw-knob" data-dial="${key}" role="slider" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}" style="--t:${Math.max(0, Math.min(1, t)).toFixed(3)}"><i></i></button>
+  <input class="f num" type="number" inputmode="numeric" min="${min}" max="${max}" data-dmf="g-n:${key}" value="${value}" aria-label="${label} number"><span class="lab">${label}</span></div>`;
+export const chip = (a, v, label, on) => `<button class="chip chipbtn" data-a="${a}" data-v="${esc(v)}" aria-pressed="${!!on}">${label}</button>`;
+export const field = (key, label, value, max = 80) => `<label class="field"><span class="lab">${label}</span><input class="f" maxlength="${max}" value="${esc(value)}" data-dmf="g-${key}" autocomplete="off"></label>`;
 
-export const undoRedo = g => `${g.undo.length ? `<button class="btn sm" data-a="dmStUndo">Undo</button>` : ""}${g.redo.length ? `<button class="btn sm" data-a="dmStRedo">Redo</button>` : ""}`;
-export const fileActs = (g, m) => `<button class="btn sm" data-a="dmStCopy">Copy</button>${g.out.includes(m) ? `<button class="btn sm pri" data-a="dmStSave">Save</button>` : ""}`;
-export const backBtn = `<button class="btn sm ghost" data-a="dmStClose">${ICONS.back}Go back</button>`;
-
-const before = g => (g.prev ? JSON.parse(g.prev) : null);
-const had = (list, name) => (list || []).some(e => e.n === name);
-const stepper = (key, label, value, step) => `<div class="field"><span class="lab">${label}</span><div class="st-num">
-  <button class="iconbtn" data-a="dmStStep" data-v="${key}:-${step}" aria-label="${label} down">\u2212</button><input class="f num" type="number" inputmode="numeric" data-dmf="g-${key}" value="${value}" aria-label="${label}"><button class="iconbtn" data-a="dmStStep" data-v="${key}:${step}" aria-label="${label} up">+</button></div></div>`;
-
-const when = at => (at ? new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
-function versions(g, m) {
-  const list = m.vers || [];
-  const rows = list.map(v => `<div class="rowline st-ver${g.newVer === v.id ? " st-add" : ""}"><div class="nm"><span>${esc(v.name)}</span><span class="sub2">${esc(when(v.at))} \u00b7 AC ${v.m.ac} \u00b7 HP ${v.m.hp}</span></div>
-    <span class="bst-acts">${sameBody(m, v.m) ? `<span class="st-now">Current</span>` : `<button class="btn sm" data-a="dmVerLoad" data-id="${esc(v.id)}" aria-label="Load ${esc(v.name)}">Load</button>`}<button class="iconbtn" data-a="dmVerDelete" data-id="${esc(v.id)}" aria-label="Delete ${esc(v.name)}">${ICONS.trash}</button></span></div>`).join("");
-  const space = hasRoom(m);
-  return `<div class="st-headline"><h3 class="st-h">Versions</h3>${g.vtrash && g.vtrash.mid === m.id ? `<button class="btn sm" data-a="dmVerRestore">Undo delete</button>` : ""}</div>
-    ${space ? `<div class="st-line"><input class="f" maxlength="40" value="${esc(g.vname)}" placeholder="Version name" aria-label="Version name" data-dmf="g-vname" autocomplete="off"><button class="btn" data-a="dmVerSave">Save version</button></div>` : `<p class="sub2">${MAX_VERS} versions. Delete one first.</p>`}
-    ${rows}`;
+// ---- CR track. One column for each CR; its height is the HP of that CR. kind = make | edit | merge.
+const PEAK = Math.sqrt(fg.TABLE[fg.TABLE.length - 1][2]), LABELS = ["0", "1", "5", "10", "15", "20", "25", "30"];
+export function track(kind, cr, reads, marks = []) {
+  const list = kind === "make" ? fg.GEN_CRS : CRS, at = list.indexOf(String(cr)), n = list.length;
+  return `<section class="sw-track" aria-label="Challenge Rating"><div class="sw-reads"><span class="sw-cr">CR <b data-fl="cr">${esc(cr)}</b></span>${reads}</div>
+    <div class="sw-cols${at < 0 ? " off" : ""}" data-track="${kind}" role="slider" tabindex="0" aria-label="CR" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${Math.max(0, at)}" aria-valuetext="CR ${esc(cr)}" style="--n:${n};--at:${Math.max(0, at)}">
+      ${list.map((c, i) => `<i class="${i <= at ? "in" : ""}${LABELS.includes(c) ? " lb" : ""}" style="--h:${(Math.sqrt(fg.TABLE[i][2]) / PEAK).toFixed(3)}"><span>${c}</span></i>`).join("")}
+      ${marks.map(([c, l, k]) => { const i = list.indexOf(String(c)); return i < 0 ? "" : `<em class="sw-mark ${k}" style="--m:${i}">${l}</em>`; }).join("")}<b class="sw-head" aria-hidden="true"></b></div></section>`;
+}
+// One number beside the track, with its difference from the start.
+export const read = (label, now, was, fl = label) => (now == null ? "" : `<span class="sw-read"><span>${label}</span><b data-fl="${fl}">${Number(now).toLocaleString("en-US")}</b>${was != null && was !== now ? `<em class="${now > was ? "up" : "down"}">${now > was ? "+" : ""}${now - was}</em>` : ""}</span>`);
+const firstHit = m => (m.actions || []).map(a => ft.readAttack(a.d)).find(a => a.dice) || {};
+export function reads(m, was) {
+  const a = firstHit(m), b = was ? firstHit(was) : {}, avg = x => (x.dice ? Math.floor(x.dice * (x.die + 1) / 2 + x.flat) : null);
+  return read("XP", crXp(m.cr)) + read("HP", m.hp, was && was.hp) + read("AC", m.ac, was && was.ac) + read("Attack", a.hit, b.hit) + read("Hit", avg(a), avg(b));
 }
 
-export function editor(app, s, g, m) {
-  const list = weaponsFor(app), was = before(g);
-  const choose = (at, cur) => `<select class="f" data-dmf="g-w:${at}" aria-label="${at < 0 ? "Add a weapon" : "Weapon"}">${at < 0 ? `<option value="">Add a weapon</option>` : ""}${list.map(w => opt(w.name, w.name, cur)).join("")}</select>`;
-  const weapons = m.actions.map((a, i) => (fg.isWeapon(a, list) ? `<div class="st-line${was && !had(was.actions, a.n) ? " st-add" : ""}">${choose(i, a.n)}<button class="iconbtn" data-a="dmStUnweapon" data-v="${i}" aria-label="Remove ${esc(a.n)}">${ICONS.trash}</button></div>` : "")).join("");
-  const traits = fg.SECTIONS.flatMap(([sec, label]) => (m[sec] || []).map((e, i) => `<div class="st-line${was && !had(was[sec], e.n) ? " st-add" : ""}"><span class="nm">${esc(e.n)}<span class="sub2">${label}</span></span><button class="iconbtn" data-a="dmStRemove" data-v="${sec}:${i}" aria-label="Remove ${esc(e.n)}">${ICONS.trash}</button></div>`)).join("");
-  return `<section class="panel"><div class="panel-body stack">
-      <label class="field"><span class="lab">Name</span><input class="f" maxlength="60" value="${esc(m.name)}" data-dmf="g-name" autocomplete="off"></label>
-      <div class="grid2 st-nums">${stepper("ac", "AC", m.ac, 1)}${stepper("hp", "HP", m.hp, 5)}</div>
-      <h3 class="st-h">Weapons</h3>${weapons}<div class="st-line">${choose(-1, "")}</div>
-      ${fg.shieldClash(m, list) ? `<p class="bst-warn" role="status">A two-handed weapon cannot be used with a Shield.</p>` : ""}
-      <h3 class="st-h">Traits</h3>${traits || `<p class="sub2">No traits.</p>`}
-      <label class="field"><span class="lab">Find a trait</span><input class="f" type="search" id="st-q" value="${esc(g.q)}" autocomplete="off"></label>
-      <div class="st-results" id="st-results">${traitRows(app, g.q)}</div>
-      ${versions(g, m)}
-    </div></section>`;
-}
-
-// The stat block as players would read it, with changed lines marked.
-export function preview(app, s, g, m) {
-  const block = x => statBlock(app, s, x, null), of = str => (str ? block({ ...JSON.parse(str), id: m.id }) : "");
-  return `<div class="st-live">${markLines(block(m), of(g.base), of(g.prev))}</div>`;
-}
-// The numbers that move most, for the phone header. A number that just changed pops.
-export function facts(g, m) {
-  const count = x => [["CR", x.cr], ["AC", x.ac], ["HP", x.hp], ["Attacks", (x.actions || []).filter(a => /Attack Roll/.test(a.d)).length], ["Traits", fg.SECTIONS.reduce((n, [sec]) => n + (x[sec] || []).length, 0)]];
-  const was = before(g), old = was ? count(was) : null;
-  return count(body(m)).map(([k, v], i) => `<span class="st-fact${old && old[i][1] !== v ? " st-pop" : ""}">${k} <b>${esc(v)}</b></span>`).join("");
+// ---- merge: the result, before it is created.
+export function mixed(app, s) {
+  const { mx } = studioState(s), a = byId(app, s, mx.a), b = byId(app, s, mx.b); if (!a || !b) return null;
+  const m = mergeFoes(a, b); if (mx.cr) scaleTo(m, mx.cr); if (mx.name) m.name = mx.name;
+  const from = {}; SECTIONS.forEach(([sec]) => (m[sec] || []).forEach(e => { const x = (a[sec] || []).some(o => o.n === e.n), y = (b[sec] || []).some(o => o.n === e.n); from[`${sec}:${e.n}`] = x && y ? "ab" : x ? "a" : y ? "b" : e.n === "Multiattack" ? "" : "b"; }));
+  const made = { ...m, ...Object.fromEntries(SECTIONS.map(([sec]) => [sec, (m[sec] || []).filter(e => !mx.off.includes(`${sec}:${e.n}`))])) };
+  return { a, b, all: { ...m, id: "" }, made: cleanMon({ ...made, id: "d-mix" }), from, avg: averageCr(a.cr, b.cr) };
 }

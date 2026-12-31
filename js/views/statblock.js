@@ -11,7 +11,7 @@ export const SKILL_AB = { Athletics: "str", Acrobatics: "dex", "Sleight of Hand"
   "Animal Handling": "wis", Insight: "wis", Medicine: "wis", Perception: "wis", Survival: "wis", Deception: "cha", Intimidation: "cha", Performance: "cha", Persuasion: "cha" };
 
 // Rollable pieces of a stat block line become buttons: "Attack Roll: +4" and "5 (1d6 + 2) Slashing damage".
-function link(text, name, at) {
+export function link(text, name, at) {
   let h = esc(text);
   h = h.replace(/\b(Melee or Ranged|Melee|Ranged) Attack Roll: ([+-]\d+)/g, (x, k, b) => `<button class="sbr" data-a="sbRoll" data-k="atk" data-b="${b}" data-n="${esc(name)}" ${at}>${x}</button>`);
   h = h.replace(/(\d+) \(([0-9d+\- ]+?)\) ([A-Za-z]+) damage/g, (x, n, d, t) => `<button class="sbr" data-a="sbRoll" data-k="dmg" data-d="${d.replace(/\s+/g, "")}" data-t="${t.toLowerCase()}" data-n="${esc(name)}" ${at}>${x}</button>`);
