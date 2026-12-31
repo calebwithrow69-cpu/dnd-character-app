@@ -17,6 +17,7 @@ export const CHANGELOG = [
         "Party HP and conditions change any time.",
         "Dungeon turns go by seat or roll.",
         "An optional DM turn joins the order.",
+        "The TV shows whose turn it is.",
         "Undo covers exploring and fights.",
         "Long rest restores the party's HP."
       ] },

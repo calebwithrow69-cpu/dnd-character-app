@@ -228,7 +228,7 @@ export function cleanTable(o) {
   Object.keys(TABLE_OPTS).forEach(k => { if (TABLE_OPTS[k].includes(o[k])) t[k] = o[k]; });
   ["conds", "condRounds", "conc", "initNums", "blank", "snd", "shk", "nums"].forEach(k => { if (typeof o[k] === "boolean") t[k] = o[k]; });
   t.death = cleanDeath(o.death);
-  if (o.msg && typeof o.msg === "object") t.msg = { on: !!o.msg.on, title: txt(o.msg.title, 80), text: txt(o.msg.text, 600) };
+  if (o.msg && typeof o.msg === "object") t.msg = { on: !!o.msg.on, title: txt(o.msg.title, 80), text: long(o.msg.text, 600) };
   return t;
 }
 // A pick in the encounter: which creature, how many, and whether it is the boss / which image group it shares (blank = by name).

@@ -106,14 +106,18 @@ export function renderDmView(app, opts = {}) {
   } finally { K = ""; }
 }
 
-// No fight: the party alone, the way the table sees dungeon turns.
+// No fight: the party in dungeon order (the DM's turn too, when the campaign has one), with whose turn it is.
 function exploring(app, T) {
-  const s = app.dmm, rows = dm.partyRows(s.d);
-  if (!rows.length || !T.show.party) return `<div class="vwait"><h1>No fight running</h1></div>`;
-  const st = { turnId: "" };
-  return `<header class="vtop"><div class="vround"><b>Exploring</b></div><div class="vnow"></div></header>
-    <div class="vboard vexp" style="--tc:1fr"><section class="vside friend" style="--cols:${rows.length > 6 ? Math.ceil(rows.length / 2) : rows.length};--rows:${rows.length > 6 ? 2 : 1}" aria-label="Party"><h2>Party<span>${rows.length}</span></h2>
-      <div class="vgrid">${rows.map(r => card(r, st, s.d.party, true, T)).join("")}</div></section></div>`;
+  const s = app.dmm, d = s.d, ids = dm.walkList(d), players = ids.filter(id => id !== dm.DM_SEAT);
+  if (!players.length || !T.show.party) return `<div class="vwait"><h1>No fight running</h1></div>`;
+  const at = ids.includes(d.walk.at) ? d.walk.at : "", st = { turnId: at }, dmName = d.rules.dmName || "DM";
+  const seat = id => id === dm.DM_SEAT
+    ? `<article class="vcard vseat friend${at === id ? " turn" : ""}" aria-label="${esc(dmName)}"><div class="vpic"><i aria-hidden="true">${ICONS.flag}</i></div><div class="vname">${esc(dmName)}</div></article>`
+    : card(dm.cardRow(d, d.party[id]), st, d.party, true, T);
+  const now = !at || !T.show.now ? "" : at === dm.DM_SEAT ? dmName : d.party[at].name;
+  return `<header class="vtop vxtop"><div class="vround"><b>Exploring</b>${at && T.show.round ? ` \u00b7 Round <b>${d.walk.n}</b>` : ""}</div><div class="vnow">${esc(now)}</div></header>
+    <div class="vboard vexp" style="--tc:1fr"><section class="vside friend" style="--cols:${ids.length > 6 ? Math.ceil(ids.length / 2) : ids.length};--rows:${ids.length > 6 ? 2 : 1}" aria-label="Party"><h2>Party<span>${players.length}</span></h2>
+      <div class="vgrid">${ids.map(seat).join("")}</div></section></div>`;
 }
 
 // After a fight: each hero with health at the start and now, and the XP each gets. The XP is already at the DM's pace; the screen never says so.
