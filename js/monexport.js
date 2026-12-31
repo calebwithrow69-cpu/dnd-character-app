@@ -1,7 +1,8 @@
-// A monster's stat block as a file: PNG, or PDF on Letter pages. Drawn on the device, so it works offline. It uses the same
+// A monster's stat block out of the app: PNG, PDF on Letter pages, plain text, print, or a monster file that another device
+// can open in Studio. Drawn on the device, so it works offline. The pictures use the same
 // colors and system serif as the stat block on screen, one column. The PDF pages hold pictures, so its text is not
 // selectable. pdf-lib puts them in the PDF. ASCII only.
-import { abilMod } from "./dmmode.js";
+import { abilMod, cleanMon } from "./dmmode.js";
 import { SECTIONS } from "./views/studioparts.js";
 import { loadLib } from "./pdf.js";
 
@@ -112,4 +113,30 @@ export async function savePdf(m) {
     doc.addPage([612, 792]).drawImage(png, { x: 0, y: 0, width: 612, height: 792 });
   }
   download(new Blob([await doc.save()], { type: "application/pdf" }), fileName(m, "pdf"));
+}
+
+// ---- plain text
+export const textOf = m => blocks(m).map(b => (b.type === "title" ? b.text : b.type === "rule" ? "" : b.type === "head" ? "\n" + b.text.toUpperCase()
+  : b.type === "abil" ? b.cells.map(([n, score, mod, save]) => `${n} ${score} (${mod}, save ${save})`).join(", ") : b.runs.map(r => r[0]).join(""))).join("\n");
+
+// ---- print: the PDF pages as pictures, alone on the paper
+export async function printMon(m) {
+  const box = document.createElement("div"); box.className = "sw-print";
+  let start = 0;
+  for (const part of paginate(measure(m), PAGE_H - PAD * 2)) {
+    const from = start, to = start + part.length; start = to;
+    const img = document.createElement("img"); img.alt = m.name; img.src = sheet(m, PAGE_H, all => all.slice(from, to)).toDataURL("image/png"); box.appendChild(img);
+    await img.decode().catch(() => {});
+  }
+  document.querySelectorAll(".sw-print").forEach(e => e.remove());
+  const done = () => { box.remove(); document.body.classList.remove("sw-printing"); window.removeEventListener("afterprint", done); };
+  document.body.appendChild(box); document.body.classList.add("sw-printing"); window.addEventListener("afterprint", done); window.print();
+}
+
+// ---- monster file
+export const fileData = m => ({ app: "the-sheet", type: "monster", v: 1, monster: m });
+export const saveFile = m => download(new Blob([JSON.stringify(fileData(m), null, 1)], { type: "application/json" }), fileName(m, "monster.json"));
+// The monster in a file, or null when the file is not one.
+export function readFile(text) {
+  try { const o = JSON.parse(text); return o && o.type === "monster" && o.monster ? cleanMon(o.monster) : null; } catch (e) { return null; }
 }

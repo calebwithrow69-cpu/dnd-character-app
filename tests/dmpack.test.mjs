@@ -34,7 +34,7 @@ t("opening twice keeps changes, and other campaigns are untouched", () => {
   assert.equal(dm.load(undefined, "main").creatures.length, 1); assert.equal(dm.readIndex().list.length, 2);
 });
 t("a backup carries custom stat blocks, and an old backup without them still loads", () => {
-  const all = JSON.parse(JSON.stringify(dm.exportAll())), d = dm.mergeImport(dm.blank(), all.find(x => x.id === pack.id)); assert.equal(d.mons.length, pack.mons.length); assert.equal(d.encs.length, pack.encs.length - 1);
+  const all = JSON.parse(JSON.stringify(dm.exportAll())), d = dm.mergeImport(dm.blank(), all.find(x => x.id === pack.id)); assert.equal(all.flatMap(c => c.mons).filter(m => pack.mons.some(p => p.id === m.id)).length, pack.mons.length); assert.equal(d.encs.length, pack.encs.length - 1);
   const old = { ...all.find(x => x.id === pack.id) }; delete old.mons; assert.equal(dm.mergeImport(dm.blank(), old).mons.length, 0);
 });
 console.log(n + " checks passed");

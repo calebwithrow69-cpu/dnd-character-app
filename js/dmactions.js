@@ -1,5 +1,4 @@
 // DM mode actions. Built with the app's helpers so app.js only merges them in. ASCII only.
-import { dropWork } from "./studiostore.js";
 import * as dm from "./dmmode.js";
 import { loadPortraits } from "./portraits.js";
 import { loadImages, saveImage, removeImage } from "./dmimages.js";
@@ -261,7 +260,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmCampDelete(el) {
       const id = el.dataset.id, ix = dm.readIndex(); if (ix.list.length < 2) { toast("Keep at least one campaign"); return; }
       if (!ask("camp" + id)) return;
-      const was = ix.active; dm.deleteCampaign(id); dropWork(id);
+      const was = ix.active; dm.deleteCampaign(id);
       if (was === id) APP.dmm = { d: dm.load(), ui: dmUiDefault() };
       render();
     },
@@ -315,7 +314,8 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const same = r.name === mon.name || s.d.mons.some(x => x.name === r.name);
       const row = { ...r, name: same ? r.name + " (custom)" : r.name, hp: Math.max(1, o("ed-hp", r.hp)), ac: o("ed-ac", r.ac), bonus: o("ed-init", r.bonus) };
       const cm = dm.customFrom(mon, row, o("ed-atk", 0), o("ed-dmg", 0)); if (!cm) { toast("Could not save"); return; }
-      s.d.mons.push(cm); closeModal(); persist(); render(); toast(cm.name + " saved to Bestiary > Mine");
+      const list = dm.putMons([cm]); if (!list) { toast("Storage full. Export a backup"); return; }
+      s.d.mons = list; closeModal(); persist(); render(); toast(cm.name + " saved to Bestiary > Mine");
     },
     dmSel(el) { pick(el.dataset.id); if (window.innerWidth < 900) { openModal({ type: "dmQuick", id: el.dataset.id }); return; } render(); refocus(); },
     dmStep(el) {

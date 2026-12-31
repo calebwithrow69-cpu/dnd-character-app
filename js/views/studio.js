@@ -18,8 +18,7 @@ const note = () => {
 export function renderStudio(app, s) {
   if (!isWide()) return note();
   const g = studioState(s), view = viewOf(s);
-  if (view === "cat") return nw.category();
-  if (view === "kind") return nw.kind(app);
+  if (view === "kind" || view === "cat") return nw.create(app, s); // "cat" is a draft kept by 0.5.3
   if (view === "load") return nw.load(app, s);
   if (view === "edit") return laptopStudio(app, s, g, picked(s));
   return nw.landing(s);

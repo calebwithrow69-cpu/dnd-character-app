@@ -15,9 +15,10 @@ import { selfNoun, retarget, textsOf, USES } from "../studiofields.js";
 // tool = the open left panel ("" = none). mode = edit | merge. pick = the selected part of the stat block ("hp", "ab:0",
 // "actions:1"); the right panel shows it. shelf = the tab of the Open panel. base = the open monster as it was opened.
 // sub = the last panel used in each left tab. hist = the changes made to each monster, kept until Studio is left.
-// menu = the Save menu is open. crHome = the numbers before the last CR change, so CR can go back without drift. mx = the two monsters to
+// menu = the open menu in the top bar ("save", "export" or false). from = "home" when Studio was opened from the main menu.
+// peek = the monster shown beside the Load list. crHome = the numbers before the last CR change, so CR can go back without drift. mx = the two monsters to
 // merge. out = working copies: a saved monster is changed here and written back by Save. folder, sort, hq = the project list.
-export const genDefault = () => ({ view: "", find: findDefault(), visit: [], cid: "", tool: "", crOpen: false, folder: "", sort: "recent", hq: "", mode: "edit", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
+export const genDefault = () => ({ view: "", from: "", peek: "", find: findDefault(), visit: [], tool: "", crOpen: false, folder: "", sort: "recent", hq: "", mode: "edit", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
   out: [], sel: "", pick: "", shelf: "monsters", q: "", limit: 60, swap: false, undo: [], redo: [], trash: null, base: "", sub: {}, hist: {}, menu: false, crHome: null, vname: "", vtrash: null,
   mx: { a: "", b: "", cr: "", name: "", off: [] }, brush: "dr",
   // tq = the Tools search. absec, purpose = filters of the Abilities list. showText = the Text box of an entry is open.
