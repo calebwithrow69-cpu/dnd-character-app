@@ -1,4 +1,5 @@
 // DM mode actions. Built with the app's helpers so app.js only merges them in. ASCII only.
+import { dropWork } from "./studiostore.js";
 import * as dm from "./dmmode.js";
 import { loadPortraits } from "./portraits.js";
 import { loadImages, saveImage, removeImage } from "./dmimages.js";
@@ -260,7 +261,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmCampDelete(el) {
       const id = el.dataset.id, ix = dm.readIndex(); if (ix.list.length < 2) { toast("Keep at least one campaign"); return; }
       if (!ask("camp" + id)) return;
-      const was = ix.active; dm.deleteCampaign(id);
+      const was = ix.active; dm.deleteCampaign(id); dropWork(id);
       if (was === id) APP.dmm = { d: dm.load(), ui: dmUiDefault() };
       render();
     },

@@ -2,11 +2,27 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.6.0";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.6.0",
+    date: "2026-12-31",
+    stage: "Beta",
+    blurb: "A new way to create in Studio.",
+    groups: [
+      { title: "Studio", items: [
+        "Studio opens on your creations, beside the side tabs.",
+        "Create: Homebrew, Load monster or Generate.",
+        "Load monster filters by what a monster does.",
+        "Add and CR are tabs on the left.",
+        "Merge blends the two names.",
+        "A reload keeps unsaved work."
+      ] }
+    ]
+  },
   {
     v: "0.5.0",
     date: "2026-12-31",

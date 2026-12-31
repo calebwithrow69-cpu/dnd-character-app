@@ -3,7 +3,8 @@
 // its result while it moves and is one Undo step. Touch uses taps for cards and entries, so a page can still scroll.
 // Studio redraws by changing only what is different (morph), so parts can move from the old state to the new.
 // A saved monster is changed in a working copy (g.out, same id); Save writes it back. Exit asks when something is not saved.
-// History holds the last 10 changes of each monster until Studio is left; a slider drag is one change.
+// History holds the last 10 changes of each monster until Exit; a slider drag is one change. Work in progress is kept
+// across a reload (js/studiostore.js).
 // ASCII only.
 import * as dm from "./dmmode.js";
 import * as fg from "./foegen.js";
@@ -11,9 +12,13 @@ import * as ft from "./foetools.js";
 import * as rs from "./reshape.js";
 import * as ver from "./monver.js";
 import { bestiary } from "./views/dmmode.js";
-import { renderStudio, WIDE } from "./views/studio.js";
-import { studioState, picked, weaponsFor, byId, entryAt, mixed, savedOf, unsaved, unsavedList, changeOf } from "./views/studioparts.js";
-import { TABS, tabOf, projectCards } from "./views/studiolaptop.js";
+import { renderStudio, fullScreen, WIDE } from "./views/studio.js";
+import { studioState, picked, weaponsFor, byId, entryAt, mixed, savedOf, unsaved, unsavedList, changeOf, viewOf } from "./views/studioparts.js";
+import { TABS, tabOf } from "./views/studiolaptop.js";
+import { creationCards, loadCards } from "./views/studionew.js";
+import { findDefault, fuseNames } from "./monfind.js";
+import { stash, flush } from "./studiostore.js";
+import { loading, endLoading } from "./studioload.js";
 import { savePng, savePdf } from "./monexport.js";
 import { reducedMotion } from "./motion.js";
 
@@ -45,10 +50,13 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
 
   // ---- drawing
   // flash = parts whose text changed light up once.
+  const keepWork = () => stash(G(), () => toast("Draft not kept. Save now"));
   const paint = (flash = true) => {
+    keepWork();
     const root = on() && document.querySelector(".st.sw"); if (!root) { render(); return; }
     const t = document.createElement("template"); t.innerHTML = renderStudio(APP, S()); const next = t.content.firstElementChild;
-    if (next.classList.contains("sw-lap") !== root.classList.contains("sw-lap")) { render(); return; }
+    const screen = e => ["sw-lap", "sw-land", "sw-stage"].map(c => e.classList.contains(c)).join();
+    if (screen(next) !== screen(root)) { render(); window.scrollTo(0, 0); return; }
     const texts = () => new Map([...root.querySelectorAll("[data-fl]")].map(e => [e.dataset.fl, e.textContent]));
     const before = flash ? texts() : null, keeps = [...root.querySelectorAll("[data-keep]")].map(e => [e, e.dataset.keep]);
     morph(root, next);
@@ -87,7 +95,8 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
   const open = id => {
     const g = G(), saved = savedOf(S(), id); if (saved && !g.out.some(m => m.id === id)) g.out.push(copyOf(saved));
     prune(id);
-    Object.assign(g, { mode: "edit", sel: id, pick: "", undo: [], redo: [], crHome: null, swap: false, vname: "", vtrash: null, menu: false });
+    Object.assign(g, { view: "edit", mode: "edit", sel: id, pick: "", undo: [], redo: [], crHome: null, swap: false, vname: "", vtrash: null, menu: false });
+    if (!g.visit.includes(id)) g.visit.push(id);
     if (["new", "open", "merge"].includes(g.tool)) g.tool = "";
     const m = picked(S()); g.base = m ? body(m) : ""; if (m) seed(m, g.base); S().ui.lastCrit = false; paint(false); window.scrollTo(0, 0);
   };
@@ -108,7 +117,25 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     });
     persist(); return list.length;
   };
-  const leave = () => { const g = G(), s = S(); Object.assign(g, { sel: "", pick: "", tool: "", mode: "edit", menu: false, hist: {} }); g.out = []; s.ui.tab = "combat"; if (APP.modal) closeModal(); render(); window.scrollTo(0, 0); };
+  // What Exit asks about: the monsters opened or made since Studio went full screen.
+  const touched = () => unsavedList(S()).filter(m => G().visit.includes(m.id));
+  const leave = () => {
+    const g = G(); g.out = g.out.filter(m => !g.visit.includes(m.id) && !m.peek);
+    g.visit.forEach(id => delete g.hist[id]);
+    Object.assign(g, { view: "", sel: "", pick: "", tool: "", mode: "edit", menu: false, visit: [], undo: [], redo: [] });
+    if (APP.modal) closeModal(); keepWork(); flush(); render(); window.scrollTo(0, 0);
+  };
+  // Go to another screen of Studio.
+  const go = view => { G().view = view; keepWork(); render(); window.scrollTo(0, 0); };
+  const library = () => (APP.library && APP.library.monsters) || [];
+  const openScreen = title => loading(title, ["Reading stat block", "Loading abilities and actions", "Opening the editor"]);
+  // The stat block builds itself, part by part.
+  const assemble = () => { if (reducedMotion()) return; document.querySelectorAll(".sw-page>*").forEach((c, i) => c.animate && c.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80 + i * 45, easing: "ease-out", fill: "backwards" })); };
+  // The blended name comes together: letters of each monster fly in from their own side.
+  const fuse = () => { if (reducedMotion()) return; document.querySelectorAll(".sw-fuse span").forEach((c, i) => {
+    const from = c.dataset.side === "a" ? -220 : c.dataset.side === "b" ? 220 : 0;
+    if (c.animate) c.animate([{ opacity: 0, transform: `translateX(${from}px) scale(1.8)` }, { opacity: 1, transform: "none" }], { duration: 520, delay: i * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); }); };
+  const BLANK = () => ({ name: "Blank monster", size: "Medium", type: "Monstrosity", align: "Unaligned", cr: "0", xp: 10, pb: 2, ac: 10, hp: 3, hpRoll: "", speed: "30 ft.", abil: [10, 10, 10, 10, 10, 10], saves: {}, skills: {}, senses: "", langs: "", traits: [], actions: [], bonus: [], reactions: [], legendary: [] });
 
   // ---- values that a slider, a number on the page or a key can move
   const get = (m, k) => (k === "count" ? G().count : k === "ac" || k === "hp" ? m[k] : k.startsWith("ab:") ? m.abil[+k.slice(3)] : ft.readAttack((entryAt(m, G().pick) || [])[2]?.d)[k]);
@@ -135,7 +162,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     if (kind === "monster") {
       if (g.tool !== "merge") { openAny(id); return; }
       if (g.mx.a === id) { toast("Select a different monster"); return; }
-      Object.assign(g.mx, { b: id, cr: "", off: [] }); paint(); return;
+      Object.assign(g.mx, { b: id, cr: "", off: [] }); blend(); paint(); fuse(); return;
     }
     if (kind === "weapon") {
       const w = weaponsFor(APP).find(x => x.name === id), sel = entryAt(picked(s), g.pick); if (!w) return;
@@ -154,31 +181,49 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
   const editEntry = f => change(m => { const at = entryAt(m, G().pick); if (!at) return false; m[at[0]] = m[at[0]].map((e, i) => (i === at[1] ? { ...e, ...f(e, m) } : e)); });
 
   // Show one panel. Merge starts with the open monster and keeps its name.
+  const blend = () => { const g = G(), a = byId(APP, S(), g.mx.a), b = byId(APP, S(), g.mx.b); g.mx.name = a && b ? (fuseNames(a.name, b.name)[0] || { name: a.name }).name : ""; };
   const show = next => {
     const g = G(); Object.assign(g, { tool: next, mode: next === "merge" ? "merge" : "edit", q: "", limit: 60, menu: false });
-    if (next === "merge") { const m = picked(S()); g.mx = { a: g.sel, b: "", cr: "", name: m ? m.name : "", off: [] }; g.pick = ""; }
+    if (next === "merge") { const m = picked(S()); g.mx = { a: g.sel, b: "", cr: "", name: "", off: [] }; g.pick = ""; }
     paint(false);
   };
   const exportAs = async make => { const m = picked(S()); G().menu = false; paint(false); if (!m) return; try { await make(m); } catch (e) { console.error(e); toast("Export failed. Try again"); } };
 
   const actions = {
-    // A tab opens the panel last used in it, and closes on a second press. New and Open are for screens with no monster.
+    // A tab opens the panel last used in it, and closes on a second press.
     swTool(el) {
       const g = G(), v = el.dataset.v, tab = TABS.find(t => t[0] === v);
-      if (tab) { if (!g.sel) return; show(tabOf(g.tool) === tab ? "" : g.sub[v] || tab[3][0][0]); return; }
-      if (v === "new" || v === "open") show(g.tool === v ? "" : v);
+      if (tab && g.sel) show(tabOf(g.tool) === tab ? "" : g.sub[v] || tab[3][0][0]);
     },
     swSub(el) { const tab = tabOf(el.dataset.v); if (!tab || !G().sel) return; G().sub[tab[0]] = el.dataset.v; show(el.dataset.v); },
     swShelf(el) { Object.assign(G(), { shelf: el.dataset.v, q: "", limit: 60 }); paint(false); },
     swMore() { G().limit += 60; paint(false); },
     swUnpick() { G().pick = ""; paint(false); },
-    swScale() { G().crOpen = !G().crOpen; paint(false); },
-    swHome() { const g = G(); Object.assign(g, { sel: "", pick: "", tool: "", mode: "edit" }); prune(""); paint(false); },
     swFolder(el) { G().folder = el.dataset.v; paint(false); },
     swSort(el) { G().sort = el.dataset.v; paint(false); },
-    // Leave Studio. Ask first when a change is not saved.
-    swExit() { if (unsavedList(S()).length) openModal({ type: "swLeave" }); else leave(); },
-    swSaveExit() { if (keep(unsavedList(S()))) { leave(); toast("Saved"); } },
+    // Create: full screen, then category, then how to start.
+    swCreate() { G().visit = []; go("cat"); loading("Studio", [`Loading ${library().length} stat blocks`, `Indexing ${fg.traitLibrary(APP.library).length} traits`, "Setting up the workbench"]); },
+    swCat() { go("kind"); },
+    swBack() { const v = G().view; go(v === "load" ? "kind" : v === "kind" ? "cat" : ""); },
+    swNewKind(el) {
+      const g = G(), v = el.dataset.v;
+      if (v === "load") { g.find = findDefault(); go("load"); const q = document.getElementById("sw-fq"); if (q) q.focus(); return; }
+      if (v === "gen") { Object.assign(g, { view: "edit", sel: "", pick: "", tool: "new", mode: "edit" }); go("edit"); return; }
+      g.tool = "add"; addDraft(BLANK()); assemble();
+    },
+    // Start a new monster from one in the list. Your own gets "copy" after its name.
+    swTake(el) {
+      const id = el.dataset.id, m = byId(APP, S(), id); if (!m) return;
+      const own = !library().includes(m); G().tool = "";
+      addDraft(own ? { ...ver.body(m), name: `${m.name.slice(0, 55)} copy` } : m); assemble();
+    },
+    swFindSrc(el) { Object.assign(G().find, { src: el.dataset.v, limit: 60 }); paint(false); },
+    swFindDoes(el) { const f = G().find, k = el.dataset.v; f.does = f.does.includes(k) ? f.does.filter(x => x !== k) : [...f.does, k]; f.limit = 60; paint(false); },
+    swFindClear() { const g = G(); g.find = { ...findDefault(), sort: g.find.sort }; paint(false); },
+    swFindMore() { G().find.limit += 60; paint(false); },
+    // Leave the editor. Ask first when a change is not saved.
+    swExit() { if (touched().length) openModal({ type: "swLeave" }); else leave(); },
+    swSaveExit() { if (keep(touched())) { leave(); toast("Saved"); } },
     swDiscard() { leave(); },
     swCard(el) { useCard(el.dataset.kind, el.dataset.id); },
     swPick(el) { const g = G(), v = el.dataset.v; g.pick = g.pick === v ? "" : v; g.swap = false; paint(false);
@@ -193,14 +238,14 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     // the arrow beside Save
     swMenu() { G().menu = !G().menu; paint(false); },
     swPng() { exportAs(savePng); }, swPdf() { exportAs(savePdf); },
-    swOpen(el) { openAny(el.dataset.id); },
+    swOpen(el) { const landing = !G().view, m = byId(APP, S(), el.dataset.id); if (!m) return; if (landing) { G().visit = []; G().tool = ""; } openAny(m.id); if (landing) openScreen(m.name); },
     swSave() { G().menu = false; const m = picked(S()); if (m && G().out.includes(m) && (unsaved(S(), m) || m.peek) && keep([m])) { paint(false); toast("Monster saved"); } },
     swSaveAll() { const s = S(), list = G().out.filter(m => !m.peek && !savedOf(s, m.id)), n = list.length && keep(list); if (n) { paint(false); toast(`${n} ${n === 1 ? "enemy" : "enemies"} saved`); } },
     swCopy() { const m = picked(S()); if (!m) return; addDraft({ ...ver.body(m), name: `${m.name.slice(0, 55)} copy` }); toast("Copy opened"); },
     swDelete(el) {
       const g = G(), d = S().d, id = el.dataset.id, i = d.mons.findIndex(m => m.id === id), draft = g.out.find(m => m.id === id); if (i < 0 && !draft) return;
       g.trash = { m: i >= 0 ? d.mons.splice(i, 1)[0] : draft, i, draft: i < 0 }; g.out = g.out.filter(m => m.id !== id);
-      if (g.sel === id) Object.assign(g, { sel: "", pick: "" }); ["a", "b"].forEach(k => { if (g.mx[k] === id) g.mx[k] = ""; }); persist(); paint(false);
+      if (g.sel === id) Object.assign(g, { sel: "", pick: "" }); g.visit = g.visit.filter(x => x !== id); ["a", "b"].forEach(k => { if (g.mx[k] === id) g.mx[k] = ""; }); persist(); paint(false);
     },
     swUndelete() { const g = G(), t = g.trash; if (!t) return; if (t.draft) g.out.push(t.m); else S().d.mons.splice(t.i, 0, t.m); g.trash = null; persist(); paint(false); },
     // one part of the stat block
@@ -230,14 +275,16 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       const g = G(), template = fg.templates(APP.library).find(t => t.name === g.template);
       const made = fg.makeFoes(APP.library, { ...g, template }, g.count).map(m => ({ ...m, id: draftId() }));
       g.out = g.out.filter(m => m.changed || savedOf(S(), m.id) || m.id === g.sel).concat(made);
-      if (made.length === 1) { open(made[0].id); return; }
+      made.forEach(m => { m.changed = true; g.visit.push(m.id); });
+      if (made.length === 1) { g.tool = ""; open(made[0].id); assemble(); return; }
       paint(false); const el = document.querySelector(".sw-foes"); if (!el) return; el.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
       if (!reducedMotion()) [...el.children].forEach((c, i) => c.animate && c.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 240, delay: i * 45, easing: "ease-out", fill: "backwards" }));
     },
     // merge
     swSlot() { document.getElementById("sw-q")?.focus(); },
     swMixClear(el) { Object.assign(G().mx, { [el.dataset.v]: "", cr: "", off: [], name: "" }); paint(false); },
-    swMixSwap() { const x = G().mx; [x.a, x.b] = [x.b, x.a]; x.name = ""; x.off = []; paint(); },
+    swMixSwap() { const x = G().mx; [x.a, x.b] = [x.b, x.a]; x.off = []; blend(); paint(); fuse(); },
+    swMixName(el) { G().mx.name = el.dataset.v; paint(false); fuse(); },
     swMixOff(el) { if (!el.dataset.v || G().tool !== "merge") return; const x = G().mx, k = el.dataset.v; x.off = x.off.includes(k) ? x.off.filter(y => y !== k) : [...x.off, k]; paint(false); },
     // The result replaces the open monster, so Undo and History can take it back.
     swMixKeep() {
@@ -249,8 +296,9 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       const s = S(), id = el.dataset.id, row = bestiary(APP).find(x => x.id === id), mon = row ? row.block : byId(APP, s, id); if (!mon || mon.noAbil) return;
       if (APP.modal) closeModal(); s.ui.tab = "studio"; G().tool = "";
       if (!matchMedia(WIDE).matches) { render(); window.scrollTo(0, 0); return; }
+      G().visit = [];
       if (isMine(mon)) open(mon.id); else addDraft(row && !id.startsWith("m:") ? { ...mon, name: row.name, hp: row.hp, ac: row.ac } : mon);
-      render(); window.scrollTo(0, 0);
+      render(); window.scrollTo(0, 0); openScreen(mon.name);
     },
     // typed fields
     swField(el) {
@@ -261,6 +309,9 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       else if (k === "gcr") { g.cr = el.value; paint(false); }
       else if (k === "folder") { const m = picked(S()); if (!m) return; if (v) m.folder = v.slice(0, 24); else delete m.folder; sync(m, "folder"); paint(false); }
       else if (k === "mixname") { g.mx.name = v.slice(0, 60); paint(false); }
+      else if (k === "mixcr") { g.mx.cr = el.value; paint(false); }
+      else if (k === "crset") setCr(el.value);
+      else if (k.startsWith("find:")) { Object.assign(g.find, { [k.slice(5)]: el.value, limit: 60 }); paint(false); }
       else if (k === "en") { if (v) editEntry(() => ({ n: v.slice(0, 80) })); else paint(false); }
       else if (k === "ed") editEntry(() => ({ d: v.slice(0, 4000) }));
       else if (["name", "type", "align", "speed", "senses", "langs"].includes(k)) change(m => { if (!v && (k === "name" || k === "type")) return false; m[k] = v.slice(0, k === "name" ? 60 : 200); });
@@ -271,8 +322,12 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
   let sliding = null;
   const slid = (el, done) => {
     if (!on()) return; const key = el.dataset.sl, v = Number(el.value);
-    if (!sliding || sliding.key !== key) { const l = liveJob((x, n) => put(x, key, n)); if (!l) return; sliding = { key, l }; }
-    if (done) { const l = sliding.l; sliding = null; l.end(true, v); } else sliding.l.show(v);
+    if (!sliding || sliding.key !== key) {
+      const m = picked(S()), from = key === "cr" && m ? crFrom(m) : null;
+      const l = liveJob((x, n) => (key === "cr" ? crTo(x, from, dm.CRS[n]) : put(x, key, n))); if (!l) return; sliding = { key, l, from };
+    }
+    if (!done) { sliding.l.show(v); return; }
+    const { l, from } = sliding; sliding = null; const m = l.end(true, v); if (from) G().crHome = { from, after: body(m) };
   };
 
   // ------------------------------------------------------------------ pointer tools
@@ -338,9 +393,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
 
   if (typeof document !== "undefined" && !window.__swInit) {
     window.__swInit = true;
-    matchMedia(WIDE).addEventListener("change", () => { if (on()) { endJob(false); render(); } });
-    // Closing the tab with unsaved changes: only the browser's own warning can stop it.
-    window.addEventListener("beforeunload", e => { if (APP.screen === "dmmode" && APP.dmm && APP.dmm.ui.gen && unsavedList(APP.dmm).length) { e.preventDefault(); e.returnValue = ""; } });
+    matchMedia(WIDE).addEventListener("change", () => { if (on()) { endJob(false); endLoading(); render(); } });
     document.addEventListener("pointerdown", e => {
       if (job || e.button || !on() || !e.target.closest) return;
       const el = e.target.closest("[data-scrub],[data-track],[data-fader],[data-drag]"); if (!el || !el.closest(".st.sw")) return;
@@ -363,10 +416,12 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     document.addEventListener("change", e => { if (e.target && e.target.dataset && e.target.dataset.sl) slid(e.target, true); });
     // A press anywhere else closes the Save menu.
     document.addEventListener("pointerdown", e => { if (on() && G().menu && !(e.target.closest && e.target.closest(".sw-save"))) { G().menu = false; paint(false); } }, true);
-    document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-hq" || !on()) return; G().hq = e.target.value; const l = document.querySelector(".sw-grid"); if (l) l.innerHTML = projectCards(S()); });
+    document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-hq" || !on()) return; G().hq = e.target.value; const l = document.querySelector(".sw-mades"); if (l) l.innerHTML = creationCards(S()); });
+    document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-fq" || !on()) return; Object.assign(G().find, { q: e.target.value, limit: 60 }); paint(false); const l = document.querySelector(".sw-results"); if (l) l.scrollTop = 0; });
     document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-q" || !on()) return; const g = G(); g.q = e.target.value; g.limit = 60; paint(false); const l = document.querySelector(".sw-list"); if (l) l.scrollTop = l.scrollLeft = 0; });
     document.addEventListener("keydown", e => {
       if (!on() || e.altKey) return; const k = e.key, low = String(k).toLowerCase(), t = e.target, mod = e.ctrlKey || e.metaKey, g = G(), go = f => { e.preventDefault(); f(); };
+      if (g.view !== "edit") { if (k === "Escape" && g.view) go(() => actions.swBack()); return; }
       if (job) { if (k === "Escape") go(() => endJob(false)); return; }
       if (mod && low === "s") { go(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); actions.swSave(); }); return; }
       if (t.closest("input:not([type=range]),textarea,select,[contenteditable]")) return;
@@ -375,7 +430,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       const tool = t.closest("[data-track],[data-scrub],[data-fader]"), step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[k];
       if (tool && step) go(() => keyStep(tool, step)); else if (tool && (k === "Home" || k === "End")) go(() => keyStep(tool, k === "End" ? 1 : -1, true));
       else if (k === "/") go(() => document.getElementById("sw-q")?.focus());
-      else if (k === "Escape" && (g.menu || g.pick || g.tool)) go(() => { if (g.menu) g.menu = false; else if (g.pick) g.pick = ""; else { g.tool = ""; g.mode = "edit"; } paint(false); });
+      else if (k === "Escape" && (g.menu || g.pick || (g.tool && g.sel))) go(() => { if (g.menu) g.menu = false; else if (g.pick) g.pick = ""; else { g.tool = ""; g.mode = "edit"; } paint(false); });
       else if ((k === "Delete" || k === "Backspace") && g.mode === "edit" && entryAt(picked(S()), g.pick)) go(() => remove(g.pick));
     });
   }

@@ -6,17 +6,23 @@ import * as ft from "../foetools.js";
 import { mergeFoes, scaleTo, averageCr } from "../reshape.js";
 import { CRS, crXp, cleanMon } from "../dmmode.js";
 import { sameBody } from "../monver.js";
+import { findDefault } from "../monfind.js";
+import { restore } from "../studiostore.js";
 
+// view = "" the landing list, "cat", "kind", "load" or "edit" (all but "" are full screen). find = the Load monster filters.
+// visit = the monsters opened since Studio went full screen; Exit asks about those only.
 // tool = the open left panel ("" = none). mode = edit | merge. pick = the selected part of the stat block ("hp", "ab:0",
 // "actions:1"); the right panel shows it. shelf = the tab of the Open panel. base = the open monster as it was opened.
 // sub = the last panel used in each left tab. hist = the changes made to each monster, kept until Studio is left.
 // menu = the Save menu is open. crHome = the numbers before the last CR change, so CR can go back without drift. mx = the two monsters to
 // merge. out = working copies: a saved monster is changed here and written back by Save. folder, sort, hq = the project list.
-export const genDefault = () => ({ tool: "", crOpen: false, folder: "", sort: "recent", hq: "", mode: "edit", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
+export const genDefault = () => ({ view: "", find: findDefault(), visit: [], cid: "", tool: "", crOpen: false, folder: "", sort: "recent", hq: "", mode: "edit", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
   out: [], sel: "", pick: "", shelf: "monsters", q: "", limit: 60, swap: false, undo: [], redo: [], trash: null, base: "", sub: {}, hist: {}, menu: false, crHome: null, vname: "", vtrash: null,
   mx: { a: "", b: "", cr: "", name: "", off: [] }, brush: "dr" });
-export const studioState = s => s.ui.gen || (s.ui.gen = genDefault());
+export const studioState = s => s.ui.gen || (s.ui.gen = restore(genDefault()));
 export const picked = s => { const g = studioState(s); return g.out.find(m => m.id === g.sel) || s.d.mons.find(m => m.id === g.sel) || null; };
+// The editor with nothing to edit goes back to the landing list.
+export const viewOf = s => { const g = studioState(s); if (g.view === "edit" && !picked(s) && g.tool !== "new") { g.view = ""; g.sel = ""; } return g.view; };
 export const weaponsFor = app => fg.weaponList(app.library || {}, (app.campaign && app.campaign.homebrew && app.campaign.homebrew.weapons) || []);
 export const speciesFor = (app, g) => {
   const list = fg.templates(app.library || {});

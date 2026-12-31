@@ -1,3 +1,4 @@
+import { resumeStudio } from "./studiostore.js";
 import { loadData, checkForUpdates, findByName, enabledSpells, allWeapons, allItems, LockedError, unlockWithPassword, verifyPassword, normalizeSubclass, setSubclassAllow, findFeat } from "./data.js";
 import * as store from "./store.js";
 import { rollPhys, applyRoll, ROLL_KEYS } from "./phys.js";
@@ -247,6 +248,8 @@ async function init() {
   // A second window opened from DM mode shows the table screen and follows the DM's window through storage.
   if (location.hash === "#dmview" && APP.screen === "home") { APP.dmm = { d: dmData.load(), ui: dmUiDefault() }; APP.screen = "dmview"; APP._dmViewWindow = true; }
   if (APP.screen !== "create") restoreLevelUp();
+  // A reload while creating or editing in Studio goes back to it, with the work kept (js/studiostore.js).
+  if (APP.screen === "home" && resumeStudio()) { APP.dmm = { d: dmData.load(), ui: { ...dmUiDefault(), tab: "studio" } }; APP.screen = "dmmode"; }
   APP._lvlChecked = true;
   if (!APP._eventsBound) { bindEvents(); bindDrag(); bindTerms(); bindContext(); APP._eventsBound = true; }
   render();

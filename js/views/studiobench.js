@@ -44,8 +44,7 @@ export function page(m, g, was, ro) {
 
 export function bench(app, s, g, m) {
   const base = g.base ? JSON.parse(g.base) : null;
-  return `${fg.shieldClash(m, p.weaponsFor(app)) ? `<p class="bst-warn sw-warn" role="status">A two-handed weapon cannot be used with a Shield.</p>` : ""}${page(m, g, base)}
-    <div class="sw-adds" role="group" aria-label="Add">${p.SECTIONS.map(([sec, , one]) => `<button class="chip chipbtn" data-a="swAdd" data-v="${sec}">${ICONS.plus}${one}</button>`).join("")}</div>`;
+  return `${fg.shieldClash(m, p.weaponsFor(app)) ? `<p class="bst-warn sw-warn" role="status">A two-handed weapon cannot be used with a Shield.</p>` : ""}${page(m, g, base)}`;
 }
 
 // ---- inspector

@@ -1,4 +1,6 @@
 // Studio panels New (enemies from a species, a role and an armor mix) and Merge (a second monster into the open one). ASCII only.
+import { fuseNames } from "../monfind.js";
+import { CRS } from "../dmmode.js";
 import { esc, ICONS } from "../ui.js";
 import * as fg from "../foegen.js";
 import * as p from "./studioparts.js";
@@ -31,6 +33,13 @@ export function mergePanel(app, s, g, mix) {
   const pair = `<div class="sw-pair">${slot("a", "This monster", a ? facts(a) : "", "none", "", false)}${slot("b", "Blend with", b ? facts(b) : "", "monster", "Choose a monster", !!b)}</div>`;
   if (!mix) return pair + p.shelf(app, s);
   const n = p.SECTIONS.reduce((x, [sec]) => x + (mix.all[sec] || []).length, 0);
-  return `${pair}${p.field("mixname", "Name", mix.all.name, 60)}<p class="sw-fact">${n - g.mx.off.length} of ${n} entries on</p><button class="btn pri block" data-a="swMixKeep">Merge</button>`;
+  const names = [...fuseNames(a.name, b.name).map(x => x.name), a.name];
+  const crs = `<label class="field"><span class="lab">CR</span><select class="f" data-dmf="g-mixcr">${CRS.map(c => `<option value="${c}"${String(c) === String(mix.all.cr) ? " selected" : ""}>${c}</option>`).join("")}</select></label>`;
+  return `${pair}${p.field("mixname", "Name", mix.all.name, 60)}<div class="sw-chips" role="group" aria-label="Names">${names.map(n => p.chip("swMixName", n, esc(n), mix.all.name === n)).join("")}</div>${crs}<p class="sw-fact">${n - g.mx.off.length} of ${n} entries on</p><button class="btn pri block" data-a="swMixKeep">Merge</button>`;
 }
-export const mergeBench = (g, mix) => page(mix.all, g, null, { from: mix.from, off: g.mx.off });
+// The name over the result. Each letter carries the side it came from, so it can fly in from there.
+function fused(mix) {
+  const name = mix.all.name, parts = (fuseNames(mix.a.name, mix.b.name).find(x => x.name === name) || { parts: [[name, ""]] }).parts;
+  return `<div class="sw-fuse" role="img" aria-label="${esc(name)}">${parts.map(([text, side]) => [...text].map(c => `<span class="${side}" data-side="${side}" aria-hidden="true">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")).join("")}</div>`;
+}
+export const mergeBench = (g, mix) => fused(mix) + page(mix.all, g, null, { from: mix.from, off: g.mx.off });
