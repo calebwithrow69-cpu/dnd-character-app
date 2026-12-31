@@ -17,6 +17,8 @@ export const CODE_PREFIX = "CRP1.";
 const num = (v, lo, hi, d = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const txt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
 const uid = () => Math.random().toString(36).slice(2, 10);
+// Card ids become object keys; a name already on every object is replaced.
+const cardId = v => { const k = txt(v, 24); return k && !(k in {}) ? k : uid(); };
 // Stat block text keeps its line breaks (spell lists are written one line per use).
 const long = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
 const AB = ["str", "dex", "con", "int", "wis", "cha"];
@@ -74,7 +76,7 @@ export function sanitizeCard(o) {
   const saves = {}; AB.forEach(a => { saves[a] = num(o.saves && o.saves[a], -10, 30, 0); });
   const hp = num(o.hp, 1, 9999, 1);
   return {
-    id: txt(o.id, 24) || uid(), name, cls: txt(o.cls, 40), sub: txt(o.sub, 60), species: txt(o.species, 60), level: num(o.level, 1, 20, 1),
+    id: cardId(o.id), name, cls: txt(o.cls, 40), sub: txt(o.sub, 60), species: txt(o.species, 60), level: num(o.level, 1, 20, 1),
     ac: num(o.ac, 0, 60, 10), hp, cur: num(o.cur, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), speed: num(o.speed, 0, 400, 30), init: num(o.init, -10, 30, 0),
     pp: num(o.pp, 0, 60, 10), pi: num(o.pi, 0, 60, 10), pinv: num(o.pinv, 0, 60, 10), saves,
     dc: o.dc == null ? null : num(o.dc, 0, 40, 0),
@@ -121,12 +123,17 @@ export const CR_BANDS = [["all", "Any CR", 0, 99], ["low", "Up to 1", 0, 1], ["m
 // Filter and sort monsters (or creature-book entries). `q` matches name or type, `cr` is a CR_BANDS key, `type` an exact type.
 export function searchMonsters(list, { q = "", cr = "all", type = "" } = {}) {
   const band = CR_BANDS.find(b => b[0] === cr) || CR_BANDS[0], k = String(q).trim().toLowerCase();
-  return list.filter(m => { const n = crNum(m.cr); return n >= band[2] && n <= band[3] && (!type || m.type === type) && (!k || m.name.toLowerCase().includes(k) || String(m.type || "").toLowerCase().includes(k)); })
-    .sort((a, b) => crNum(a.cr) - crNum(b.cr) || a.name.localeCompare(b.name));
+  const match = w => list.filter(m => { const n = crNum(m.cr); return n >= band[2] && n <= band[3] && (!type || m.type === type) && (!w || m.name.toLowerCase().includes(w) || String(m.type || "").toLowerCase().includes(w)); });
+  // Nothing under the typed word: try it as a singular ("goblins", "wolves", "witches").
+  let hits = match(k);
+  if (!hits.length && /s$/.test(k)) for (const w of [k.replace(/s$/, ""), k.replace(/es$/, ""), k.replace(/ves$/, "f")]) { if (w !== k && w.length > 2) hits = match(w); if (hits.length) break; }
+  return hits.sort((a, b) => crNum(a.cr) - crNum(b.cr) || a.name.localeCompare(b.name));
 }
 export const monsterTypes = list => [...new Set(list.map(m => m.type).filter(Boolean))].sort();
 
 // ---------------------------------------------------------------- combat
+// Creatures stop being added at MAX_ROWS. Loading keeps every row up to that plus a full party.
+export const MAX_ROWS = 500;
 export function newCombat() { return { id: uid(), round: 1, turn: 0, started: false, rows: [] }; }
 const cap = (n, hi) => Math.max(0, Math.min(hi, n));
 export function makeRow(o) {
@@ -135,7 +142,7 @@ export function makeRow(o) {
     id: txt(o.id, 24) || uid(), kind: o.kind === "pc" ? "pc" : "mon", name: txt(o.name, 60) || "Creature", card: txt(o.card, 24),
     init: o.init == null || o.init === "" ? null : num(o.init, -20, 60, 0), bonus: num(o.bonus, -10, 30, 0),
     hp, cur: num(o.cur, 0, hp, hp), start: num(o.start == null ? o.cur : o.start, 0, hp, hp), temp: num(o.temp, 0, 9999, 0), ac: num(o.ac, 0, 60, 10),
-    conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 12),
+    conds: (Array.isArray(o.conds) ? o.conds : []).map(x => ({ n: txt(x && x.n, 30), r: x && x.r != null ? num(x.r, 1, 99, 1) : null })).filter(x => x.n).slice(0, 30),
     conc: !!o.conc, out: !!o.out, note: txt(o.note, 200), xp: num(o.xp, 0, 1e7, 0), mid: txt(o.mid, 60), ally: o.kind !== "pc" && !!o.ally, hid: !!o.hid, alias: txt(o.alias, 40), boss: o.kind !== "pc" && !!o.boss, pers: o.kind === "pc" ? "" : persOk(o.pers), grp: o.kind === "pc" ? "" : txt(o.grp, 40), fx: cleanFx(o.fx), ...trackOf(o)
   };
 }
@@ -173,12 +180,21 @@ export function damage(r, n) {
 }
 export function heal(r, n) { r.cur = cap(r.cur + num(n, 0, 99999, 0), r.hp); if (r.cur > 0) r.out = false; }
 export function setTemp(r, n) { r.temp = Math.max(r.temp, num(n, 0, 9999, 0)); } // temporary hit points do not stack
+// Change one creature's initiative. When it is the one acting, the creature that was due next stays next.
+export function setInit(cb, r, v) {
+  if (cb.started && cb.rows[cb.turn] === r && !cb.resume) {
+    for (let i = 1; i < cb.rows.length; i++) { const at = (cb.turn + i) % cb.rows.length; if (alive(cb.rows[at])) { cb.resume = { id: cb.rows[at].id, wrap: at < cb.turn }; break; } }
+  }
+  r.init = v; return sortRows(cb);
+}
 // Next turn: skips creatures that are out. A condition with rounds counts down at the end of its own creature's turn.
 export function nextTurn(cb) {
   const rows = cb.rows; if (!rows.length || !rows.some(alive)) return cb;
   if (!cb.started) { cb.started = true; cb.turn = Math.max(0, rows.findIndex(alive)); return cb; }
   const r = rows[cb.turn];
   if (r) { const tick = c => (c.r == null ? c : { ...c, r: c.r - 1 }), live = c => c.r == null || c.r > 0; r.conds = r.conds.map(tick).filter(live); r.fx = (r.fx || []).map(tick).filter(live); }
+  const re = cb.resume, to = re ? rows.findIndex(x => x.id === re.id && alive(x)) : -1; delete cb.resume;
+  if (to >= 0) { cb.turn = to; if (re.wrap) cb.round++; return cb; }
   for (let i = 0; i < rows.length; i++) {
     cb.turn++; if (cb.turn >= rows.length) { cb.turn = 0; cb.round++; }
     if (alive(rows[cb.turn])) break;
@@ -251,7 +267,13 @@ export function saveFight(d, name, now = Date.now()) {
 export function loadFight(d, id) {
   const f = d.fights.find(x => x.id === id); if (!f) return false;
   const cb = clean({ combat: JSON.parse(JSON.stringify(f.combat)) }).combat; if (!cb) return false;
-  cb.id = uid(); cb.over = false; cb.paid = false; d.combat = cb; return true;
+  cb.line = lineOf(cb); cb.id = uid(); cb.over = false; d.combat = cb; return true;
+}
+export const lineOf = cb => cb.line || cb.id;
+// XP was handed out: every save of this fight counts as paid too.
+export function markPaid(d) {
+  const cb = d.combat; if (!cb) return; cb.paid = true;
+  d.fights.forEach(f => { if (lineOf(f.combat) === lineOf(cb)) f.combat.paid = true; });
 }
 export const deleteFight = (d, id) => { d.fights = d.fights.filter(f => f.id !== id); };
 export function blank() { return { v: 1, fights: [], party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], marks: {}, combat: null }; }
@@ -280,8 +302,12 @@ export function clean(o) {
   out.marks = cleanMarks(o.marks);
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
-    const rows = o.combat.rows.slice(0, 80).map(makeRow);
+    const rows = o.combat.rows.slice(0, MAX_ROWS + 40).map(makeRow);
     out.combat = { id: txt(o.combat.id, 24) || uid(), round: num(o.combat.round, 1, 9999, 1), turn: num(o.combat.turn, 0, Math.max(0, rows.length - 1), 0), started: !!o.combat.started, over: !!o.combat.over, paid: !!o.combat.paid, rows, hit: cleanHit(o.combat.hit) };
+    // `line` is the same for a fight and every save of it, so XP is paid once. `resume` is who goes next after the acting creature's initiative was changed.
+    const line = txt(o.combat.line, 24), re = o.combat.resume;
+    if (line) out.combat.line = line;
+    if (re && rows.some(r => r.id === re.id)) out.combat.resume = { id: txt(re.id, 24), wrap: !!re.wrap };
   }
   return out;
 }
@@ -404,10 +430,11 @@ export function encounterLevels(d) {
 export function addCreatures(cb, cr, count, extra = {}) {
   const base = cr.name, num1 = r => r.kind === "mon" && r.name.startsWith(base + " ") && /^\d+$/.test(r.name.slice(base.length + 1));
   const same = cb.rows.filter(r => r.kind === "mon" && (r.name === base || num1(r)));
+  if (cb.rows.length >= MAX_ROWS) return cb;
   if (!same.length && count === 1) { cb.rows.push(rowFromCreature(cr, 0, extra)); return cb; }
   same.forEach(r => { if (r.name === base) r.name = base + " 1"; });
   let top = same.reduce((m, r) => Math.max(m, r.name === base ? 1 : parseInt(r.name.slice(base.length + 1), 10) || 0), 0);
-  for (let i = 0; i < count; i++) cb.rows.push(rowFromCreature(cr, ++top, extra));
+  for (let i = 0; i < count && cb.rows.length < MAX_ROWS; i++) cb.rows.push(rowFromCreature(cr, ++top, extra));
   return cb;
 }
 // Put the picked creatures into the fight.

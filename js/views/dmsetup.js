@@ -13,7 +13,9 @@ export const qtyOf = (ui, id) => Math.max(1, Math.min(20, (ui.qty && ui.qty[id])
 // Search box and result rows. mode "setup" puts creatures on the encounter list, "fight" puts them into the running fight.
 export function finder(app, s, mode) {
   const ui = s.ui, all = bestiary(app), q = String(ui.q || "").trim();
-  const found = q ? dm.searchMonsters(all, { q, cr: "all", type: "" }) : all.filter(m => m.mine).slice(0, 8);
+  // Names holding the typed word come before creatures that only match by type.
+  const word = q.toLowerCase().replace(/s$/, ""), named = m => (m.name.toLowerCase().includes(word) ? 0 : 1);
+  const found = q ? dm.searchMonsters(all, { q, cr: "all", type: "" }).sort((a, b) => named(a) - named(b)) : all.filter(m => m.mine).slice(0, 8);
   const shown = found.slice(0, ui.limit > 40 ? ui.limit : 8);
   const lib = ((app.library && app.library.monsters) || []).length;
   const rows = shown.map(m => `<div class="dmfr"><button class="dmfr-n" data-a="dmMonOpen" data-id="${esc(m.id)}"><b>${esc(m.name)}${m.mine ? `<i class="tag">Mine</i>` : ""}</b>

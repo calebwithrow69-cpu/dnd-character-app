@@ -5945,3 +5945,11 @@ html[data-swdrag="monster"] .sw-empty{border-color:var(--sw-hot);color:var(--ink
   .vstage.fx .vbmain .vside{container-type:size}
   .vstage.fx .vbmain .vrow{font-size:clamp(.4em,calc((100cqh - 2.4em) / var(--rows) / 5.8),1em)}
 }
+
+/* DM mode on a narrow phone: the campaign name takes its own header line, and creature names wrap. */
+@media (max-width:480px){
+  .dmview .topbar .row{flex-wrap:wrap}
+  .dmview .topbar .grow{order:2;flex-basis:100%}
+  .dmview .topbar .grow + .iconbtn{margin-left:auto}
+  .dmfr-n b{white-space:normal;overflow-wrap:anywhere}
+}

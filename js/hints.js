@@ -212,7 +212,8 @@ function place() {
   if (!ring || !b) return;
   const el = anchor.el && anchor.el.isConnected ? anchor.el : visible(anchor.sel);
   const r = el ? el.getBoundingClientRect() : null, vw = innerWidth, vh = innerHeight;
-  const off = !r || r.bottom < 56 || r.top > vh - 60 || r.right < 0 || r.left > vw;
+  // The header stays on screen, so a button in it is never scrolled away (on a phone it ends above the 56px line).
+  const off = !r || (r.bottom < 56 && !el.closest(".topbar")) || r.top > vh - 60 || r.right < 0 || r.left > vw;
   ring.style.display = b.style.display = off ? "none" : "";
   if (off) { startChase(); return; }
   stopChase();

@@ -2,11 +2,35 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.28";
+export const VERSION = "0.2.29";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.29",
+    date: "2026-12-30",
+    stage: "Beta",
+    blurb: "Dungeon Master combat and party fixes.",
+    groups: [
+      { title: "Combat", items: [
+        "Undo stays with its own fight and campaign.",
+        "Large fights and every condition are kept.",
+        "XP is paid once per fight, saves included.",
+        "Hand-added characters receive XP.",
+        "Holding N advances one turn.",
+        "Fixing the acting creature's initiative skips nobody.",
+        "Max HP, current HP and amount boxes behave.",
+        "Plural searches find creatures.",
+        "Phones show the help bubble and campaign name."
+      ] },
+      { title: "Party", items: [
+        "Enter adds a character; outside taps keep typing.",
+        "Guessed HP follows level changes.",
+        "Duplicate names are pointed out."
+      ] }
+    ]
+  },
   {
     v: "0.2.28",
     date: "2026-12-30",

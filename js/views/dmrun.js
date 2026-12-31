@@ -178,7 +178,7 @@ export function renderDmRun(app, s) {
   const cb = s.d.combat, ui = s.ui, sel = runSel(cb, ui), party = s.d.party;
   const curRow = cb.started ? cb.rows[cb.turn] : null, curId = curRow ? curRow.id : "";
   const pending = dm.pcsPending(cb).length, nE = cb.rows.filter(r => !dm.isFriend(r) && !r.out).length;
-  const turnTxt = !cb.rows.length ? "No creatures" : cb.started && curRow ? esc(curRow.name) + "'s turn" : "Not started";
+  const turnTxt = !cb.rows.length ? "No creatures" : !cb.rows.some(dm.alive) ? "No one standing" : cb.started && curRow ? esc(curRow.name) + "'s turn" : "Not started";
   const ic = k => `<i class="bi" aria-hidden="true">${ICONS[k]}</i>`;
   const roll = `<button class="btn${cb.started ? " ghost" : ""}" data-a="dmRollInit" title="Roll initiative">${ic("dice")}Roll initiative${pending ? ` <i class="dmbadge">${pending}</i>` : ""}</button>`;
   const bar = `<div class="dmf-bar"><div class="dmf-turn"><b>Round ${cb.round}</b>${curRow ? `<button class="dmjump" data-a="dmJump" title="Select whose turn it is (C)">${ic("flag")}${turnTxt}</button>` : `<span>${turnTxt}</span>`}</div>

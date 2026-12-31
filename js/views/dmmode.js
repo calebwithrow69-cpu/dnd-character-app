@@ -131,19 +131,21 @@ export function rewardPlan(d) {
   const cb = d.combat, fromFight = dm.defeatedXp(cb), base = fromFight + d.rw.xp, total = dm.adjXp(d, base), rec = dm.recipients(d);
   const xp = dm.splitEven(total, rec.n), gp = dm.splitEven(d.rw.gp, rec.n);
   const people = rec.cards.map(c => {
-    const paid = !!(cb && cb.paid), known = c.xp > 0 || c.level === 1, after = paid ? c.xp : c.xp + xp.each;
-    return { c, known, paid, up: known ? dm.levelFor(after, XP_TABLE) : c.level, after };
+    // A character typed in by hand has at least the XP its level needs. A code with no XP stays unknown.
+    const base = c.man ? Math.max(c.xp, XP_TABLE[c.level - 1]) : c.xp;
+    const paid = !!(cb && cb.paid), known = base > 0 || c.level === 1, after = paid ? base : base + xp.each;
+    return { c, known, base, paid, up: known ? Math.max(c.level, dm.levelFor(after, XP_TABLE)) : c.level, after };
   });
-  return { fromFight, base, mult: dm.xpMult(d), count: dm.defeatedCount(cb), total, xp, gp, n: rec.n, people, paid: !!(cb && cb.paid) };
+  return { fromFight, base, mult: dm.xpMult(d), count: dm.defeatedCount(cb), foes: cb ? cb.rows.filter(r => r.kind === "mon").length : 0, total, xp, gp, n: rec.n, people, paid: !!(cb && cb.paid) };
 }
 export function rewardTable(p, d) {
-  return `<div class="dmbtable"><div><span>Defeated</span><b>${p.count}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Pace</span><b>${esc(dm.XP_MODES.find(m => m[2] === p.mult)[1])}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>`;
+  return `<div class="dmbtable"><div><span>Defeated</span><b>${p.count} of ${p.foes}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Pace</span><b>${esc(dm.XP_MODES.find(m => m[2] === p.mult)[1])}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>`;
 }
 export function rewardEach(p, s) {
   const ask = s.ui.confirm === "rwapply";
   return `<div class="panel-head"><h2>Each character</h2><span class="btnrow"><button class="btn sm" data-a="dmRwCopy">Copy summary</button>${p.paid ? `<span class="chip dmchip">XP applied</span>` : `<button class="btn sm pri" data-a="dmRwApply"${p.people.some(x => x.known) ? "" : " disabled"}>${ask ? "Tap again" : "Apply to party"}</button>`}</span></div><div class="panel-body flush">
       <div class="rowline"><span class="nm">Per character<span class="sub2">${p.xp.left || p.gp.left ? `Left over: ${fmt(p.xp.left)} XP, ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.xp.each)} XP \u00b7 ${fmt(p.gp.each)} gp</b></div>
-      ${p.people.map(({ c, known, up, paid }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " \u00b7 XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(c.xp + (paid ? 0 : p.xp.each)) + " XP" : ""}</span>`}</div>`).join("")}
+      ${p.people.map(({ c, known, up, paid, base }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " \u00b7 XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(base + (paid ? 0 : p.xp.each)) + " XP" : ""}</span>`}</div>`).join("")}
     </div>`;
 }
 function rewardsTab(app, s) {
@@ -211,12 +213,15 @@ export function screenView(app, s) {
 // A character the DM types in: for a player who does not use the app. Saved as an ordinary party card.
 function pcModal(app, s, m) {
   const old = m.card && s.d.party[m.card], v = k => old && old[k] != null ? old[k] : "";
-  const f = (id, label, ph = "", val = "", num = true) => `<label class="field"><span class="lab">${label}</span><input class="f${num ? " num" : ""}" id="${id}" ${num ? 'type="number" inputmode="numeric"' : 'maxlength="60" autocomplete="off"'} placeholder="${ph}" value="${esc(val)}"></label>`;
+  const f = (id, label, ph = "", val = "", num = true) => `<label class="field"><span class="lab">${label}</span><input class="f${num ? " num" : ""}" id="${id}" data-enter="dmPcSave" ${num ? 'type="number" inputmode="numeric"' : 'maxlength="60" autocomplete="off"'} placeholder="${ph}" value="${esc(val)}"></label>`;
   const classes = ((app.library && app.library.classes) || []).map(c => `<option value="${esc(c.name)}" data-hd="${c.hd || 8}"${old && old.cls === c.name ? " selected" : ""}>${esc(c.name)}</option>`).join("");
+  // A hit point total the app guessed is left blank when editing, so a new class or level guesses again.
+  const hd = (((app.library && app.library.classes) || []).find(c => old && c.name === old.cls) || {}).hd || 8;
+  const guess = old && old.man ? dm.guessHp(hd, old.level, dm.abMod((old.abil && old.abil.con) || 13)) : 0, guessed = !!guess && old.hp === guess;
   const A = old && old.abil || {}, ab = [["str", "Str"], ["dex", "Dex"], ["con", "Con"], ["int", "Int"], ["wis", "Wis"], ["cha", "Cha"]];
   return modalShell(old ? "Edit character" : "Add character", `<div class="stack">
       <div class="grid3">${f("pc-name", "Name", "", v("name"), false)}<label class="field"><span class="lab">Class</span><select class="f" id="pc-cls"><option value="" data-hd="8">Other</option>${classes}</select></label>${f("pc-lv", "Level", "1", v("level"))}</div>
-      <div class="grid3">${f("pc-ac", "AC", "10", v("ac"))}${f("pc-hp", "Max HP", "guess", v("hp"))}</div>
+      <div class="grid3">${f("pc-ac", "AC", "10", v("ac"))}${f("pc-hp", "Max HP", "guess", v("hp")).replace('id="pc-hp"', guessed ? 'id="pc-hp" data-guess' : 'id="pc-hp"')}</div>
       <p class="sub2" id="pc-guess" aria-live="polite"></p>
       <details class="dmadv"${old && old.abil ? " open" : ""}><summary>Advanced entry</summary><div class="stack">
         <div class="grid3">${ab.map(([k, l]) => f("pc-" + k, l, k === "con" ? "13" : "10", A[k] != null ? A[k] : "")).join("")}</div>
@@ -304,7 +309,7 @@ function rowModal(s, m) {
         <label class="field"><span class="lab">Name on the TV</span><input class="f" id="dm-ral" maxlength="40" value="${esc(r.alias)}" placeholder="${esc(r.name)}" autocomplete="off"></label></div>
       <label class="field"><span class="lab">Initiative</span><input class="f num" id="dm-ri" type="number" inputmode="numeric" value="${r.init == null ? "" : r.init}" placeholder="--"></label>
       <label class="field"><span class="lab">Note</span><input class="f" id="dm-rt" maxlength="200" value="${esc(r.note)}"></label>
-    </div>`, `<button class="btn danger" data-a="dmRowRemove">${sure("row", "Remove")}</button><button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="dmRowSave">Save</button>`);
+    </div>`, `<button class="btn danger" data-a="dmRowRemove">${sure("row:" + r.id, "Remove")}</button><button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="dmRowSave">Save</button>`);
 }
 function creatureModal(s, m) {
   const c = m.id ? s.d.creatures.find(x => x.id === m.id) : null, v = c || { name: "", cr: "", xp: "", hp: "", ac: "", init: 0, note: "" };

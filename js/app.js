@@ -611,7 +611,8 @@ function renderNow() {
   document.body.classList.toggle("modal-open", !!APP.modal);
   // keep toasts clear of whatever is pinned to the bottom (tab bar, roll card, wizard button)
   const card = rollRoot.querySelector(".rollcard .in"), bar = mount.querySelector("nav.tabs, .stickybar");
-  const lift = (bar && bar.offsetWidth >= 200 ? bar.offsetHeight : 0) + (card ? card.offsetHeight + 8 : 0) + 12;
+  const go = mount.querySelector(".dmgo");
+  const lift = (bar && bar.offsetWidth >= 200 ? bar.offsetHeight : 0) + (go ? go.offsetHeight : 0) + (card ? card.offsetHeight + 8 : 0) + 12;
   document.documentElement.style.setProperty("--toast-lift", lift + "px");
   document.documentElement.style.setProperty("--page-lift", Math.max(96, lift + 24) + "px");
 
@@ -2214,7 +2215,11 @@ const ACTIONS = {
 
   // modal plumbing
   closeModal() { closeModal(); },
-  closeModalBackdrop() { closeModal(); },
+  closeModalBackdrop() {
+    // A tap beside the player form does not throw away what was typed.
+    if (APP.modal && APP.modal.type === "dmPc" && [...modalRoot.querySelectorAll("input")].some(i => i.value !== i.defaultValue)) return;
+    closeModal();
+  },
   spListOpen(el) { APP._under = APP.modal; openModal({ type: "spList", id: el.dataset.id }); },
   spListApply(el) {
     const c = APP.char, l = listsFor(c.class).find(x => x.id === el.dataset.id); if (!l) return;

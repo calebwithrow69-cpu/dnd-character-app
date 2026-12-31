@@ -11,7 +11,7 @@ import { sample, buildGroup } from "./bestiary.js";
 import { parseAction } from "./dmattacks.js";
 import * as mf from "./monfx.js";
 import * as mt from "./montrack.js";
-import { rollDie } from "./rules.js";
+import { rollDie, XP_TABLE } from "./rules.js";
 import { SKILL_AB } from "./views/statblock.js";
 import { rollFormula } from "./dice.js";
 import { startRoll } from "./rollcard.js";
@@ -20,14 +20,23 @@ import { dateStamp, esc } from "./ui.js";
 
 export function dmModeActions({ APP, render, toast, openModal, closeModal, shareOrDownload }) {
   const S = () => APP.dmm || APP.smm;
-  // Undo: a snapshot of the fight before each change (rows, round, turn). Kept in memory only, never saved.
+  // Undo: the fight as it was before each change (rows, round, turn), found by comparing with the last state seen.
+  // Kept in memory only, never saved, and dropped when the campaign or the fight changes.
   const UNDO = [];
-  const snap = () => { const cb = S() && S().d.combat; if (!cb) return; UNDO.push(JSON.stringify({ round: cb.round, turn: cb.turn, started: cb.started, rows: cb.rows })); if (UNDO.length > 40) UNDO.shift(); if (S().ui) S().ui.undoN = UNDO.length; };
-  const persist = () => { if (!dm.save(S().d)) toast("Storage full. Export a backup"); };
+  let mark = { key: "", state: "" };
+  const stateOf = cb => JSON.stringify({ round: cb.round, turn: cb.turn, started: cb.started, resume: cb.resume || null, rows: cb.rows.map(dm.makeRow) });
+  const track = () => {
+    const s = APP.dmm; if (!s) return;
+    const cb = s.d.combat, key = cb ? dm.activeId() + "/" + cb.id : "", state = cb ? stateOf(cb) : "";
+    if (key !== mark.key) UNDO.length = 0;
+    else if (state !== mark.state) { UNDO.push(mark.state); if (UNDO.length > 40) UNDO.shift(); }
+    mark = { key, state }; if (s.ui) s.ui.undoN = UNDO.length;
+  };
+  const persist = () => { track(); if (!dm.save(S().d)) toast("Storage full. Export a backup"); };
   const redraw = () => { persist(); render(); };
   const studio = studioActions({ APP, S, render, persist, toast, closeModal });
   const findPick = el => S().d.enc.picks.find(x => x.cid === el.dataset.id && !!x.boss === (el.dataset.boss === "1"));
-  const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 3500); return false; };
+  const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 6000); return false; };
   const rewardRefresh = s => { const t = document.getElementById("dm-rw-tbl"), o = document.getElementById("dm-rw-out"); if (!t || !o) return; const p = rewardPlan(s.d); t.innerHTML = rewardTable(p, s.d); o.innerHTML = rewardEach(p, s); };
   const rwLive = (el, refresh) => {
     const s = S(); if (!s) return; const f = el.dataset.dmf;
@@ -37,7 +46,9 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   };
   const openInit = () => { openModal({ type: "dmInit" }); setTimeout(() => { const el = document.querySelector('.modal [data-dminit]:placeholder-shown') || document.querySelector('.modal [data-dminit]'); if (el) el.focus(); }, 60); };
   const val = id => (document.getElementById(id) || {}).value;
-  const n = (id, d = 0) => { const v = parseInt(val(id), 10); return Number.isFinite(v) ? v : d; };
+  // A typed number; "1e2" is 100, a blank is the default.
+  const whole = (v, d) => (String(v == null ? "" : v).trim() !== "" && Number.isFinite(Number(v)) ? Math.floor(Number(v)) : d);
+  const n = (id, d = 0) => whole(val(id), d);
   const combat = () => { const s = S(); if (!s.d.combat) s.d.combat = dm.newCombat(); return s.d.combat; };
   const row = () => { const cb = S().d.combat, id = APP.modal && APP.modal.id, f = cb && cb.rows.find(r => r.id === id); return f || (cb && !APP.modal ? sel() : null); };
   const refreshRow = () => { persist(); render(); };
@@ -51,8 +62,10 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   function importText(text) {
     const { cards, bad } = dm.readCards(text);
     cards.forEach(c => { const mine = S().d.party[c.id]; if (!mine || mine.at <= c.at) S().d.party[c.id] = c; });
-    S().ui.msg = cards.length ? `Imported ${cards.length} ${cards.length === 1 ? "character" : "characters"}${bad ? `, ${bad} unreadable` : ""}` : bad ? "No readable code" : "Nothing to import";
-    redraw();
+    const msg = cards.length ? `Imported ${cards.length} ${cards.length === 1 ? "character" : "characters"}${bad ? `, ${bad} unreadable` : ""}` : bad ? "No readable code" : "Nothing to import";
+    toast(msg);
+    if (!cards.length) return; // the pasted text stays to be fixed
+    S().ui.msg = msg; redraw();
   }
 
   function addPickById(id) {
@@ -66,7 +79,10 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const monOf = r => (r && r.mid ? monsterIndex(APP).get(r.mid) : null);
   // Every DM roll opens the same roll card the players use. Nothing is written back except the crit flag.
   const dmRoll = (spec, after) => startRoll(spec, { mode: APP.prefs.rollfx || "full", quick: APP.prefs.rollquick === "on", commit: parts => { if (after) { try { after(parts); } catch (e) { /* the card still closes */ } } }, spend() {}, consume() {}, markOnce() {}, onceUsed: () => false });
-  const wamt = () => { const el = document.getElementById("dm-wamt"), v = parseInt(el && el.value, 10); return Number.isFinite(v) ? v : 0; };
+  const wamt = () => { const el = document.getElementById("dm-wamt"); return whole(el && el.value, 0); };
+  const clearAmt = () => { S().ui.amt = ""; const el = document.getElementById("dm-wamt"); if (el) el.value = ""; };
+  // Two creatures with one name is allowed, and said.
+  const sameName = (list, row, name) => { const dup = list.some(x => x !== row && x.name.toLowerCase() === name.toLowerCase()); if (dup) toast(`Two are named ${name}`); return dup; };
   // Show a creature: the pane on wide screens, the same pane in a window on phones. A roll mode or critical belongs to the creature that had it.
   const pick = id => { const u = S().ui; u.sel = id; u.adv = ""; u.lastCrit = false; if (APP.modal && APP.modal.type === "dmQuick") APP.modal.id = id || (runSel(combat(), u) || {}).id; };
   const refocus = () => matchMedia("(pointer:coarse)").matches ? 0 : setTimeout(() => { const el = document.getElementById("dm-wamt"); if (el) el.focus(); }, 0);
@@ -76,14 +92,14 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     const u = S().ui; if (type) u.dtype = type; const base = Math.floor(a / div); if (div > 1 && base < 1) { toast("Half rounds down to 0"); return; }
     const t = mf.takeDamage(monOf(r) || {}, mf.modsOf(r), base, u.dtype), c = dm.damage(r, t.n); dm.recordHit(S().d.combat, r, "dmg", t.n, u.dtype);
     const why = { immune: `immune to ${u.dtype}`, resist: u.dtype ? `resists ${u.dtype}` : "resists most damage", vuln: `vulnerable to ${u.dtype}`, both: `resists and is vulnerable to ${u.dtype}` }[t.mode] || (t.less ? `${t.less} less` : "");
-    u.dtype = ""; u.amt = ""; document.getElementById("dm-wamt").value = ""; redraw(); refocus();
+    u.dtype = ""; clearAmt(); redraw(); refocus();
     toast((c ? `${r.name} takes ${t.n}. Concentration DC ${c.dc}` : `${r.name} takes ${t.n}`) + (why ? ` (${why})` : div > 1 ? " (half)" : ""));
   };
   const actionOf = (r, el) => { const m = monOf(r); if (!m) return null; const list = m[mt.GROUPS[el.dataset.g]] || []; const a = list[+el.dataset.i]; return a ? parseAction(a) : null; };
   // A roll from an ability with limited uses takes one. An attack counts when it is rolled, its damage does not count again.
   const spendUse = (r, g, e) => {
     const m = monOf(r); if (!m || !e) return; const lim = mt.limitOf(e), leg = g === "l", max = mt.legendaryMax(m); if (!lim && !leg) return;
-    snap(); const none = [];
+    const none = [];
     if (leg && !mt.spend(r, mt.LEG, max)) none.push("No Legendary Actions left");
     if (lim && !mt.spend(r, mt.keyOf(g, e.n), lim.max)) none.push(`${e.n}: none left`);
     persist(); if (none.length) toast(none.join(". "));
@@ -105,7 +121,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     document.addEventListener("keydown", e => {
       const t = e.target, cb = APP.dmm && APP.dmm.d.combat; if (APP.screen !== "dmmode" || !cb || APP.modal || e.ctrlKey || e.metaKey || e.altKey) return;
       if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
-      const k = e.key.toLowerCase(), s = APP.dmm, ui = s.ui; if (ui.tab !== "combat" || ui.csub !== "run" || document.getElementById("rcard") && !document.getElementById("rcard").hidden) return;
+      if (e.repeat && e.key.toLowerCase() === "n") return; const k = e.key.toLowerCase(), s = APP.dmm, ui = s.ui; if (ui.tab !== "combat" || ui.csub !== "run" || document.getElementById("rcard") && !document.getElementById("rcard").hidden) return;
       const go = f => { e.preventDefault(); f(); };
       if (k === "arrowdown" || k === "j" || k === "arrowup" || k === "k") go(() => { const r = runSel(cb, ui), i = Math.max(0, cb.rows.indexOf(r)), n = cb.rows.length; if (!n) return; pick(cb.rows[(i + (k === "arrowdown" || k === "j" ? 1 : n - 1)) % n].id); render(); });
       else if (k === "n") go(() => actions.dmNext({ dataset: {} }));
@@ -123,22 +139,25 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const a = e.target; if (a && a.id === "dm-wamt" && APP.dmm) APP.dmm.ui.amt = a.value;
       if (a && a.id && a.id.startsWith("pc-") && document.getElementById("pc-guess")) {
         const gv = id => parseInt((document.getElementById(id) || {}).value, 10), sel = document.getElementById("pc-cls"), hd = sel ? +sel.selectedOptions[0].dataset.hd || 8 : 8, lv = Math.max(1, Math.min(20, gv("pc-lv") || 1)), con = Number.isFinite(gv("pc-con")) ? gv("pc-con") : 13, g = dm.guessHp(hd, lv, dm.abMod(con));
-        const hp = document.getElementById("pc-hp"); if (hp) hp.placeholder = String(g);
+        const hp = document.getElementById("pc-hp");
+        // An untouched total that was only a guess is guessed again.
+        if (hp && a.id !== "pc-hp" && hp.hasAttribute("data-guess") && hp.value === hp.defaultValue && ["pc-cls", "pc-lv", "pc-con"].includes(a.id)) hp.value = "";
+        if (hp) hp.placeholder = String(g);
         document.getElementById("pc-guess").textContent = `Guess: ${g} HP (d${hd} hit die, ${con} Con, average rolls)`;
       }
       const t = e.target; if (!t || !t.dataset || t.dataset.dminit == null || !APP.dmm) return;
       const r = rowOf(t); if (!r) return; const v = parseInt(t.value, 10);
-      r.init = Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null; dm.sortRows(APP.dmm.d.combat); dm.save(APP.dmm.d);
+      dm.setInit(APP.dmm.d.combat, r, Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null); dm.save(APP.dmm.d);
     });
     // Names: edited in place in the Run pane; saved on Enter or blur, an empty name keeps the old one.
     document.addEventListener("change", e => {
       const t = e.target; if (!t || !t.dataset || t.dataset.dmname == null || !APP.dmm) return;
       const r = rowOf(t); if (!r) return; const v = String(t.value || "").replace(/\s+/g, " ").trim().slice(0, 40);
-      if (v && v !== r.name) { r.name = v; dm.save(APP.dmm.d); }
+      if (v && v !== r.name) { r.name = v; persist(); sameName(APP.dmm.d.combat.rows, r, v); }
       render();
     });
     document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && t && t.dataset && t.dataset.dmname != null) { e.preventDefault(); t.blur(); } });
-    document.addEventListener("change", e => { const t = e.target; if (t && t.dataset && t.dataset.dminit != null && APP.dmm && !t.closest(".modal")) render(); });
+    document.addEventListener("change", e => { const t = e.target; if (t && t.dataset && t.dataset.dminit != null && APP.dmm && !t.closest(".modal")) { track(); render(); } });
     document.addEventListener("keydown", e => {
       const t = e.target; if (e.key !== "Enter" || !t || !t.dataset || t.dataset.dminit == null) return;
       e.preventDefault(); const all = [...document.querySelectorAll(".modal [data-dminit]")], i = all.indexOf(t);
@@ -151,7 +170,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     // The table screen has no buttons: Escape leaves, F is full screen, Space / N / right arrow is the next turn. Double tap the top-left corner on a touch screen to leave.
     document.addEventListener("keydown", e => {
       if (APP.screen !== "dmview" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = e.key, go = f => { e.preventDefault(); actions[f]({ dataset: {} }); };
+      const k = e.key, go = f => { e.preventDefault(); if (!e.repeat) actions[f]({ dataset: {} }); };
       if (k === "Escape") go(APP._dmViewWindow ? "dmViewClose" : "dmViewBack");
       else if (k === "f" || k === "F") go("dmViewFull");
       else if (k === " " || k === "n" || k === "N" || k === "ArrowRight") go("dmNext");
@@ -210,7 +229,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       render();
     },
     goDmMode() { APP.dmm = { d: dm.load(), ui: dmUiDefault() }; APP.screen = "dmmode"; render(); window.scrollTo(0, 0); },
-    dmPcOpen() { openModal({ type: "dmPc" }); },
+    dmPcOpen() { openModal({ type: "dmPc" }); if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => { const el = document.getElementById("pc-name"); if (el) el.focus(); }, 60); },
     dmPcEdit(el) { openModal({ type: "dmPc", card: el.dataset.id }); },
     // Manual character: class and level give the hit points (13 Con, average rolls) unless typed; Advanced entry adds ability scores, which refine the guess.
     dmPcSave() {
@@ -227,17 +246,24 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const keepCur = old ? (old.cur >= old.hp ? hp : Math.min(old.cur, hp)) : hp;
       const card = dm.sanitizeCard({ ...(old || {}), name, cls, level: lv, ac: opt(g("pc-ac")) == null ? 10 : opt(g("pc-ac")), hp, cur: keepCur, speed: opt(g("pc-sp")) == null ? 30 : opt(g("pc-sp")), init: init == null ? (any ? dm.abMod(full.dex) : 0) : init, pp: pp == null ? (any ? 10 + wis : 10) : pp, dc: dcv, saves: any ? saves : (old && old.saves), man: true, at: Date.now() });
       if (any) card.abil = full; else if (old && old.abil) card.abil = old.abil;
+      // XP gathered at another level no longer fits a changed one.
+      if (old && old.man && old.level !== lv && dm.levelFor(old.xp, XP_TABLE) !== lv) card.xp = 0;
+      const twin = !old || old.name !== card.name ? Object.values(S().d.party).some(c => c.id !== card.id && c.name.toLowerCase() === card.name.toLowerCase()) : false;
       S().d.party[card.id] = card; closeModal(); S().ui.msg = name + (old ? " saved" : " added");
+      if (twin) toast(`Two characters are named ${card.name}`);
       const cb = S().d.combat;
-      if (old) { const r = cb && cb.rows.find(x => x.card === card.id); if (r) { r.name = card.name; r.hp = card.hp; r.cur = Math.min(r.cur, card.hp); r.ac = card.ac; r.bonus = card.init; } persist(); render(); return; }
+      if (old) { const r = cb && cb.rows.find(x => x.card === card.id); if (r) { r.name = card.name; r.cur = r.cur >= r.hp ? card.hp : Math.min(r.cur, card.hp); r.hp = card.hp; r.ac = card.ac; r.bonus = card.init; } persist(); render(); return; }
       if (cb) { dm.addParty(cb, [card], S().d.pcfx); dm.sortRows(cb); persist(); render(); openInit(); } else redraw();
     },
     // Edit stats: HP, AC and initiative on the row; attack and damage bonuses as one "Edited" effect each. Nothing leaves this fight until Save as new monster.
     dmEditOpen(el) { openModal({ type: "dmEdit", id: el.dataset.id }); },
     dmEditSave() {
       const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (APP.modal && APP.modal.id)); if (!r) return;
-      const o = (id, d) => { const v = parseInt(val(id), 10); return Number.isFinite(v) ? v : d; };
-      const hp = Math.max(1, Math.min(99999, o("ed-hp", r.hp))); r.hp = hp; r.cur = Math.max(0, Math.min(hp, o("ed-cur", r.cur))); r.ac = Math.max(0, Math.min(60, o("ed-ac", r.ac))); r.bonus = Math.max(-10, Math.min(30, o("ed-init", r.bonus)));
+      const o = n;
+      const was = r.cur, full = r.cur >= r.hp, typed = o("ed-cur", r.cur), hp = Math.max(1, Math.min(99999, o("ed-hp", r.hp))); r.hp = hp;
+      // Full health stays full under a new maximum unless current HP was typed too.
+      r.cur = Math.max(0, Math.min(hp, full && typed === was ? hp : typed));
+      if (r.kind === "mon" && r.cur !== was) { if (r.cur === 0) r.out = true; else if (was === 0) r.out = false; } r.ac = Math.max(0, Math.min(60, o("ed-ac", r.ac))); r.bonus = Math.max(-10, Math.min(30, o("ed-init", r.bonus)));
       if (document.getElementById("ed-atk")) {
         const keep = (r.fx || []).filter(f => f.n !== "Edited"), add = []; const a = o("ed-atk", 0), dd = o("ed-dmg", 0);
         if (a) add.push({ n: "Edited", r: null, t: "atk", v: a }); if (dd) add.push({ n: "Edited", r: null, t: "dmg", v: dd });
@@ -248,7 +274,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmEditNew() {
       const s = S(), cb = s.d.combat, r = cb && cb.rows.find(x => x.id === (APP.modal && APP.modal.id)), mon = monOf(r); if (!r || !mon) return;
       if (s.d.mons.length >= dm.MAX_MONS) { toast("Custom monster limit reached"); return; }
-      const o = (id, d) => { const v = parseInt(val(id), 10); return Number.isFinite(v) ? v : d; };
+      const o = n;
       const same = r.name === mon.name || s.d.mons.some(x => x.name === r.name);
       const row = { ...r, name: same ? r.name + " (custom)" : r.name, hp: Math.max(1, o("ed-hp", r.hp)), ac: o("ed-ac", r.ac), bonus: o("ed-init", r.bonus) };
       const cm = dm.customFrom(mon, row, o("ed-atk", 0), o("ed-dmg", 0)); if (!cm) { toast("Could not save"); return; }
@@ -262,8 +288,8 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmAdv(el) { S().ui.adv = el.dataset.v === "adv" || el.dataset.v === "dis" ? el.dataset.v : ""; render(); },
     dmActText(el) { const box = document.querySelector('.dmactx[data-k="' + el.dataset.k + '"]'); if (!box) return; const clamp = box.classList.contains("dmclamp"), open = clamp ? box.classList.toggle("open") : (box.hidden = !box.hidden, !box.hidden); el.setAttribute("aria-expanded", String(open)); },
     dmWDamage() { hitSel(1); },
-    dmWHeal() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.heal(r, a); dm.recordHit(S().d.combat, r, "heal", a, ""); redraw(); refocus(); toast(`${r.name} heals ${a}`); },
-    dmWTemp() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.setTemp(r, a); redraw(); refocus(); },
+    dmWHeal() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.heal(r, a); dm.recordHit(S().d.combat, r, "heal", a, ""); clearAmt(); redraw(); refocus(); toast(`${r.name} heals ${a}`); },
+    dmWTemp() { const r = sel(), a = wamt(); if (!r) return; if (a < 1) { toast("Type an amount first"); return; } dm.setTemp(r, a); clearAmt(); redraw(); refocus(); },
     dmRollAtk(el) {
       const r = sel(), p = r && actionOf(r, el); if (!p || p.atk == null) return;
       const u = S().ui, m = mf.modsOf(r), md = mf.modeFor(m, "atk", u.adv), bonus = p.atk + mf.bonusFor(m, "atk");
@@ -344,7 +370,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     // A tap switches it on, a second tap off. A creature can bring presets of its own (monster `presets`).
     dmFxPreset(el) { const r = sel(), n = el.dataset.n; if (!r) return; const on = (r.fx || []).some(f => f.n === n), own = ((monOf(r) || {}).presets || []).filter(p => p.n === n), add = own.length ? own : mf.PRESETS.filter(p => p.n === n); r.fx = (r.fx || []).filter(f => f.n !== n).concat(on ? [] : mf.cleanFx(add)).slice(0, 12); redraw(); },
     dmFxDel(el) { const r = sel(); if (!r) return; r.fx = (r.fx || []).filter((f, i) => i !== +el.dataset.i); redraw(); },
-    dmTab(el) { const s = S(); s.ui.tab = el.dataset.v; s.ui.msg = ""; s.ui.confirm = ""; setConfirm(""); render(); },
+    dmTab(el) { const s = S(), moved = s.ui.tab !== el.dataset.v; s.ui.tab = el.dataset.v; s.ui.msg = ""; s.ui.confirm = ""; setConfirm(""); render(); if (moved) window.scrollTo(0, 0); },
 
     // ---- party
     dmImport() { importText(val("dm-code")); },
@@ -363,12 +389,13 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     dmFightAdd(el) {
       const c = creatureFor(el.dataset.id), u = S().ui, cb = combat(); if (!c) return; const k = Math.max(1, (u.qty && u.qty[el.dataset.id]) || 1);
-      dm.addCreatures(cb, c, k); dm.rollNew(cb); if (u.qty) u.qty[el.dataset.id] = 1; redraw(); toast(`${k} ${c.name} added`);
+      const before = cb.rows.length; dm.addCreatures(cb, c, k); dm.rollNew(cb); if (u.qty) u.qty[el.dataset.id] = 1; redraw(); const got = cb.rows.length - before; toast(got ? `${got} ${c.name} added` : "The fight is full");
     },
     // Start the fight: the chosen players and the picked enemies; enemies roll at once, then the sheet asks for the players' numbers.
     dmStartFight() {
       const s = S(); dm.startFight(s.d, { off: s.ui.pcOff || [], pcs: !!(s.d.opts && s.d.opts.pcInit) }); s.ui.sel = ""; s.ui.add = false; s.ui.csub = "run"; s.ui.tab = "combat"; persist();
       if (!(s.d.opts && s.d.opts.pcInit) && s.d.combat.rows.some(r => r.kind === "pc")) { render(); openInit(); } else render();
+      window.scrollTo(0, 0);
     },
     dmLateParty(el) {
       const s = S(), cb = combat(), c = s.d.party[el.dataset.id]; if (!c || cb.rows.some(r => r.card === c.id)) return;
@@ -378,7 +405,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmAmt(el) { const input = document.getElementById("dm-wamt") || document.getElementById("dm-amt"); if (!input) return; const k = parseInt(el.dataset.n, 10) || 0; input.value = k === 0 ? "" : String(Math.max(0, (parseInt(input.value, 10) || 0) + k)); if (APP.dmm) APP.dmm.ui.amt = input.value; input.focus({ preventScroll: true }); },
     dmInitDone() {
       const s = S(), cb = s.d.combat; closeModal(); if (!cb) return; dm.sortRows(cb);
-      if (!cb.started) dm.nextTurn(cb); redraw();
+      const first = !cb.started; if (first) dm.nextTurn(cb); redraw(); if (first) window.scrollTo(0, 0);
     },
     dmCloseFight() { if (!ask("closefight")) return; const s = S(); s.d.combat = null; s.ui.csub = "run"; s.ui.sel = ""; redraw(); },
 
@@ -386,7 +413,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmNewCombat() { S().d.combat = dm.newCombat(); redraw(); },
     dmAddParty() { const cb = combat(); dm.addParty(cb, dm.missingParty(S().d, cb), S().d.pcfx); dm.sortRows(cb); redraw(); },
     // Roll initiative: enemies roll now, heroes are cleared and the sheet opens for their numbers.
-    dmRollInit() { const cb = combat(), pcs = !!(S().d.opts && S().d.opts.pcInit); cb.rows.forEach(r => { if (r.kind === "pc") r.init = null; }); dm.rollEnemies(cb, { pcs }); persist(); render(); if (!pcs) openInit(); },
+    dmRollInit() { const cb = combat(), pcs = !!(S().d.opts && S().d.opts.pcInit); delete cb.resume; cb.rows.forEach(r => { if (r.kind === "pc") r.init = null; }); dm.rollEnemies(cb, { pcs }); persist(); render(); if (!pcs) openInit(); },
     dmNext() { const cb = combat(); if (!cb.rows.some(r => r.init != null)) dm.rollInit(cb); dm.nextTurn(cb); S().ui.grp = ""; pick("");
       const cur = cb.rows[cb.turn], back = cur && cur.kind === "mon" && !cur.out ? mt.startTurn(monOf(cur), cur, rollDie) : []; redraw(); if (back.length) toast(mt.rechargeText(back)); },
     dmXpMode(el) { const o = S().d.opts; if (dm.XP_MODES.some(m => m[0] === el.dataset.v)) o.xpMode = el.dataset.v; persist(); render(); },
@@ -422,14 +449,14 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const r = row(); if (!r) return;
       const nm = (val("dm-rn") || "").trim(); if (nm) r.name = nm.slice(0, 60);
       r.note = (val("dm-rt") || "").trim().slice(0, 200); r.alias = (val("dm-ral") || "").trim().slice(0, 40);
-      { const iv = parseInt(val("dm-ri"), 10); r.init = Number.isFinite(iv) ? Math.max(-20, Math.min(60, iv)) : null; dm.sortRows(S().d.combat); } closeModal(); refreshRow(); toast("Saved");
+      { const iv = parseInt(val("dm-ri"), 10), v = Number.isFinite(iv) ? Math.max(-20, Math.min(60, iv)) : null; if (v !== r.init) dm.setInit(S().d.combat, r, v); } closeModal(); refreshRow(); if (!(nm && sameName(S().d.combat.rows, r, r.name))) toast("Saved");
     },
-    dmRowRemove() { if (!ask("row")) return; const r = row(); if (r) dm.removeRow(S().d.combat, r.id); closeModal(); redraw(); },
+    dmRowRemove() { const r = row(); if (!r || !ask("row:" + r.id)) return; dm.removeRow(S().d.combat, r.id); closeModal(); redraw(); },
 
     // ---- inputs that act on change
     dmField(el) {
       const s = S(), f = el.dataset.dmf; if (!s) return;
-      if (f === "init") { const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === el.dataset.id); if (!r) return; const v = parseInt(el.value, 10); r.init = Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null; dm.sortRows(cb); redraw(); }
+      if (f === "init") { const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === el.dataset.id); if (!r) return; const v = parseInt(el.value, 10); dm.setInit(cb, r, Number.isFinite(v) ? Math.max(-20, Math.min(60, v)) : null); redraw(); }
       else if (f === "encn") { s.d.enc.n = Math.max(1, Math.min(12, parseInt(el.value, 10) || 1)); redraw(); }
       else if (f === "enclv") { s.d.enc.lv = Math.max(1, Math.min(20, parseInt(el.value, 10) || 1)); redraw(); }
       else if (f === "b-load") { if (el.value && dm.loadEncounter(s.d, el.value)) { const e = s.d.encs.find(x => x.id === el.value); redraw(); toast(e.name + " loaded"); } }
@@ -512,7 +539,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     },
     dmBFight(el) {
       const c = creatureFor(el.dataset.id); if (!c || !S().d.combat) return;
-      snap(); dm.addCreatures(S().d.combat, c, 1); dm.rollNew(S().d.combat); redraw(); toast(c.name + " added to fight");
+      dm.addCreatures(S().d.combat, c, 1); dm.rollNew(S().d.combat); redraw(); toast(c.name + " added to fight");
     },
     dmMore() { S().ui.limit += 40; render(); },
     dmMonOpen(el) {
@@ -540,8 +567,8 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
       const s = S(), cb = s.d.combat; if (!cb || cb.paid) return;
       if (!ask("rwapply")) return;
       const p = rewardPlan(s.d); let n = 0;
-      p.people.forEach(({ c, known }) => { if (!known || !s.d.party[c.id]) return; s.d.party[c.id].xp = c.xp + p.xp.each; n++; });
-      cb.paid = true; persist(); render();
+      p.people.forEach(({ c, known, base }) => { if (!known || !s.d.party[c.id]) return; s.d.party[c.id].xp = base + p.xp.each; n++; });
+      dm.markPaid(s.d); persist(); render();
       toast(n ? `XP added to ${n} ${n === 1 ? "card" : "cards"}` : "No card has XP to add to");
     },
     dmRwSkip(el) { const k = S().d.rw.skip, i = k.indexOf(el.dataset.id); if (i >= 0) k.splice(i, 1); else k.push(el.dataset.id); redraw(); },
@@ -572,9 +599,10 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   // Quick edit, hide, personality, undo, screen options.
   Object.assign(actions, {
     dmUndo() {
-      const cb = S().d.combat, last = UNDO.pop(); if (!cb || !last) { toast("Nothing to undo"); return; }
+      track(); const cb = S().d.combat, last = UNDO.pop(); if (!cb || !last) { toast("Nothing to undo"); return; }
       const o = JSON.parse(last); cb.round = o.round; cb.turn = o.turn; cb.started = o.started; cb.rows = o.rows.map(dm.makeRow);
-      S().ui.undoN = UNDO.length; dm.save(S().d); render(); toast("Undone");
+      if (o.resume) cb.resume = o.resume; else delete cb.resume;
+      mark.state = stateOf(cb); S().ui.undoN = UNDO.length; dm.save(S().d); render(); toast("Undone");
     },
     dmHideRow(el) { const cb = S().d.combat, r = cb && cb.rows.find(x => x.id === (el.dataset.id || (APP.modal && APP.modal.id))); if (!r) return; r.hid = !r.hid; redraw(); toast(r.hid ? r.name + " hidden from TV" : r.name + " shown on TV"); },
     dmPickHid(el) { const p = findPick(el); if (p) { p.hid = !p.hid; redraw(); } },
@@ -595,8 +623,9 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
     dmFightDel(el) { if (!ask("fd:" + el.dataset.id)) return; dm.deleteFight(S().d, el.dataset.id); redraw(); },
     dmDeath(el) { const t = S().d.table, k = el.dataset.k, v = el.dataset.v; t.death = dm.cleanDeath(Object.assign({}, t.death, { [k]: k === "ms" ? Number(v) : k === "style" ? v : v === "1" })); redraw(); }
   });
-  [ "dmFxAdd", "dmFxPreset", "dmFxDel", "dmWDamage", "dmWHalf", "dmWHeal", "dmWTemp", "dmDamage", "dmHeal", "dmTemp", "dmCond", "dmConc", "dmOut", "dmRowSave", "dmRowRemove", "dmEditSave", "dmNext", "dmDup", "dmHideRow", "dmLateParty", "dmFightAdd", "dmInitDone", "dmUse", "dmLegStep", "dmCount", "dmCtrAdd", "dmCtrDel" ].forEach(k => {
-    const f = actions[k]; if (typeof f === "function") actions[k] = function (el) { snap(); return f.call(this, el); };
+  // Every action is checked before and after, so no change to the fight can miss Undo (the table window's turns included).
+  Object.keys(actions).forEach(k => {
+    const f = actions[k]; if (typeof f === "function" && k !== "dmUndo") actions[k] = function (el) { track(); const out = f.call(this, el); track(); return out; };
   });
   return Object.assign(actions, studio);
 }
