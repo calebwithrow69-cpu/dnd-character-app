@@ -14,6 +14,7 @@ Where each rule came from: **[C]** Caleb decided it, with the date if he was ask
 2. **The group password is never written down**, not in code, tests, notes, memory or commit messages. The repo is public. Ask Caleb for it when a session needs it. [C]
 3. **Book text is never public.** `data/library.enc.json` (locked) is the only copy in the repo. Never force-add the readable `data/library.json`. [C]
 4. **Book text is never reworded or invented.** If a source has a gap, say so. Tags, summaries and numbers the app works out itself are the app's reading, not the book's. [C]
+   - Exception: in a monster the DM made, Studio tools may change names, damage types and numbers. The book entry never changes. [C 2026-12-31]
 
 ## 2. Who wins when things conflict
 
@@ -68,6 +69,7 @@ The app sounds like a system, not an AI. Test: delete the sentence. If the scree
 - No tutorials, reassurance, hedging ("simply", "just"), selling, chat ("we", "you'll") or exclamation marks. If a screen needs explaining, fix the screen.
 - Use D&D 2024 terms without explaining them. Say "character", not "hero".
 - `tools/copy-lint.mjs` checks this and must stay at zero.
+- Exception: Studio tool descriptions are full, plain sentences that a new user cannot misread. [C 2026-12-31]
 
 ## 6. How Claude works here
 

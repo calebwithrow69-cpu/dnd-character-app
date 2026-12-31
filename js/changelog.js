@@ -2,11 +2,23 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.5.2";
+export const VERSION = "0.5.3";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.5.3",
+    date: "2026-12-31",
+    stage: "Beta",
+    blurb: "Studio fixes.",
+    groups: [
+      { title: "Studio", items: [
+        "Delete shows on saved monsters in dark mode.",
+        "Unbuilt tools are marked Coming soon."
+      ] }
+    ]
+  },
   {
     v: "0.5.2",
     date: "2026-12-31",

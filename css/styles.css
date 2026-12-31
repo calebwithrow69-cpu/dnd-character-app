@@ -5790,7 +5790,9 @@ html[data-swdrag="monster"] .sw-empty{border-color:var(--sw-hot);color:var(--ink
 .sw-mades{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .sw-made{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;background:var(--sw-page);color:#1f1a14;border:1px solid var(--sw-line);border-radius:6px}
 .sw-made .sub2{color:#5a4a38}.sw-madeacts{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px}
-.sw-made .iconbtn{color:#1f1a14}
+/* the card is parchment in both themes, so its buttons take ink colors, not theme colors */
+.sw-mades .sw-made .sw-madeacts :is(.btn,.iconbtn){color:#7a1f13;background:transparent;border-color:#7a1f1366}
+@media (hover:hover){.sw-mades .sw-made .sw-madeacts :is(.btn,.iconbtn):hover{border-color:#7a1f13}}
 /* full screen steps: category, start, load */
 .sw-barx{flex:none;min-width:72px;text-align:right;font:600 .9rem var(--label);color:var(--muted)}
 .sw-choose{flex:1;display:flex;flex-wrap:wrap;gap:16px;align-content:center;justify-content:center;padding:24px;overflow:auto;background:var(--sw-desk)}
