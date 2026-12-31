@@ -73,7 +73,8 @@ The app sounds like a system, not an AI. Test: delete the sentence. If the scree
 
 1. **Going live** (pushing to `main` updates every player). [C 2026-12-23]
    - Allowed without asking: a bug fix that makes something work the way it was already meant to, after testing.
-   - Wait for "Push": new features, anything that looks or behaves differently on purpose, rules data, how characters are saved, and this file.
+   - Allowed without asking: tested Studio updates (0.5.x). Before each one, save the live version as a `backup-<version>` branch, and ship it as a pull request so it can be undone. [C 2026-12-31]
+   - Wait for "Push": other new features, anything else that looks or behaves differently on purpose, rules data, how characters or monsters are saved, and this file.
    - If unsure, wait.
 2. **Test to match the risk.** [C 2026-12-23]
    - Every change: the quick checks in section 7, and a look at the changed screen.

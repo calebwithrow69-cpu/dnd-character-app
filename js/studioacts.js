@@ -11,9 +11,10 @@ import * as fg from "./foegen.js";
 import * as ft from "./foetools.js";
 import * as rs from "./reshape.js";
 import * as ver from "./monver.js";
+import * as sf from "./studiofields.js";
 import { bestiary } from "./views/dmmode.js";
 import { renderStudio, fullScreen, WIDE } from "./views/studio.js";
-import { studioState, picked, weaponsFor, byId, entryAt, mixed, savedOf, unsaved, unsavedList, changeOf, viewOf } from "./views/studioparts.js";
+import { studioState, picked, weaponsFor, byId, entryAt, mixed, savedOf, unsaved, unsavedList, changeOf, viewOf, abilityText } from "./views/studioparts.js";
 import { TABS, tabOf } from "./views/studiolaptop.js";
 import { creationCards, loadCards } from "./views/studionew.js";
 import { findDefault, fuseNames } from "./monfind.js";
@@ -98,6 +99,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     Object.assign(g, { view: "edit", mode: "edit", sel: id, pick: "", undo: [], redo: [], crHome: null, swap: false, vname: "", vtrash: null, menu: false });
     if (!g.visit.includes(id)) g.visit.push(id);
     if (["new", "open", "merge"].includes(g.tool)) g.tool = "";
+    g.showText = false;
     const m = picked(S()); g.base = m ? body(m) : ""; if (m) seed(m, g.base); S().ui.lastCrit = false; paint(false); window.scrollTo(0, 0);
   };
   // A new monster made from another stat block. It counts as changed, so Make does not replace it.
@@ -138,13 +140,32 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
   const BLANK = () => ({ name: "Blank monster", size: "Medium", type: "Monstrosity", align: "Unaligned", cr: "0", xp: 10, pb: 2, ac: 10, hp: 3, hpRoll: "", speed: "30 ft.", abil: [10, 10, 10, 10, 10, 10], saves: {}, skills: {}, senses: "", langs: "", traits: [], actions: [], bonus: [], reactions: [], legendary: [] });
 
   // ---- values that a slider, a number on the page or a key can move
-  const get = (m, k) => (k === "count" ? G().count : k === "ac" || k === "hp" ? m[k] : k.startsWith("ab:") ? m.abil[+k.slice(3)] : ft.readAttack((entryAt(m, G().pick) || [])[2]?.d)[k]);
+  const entryNow = m => (entryAt(m, G().pick) || [])[2];
+  const get = (m, k) => {
+    if (k === "count") return G().count;
+    if (k === "ac" || k === "hp") return m[k];
+    if (k.startsWith("ab:")) return m.abil[+k.slice(3)];
+    if (k.startsWith("spd:")) return sf.speedOf(m.speed, k.slice(4));
+    if (k.startsWith("sense:")) return sf.senseOf(m.senses, k.slice(6));
+    if (k === "tele") return sf.teleOf(m.langs);
+    if (k === "init") return sf.initOf(m);
+    if (k === "hd") return sf.hitDiceOf(m).n;
+    if (k === "reach") return (sf.reachOf((entryNow(m) || {}).d) || {}).ft;
+    return ft.readAttack((entryNow(m) || {}).d)[k];
+  };
+  const LIMITS = { hit: [-5, 30], dc: [1, 35], dice: [1, 40], die: [2, 1000], flat: [-5, 40], reach: [0, 1000] };
   const put = (m, k, v) => {
+    v = Math.round(v); if (!Number.isFinite(v)) return false;
     if (k === "ac" || k === "hp") return fg.setNumber(m, k, v);
     if (k.startsWith("ab:")) return rs.setAbility(m, +k.slice(3), v);
-    const at = entryAt(m, G().pick); if (!at) return false;
-    const lim = { hit: [-5, 30], dc: [1, 35], dice: [1, 40], flat: [-5, 40] }[k] || [0, 99];
-    m[at[0]] = m[at[0]].map((e, i) => (i === at[1] ? { ...e, d: ft.writeAttack(e.d, { [k]: clamp(Math.round(v), ...lim) }) } : e));
+    if (k.startsWith("spd:")) { m.speed = sf.writeSpeed(m.speed, k.slice(4), clamp(v, 0, 1000)); return; }
+    if (k.startsWith("sense:")) { m.senses = sf.writeSense(m.senses, k.slice(6), clamp(v, 0, 1000)); return; }
+    if (k === "tele") { m.langs = sf.writeTele(m.langs, clamp(v, 0, 5280)); return; }
+    if (k === "init") { m.init = clamp(v, -10, 40); return; }
+    if (k === "hd") { sf.setHitDice(m, v); return; }
+    const at = entryAt(m, G().pick); if (!at || !LIMITS[k]) return false;
+    const n = clamp(v, ...LIMITS[k]);
+    m[at[0]] = m[at[0]].map((e, i) => (i === at[1] ? { ...e, d: k === "reach" ? sf.writeReach(e.d, n) : ft.writeAttack(e.d, { [k]: n }) } : e));
   };
   const setCount = v => { G().count = clamp(Math.round(v) || 1, 1, 12); };
   // Consecutive CR changes start from the same numbers, so going back to a CR gives the same monster.
@@ -171,7 +192,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     }
     if (kind === "armor") { change(m => ft.wearArmor(m, id)); return; }
     const t = fg.traitLibrary(APP.library).find(x => x.n === id); if (!t) return;
-    change(m => { if (!fg.addTrait(m, t)) { toast("This monster has that trait"); return false; } g.pick = `${t.sec}:${m[t.sec].length - 1}`; });
+    change(m => { if (!fg.addTrait(m, { ...t, d: abilityText(APP, m, t) })) { toast("This monster has that ability"); return false; } g.pick = `${t.sec}:${m[t.sec].length - 1}`; });
   };
   const remove = pick => change(m => {
     const at = entryAt(m, pick); if (!at) return false;
@@ -183,7 +204,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
   // Show one panel. Merge starts with the open monster and keeps its name.
   const blend = () => { const g = G(), a = byId(APP, S(), g.mx.a), b = byId(APP, S(), g.mx.b); g.mx.name = a && b ? (fuseNames(a.name, b.name)[0] || { name: a.name }).name : ""; };
   const show = next => {
-    const g = G(); Object.assign(g, { tool: next, mode: next === "merge" ? "merge" : "edit", q: "", limit: 60, menu: false });
+    const g = G(); Object.assign(g, { tool: next, mode: next === "merge" ? "merge" : "edit", q: "", tq: "", limit: 60, menu: false });
     if (next === "merge") { const m = picked(S()); g.mx = { a: g.sel, b: "", cr: "", name: "", off: [] }; g.pick = ""; }
     paint(false);
   };
@@ -193,9 +214,25 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     // A tab opens the panel last used in it, and closes on a second press.
     swTool(el) {
       const g = G(), v = el.dataset.v, tab = TABS.find(t => t[0] === v);
-      if (tab && g.sel) show(tabOf(g.tool) === tab ? "" : g.sub[v] || tab[3][0][0]);
+      if (tab && g.sel) { g.absec = ""; show(tabOf(g.tool) === tab ? "" : v === "tools" ? "tools" : g.sub[v] || tab[3][0][0]); }
     },
     swSub(el) { const tab = tabOf(el.dataset.v); if (!tab || !G().sel) return; G().sub[tab[0]] = el.dataset.v; show(el.dataset.v); },
+    // A tile in Tools, or a button that leads to a tool. CR is changed in the right panel.
+    swGo(el) {
+      const g = G(), v = el.dataset.v; if (!v || !g.sel) return;
+      if (v === "cr") { g.pick = "cr"; paint(false); return; }
+      g.absec = ""; g.purpose = ""; show(v);
+    },
+    // "+" on the stat block: the abilities for that part, with "Write your own" above them.
+    swAddTo(el) { if (!G().sel) return; Object.assign(G(), { absec: el.dataset.v, purpose: "" }); show("traits"); },
+    swPurpose(el) { const g = G(); g.purpose = g.purpose === el.dataset.v ? "" : el.dataset.v; g.limit = 60; paint(false); },
+    swBump(el) { const m = picked(S()), k = el.dataset.k; if (!m) return; const now = get(m, k); if (now == null) return; change(x => put(x, k, Number(now) + Number(el.dataset.d))); },
+    swSkill(el) { change(m => sf.setSkill(m, el.dataset.v, Number(el.dataset.n))); },
+    swSave2(el) { change(m => sf.toggleSave(m, el.dataset.v)); },
+    swCond(el) { change(m => { const v = el.dataset.v, list = m.ci || [], i = list.findIndex(x => x.toLowerCase() === v.toLowerCase()); m.ci = i >= 0 ? list.filter((_, n) => n !== i) : [...list, v]; }); },
+    swLang(el) { change(m => { m.langs = sf.toggleLang(m.langs, el.dataset.v); }); },
+    swTag(el) { change(m => { const v = el.dataset.v, list = m.tags || [], next = list.includes(v) ? list.filter(x => x !== v) : [...list, v].slice(0, 12); if (next.length) m.tags = next; else delete m.tags; }); },
+    swText() { G().showText = true; paint(false); },
     swShelf(el) { Object.assign(G(), { shelf: el.dataset.v, q: "", limit: 60 }); paint(false); },
     swMore() { G().limit += 60; paint(false); },
     swUnpick() { G().pick = ""; paint(false); },
@@ -209,7 +246,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       const g = G(), v = el.dataset.v;
       if (v === "load") { g.find = findDefault(); go("load"); const q = document.getElementById("sw-fq"); if (q) q.focus(); return; }
       if (v === "gen") { Object.assign(g, { view: "edit", sel: "", pick: "", tool: "new", mode: "edit" }); go("edit"); return; }
-      g.tool = "add"; addDraft(BLANK()); assemble();
+      g.tool = "tools"; addDraft(BLANK()); assemble();
     },
     // Start a new monster from one in the list. Your own gets "copy" after its name.
     swTake(el) {
@@ -226,9 +263,9 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     swSaveExit() { if (keep(touched())) { leave(); toast("Saved"); } },
     swDiscard() { leave(); },
     swCard(el) { useCard(el.dataset.kind, el.dataset.id); },
-    swPick(el) { const g = G(), v = el.dataset.v; g.pick = g.pick === v ? "" : v; g.swap = false; paint(false);
+    swPick(el) { const g = G(), v = el.dataset.v; g.pick = g.pick === v ? "" : v; g.swap = false; g.showText = false; paint(false);
       // A typed part is ready to type into.
-      if (["name", "speed", "senses", "langs"].includes(g.pick)) { const f = document.querySelector(".sw-insp input.f"); if (f) { f.focus(); f.select(); } } },
+      if (g.pick === "name") { const f = document.querySelector(".sw-insp input.f"); if (f) { f.focus(); f.select(); } } },
     swUndo() { travel("undo", "redo"); },
     swRedo() { travel("redo", "undo"); },
     swStep(el) {
@@ -259,7 +296,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     swSwap(el) { G().swap = !!el.dataset.v; paint(false); },
     swMove(el) { const g = G(), at = entryAt(picked(S()), g.pick); if (!at) return; const n = at[1] + (+el.dataset.v > 0 ? 2 : -1); if (n < 0) return; change(m => { g.pick = ft.moveEntry(m, g.pick, `${at[0]}:${n}`) || g.pick; }); },
     swRemove() { remove(G().pick); },
-    swAdd(el) { const g = G(), sec = el.dataset.v; change(m => { m[sec] = [...(m[sec] || []), { n: "New entry", d: "" }]; g.pick = `${sec}:${m[sec].length - 1}`; }); const f = document.querySelector('[data-dmf="g-en"]'); if (f) { f.focus(); f.select(); } },
+    swAdd(el) { const g = G(), sec = el.dataset.v; g.showText = false; change(m => { m[sec] = [...(m[sec] || []), { n: "New entry", d: "" }]; g.pick = `${sec}:${m[sec].length - 1}`; }); const f = document.querySelector('[data-dmf="g-en"]'); if (f) { f.focus(); f.select(); } },
     // versions: a version needs a saved monster, so the monster is saved first
     swVerSave() { const g = G(), m = picked(S()); if (!m) return; if ((unsaved(S(), m) || m.peek) && !keep([m])) return; if (!ver.addVersion(m, g.vname)) return; g.vname = ""; sync(m, "vers"); paint(false); toast("Version saved"); },
     swVerLoad(el) { change(m => (ver.loadVersion(m, el.dataset.id) ? undefined : false)); const m = picked(S()); if (m) sync(m, "vers"); },
@@ -314,7 +351,16 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       else if (k.startsWith("find:")) { Object.assign(g.find, { [k.slice(5)]: el.value, limit: 60 }); paint(false); }
       else if (k === "en") { if (v) editEntry(() => ({ n: v.slice(0, 80) })); else paint(false); }
       else if (k === "ed") editEntry(() => ({ d: v.slice(0, 4000) }));
-      else if (["name", "type", "align", "speed", "senses", "langs"].includes(k)) change(m => { if (!v && (k === "name" || k === "type")) return false; m[k] = v.slice(0, k === "name" ? 60 : 200); });
+      else if (k === "uses") change(m => { const at = entryAt(m, g.pick); if (!at) return false; m[at[0]] = m[at[0]].map((e, i) => { if (i !== at[1]) return e; const next = { ...e }; if (v) next.u = v; else delete next.u; return next; }); });
+      else if (k === "dtype") editEntry(e => ({ d: ft.writeAttack(e.d, { type: v }) }));
+      else if (k === "sec") change(m => { const at = entryAt(m, g.pick); if (!at || at[0] === v) return false; m[at[0]] = m[at[0]].filter((_, i) => i !== at[1]); m[v] = [...(m[v] || []), at[2]]; g.pick = `${v}:${m[v].length - 1}`; });
+      else if (k === "size") change(m => { m.size = v; });
+      else if (k === "armor") change(m => ft.wearArmor(m, v));
+      else if (k === "initmode") change(m => sf.setInitMode(m, v));
+      else if (k === "desc") change(m => { if (v) m.desc = v.slice(0, 2000); else delete m.desc; });
+      else if (k === "newtag") { el.value = ""; if (v) change(m => { m.tags = [...new Set([...(m.tags || []), v.slice(0, 20)])].slice(0, 12); }); }
+      else if (k === "name") change(m => { if (!v) return false; const was = m.name; m.name = v.slice(0, 60); sf.renameSelf(m, was); });
+      else if (["type", "align", "langs"].includes(k)) change(m => { if (!v && k === "type") return false; m[k] = v.slice(0, 200); });
     }
   };
 
@@ -418,6 +464,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
     document.addEventListener("pointerdown", e => { if (on() && G().menu && !(e.target.closest && e.target.closest(".sw-save"))) { G().menu = false; paint(false); } }, true);
     document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-hq" || !on()) return; G().hq = e.target.value; const l = document.querySelector(".sw-mades"); if (l) l.innerHTML = creationCards(S()); });
     document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-fq" || !on()) return; Object.assign(G().find, { q: e.target.value, limit: 60 }); paint(false); const l = document.querySelector(".sw-results"); if (l) l.scrollTop = 0; });
+    document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-tq" || !on()) return; G().tq = e.target.value; paint(false); });
     document.addEventListener("input", e => { if (!e.target || e.target.id !== "sw-q" || !on()) return; const g = G(); g.q = e.target.value; g.limit = 60; paint(false); const l = document.querySelector(".sw-list"); if (l) l.scrollTop = l.scrollLeft = 0; });
     document.addEventListener("keydown", e => {
       if (!on() || e.altKey) return; const k = e.key, low = String(k).toLowerCase(), t = e.target, mod = e.ctrlKey || e.metaKey, g = G(), go = f => { e.preventDefault(); f(); };
@@ -429,7 +476,7 @@ export function studioActions({ APP, S, render, persist, toast, closeModal, open
       if (mod) { if (g.sel && g.mode === "edit" && (low === "z" || low === "y")) go(() => (low === "y" || e.shiftKey ? actions.swRedo() : actions.swUndo())); return; }
       const tool = t.closest("[data-track],[data-scrub],[data-fader]"), step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[k];
       if (tool && step) go(() => keyStep(tool, step)); else if (tool && (k === "Home" || k === "End")) go(() => keyStep(tool, k === "End" ? 1 : -1, true));
-      else if (k === "/") go(() => document.getElementById("sw-q")?.focus());
+      else if (k === "/") go(() => (document.getElementById("sw-q") || document.getElementById("sw-tq"))?.focus());
       else if (k === "Escape" && (g.menu || g.pick || (g.tool && g.sel))) go(() => { if (g.menu) g.menu = false; else if (g.pick) g.pick = ""; else { g.tool = ""; g.mode = "edit"; } paint(false); });
       else if ((k === "Delete" || k === "Backspace") && g.mode === "edit" && entryAt(picked(S()), g.pick)) go(() => remove(g.pick));
     });

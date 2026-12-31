@@ -2,11 +2,28 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.5.2";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.5.2",
+    date: "2026-12-31",
+    stage: "Beta",
+    blurb: "Every line of the stat block is editable.",
+    groups: [
+      { title: "Studio", items: [
+        "Tap any line to edit it on the right.",
+        "Tools is one grid with a search.",
+        "Borrowed abilities use this monster's name.",
+        "Skills, initiative, gear and conditions are editable.",
+        "Descriptions and searchable tags in Details.",
+        "Save sits at the bottom left.",
+        "The opening screen lasts longer."
+      ] }
+    ]
+  },
   {
     v: "0.5.1",
     date: "2026-12-31",
