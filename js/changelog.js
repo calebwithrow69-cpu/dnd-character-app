@@ -2,11 +2,24 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.27";
+export const VERSION = "0.2.28";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.2.28",
+    date: "2026-12-30",
+    stage: "Beta",
+    blurb: "TV screen edges and party list.",
+    groups: [
+      { title: "TV screen", items: [
+        "Boss fights fit the whole party.",
+        "Wider margin around the screen.",
+        "Initiative strip stays above boss art."
+      ] }
+    ]
+  },
   {
     v: "0.2.27",
     date: "2026-12-30",

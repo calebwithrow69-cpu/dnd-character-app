@@ -5935,3 +5935,13 @@ html[data-swdrag="monster"] .sw-empty{border-color:var(--sw-hot);color:var(--ink
 .rc-weap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.rc-weap[hidden]{display:none}
 .rc-weap .rs-chip{animation:none;min-height:44px;padding:6px 12px;text-align:center}
 .rc-weap .rs-chip small{font-family:var(--mono)}
+
+/* TV screen: a safe edge for TVs that crop the picture, initiative strip above the boss art, boss mode party rows sized to fit the height. */
+.vstage.fx .vstrip{z-index:3}
+@media (min-width:821px) and (min-aspect-ratio:1001/1000){
+  .vstage.fx:not(.prev){box-sizing:border-box;padding:2.5vh 2.5vw}
+}
+@media (min-width:821px) and (min-aspect-ratio:1001/1000){
+  .vstage.fx .vbmain .vside{container-type:size}
+  .vstage.fx .vbmain .vrow{font-size:clamp(.4em,calc((100cqh - 2.4em) / var(--rows) / 5.8),1em)}
+}
