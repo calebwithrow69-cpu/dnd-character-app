@@ -7,7 +7,7 @@
 
 export const DIALOG = [
   "confirmDelete", "confirmAsk", "confirmClass", "confirmRemove", "confirmUse", "scribeConfirm", "tourAsk", "nbDiscard",
-  "delevel", "revive", "died", "lootConfirm", "resetApp", "debugOn", "loadoutEquip"
+  "delevel", "swLeave", "revive", "died", "lootConfirm", "resetApp", "debugOn", "loadoutEquip"
 ];
 export const SHEET = [
   "restoreGuide", "helpIntro", "help", "homeMenu", "more", "restPick", "status", "statusCfg", "tool", "quickEdit", "allTools", "detail",

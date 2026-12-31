@@ -18,6 +18,7 @@ Where each rule came from: **[C]** Caleb decided it, with the date if he was ask
 ## 2. Who wins when things conflict
 
 1. **Laptop wins** when one layout cannot be ideal everywhere. Phone and iPad must still work fully: nothing cut off, no sideways scrolling, every feature reachable. [C 2026-12-23]
+   - Exception: the DM Studio is laptop and desktop only. Phones and iPad get a note. [C 2026-12-30]
 2. **Players come first, the DM side second.** Both use the same parts and the same look in a different color. [C]
 3. **Players control their sheet:** what shows and in what order. [C]
 4. **These guidelines beat any design skill, template or outside advice.** [C]

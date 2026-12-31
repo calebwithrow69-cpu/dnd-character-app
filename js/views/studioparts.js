@@ -5,13 +5,15 @@ import * as fg from "../foegen.js";
 import * as ft from "../foetools.js";
 import { mergeFoes, scaleTo, averageCr } from "../reshape.js";
 import { CRS, crXp, cleanMon } from "../dmmode.js";
+import { sameBody } from "../monver.js";
 
-// mode = make | edit | merge. pick = the selected part of the stat block ("hp", "ab:0", "actions:1"). shelf = its open tab.
-// base = the open monster as it was opened, ab = show that one. crHome = the numbers before the last CR change, so CR can go
-// back without drift. mx = the two monsters to merge. tray = the open tray on a phone.
-export const genDefault = () => ({ mode: "make", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
+// tool = the open left panel ("" = none). mode = edit | merge. pick = the selected part of the stat block ("hp", "ab:0",
+// "actions:1"); the right panel shows it. shelf = the tab of the Open panel. base = the open monster as it was opened, ab =
+// show that one. crHome = the numbers before the last CR change, so CR can go back without drift. mx = the two monsters to
+// merge. out = working copies: a saved monster is changed here and written back by Save. folder, sort, hq = the project list.
+export const genDefault = () => ({ tool: "", crOpen: false, folder: "", sort: "recent", hq: "", mode: "edit", template: "", role: "warrior", cr: "1", count: 4, theme: "random", balance: true, armor: { ...fg.DEFAULT_ARMOR }, title: "", randomNames: false,
   out: [], sel: "", pick: "", shelf: "monsters", q: "", limit: 60, swap: false, undo: [], redo: [], trash: null, base: "", ab: false, crHome: null, vname: "", vtrash: null,
-  mx: { a: "", b: "", cr: "", name: "", off: [] }, tray: "", brush: "dr" });
+  mx: { a: "", b: "", cr: "", name: "", off: [] }, brush: "dr" });
 export const studioState = s => s.ui.gen || (s.ui.gen = genDefault());
 export const picked = s => { const g = studioState(s); return g.out.find(m => m.id === g.sel) || s.d.mons.find(m => m.id === g.sel) || null; };
 export const weaponsFor = app => fg.weaponList(app.library || {}, (app.campaign && app.campaign.homebrew && app.campaign.homebrew.weapons) || []);
@@ -20,7 +22,17 @@ export const speciesFor = (app, g) => {
   if (!list.some(t => t.name === g.template)) g.template = (list.find(t => t.name === "Human") || list[0] || {}).name || "";
   return list;
 };
-const mine = s => [...studioState(s).out.map(m => [m, "Not saved"]), ...(s.d.mons || []).map(m => [m, "Saved"])];
+export const savedOf = (s, id) => (s.d.mons || []).find(m => m.id === id) || null;
+// A working copy with changes that Save has not written. An untouched copy of a book monster (peek) does not count.
+export const unsaved = (s, m) => !!m && studioState(s).out.includes(m) && !m.peek && !(savedOf(s, m.id) && sameBody(savedOf(s, m.id), m));
+export const unsavedList = s => studioState(s).out.filter(m => unsaved(s, m));
+// Every project once: the new ones, then each saved one (its working copy when there is one).
+export function projects(s) {
+  const g = studioState(s), saved = s.d.mons || [], copy = new Map(g.out.map(m => [m.id, m]));
+  return [...g.out.filter(m => !m.peek && !savedOf(s, m.id)), ...saved.map(m => copy.get(m.id) || m)];
+}
+export const folders = s => [...new Set(projects(s).map(m => m.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const mine = s => [...projects(s).map(m => [m, unsaved(s, m) ? "Not saved" : "Saved"]), ...studioState(s).out.filter(m => m.peek && !savedOf(s, m.id)).map(m => [m, "Not saved"])];
 const book = app => ((app.library && app.library.monsters) || []).map(m => [m, ""]);
 export const pool = (app, s) => [...mine(s), ...book(app)].filter(([m]) => !m.noAbil);
 export const byId = (app, s, id) => (id && (pool(app, s).find(([m]) => m.id === id) || [])[0]) || null;
@@ -34,8 +46,8 @@ export function entryAt(m, pick) {
 
 // ---- shelf
 export const SHELVES = [["mine", "Mine", ICONS.star], ["monsters", "Monsters", ICONS.skull], ["weapons", "Weapons", ICONS.sword], ["armor", "Armor", ICONS.shield], ["traits", "Traits", ICONS.scroll]];
-export const shelfTabs = g => (g.mode === "edit" ? (g.sel ? SHELVES : SHELVES.slice(0, 2)) : g.mode === "merge" ? SHELVES.slice(0, 2) : []);
-export const shelfOf = g => (g.mode === "make" ? "species" : shelfTabs(g).some(t => t[0] === g.shelf) ? g.shelf : "monsters");
+export const shelfTabs = g => (g.tool === "open" || g.tool === "merge" ? SHELVES.slice(0, 2) : []);
+export const shelfOf = g => (["weapons", "armor", "traits"].includes(g.tool) ? g.tool : g.shelf === "mine" ? "mine" : "monsters");
 const cardBtn = (kind, id, lead, name, sub, on, extra = "") => `<button class="sw-card${on ? " on" : ""}" data-a="swCard" data-kind="${kind}" data-id="${esc(id)}" data-drag="${kind}"${on ? ' aria-pressed="true"' : ""}><span class="sw-lead">${lead}</span><span class="sw-cn"><span class="sw-ct">${esc(name)}</span><span class="sub2">${sub}</span></span></button>${extra}`;
 const monCard = (g, m, tag) => cardBtn("monster", m.id, `<b><i>CR</i>${esc(m.cr)}</b>`, m.name, `${tag ? tag + " \u00b7 " : ""}AC ${m.ac} \u00b7 HP ${m.hp}`, g.mode === "edit" ? g.sel === m.id : g.mx.a === m.id || g.mx.b === m.id,
   tag && g.mode === "edit" ? `<button class="iconbtn" data-a="swDelete" data-id="${esc(m.id)}" aria-label="Delete ${esc(m.name)}">${ICONS.trash}</button>` : "");
@@ -44,8 +56,7 @@ const hits = (list, q, text) => (q ? list.filter(x => text(x).includes(q)) : lis
 export function shelfCards(app, s) {
   const g = studioState(s), tab = shelfOf(g), q = g.q.trim().toLowerCase(), m = g.mode === "edit" ? picked(s) : null;
   let rows = [];
-  if (tab === "species") rows = hits(speciesFor(app, g), q, t => t.name.toLowerCase()).map(t => cardBtn("species", t.name, ICONS.char, t.name, t.mon ? "From its stat block" : "Species", g.template === t.name));
-  else if (tab === "mine" || tab === "monsters") {
+  if (tab === "mine" || tab === "monsters") {
     const cr = /^cr\s*(\S+)$/.exec(q), list = (tab === "mine" ? mine(s) : book(app)).filter(([x]) => !x.noAbil);
     const found = cr ? list.filter(([x]) => String(x.cr) === cr[1]) : hits(list, q, ([x]) => `${x.name} ${x.type}`.toLowerCase());
     if (tab === "monsters") found.sort((a, b) => (q ? b[0].name.toLowerCase().startsWith(q) - a[0].name.toLowerCase().startsWith(q) : 0) || a[0].name.localeCompare(b[0].name));

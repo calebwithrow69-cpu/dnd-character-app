@@ -51,7 +51,7 @@ export function bench(app, s, g, m) {
 // ---- inspector
 const head = (t, x = "") => `<div class="sw-ih"><h2>${t}</h2>${x}</div>`;
 const when = at => (at ? new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
-function versions(g, m) {
+export function versions(g, m) {
   const rows = (m.vers || []).map(v => `<li class="sw-ver"><span class="sw-cn"><span class="sw-ct">${esc(v.name)}</span><span class="sub2">${esc(when(v.at))} \u00b7 CR ${esc(v.m.cr)} \u00b7 HP ${v.m.hp}</span></span>${sameBody(m, v.m) ? `<span class="st-now">Current</span>` : `<button class="btn sm" data-a="swVerLoad" data-id="${esc(v.id)}" aria-label="Load ${esc(v.name)}">Load</button>`}<button class="iconbtn" data-a="swVerDelete" data-id="${esc(v.id)}" aria-label="Delete ${esc(v.name)}">${ICONS.trash}</button></li>`).join("");
   return `<h3 class="sw-sub">Versions</h3>${hasRoom(m) ? `<div class="sw-row"><input class="f" maxlength="40" value="${esc(g.vname)}" placeholder="Version name" aria-label="Version name" data-dmf="g-vname" autocomplete="off"><button class="btn" data-a="swVerSave">Save version</button></div>` : `<p class="sub2">${MAX_VERS} versions. Delete one first.</p>`}
     ${g.vtrash && g.vtrash.mid === m.id ? `<button class="btn sm" data-a="swVerRestore">Undo delete</button>` : ""}<ul class="sw-vers">${rows}</ul>`;
@@ -77,5 +77,5 @@ export function inspector(app, s, g, m) {
   if (k === "def") return `${head("Damage Types")}<div class="seg" role="group" aria-label="Brush">${ft.BRUSH.map(([b, l]) => `<button data-a="swBrush" data-v="${b}" aria-pressed="${g.brush === b}">${l}</button>`).join("")}</div>
     <div class="sw-chips paint">${ft.DAMAGE.map(t => { const as = ft.paintedAs(m, t); return `<button class="chip chipbtn ${as}" data-a="swPaint" data-v="${t}" aria-pressed="${!!as}" aria-label="${t}${as ? ", " + ft.BRUSH.find(b => b[0] === as)[1] : ""}">${t}${as ? ` <em>${{ dr: "R", di: "I", dv: "V" }[as]}</em>` : ""}</button>`; }).join("")}</div>`;
   return `${head("Monster")}${p.field("name", "Name", m.name, 60)}<div class="sw-chips" role="group" aria-label="Size">${SIZES.map(z => p.chip("swSize", z, z, String(m.size).toLowerCase().startsWith(z.toLowerCase()))).join("")}</div>
-    <div class="grid2">${p.field("type", "Type", m.type)}${p.field("align", "Alignment", m.align || "")}</div>${p.field("speed", "Speed", m.speed)}${p.field("senses", "Senses", m.senses || "", 200)}${p.field("langs", "Languages", m.langs || "", 200)}${versions(g, m)}`;
+    <div class="grid2">${p.field("type", "Type", m.type)}${p.field("align", "Alignment", m.align || "")}</div>${p.field("speed", "Speed", m.speed)}${p.field("senses", "Senses", m.senses || "", 200)}${p.field("langs", "Languages", m.langs || "", 200)}${p.field("folder", "Folder", m.folder || "", 24)}`;
 }

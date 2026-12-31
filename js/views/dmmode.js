@@ -9,7 +9,8 @@ import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
 import { renderExplore, rulesModal, seatPane, tableSel } from "./dmtable.js";
 import { renderBestiary, bestUi, markBox } from "./bestiary.js";
-import { renderStudio } from "./studio.js";
+import { renderStudio, isWide } from "./studio.js";
+import { unsavedList } from "./studioparts.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey, DTYPES, DTYPE_LIST } from "../tvfx.js";
 import { portrait } from "./dmview.js";
@@ -51,6 +52,8 @@ export const encLoad = d => d.encs.length ? `<label class="field"><span class="l
 export function renderDmMode(app) {
   const s = app.dmm, ui = s.ui, d = s.d;
   if (!DM_TABS.some(t => t[0] === ui.tab)) ui.tab = "combat";
+  // Studio takes the whole window: no header, no tab rail. Its Exit button leads back to the Table.
+  if (ui.tab === "studio" && isWide()) return `<div class="dmview swview"><main class="dmmode">${renderStudio(app, s)}</main></div>`;
   const body = { combat: combatTab, bestiary: renderBestiary, studio: renderStudio }[ui.tab](app, s);
   return `<div class="sheetview dmview">
     ${topbar(dm.readIndex().list.find(x => x.id === dm.activeId()).name, "Dungeon Master", { back: "goHome", backLabel: "Main menu", actions: [{ a: "dmCampOpen", label: "Campaigns", icon: "book" }] })}
@@ -193,8 +196,15 @@ export function renderDmModal(app) {
   if (m.type === "dmQuick") return quickModal(app, s, m);
   if (m.type === "dmEdit") return editModal(app, s, m);
   if (m.type === "dmFights") return fightsModal(app, s);
+  if (m.type === "swLeave") return leaveModal(s);
   if (m.type === "dmScreen") return modalShell("Table screen", `<div class="dmscreenm">${screenView(app, s)}</div>`, `<button class="btn pri" data-a="closeModal">Done</button>`);
   return "";
+}
+// Leaving Studio with changes that Save has not written.
+function leaveModal(s) {
+  const list = unsavedList(s);
+  return modalShell("Save before leaving?", `<ul class="sw-leave">${list.map(m => `<li>${esc(m.name)}</li>`).join("")}</ul>`,
+    `<button class="btn ghost" data-a="closeModal">Cancel</button><button class="btn danger" data-a="swDiscard">Don't save</button><button class="btn pri" data-a="swSaveExit">${list.length > 1 ? "Save all" : "Save"}</button>`);
 }
 // Saved fights: save the running fight under a name, load one later (it replaces the current fight).
 function fightsModal(app, s) {

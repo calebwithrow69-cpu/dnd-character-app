@@ -1,6 +1,6 @@
 // Studio history: a version is a named copy of one enemy, kept on the enemy (m.vers), so it is in backups. Pure. ASCII only.
 export const MAX_VERS = 8;
-const OWN = ["id", "vers", "changed"]; // not part of a version
+const OWN = ["id", "vers", "changed", "peek", "folder", "savedAt"]; // not part of a version
 export function body(m) { const o = {}; Object.keys(m).forEach(k => { if (!OWN.includes(k)) o[k] = m[k]; }); return JSON.parse(JSON.stringify(o)); }
 export function putBody(m, b) { Object.keys(m).forEach(k => { if (!OWN.includes(k)) delete m[k]; }); return Object.assign(m, JSON.parse(JSON.stringify(b))); }
 const stable = v => (Array.isArray(v) ? "[" + v.map(stable).join(",") + "]" : v && typeof v === "object" ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}" : JSON.stringify(v));

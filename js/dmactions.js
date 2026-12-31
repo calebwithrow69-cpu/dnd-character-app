@@ -42,7 +42,7 @@ export function dmModeActions({ APP, render, toast, openModal, closeModal, share
   const flush = () => { if (!held || !S()) return; const now = JSON.stringify(held.r); if (now !== held.was) { dm.writeCard(S().d, held.r); held.was = now; } };
   const persist = () => { flush(); track(); if (!dm.save(S().d)) toast("Storage full. Export a backup"); };
   const redraw = () => { persist(); render(); };
-  const studio = studioActions({ APP, S, render, persist, toast, closeModal });
+  const studio = studioActions({ APP, S, render, persist, toast, closeModal, openModal });
   const findPick = el => S().d.enc.picks.find(x => x.cid === el.dataset.id && !!x.boss === (el.dataset.boss === "1"));
   const ask = key => { const s = S(); if (s.ui.confirm === key) { s.ui.confirm = ""; setConfirm(""); return true; } s.ui.confirm = key; setConfirm(key); render(); setTimeout(() => { if (S() && S().ui.confirm === key) { S().ui.confirm = ""; setConfirm(""); if (APP.dmm) render(); } }, 6000); return false; };
   const rewardRefresh = s => { const t = document.getElementById("dm-rw-tbl"), o = document.getElementById("dm-rw-out"); if (!t || !o) return; const p = rewardPlan(s.d); t.innerHTML = rewardTable(p, s.d); o.innerHTML = rewardEach(p, s); };
