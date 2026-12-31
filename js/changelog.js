@@ -2,11 +2,31 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.2.29";
+export const VERSION = "0.3.0";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
+  {
+    v: "0.3.0",
+    date: "2026-12-31",
+    stage: "Beta",
+    blurb: "One Dungeon Master table for exploring and fights.",
+    groups: [
+      { title: "Table", items: [
+        "Party HP and conditions change any time.",
+        "Dungeon turns go by seat or roll.",
+        "An optional DM turn joins the order.",
+        "Undo covers exploring and fights.",
+        "Long rest restores the party's HP."
+      ] },
+      { title: "Campaign setup", items: [
+        "XP or milestone leveling.",
+        "Enemy HP, initiative and critical hit choices.",
+        "House rules, shown on the TV."
+      ] }
+    ]
+  },
   {
     v: "0.2.29",
     date: "2026-12-30",

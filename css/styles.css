@@ -5953,3 +5953,15 @@ html[data-swdrag="monster"] .sw-empty{border-color:var(--sw-hot);color:var(--ink
   .dmview .topbar .grow + .iconbtn{margin-left:auto}
   .dmfr-n b{white-space:normal;overflow-wrap:anywhere}
 }
+
+/* ---- DM Table: the party outside a fight, and campaign setup ---- */
+.dmf-list .dmi.seat{grid-template-columns:30px minmax(0,1fr)}
+.dmf-list .dmi.seat .dmi-main{grid-template-columns:auto minmax(0,1fr) auto auto}
+.dmf-list .dmi.seat .dmi-hp{grid-column:4}
+.dmf-list .dmi.seat .dmi-sub{white-space:normal}
+.dmi-roll{grid-column:3;min-width:28px;text-align:center;font:700 .9rem var(--label);color:var(--muted)}
+.dmf-list .dmlab{margin:10px 0 2px}
+.dmrule{display:flex;flex-direction:column;gap:4px}
+.dmrule .seg{display:flex}.dmrule .seg button{flex:1;min-width:0}
+.dmview .topbar h1{min-width:0}
+@media (max-width:899px){.dmf-list .dmi.seat{grid-template-columns:minmax(0,1fr)}.dmf-list .dmi.seat .dmi-n{display:none}}

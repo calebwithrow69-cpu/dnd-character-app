@@ -1,5 +1,5 @@
-// DM mode. Same shell as the character sheet (tab rail on a laptop, bottom bar on a phone, a status strip under the header).
-// Five tabs: Party, Combat (board, list, screen), Bestiary, Encounters, Rewards. ASCII only.
+// DM mode. Same shell as the character sheet (tab rail on a laptop, bottom bar on a phone).
+// Three tabs: Table (play: js/views/dmtable.js, dmrun.js), Bestiary, Studio. ASCII only.
 import { esc, topbar, modalShell, ICONS } from "../ui.js";
 import { XP_TABLE } from "../rules.js";
 import * as dm from "../dmmode.js";
@@ -7,32 +7,20 @@ import { statBlock } from "./statblock.js";
 import { renderDmRun, resChips, pane } from "./dmrun.js";
 import { renderDmView } from "./dmview.js";
 import { renderDmSetup } from "./dmsetup.js";
+import { renderExplore, rulesModal, seatPane, tableSel } from "./dmtable.js";
 import { renderBestiary, bestUi, markBox } from "./bestiary.js";
 import { renderStudio } from "./studio.js";
 import { imageFor } from "../dmimages.js";
 import { groupKey, DTYPES, DTYPE_LIST } from "../tvfx.js";
 import { portrait } from "./dmview.js";
 
-export const dmUiDefault = () => ({ tab: "combat", csub: "run", side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", ...bestUi(), limit: 40, cview: "work", add: false, qty: {}, pcOff: [] });
-const PEOPLE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2 .6 3.3 2.4 3.6 6"/></svg>`;
+export const dmUiDefault = () => ({ tab: "combat", prep: false, side: "enemies", sel: "", adv: "", rlog: [], msg: "", confirm: "", q: "", ...bestUi(), limit: 40, cview: "work", add: false, qty: {}, pcOff: [] });
 const ANVIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13c0 3-2.5 5-6 5v3l2 3H8l2-3v-3C6.5 11 4 9 3 7h5zM6 20h13"/></svg>`;
 const TV = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`;
-export const DM_TABS = [["combat", "Combat", ICONS.sword], ["bestiary", "Bestiary", ICONS.book], ["studio", "Studio", ANVIL], ["party", "Party", PEOPLE]];
-// Combat sub-tabs. Run is the live workspace; the others were top-level tabs before.
-export const COMBAT_SUBS = [["run", "Fight"], ["xp", "XP results"]];
-const OLD_TAB = { encounters: "run", rewards: "xp" };
-const AB_LABEL = { str: "Str", dex: "Dex", con: "Con", int: "Int", wis: "Wis", cha: "Cha" };
+// The id stays "combat" so stored screens and links keep working; the tab reads Table.
+export const DM_TABS = [["combat", "Table", ICONS.sword], ["bestiary", "Bestiary", ICONS.book], ["studio", "Studio", ANVIL]];
 const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
 const fmt = n => Number(n).toLocaleString("en-US");
-
-function ago(ts, now = Date.now()) {
-  const m = Math.max(0, Math.round((now - ts) / 60000));
-  if (m < 2) return "Just now";
-  if (m < 90) return m + " min ago";
-  const h = Math.round(m / 60); if (h < 36) return h + " h ago";
-  return Math.round(h / 24) + " days ago";
-}
-const stale = ts => Date.now() - ts > 7 * 864e5;
 
 let _confirm = "";
 export const setConfirm = v => { _confirm = v || ""; };
@@ -62,18 +50,11 @@ export const encLoad = d => d.encs.length ? `<label class="field"><span class="l
 // ------------------------------------------------------------------ shell
 export function renderDmMode(app) {
   const s = app.dmm, ui = s.ui, d = s.d;
-  if (ui.tab === "table" || ui.tab === "tv") ui.tab = "combat";
-  if (OLD_TAB[ui.tab]) { ui.csub = OLD_TAB[ui.tab]; ui.tab = "combat"; }
   if (!DM_TABS.some(t => t[0] === ui.tab)) ui.tab = "combat";
-  if (!COMBAT_SUBS.some(t => t[0] === ui.csub)) ui.csub = "run";
-  if (ui.csub === "xp" && !d.combat) ui.csub = "run";
-  const body = { party: partyTab, combat: combatTab, bestiary: renderBestiary, studio: renderStudio }[ui.tab](app, s);
-  const cards = Object.values(d.party), avg = cards.length ? Math.round(cards.reduce((a, c) => a + c.level, 0) / cards.length * 10) / 10 : null;
-  const xp = dm.encounterXp(d);
+  const body = { combat: combatTab, bestiary: renderBestiary, studio: renderStudio }[ui.tab](app, s);
   return `<div class="sheetview dmview">
     ${topbar(dm.readIndex().list.find(x => x.id === dm.activeId()).name, "Dungeon Master", { back: "goHome", backLabel: "Main menu", actions: [{ a: "dmCampOpen", label: "Campaigns", icon: "book" }] })}
     <main class="wrap page wide dmmode">
-      <p class="dmsum2" aria-label="Table">${cards.length ? `<span><b>${cards.length}</b> ${cards.length === 1 ? "player" : "players"}</span><span>Level <b>${avg}</b></span>` : `<span>No players yet</span>`}${xp ? `<span><b>${fmt(xp)}</b> XP</span>` : ""}</p>
       ${ui.msg ? `<p class="small dmmsg" role="status">${esc(ui.msg)}</p>` : ""}
       ${body}
     </main>
@@ -82,48 +63,14 @@ export function renderDmMode(app) {
     </div></nav></div>`;
 }
 
-// ------------------------------------------------------------------ 1. party
-function partyTab(app, s) {
-  const cards = Object.values(s.d.party).sort((a, b) => a.name.localeCompare(b.name));
-  const imp = `<div class="panel"><div class="panel-head"><h2>Import</h2></div><div class="panel-body stack">
-      <label class="field"><span class="lab">Player codes, one per line</span><textarea class="f mono" id="dm-code" rows="3" placeholder="CRP1...." spellcheck="false"></textarea></label>
-      <div class="btnrow"><button class="btn pri" data-a="dmImport">Import</button>
-        <button class="btn" data-a="dmPickFile">Open file</button><input type="file" id="dm-file" accept=".json,application/json,text/plain" data-dmc-file hidden></div>
-    </div></div>`;
-  const addPc = `<div class="btnrow"><button class="btn" data-a="dmPcOpen">Add character</button><button class="btn" data-a="dmScreenOpen" aria-label="Table screen options">${ICONS.eye}Screen</button></div>`;
-  if (!cards.length) return `<div class="empty"><h3>No party yet</h3><p>Players send a code from Edit character.</p></div>${addPc}${imp}`;
-  const lv = cards.map(c => c.level);
-  return `<div class="dmsum"><span><b>${cards.length}</b> ${cards.length === 1 ? "character" : "characters"}</span><span>Level <b>${Math.min(...lv)}${Math.max(...lv) !== Math.min(...lv) ? "-" + Math.max(...lv) : ""}</b></span>
-      <span>Best passive Perception <b>${Math.max(...cards.map(c => c.pp))}</b></span><span>Lowest AC <b>${Math.min(...cards.map(c => c.ac))}</b></span></div>
-    <div class="dmcards">${cards.map(c => card(c, s)).join("")}</div>
-    <div class="btnrow" style="margin-top:12px"><button class="btn pri" data-a="dmPartyToCombat">Start combat with party</button><button class="btn" data-a="dmPcOpen">Add character</button></div>
-    ${imp}`;
-}
-function card(c, s) {
-  const pct = Math.round(100 * c.cur / c.hp);
-  return `<article class="panel dmcard${c.dead ? " dead" : ""}" aria-label="${esc(c.name)}">
-    <div class="panel-head"><div><h2>${esc(c.name)}</h2><div class="sub2">Level ${c.level} ${esc(c.cls)}${c.sub ? ", " + esc(c.sub) : ""}${c.species ? " \u00b7 " + esc(c.species) : ""}</div></div>
-      <span class="sub2${stale(c.at) ? " stale" : ""}">${c.dead ? "Dead \u00b7 " : ""}${ago(c.at)}</span></div>
-    <div class="panel-body">
-      <div class="dmstats"><div><span>AC</span><b>${c.ac}</b></div><div><span>HP</span><b>${c.cur}/${c.hp}${c.temp ? `<i>+${c.temp}</i>` : ""}</b></div>
-        <div><span>Speed</span><b>${c.speed}</b></div><div><span>Init</span><b>${sgn(c.init)}</b></div>
-        <div><span>Perception</span><b>${c.pp}</b></div><div><span>Insight</span><b>${c.pi}</b></div><div><span>Invest.</span><b>${c.pinv}</b></div>${c.dc != null ? `<div><span>Spell DC</span><b>${c.dc}</b></div>` : ""}</div>
-      <div class="dmbar" role="img" aria-label="Hit points ${c.cur} of ${c.hp}"><i class="${pct > 50 ? "ok" : pct > 25 ? "mid" : "low"}" style="width:${pct}%"></i></div>
-      <div class="dmsaves">${Object.keys(AB_LABEL).map(a => `<span><em>${AB_LABEL[a]}</em> ${sgn(c.saves[a])}</span>`).join("")}</div>
-      ${c.conds.length || c.exh || c.conc ? `<div class="dmchips">${c.conds.map(x => `<span class="chip dmchip">${esc(x)}</span>`).join("")}${c.exh ? `<span class="chip dmchip">Exhaustion ${c.exh}</span>` : ""}${c.conc ? `<span class="chip dmchip">Concentrating: ${esc(c.conc)}</span>` : ""}</div>` : ""}
-      ${c.langs ? `<p class="sub2">Languages: ${esc(c.langs)}</p>` : ""}
-      ${c.xp ? `<p class="sub2">${fmt(c.xp)} XP</p>` : ""}
-      <div class="dmresrow"><button class="btn sm ghost" data-a="dmPcResToggle" data-id="${esc(c.id)}" aria-expanded="${s.ui.pcRes === c.id}">${ICONS.shield} Resistances${((s.d.pcfx || {})[c.id] || []).length ? " " + s.d.pcfx[c.id].length : ""}</button></div>${s.ui.pcRes === c.id ? resChips((s.d.pcfx || {})[c.id], "dmPcRes", `data-id="${esc(c.id)}"`) : ""}
-      <div class="btnrow"><button class="btn sm" data-a="dmPcEdit" data-id="${esc(c.id)}">Edit</button><span class="dmpc-pic dmcard-pic">${portrait({ kind: "pc", name: c.name, card: c.id, conds: [] }, { [c.id]: c }, true)}</span><button class="btn sm" data-a="dmPcImg" data-id="${esc(c.id)}">${imageFor("pc:" + c.id) ? "Change image" : "Add image"}</button>${imageFor("pc:" + c.id) ? `<button class="btn sm ghost" data-a="dmPcImgDel" data-id="${esc(c.id)}">Remove image</button>` : ""}<button class="btn sm danger" data-a="dmCardRemove" data-id="${esc(c.id)}">${sure("card:" + c.id, "Remove", "Tap again to remove")}</button></div>
-    </div></article>`;
-}
-
 // ------------------------------------------------------------------ 2. combat
 function combatTab(app, s) {
-  const ui = s.ui, cb = s.d.combat;
-  if (ui.csub === "xp") return `<div class="dmph"><h2>XP results</h2><div class="btnrow"><button class="btn sm" data-a="dmCsub" data-v="run">Back to fight</button><button class="btn sm danger" data-a="dmCloseFight">${sure("closefight", "Close fight", "Tap again")}</button></div></div>${rewardsTab(app, s)}`;
-  if (!cb) return `<div class="dmph"><h2>New fight</h2><button class="btn sm" data-a="dmScreenOpen" aria-label="Table screen options">Screen</button></div>${renderDmSetup(app, s)}`;
-  return renderDmRun(app, s);
+  const cb = s.d.combat;
+  // One screen, told apart by what is going on: a finished fight shows its results, a new one is being picked, else play.
+  if (cb && cb.over) return `<div class="dmph"><h2>${dm.milestone(s.d) ? "Fight over" : "XP results"}</h2><div class="btnrow"><button class="btn sm ghost" data-a="dmRulesOpen" aria-label="Campaign setup">Setup</button><button class="btn sm" data-a="dmBackFight">Back to fight</button><button class="btn sm danger" data-a="dmCloseFight">${sure("closefight", "Close fight", "Tap again")}</button></div></div>${rewardsTab(app, s)}`;
+  if (cb) return renderDmRun(app, s);
+  if (s.ui.prep) return `<div class="dmph"><h2>New fight</h2><div class="btnrow"><button class="btn sm ghost" data-a="dmRulesOpen" aria-label="Campaign setup">Setup</button><button class="btn sm" data-a="dmPrepCancel">Cancel</button></div></div>${renderDmSetup(app, s)}`;
+  return renderExplore(app, s);
 }
 
 // ------------------------------------------------------------------ 5. rewards
@@ -139,10 +86,13 @@ export function rewardPlan(d) {
   return { fromFight, base, mult: dm.xpMult(d), count: dm.defeatedCount(cb), foes: cb ? cb.rows.filter(r => r.kind === "mon").length : 0, total, xp, gp, n: rec.n, people, paid: !!(cb && cb.paid) };
 }
 export function rewardTable(p, d) {
+  if (dm.milestone(d)) return `<div class="dmbtable"><div><span>Defeated</span><b>${p.count} of ${p.foes}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>`;
   return `<div class="dmbtable"><div><span>Defeated</span><b>${p.count} of ${p.foes}</b></div><div><span>Combat XP</span><b>${fmt(p.fromFight)}</b></div><div><span>Total XP</span><b>${fmt(p.total)}</b></div><div><span>Pace</span><b>${esc(dm.XP_MODES.find(m => m[2] === p.mult)[1])}</b></div><div><span>Gold</span><b>${fmt(d.rw.gp)}</b></div></div>`;
 }
 export function rewardEach(p, s) {
   const ask = s.ui.confirm === "rwapply";
+  if (dm.milestone(s.d)) return `<div class="panel-head"><h2>Each character</h2></div><div class="panel-body flush">
+      <div class="rowline"><span class="nm">Gold<span class="sub2">${p.gp.left ? `Left over: ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.gp.each)} gp</b></div></div>`;
   return `<div class="panel-head"><h2>Each character</h2><span class="btnrow"><button class="btn sm" data-a="dmRwCopy">Copy summary</button>${p.paid ? `<span class="chip dmchip">XP applied</span>` : `<button class="btn sm pri" data-a="dmRwApply"${p.people.some(x => x.known) ? "" : " disabled"}>${ask ? "Tap again" : "Apply to party"}</button>`}</span></div><div class="panel-body flush">
       <div class="rowline"><span class="nm">Per character<span class="sub2">${p.xp.left || p.gp.left ? `Left over: ${fmt(p.xp.left)} XP, ${fmt(p.gp.left)} gp` : "Nothing left over"}</span></span><b>${fmt(p.xp.each)} XP \u00b7 ${fmt(p.gp.each)} gp</b></div>
       ${p.people.map(({ c, known, up, paid, base }) => `<div class="rowline"><span class="nm">${esc(c.name)}<span class="sub2">Level ${c.level}${known ? "" : " \u00b7 XP not sent"}</span></span>${up > c.level ? `<span class="chip dmchip dmup">Level ${up}</span>` : `<span class="sub2">${known ? fmt(base + (paid ? 0 : p.xp.each)) + " XP" : ""}</span>`}</div>`).join("")}
@@ -152,8 +102,7 @@ function rewardsTab(app, s) {
   const d = s.d, p = rewardPlan(d), party = Object.values(d.party).sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="panel"><div class="panel-head"><h2>Reward</h2></div><div class="panel-body stack">
       <div id="dm-rw-tbl">${rewardTable(p, d)}</div>
-      <div class="choice-row"><span class="lab">XP pace</span><div class="seg" role="group" aria-label="XP pace">${dm.XP_MODES.map(([v, l]) => `<button data-a="dmXpMode" data-v="${v}" aria-pressed="${(d.opts.xpMode || "normal") === v}">${l}</button>`).join("")}</div></div>
-      <div class="grid2"><label class="field"><span class="lab">Bonus XP</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwxp" value="${d.rw.xp || ""}" placeholder="0"></label>
+      <div class="grid2">${dm.milestone(d) ? "" : `<label class="field"><span class="lab">Bonus XP</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwxp" value="${d.rw.xp || ""}" placeholder="0"></label>`}
         <label class="field"><span class="lab">Gold</span><input class="f num" type="number" inputmode="numeric" min="0" data-dmf="rwgp" value="${d.rw.gp || ""}" placeholder="0"></label></div>
       ${party.length ? `<p class="lab" style="margin-top:4px">Shared by</p><div class="dmchips">${party.map(c => `<button class="chip chipbtn" data-a="dmRwSkip" data-id="${esc(c.id)}" aria-pressed="${!d.rw.skip.includes(c.id) && !c.dead}" ${c.dead ? "disabled" : ""}>${esc(c.name)}</button>`).join("")}</div>`
         : `<div class="grid2"><label class="field"><span class="lab">Characters</span><input class="f num" type="number" inputmode="numeric" min="1" max="12" data-dmf="encn" value="${d.enc.n}"></label></div>`}
@@ -239,6 +188,7 @@ export function renderDmModal(app) {
   if (m.type === "dmCreature") return creatureModal(s, m);
   if (m.type === "dmMon") return monModal(app, s, m);
   if (m.type === "dmPc") return pcModal(app, s, m);
+  if (m.type === "dmRules") return rulesModal(s);
   if (m.type === "dmInit") return initModal(s);
   if (m.type === "dmQuick") return quickModal(app, s, m);
   if (m.type === "dmEdit") return editModal(app, s, m);
@@ -271,11 +221,14 @@ function editModal(app, s, m) {
       ${mon ? `<p class="sub2">Applies to this creature in this fight only.</p>` : ""}</div>`,
     `<button class="btn" data-a="closeModal">Cancel</button>${mon ? `<button class="btn" data-a="dmEditNew">Save as new monster</button>` : ""}<button class="btn pri" data-a="dmEditSave">Apply</button>`);
 }
-// Phones: the creature pane in a window. The arrows step through the initiative order, Next turn moves on and opens the next creature.
+// Phones: the person pane in a window. In a fight the arrows step through the initiative order and Next turn opens the next creature.
 function quickModal(app, s, m) {
-  const cb = s.d.combat, r = cb && cb.rows.find(x => x.id === m.id); if (!r) return "";
-  return modalShell(r.name, `<div class="dmq">${pane(app, s, r, cb.started && cb.rows[cb.turn] === r)}</div>`,
-    `<button class="iconbtn" data-a="dmStep" data-n="-1" aria-label="Previous creature">${ICONS.back}</button><button class="iconbtn dmfwd" data-a="dmStep" data-n="1" aria-label="Next creature">${ICONS.back}</button><button class="btn" data-a="dmUndo"${s.ui.undoN ? "" : " disabled"}>Undo</button><button class="btn pri" data-a="dmNext">${cb.started ? "Next turn" : "Start"}</button>`);
+  const d = s.d, cb = d.combat, t = tableSel(d, { ...s.ui, sel: m.id });
+  if (!t.r && !t.seat) return "";
+  const cur = t.lite ? !cb && d.walk.at === t.card.id : cb && cb.started && cb.rows[cb.turn] === t.r;
+  const body = t.seat ? seatPane(d) : pane(app, s, t.r, cur, t.lite ? t.card : null);
+  const foot = `<button class="iconbtn" data-a="dmStep" data-n="-1" aria-label="Previous">${ICONS.back}</button><button class="iconbtn dmfwd" data-a="dmStep" data-n="1" aria-label="Next">${ICONS.back}</button><button class="btn" data-a="dmUndo"${s.ui.undoN ? "" : " disabled"}>Undo</button><button class="btn pri" data-a="dmNext">${(cb ? cb.started : d.walk.at) ? "Next turn" : "Start"}</button>`;
+  return modalShell(t.seat ? "DM turn" : t.r.name, `<div class="dmq">${body}</div>`, foot);
 }
 // Initiative sheet: every hero with a number box; each number goes to the fight (and the table screen) as it is typed.
 function initModal(s) {

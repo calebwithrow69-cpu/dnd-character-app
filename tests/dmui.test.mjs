@@ -52,7 +52,8 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
     dm.save(APP.dmm.d); window.CR.render();
   });
   await pg.waitForTimeout(300);
-  const t0 = Date.now(); let taps = 0; const tap = async sel => { await pg.locator(sel).first().click(); taps++; await pg.waitForTimeout(120); };
+  await syn("dmPrep"); await pg.waitForTimeout(300);
+  const t0 = Date.now(); let taps = 1; const tap = async sel => { await pg.locator(sel).first().click(); taps++; await pg.waitForTimeout(120); };
   ok(await pg.locator(".dmpc.on").count() === 3, w + " all three players selected by default");
   await pg.locator("#dm-q").fill("goblin"); await pg.waitForTimeout(250); taps++;
   await tap('.dmfr [data-a="dmQty"][data-v="1"]'); await tap('.dmfr [data-a="dmQty"][data-v="1"]');
@@ -72,10 +73,6 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   ok(await pg.locator(".dmi").count() === 7, w + " fight has 3 players + 3 goblins + ogre");
   console.log("     setup: " + taps + " actions, " + secs.toFixed(1) + " s of automation");
   ok(await pg.evaluate(() => APP.dmm.d.combat.started), w + " fight started");
-  // layout does not move between sections
-  const tops = [];
-  for (const t of ["combat", "party", "combat"]) { await pg.locator(`nav.tabs [data-v="${t}"]`).first().click(); await pg.waitForTimeout(250); tops.push(await pg.evaluate(() => { const q = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; }; return [q(".dmsum2"), q("main.dmmode > :nth-child(2)")].join("/"); })); }
-  ok(new Set(tops.map(x => x.split("/")[0])).size === 1, w + " summary line stays put across tabs (" + tops.join(" ") + ")");
   // HP steppers
   await pg.evaluate(() => { const g = APP.dmm.d.combat.rows.find(r => r.name.startsWith("Ogre")); APP.dmm.ui.sel = g.id; window.CR.render(); });
   if (w < 900) { await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.ui.sel) }); await pg.waitForTimeout(300); }

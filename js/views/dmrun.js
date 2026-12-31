@@ -13,6 +13,7 @@ import { portrait } from "./dmview.js";
 import { statBlock } from "./statblock.js";
 import * as mf from "../monfx.js";
 import * as mt from "../montrack.js";
+import { tableSel, seatRow, seatPane, cardGroup, cardResist } from "./dmtable.js";
 import { CONDITIONS } from "../dmmode.js";
 
 const sgn = n => (n >= 0 ? "+" : "-") + Math.abs(n);
@@ -80,24 +81,26 @@ function actGroup(r, m, mods, ui) {
 }
 
 const OLD_GRP = { tv: "edit", tools: "edit" };
-export function pane(app, s, r, cur) {
+// `lite` is the card of a player who is not in a fight: no name box, no fight-only controls.
+export function pane(app, s, r, cur, lite = null) {
   const ui = s.ui, m = r.mid ? monsterIndex(app).get(r.mid) : null, card = r.card ? s.d.party[r.card] : null;
   const pct = Math.round(100 * r.cur / r.hp), mods = mf.modsOf(r), walk = m ? mf.speedNow(m, mods)[0] : null;
   const nums = [["AC", mf.effAc(r, mods)], walk && ["Speed", walk.now], !m && card && ["Speed", card.speed], !m && card && ["Perception", card.pp], !m && card && card.dc != null && ["Spell DC", card.dc]].filter(Boolean);
-  const head = `<div class="dmhead"><div><label class="dmnm"><input class="dmname" data-dmname data-id="${esc(r.id)}" value="${esc(r.name)}" maxlength="40" aria-label="Name" autocomplete="off"><i aria-hidden="true">${ICONS.edit}</i></label><span class="sub2">${cur ? "Taking a turn now" : r.kind === "pc" ? "Player" : r.ally ? "Ally" : "Enemy"}${m ? ` \u00b7 ${esc(m.size || "")} ${esc(m.type || "")} \u00b7 CR ${esc(m.cr)}` : ""}</span></div>
+  const title = lite ? `<h2 class="dmname">${esc(r.name)}</h2>` : `<label class="dmnm"><input class="dmname" data-dmname data-id="${esc(r.id)}" value="${esc(r.name)}" maxlength="40" aria-label="Name" autocomplete="off"><i aria-hidden="true">${ICONS.edit}</i></label>`;
+  const head = `<div class="dmhead"><div>${title}<span class="sub2">${cur ? "Taking a turn now" : lite && s.d.combat ? "Not in this fight" : r.kind === "pc" ? "Player" : r.ally ? "Ally" : "Enemy"}${m ? ` \u00b7 ${esc(m.size || "")} ${esc(m.type || "")} \u00b7 CR ${esc(m.cr)}` : ""}</span></div>
       <div class="dmnums">${nums.map(([l, v]) => `<span>${l} <b>${v}</b></span>`).join("")}</div>
       <div class="dmhpbig"><b>${r.cur}</b><span>/${r.hp}${r.temp ? ` +${r.temp} temp` : ""}</span></div></div>
     <span class="dmbar" role="img" aria-label="Hit points ${r.cur} of ${r.hp}"><i style="width:${pct}%;--hh:${dm.hpHueOf(pct)}"></i></span>`;
   const apply = `<div class="dmapply"><div class="dmamt"><button class="iconbtn" data-a="dmAmt" data-n="-1" aria-label="Minus 1">${ICONS.minus}</button>
       <input class="f num" id="dm-wamt" type="number" inputmode="numeric" min="0" placeholder="0" value="${esc(ui.amt || "")}" data-enter="dmWDamage" aria-label="Amount of damage or healing">
       ${[1, 5, 10, 20].map(n => `<button class="gloss-chip" data-a="dmAmt" data-n="${n}">+${n}</button>`).join("")}<button class="gloss-chip" data-a="dmAmt" data-n="0">Clear</button></div>
-    <div class="dmgo2"><button class="btn danger dmdmg" data-a="dmWDamage">Damage</button><button class="btn" data-a="dmWHalf" title="Half damage">Half</button><button class="btn" data-a="dmWHeal">Heal</button><button class="btn" data-a="dmWTemp">Temp HP</button><button class="btn${r.out ? " pri" : " ghost"}" data-a="dmOut" aria-pressed="${!!r.out}">${r.kind === "pc" ? "Out of fight" : "Defeated"}</button></div></div>`;
+    <div class="dmgo2"><button class="btn danger dmdmg" data-a="dmWDamage">Damage</button><button class="btn" data-a="dmWHalf" title="Half damage">Half</button><button class="btn" data-a="dmWHeal">Heal</button><button class="btn" data-a="dmWTemp">Temp HP</button>${lite ? "" : `<button class="btn${r.out ? " pri" : " ghost"}" data-a="dmOut" aria-pressed="${!!r.out}">${r.kind === "pc" ? "Out of fight" : "Defeated"}</button>`}</div></div>`;
   const nfx = r.conds.length + (r.fx || []).length + (r.conc ? 1 : 0);
-  const groups = [m && ["act", "Attacks"], m && ["sb", "Stat block"], ["fx", "Conditions" + (nfx ? ` ${nfx}` : "")], ["edit", "Edit"]].filter(Boolean);
+  const groups = [m && ["act", "Attacks"], m && ["sb", "Stat block"], ["fx", "Conditions" + (nfx ? ` ${nfx}` : "")], !lite && ["edit", "Edit"], card && ["card", "Player"]].filter(Boolean);
   const want = OLD_GRP[ui.grp] || ui.grp, grp = groups.some(g => g[0] === want) ? want : groups[0][0];
-  const GI = { act: ICONS.sword, sb: ICONS.book, fx: ICONS.bolt, edit: ICONS.edit };
+  const GI = { act: ICONS.sword, sb: ICONS.book, fx: ICONS.bolt, edit: ICONS.edit, card: ICONS.char };
   const tabs = `<div class="seg dmgrp" role="group" aria-label="Creature">${groups.map(([k, l]) => `<button data-a="dmGrp" data-v="${k}" aria-pressed="${grp === k}"><i aria-hidden="true">${GI[k]}</i>${l}</button>`).join("")}</div>`;
-  const body = grp === "act" ? actGroup(r, m, mods, ui) : grp === "sb" ? statBlock(app, s, m, r) : grp === "fx" ? fxGroup(r, mods, m, ui) : editGroup(r);
+  const body = grp === "act" ? actGroup(r, m, mods, ui) : grp === "sb" ? statBlock(app, s, m, r) : grp === "fx" ? (lite ? liteFx(s, r, lite) : fxGroup(r, mods, m, ui)) : grp === "card" ? cardGroup(s, card) : editGroup(r);
   return `<div class="dmpane"><section class="dmsec dmid">${head}${apply}${typeBlock(r, mods, m, ui)}${counterList(s, m, r)}</section>
     ${tabs}<div class="dmbody">${body}</div></div>`;
 }
@@ -138,6 +141,12 @@ function fxGroup(r, mods, m, ui) {
     ${ui.resOpen ? resChips(r.fx, "dmResCycle", `data-id="${esc(r.id)}"`) : ""}</div>`;
 }
 
+// A player outside a fight keeps conditions, Concentration and resistances; round counts and effects belong to a fight.
+function liteFx(s, r, c) {
+  return `<div class="stack dmfxg"><div class="dmchips"><button class="chip chipbtn dmconc" data-a="dmConc" aria-pressed="${!!r.conc}">Concentrating</button>${CONDITIONS.map(n => `<button class="chip chipbtn" data-a="dmCond" data-n="${n}" aria-pressed="${r.conds.some(x => x.n === n)}">${n}</button>`).join("")}</div>
+    ${cardResist(s, c)}</div>`;
+}
+
 // What the table sees: picture, group, boss.
 function tvGroup(r) {
   const key = groupKey(r), img = key ? imageFor(key) : "";
@@ -175,7 +184,8 @@ function addPanel(app, s) {
 function legLeft(app, r) { const m = !r.out && r.kind === "mon" && r.mid ? monsterIndex(app).get(r.mid) : null, max = m ? mt.legendaryMax(m) : 0; return max ? `Legendary ${mt.leftOf(r, mt.LEG, max)} left` : ""; }
 
 export function renderDmRun(app, s) {
-  const cb = s.d.combat, ui = s.ui, sel = runSel(cb, ui), party = s.d.party;
+  const cb = s.d.combat, ui = s.ui, t = tableSel(s.d, ui), sel = t.lite ? null : t.r, party = s.d.party;
+  const bench = dm.missingParty(s.d, cb);
   const curRow = cb.started ? cb.rows[cb.turn] : null, curId = curRow ? curRow.id : "";
   const pending = dm.pcsPending(cb).length, nE = cb.rows.filter(r => !dm.isFriend(r) && !r.out).length;
   const turnTxt = !cb.rows.length ? "No creatures" : !cb.rows.some(dm.alive) ? "No one standing" : cb.started && curRow ? esc(curRow.name) + "'s turn" : "Not started";
@@ -188,10 +198,12 @@ export function renderDmRun(app, s) {
       <button class="btn dmf-mb" data-a="dmMoreToggle" aria-expanded="${!!ui.more}">${ic("more")}More</button>
       <span class="dmf-more${ui.more ? " open" : ""}">${roll}
         <button class="btn ghost" data-a="dmFightsOpen">${ic("book")}Saves</button>
+        <button class="btn ghost" data-a="dmRulesOpen" aria-label="Campaign setup">${ic("settings")}Setup</button>
         <button class="btn ghost" data-a="dmScreenOpen" aria-label="Table screen options">${ic("eye")}Screen</button>
         <button class="btn ghost" data-a="dmEndCombat">${ic("stop")}End fight</button></span></div></div>`;
   const list = cb.rows.map((r, k) => listRow(r, party, sel && sel.id === r.id, r.id === curId, k + 1, legLeft(app, r))).join("");
   return `<div class="dmf">${bar}${ui.add ? addPanel(app, s) : ""}
-    <div class="dmf-grid"><div class="dmf-list" role="list" aria-label="Initiative order">${list}<p class="sub2 dmf-count">${nE} ${nE === 1 ? "enemy" : "enemies"} standing</p></div>
-    <div class="dmf-side">${app.modal && app.modal.type === "dmQuick" ? "" : sel ? pane(app, s, sel, sel.id === curId) : `<p class="sub2 dmnone">Add creatures or players.</p>`}</div></div></div>`;
+    <div class="dmf-grid"><div class="dmf-list" role="list" aria-label="Initiative order">${list}<p class="sub2 dmf-count">${nE} ${nE === 1 ? "enemy" : "enemies"} standing</p>
+      ${bench.length ? `<h5 class="dmlab">Not in fight</h5>${bench.map(c => seatRow(s.d, c.id, { sel: !!t.card && t.card.id === c.id })).join("")}` : ""}</div>
+    <div class="dmf-side">${app.modal && app.modal.type === "dmQuick" ? "" : t.lite ? pane(app, s, t.r, false, t.card) : sel ? pane(app, s, sel, sel.id === curId) : `<p class="sub2 dmnone">Add creatures or players.</p>`}</div></div></div>`;
 }

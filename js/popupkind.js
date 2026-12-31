@@ -17,7 +17,7 @@ export const SHEET = [
   "pack", "stash", "build", "buildSave", "buildRename", "buildExport", "buildImport", "loadout", "loadoutMenu", "loadoutRename", "featPick", "summons", "summon", "summonAdd",
   "loadoutExport", "loadoutImport", "loadoutSave", "slot", "shortRest", "clsSummary", "planned", "longRest", "restDone", "conditions",
   "effect", "statFx", "combatSummary", "resource", "breakdown", "edit", "dmRow", "dmCreature", "dmSend", "dmMon", "dmCamps", "dmCampName",
-  "dmPc", "dmInit", "dmQuick", "dmScreen", "dmEdit", "dmFights", "settings", "changelog", "badges", "levelUp", "whatsNew", "contentUpdate",
+  "dmPc", "dmRules", "dmInit", "dmQuick", "dmScreen", "dmEdit", "dmFights", "settings", "changelog", "badges", "levelUp", "whatsNew", "contentUpdate",
   "hp", "slots", "nbLink", "osGuide", "usePick", "strike", "drink", "itemUse", "itemSetup"
 ];
 export const popupKind = type => DIALOG.includes(type) ? "dialog" : "sheet";

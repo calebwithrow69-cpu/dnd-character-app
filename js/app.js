@@ -511,7 +511,7 @@ function renderOnce() {
   maybeAutoTour();
   maybePhys();
   syncHint(); syncVitals(); syncCondbar(); syncHistory(); syncLibBar();
-  if (APP.dmm && (APP.screen === "dmview" || APP.screen === "dmmode")) runTvFx(APP.dmm.d.combat && APP.dmm.d.combat.hit);
+  if (APP.dmm && (APP.screen === "dmview" || APP.screen === "dmmode")) runTvFx(APP.dmm.d.combat ? APP.dmm.d.combat.hit : APP.dmm.d.walk.hit);
   syncHelpBtn();
   syncBarHeight();
   if (fsel) {
@@ -1305,7 +1305,7 @@ tourHooks.go = spec => {
   if (!APP.dmm || APP.screen !== "dmmode" || !/^dm:/.test(spec)) return;
   const w = spec.slice(3), u = APP.dmm.ui;
   if (w !== "screen" && APP.modal && APP.modal.type === "dmScreen") closeModal();
-  if (w === "screen") { u.tab = "combat"; if (!APP.modal || APP.modal.type !== "dmScreen") { render(); openModal({ type: "dmScreen" }); } return; } else if (/^(bestiary|encounters|rewards)$/.test(w)) { u.tab = "combat"; u.csub = w === "rewards" ? "xp" : w === "encounters" ? "run" : w; } else { u.tab = w; if (w === "combat") u.csub = "run"; }
+  if (w === "screen") { u.tab = "combat"; if (!APP.modal || APP.modal.type !== "dmScreen") { render(); openModal({ type: "dmScreen" }); } return; } else u.tab = w === "bestiary" || w === "studio" ? w : "combat";
   render();
 };
 document.addEventListener("tour-end", e => { if (e.detail.fresh) toast("Silver accent unlocked"); render(); });

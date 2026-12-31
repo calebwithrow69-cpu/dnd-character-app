@@ -52,7 +52,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   });
   await pg.waitForTimeout(400);
   const tabs = await pg.evaluate(() => [...document.querySelectorAll(".dmview nav.tabs button")].map(b => b.textContent.trim()));
-  ok(tabs.join() === "Combat,Bestiary,Party", w + " tabs " + tabs.join());
+  ok(tabs.join() === "Table,Bestiary,Studio", w + " tabs " + tabs.join());
   ok(await pg.evaluate(() => !!document.querySelector(".dmf-bar") && document.querySelectorAll(".dmi").length === 2), w + " fight list");
   ok(await pg.evaluate(() => !!document.querySelector(".dmpane") && /Goblin Boss/.test(document.querySelector(".dmname").value)), w + " enemy pane open");
   if (w < 900) { await syn("dmSel", { id: await pg.evaluate(() => APP.dmm.d.combat.rows[0].id) }); await pg.waitForTimeout(250); ok(await pg.locator(".modal .dmpane").count() === 1 && await pg.locator("#dm-wamt").count() === 1, w + " phone: tap opens the creature window"); }
@@ -113,7 +113,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await syn("dmGrp", { v: "fx" }); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => ["dmConc", "dmCond", "dmFxPreset", "dmResToggle"].every(a => document.querySelector('.dmbody [data-a="' + a + '"]'))), w + " conditions, concentration, effects and resistances share a tab");
   await syn("closeModal"); await pg.waitForTimeout(150);
-  await syn("dmTab", { v: "party" }); await pg.waitForTimeout(200); await syn("dmPcOpen"); await pg.waitForTimeout(300);
+  await syn("dmPcOpen"); await pg.waitForTimeout(300);
   await pg.fill("#pc-name", "Theo"); await pg.fill("#pc-hp", "27"); await pg.fill("#pc-ac", "15"); await syn("dmPcSave"); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => Object.values(APP.dmm.d.party).some(c => c.name === "Theo" && c.hp === 27 && c.ac === 15)), w + " manual character saved to party");
   await syn("dmScreenOpen", {}); await pg.waitForTimeout(300);

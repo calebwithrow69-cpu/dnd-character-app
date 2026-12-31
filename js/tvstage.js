@@ -101,6 +101,7 @@ function playOn(host, pic, ch, type, pw, age) {
 export function runTvFx(hit, root = document) {
   root.querySelectorAll(".vstage[data-fxk]").forEach(stage => {
     const k = stage.dataset.fxk, st = seen[k] || (seen[k] = { hp: null, seq: 0, active: [] }), first = !st.hp, now = Date.now();
+    if (st.src !== stage.dataset.cid) { st.src = stage.dataset.cid; st.seq = 0; } // each fight, and exploring, counts its own hits
     const nextHp = {}, rows = stage.querySelectorAll("[data-id][data-max]");
     const fresh = !first && hitFresh(hit, st.seq, now);
     rows.forEach(el => {

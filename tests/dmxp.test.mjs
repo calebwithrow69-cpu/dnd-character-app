@@ -44,18 +44,14 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   const syn = (a, d = {}) => pg.evaluate(([a, d]) => { const x = document.createElement("button"); x.dataset.a = a; Object.assign(x.dataset, d); document.body.appendChild(x); x.click(); x.remove(); }, [a, d]);
   await pg.evaluate(() => { APP.prefs.hints = false; APP.modal = null; });
   await syn("goDmMode"); await pg.waitForTimeout(600);
-  // Table screen without a fight: from New fight and from Party.
-  for (const tab of ["combat", "party"]) {
-    await pg.evaluate(t => { APP.dmm.ui.tab = t; APP.dmm.ui.csub = "run"; render && 0; }, tab).catch(() => {}); await syn("dmCsub", { v: "run" }); if (tab === "party") await pg.evaluate(() => { APP.dmm.ui.tab = "party"; }); await syn("dmCsub", { v: "run" }); await pg.waitForTimeout(300);
-    const has = await pg.evaluate(() => [...document.querySelectorAll('[data-a="dmScreenOpen"]')].some(e => e.offsetParent));
-    ok(has, w + " Screen button on " + tab + " with no fight");
-  }
-  await pg.evaluate(() => { APP.dmm.ui.tab = "party"; }); await syn("dmCsub", { v: "run" });
+  // Table screen without a fight (on a phone it sits under More).
+  if (w < 900) { await syn("dmMoreToggle"); await pg.waitForTimeout(200); }
+  ok(await pg.evaluate(() => [...document.querySelectorAll('[data-a="dmScreenOpen"]')].some(e => e.offsetParent)), w + " Screen button with no fight");
   await pg.click('[data-a="dmScreenOpen"]:visible'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => APP.modal && APP.modal.type === "dmScreen"), w + " Screen options open with no fight");
   await pg.click('[data-a="dmViewOpen"]:visible'); await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => APP.screen === "dmview" && !APP.dmm.d.combat), w + " table screen opens with no fight");
-  await syn("dmViewBack"); await syn("closeModal"); await pg.evaluate(() => { APP.dmm.ui.tab = "combat"; }); await syn("dmCsub", { v: "run" });
+  await syn("dmViewBack"); await syn("closeModal");
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const d = APP.dmm.d;
     d.party.a1 = dm.sanitizeCard({ id: "a1", name: "Mira", hp: 30, cur: 30, ac: 16, level: 3, xp: 900 }); d.party.a2 = dm.sanitizeCard({ id: "a2", name: "Tor", hp: 40, cur: 40, ac: 17, level: 3, xp: 2600 });
     const cb = dm.newCombat(); cb.rows.push(...dm.partyRows(d).map(r => ({ ...r, card: r.id })), dm.makeRow({ name: "Orc", hp: 15, xp: 700 }), dm.makeRow({ name: "Orc 2", hp: 15, xp: 700 }));
@@ -63,7 +59,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await syn("dmEndCombat"); await pg.waitForTimeout(500);
   const tot = () => pg.evaluate(() => document.querySelector("#dm-rw-out .rowline b").innerText);
   ok((await tot()).startsWith("700 XP"), w + " normal pace 700 each", await tot());
-  await pg.click('[data-a="dmXpMode"][data-v="fast"]:visible'); await pg.waitForTimeout(200);
+  await syn("dmXpMode", { v: "fast" }); await pg.waitForTimeout(200);
   ok((await tot()).startsWith("1,400 XP"), w + " fast pace doubles", await tot());
   await pg.fill('[data-dmf="rwxp"]', "300");
   ok((await tot()).startsWith("1,700 XP"), w + " bonus XP updates while typing", await tot());

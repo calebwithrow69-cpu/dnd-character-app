@@ -3,6 +3,9 @@
 //   creatures the DM's own creature book
 //   enc      the encounter being prepared: {diff, picks:[{cid, qty}], skip:[card ids left out]}
 //   combat   the running fight, or null
+//   rules    the campaign setup (RULE_OPTS): XP or milestone, dungeon order, and how enemies are rolled
+//   walk     the dungeon turn order outside a fight: seats, whose turn (`at`), turn count
+//   away     card ids not at the table today
 // Nothing here touches characters. ASCII only.
 
 import { MAX_VERS } from "./monver.js";
@@ -150,7 +153,8 @@ export function makeRow(o) {
 const trackOf = o => { const use = cleanUse(o.use), roll = cleanUse(o.roll), ctr = cleanCounters(o.ctr); return { ...(Object.keys(use).length ? { use } : {}), ...(Object.keys(roll).length ? { roll } : {}), ...(ctr.length ? { ctr } : {}) }; };
 const persOk = p => { const k = String(p || "").toLowerCase(); return ["calm","brute","trickster","undead","dragon","arcane"].includes(k) ? k : ""; };
 export const rowFromCard = (card, fx) => makeRow({ kind: "pc", name: card.name, card: card.id, hp: card.hp, cur: card.cur, temp: card.temp, ac: card.ac, bonus: card.init, conc: !!card.conc, conds: card.conds.map(n => ({ n })), out: card.dead, fx: fx || [] });
-export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, fx: cr.fx, conc: cr.conc, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
+// `extra.hp(cr)` gives each creature its own hit points when the campaign rolls or maxes them.
+export const rowFromCreature = (cr, n, extra = {}) => makeRow({ kind: "mon", name: n ? `${cr.name} ${n}` : cr.name, hp: extra.hp ? extra.hp(cr) : cr.hp, ac: cr.ac, bonus: cr.init, xp: cr.xp, mid: cr.mid, fx: cr.fx, conc: cr.conc, boss: extra.boss, grp: extra.grp, hid: extra.hid, pers: extra.pers });
 
 // Initiative order: highest first, then the higher bonus, then the order they were added.
 export function sortRows(cb) {
@@ -276,7 +280,7 @@ export function markPaid(d) {
   d.fights.forEach(f => { if (lineOf(f.combat) === lineOf(cb)) f.combat.paid = true; });
 }
 export const deleteFight = (d, id) => { d.fights = d.fights.filter(f => f.id !== id); };
-export function blank() { return { v: 1, fights: [], party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], marks: {}, combat: null }; }
+export function blank() { return { v: 1, fights: [], party: {}, creatures: [], enc: { diff: "moderate", picks: [], skip: [], n: 4, lv: 1 }, rw: { gp: 0, xp: 0, skip: [] }, table: cleanTable(), mons: [], opts: { calm: false, pcInit: false, xpMode: "normal" }, pcfx: {}, encs: [], marks: {}, rules: cleanRules(), walk: cleanWalk(), away: [], combat: null }; }
 export function clean(o) {
   const out = blank(); if (!o || typeof o !== "object") return out;
   if (o.party && typeof o.party === "object") Object.values(o.party).slice(0, 40).forEach(x => { const c = sanitizeCard(x); if (c) out.party[c.id] = c; });
@@ -300,6 +304,9 @@ export function clean(o) {
   out.opts = { calm: !!(o.opts && o.opts.calm), pcInit: !!(o.opts && o.opts.pcInit), xpMode: o.opts && XP_MODES.some(m => m[0] === o.opts.xpMode) ? o.opts.xpMode : "normal" };
   out.fights = (Array.isArray(o.fights) ? o.fights : []).map(cleanFight).filter(Boolean).slice(0, MAX_FIGHTS);
   out.marks = cleanMarks(o.marks);
+  out.rules = cleanRules(o.rules);
+  out.walk = cleanWalk(o.walk);
+  out.away = (Array.isArray(o.away) ? o.away : []).map(x => txt(x, 24)).filter(Boolean).slice(0, 40);
   out.encs = (Array.isArray(o.encs) ? o.encs : []).map(cleanSaved).filter(Boolean).slice(0, MAX_ENCS);
   if (o.combat && typeof o.combat === "object" && Array.isArray(o.combat.rows)) {
     const rows = o.combat.rows.slice(0, MAX_ROWS + 40).map(makeRow);
@@ -381,7 +388,7 @@ export function campaignGlance(c, store = ST()) { const d = load(store, c.id); r
 const restFight = cb => { if (!cb || !cb.rows.length || cb.over) return null; const c = JSON.parse(JSON.stringify(cb)); delete c.hit; return c; };
 export function exportAll(store = ST()) {
   const ix = readIndex(store);
-  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons, fights: d.fights, combat: restFight(d.combat), pcfx: d.pcfx, table: d.table, opts: d.opts }; }).filter(c => c.mons.length || c.fights.length || c.combat || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length);
+  return ix.list.map(c => { const d = load(store, c.id); return { id: c.id, name: c.name, party: d.party, creatures: d.creatures, marks: d.marks, encs: d.encs, mons: d.mons, fights: d.fights, combat: restFight(d.combat), pcfx: d.pcfx, table: d.table, opts: d.opts, rules: d.rules, walk: d.walk, away: d.away }; }).filter(c => c.mons.length || c.fights.length || c.combat || Object.keys(c.party).length || c.creatures.length || Object.keys(c.marks).length || c.encs.length || JSON.stringify(c.rules) !== JSON.stringify(cleanRules()));
 }
 export function mergeAll(list, store = ST()) {
   if (!Array.isArray(list)) return 0; let n = 0;
@@ -396,7 +403,7 @@ export const exportData = d => JSON.parse(JSON.stringify(d));
 // A restore adds what this device does not have. A fight in progress here stays; the backup's one is used only when there is none.
 export function mergeImport(d, o) {
   const x = clean(o), empty = !d.combat && !d.fights.length && !Object.keys(d.party).length && !d.creatures.length && !d.encs.length && !d.mons.length;
-  if (empty) { if (o && o.table) d.table = x.table; if (o && o.opts) d.opts = x.opts; }
+  if (empty) { if (o && o.table) d.table = x.table; if (o && o.opts) d.opts = x.opts; if (o && o.rules) d.rules = x.rules; if (o && o.walk) d.walk = x.walk; if (o && o.away) d.away = x.away; }
   x.fights.forEach(f => { const i = d.fights.findIndex(y => y.id === f.id); if (i >= 0) { if (f.at > d.fights[i].at) d.fights[i] = f; } else if (d.fights.length < MAX_FIGHTS && !d.fights.some(y => y.name.toLowerCase() === f.name.toLowerCase() && y.at >= f.at)) d.fights.push(f); });
   if (!d.combat && x.combat) d.combat = x.combat;
   Object.keys(x.pcfx).forEach(k => { if (!d.pcfx[k]) d.pcfx[k] = x.pcfx[k]; });
@@ -449,34 +456,45 @@ export function addEncounterToCombat(d) {
 // Heroes still waiting for an initiative number (the sheet that opens after Roll initiative lists them).
 export const pcsPending = cb => (cb ? cb.rows.filter(r => r.kind === "pc" && r.init == null && !r.out) : []);
 // Roll for every enemy and ally creature; heroes keep what they have (the DM types their numbers).
-export function rollEnemies(cb, { rng = Math.random, pcs = false } = {}) {
-  cb.rows.forEach(r => { if (pcs || r.kind !== "pc") r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
+// Enemy initiative by the campaign's rule: "each" rolls one die per creature, "group" one per kind, "score" uses 10 + bonus.
+const kindKey = r => r.mid || r.name.replace(/\s+\d+$/, "");
+function monInit(r, mode, rng, rolled) {
+  if (mode === "score") return 10 + r.bonus;
+  if (mode !== "group") return 1 + Math.floor(rng() * 20) + r.bonus;
+  const k = kindKey(r); if (!(k in rolled)) rolled[k] = 1 + Math.floor(rng() * 20);
+  return rolled[k] + r.bonus;
+}
+export function rollEnemies(cb, { rng = Math.random, pcs = false, mode = "each" } = {}) {
+  const rolled = {};
+  cb.rows.forEach(r => { if (r.kind !== "pc") r.init = monInit(r, mode, rng, rolled); else if (pcs) r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
   return sortRows(cb);
 }
 // Roll only for creatures that joined with no number (a late arrival); heroes wait for the DM.
-export function rollNew(cb, { rng = Math.random } = {}) {
-  cb.rows.forEach(r => { if (r.kind !== "pc" && r.init == null) r.init = 1 + Math.floor(rng() * 20) + r.bonus; });
+export function rollNew(cb, { rng = Math.random, mode = "each" } = {}) {
+  const rolled = {};
+  cb.rows.forEach(r => { if (r.kind !== "pc" && r.init != null) rolled[kindKey(r)] = r.init - r.bonus; });
+  cb.rows.forEach(r => { if (r.kind !== "pc" && r.init == null) r.init = monInit(r, mode, rng, rolled); });
   return sortRows(cb);
 }
 // Party cards that are not in the fight yet (and not dead).
 export const missingParty = (d, cb) => Object.values(d.party).filter(c => !c.dead && !(cb && cb.rows.some(r => r.card === c.id))).sort((a, b) => a.name.localeCompare(b.name));
 export function addParty(cb, cards, pcfx) { const rows = cards.map(c => rowFromCard(c, pcfx && pcfx[c.id])); rows.forEach(r => { r.init = null; cb.rows.push(r); }); return rows; }
 // A new fight: the chosen party members plus the picked creatures. Enemies roll at once; sorted; not started.
-export function startFight(d, { off = [], rng = Math.random, pcs = false } = {}) {
+export function startFight(d, { off = [], rng = Math.random, pcs = false, hp = null } = {}) {
   d.combat = newCombat();
   Object.values(d.party).filter(c => !c.dead && !off.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const r = rowFromCard(c, d.pcfx && d.pcfx[c.id]); r.init = null; d.combat.rows.push(r); });
-  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp, hid: p.hid, pers: p.pers }); });
-  rollEnemies(d.combat, { rng, pcs });
+  d.enc.picks.forEach(p => { const c = pickCreature(d, p); if (c) addCreatures(d.combat, c, p.qty, { boss: p.boss, grp: p.grp, hid: p.hid, pers: p.pers, hp }); });
+  rollEnemies(d.combat, { rng, pcs, mode: d.rules && d.rules.mInit });
   return d.combat;
 }
 // One more of the same creature as a row already in the fight (numbering continues).
-export function duplicateRow(cb, r, { rng = Math.random } = {}) {
+export function duplicateRow(cb, r, { rng = Math.random, hp = null, mode = "each" } = {}) {
   if (!r || r.kind === "pc") return null;
   const base = r.name.replace(/\s+\d+$/, "");
   const before = new Set(cb.rows.map(x => x.id));
-  addCreatures(cb, { name: base, hp: r.hp, ac: r.ac, init: r.bonus, xp: r.xp, mid: r.mid }, 1, { boss: false, grp: r.grp });
+  addCreatures(cb, { name: base, hp: r.hp, ac: r.ac, init: r.bonus, xp: r.xp, mid: r.mid }, 1, { boss: false, grp: r.grp, hp });
   const made = cb.rows.find(x => !before.has(x.id)); if (made) { made.ally = r.ally; made.note = r.note; }
-  rollNew(cb, { rng }); return made;
+  rollNew(cb, { rng, mode }); return made;
 }
 
 // ---------------------------------------------------------------- rewards
@@ -563,4 +581,72 @@ export function customFrom(mon, row, atk, dmg) {
   delete cp.vers; cp.id = "u-" + uid(); cp.name = row.name; cp.hp = row.hp; cp.ac = row.ac; cp.hpRoll = ""; cp.init = row.bonus;
   cp.actions = bk(cp.actions); cp.bonus = bk(cp.bonus); cp.reactions = bk(cp.reactions); cp.legendary = bk(cp.legendary); cp.custom = true;
   return cleanMon(cp);
+}
+
+// ---------------------------------------------------------------- campaign setup
+export const RULE_OPTS = { lvl: ["xp", "milestone"], explore: ["seat", "roll"], mInit: ["each", "group", "score"], mHp: ["avg", "roll", "max"], crit: ["dice", "max"] };
+export function cleanRules(o) {
+  const x = o && typeof o === "object" ? o : {}, out = {};
+  Object.keys(RULE_OPTS).forEach(k => { out[k] = RULE_OPTS[k].includes(x[k]) ? x[k] : RULE_OPTS[k][0]; });
+  out.dmTurn = !!x.dmTurn; out.dmName = txt(x.dmName, 24); out.notes = long(x.notes, 2000);
+  return out;
+}
+export const milestone = d => !!(d.rules && d.rules.lvl === "milestone");
+// Every hit die at its highest, for the "Maximum" enemy HP rule. 0 when the dice cannot be read.
+export function maxOfRoll(roll) { const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(String(roll || "").replace(/\s+/g, "")); return m ? Math.max(1, m[1] * m[2] + (parseInt(m[3], 10) || 0)) : 0; }
+
+// ---------------------------------------------------------------- dungeon turns
+// The DM's own turn in the order is the id "dm"; a card can never have it.
+export const DM_SEAT = "dm";
+export function cleanWalk(o) {
+  const x = o && typeof o === "object" ? o : {}, rolls = {};
+  if (x.rolls && typeof x.rolls === "object") Object.keys(x.rolls).slice(0, 60).forEach(k => { rolls[txt(k, 24)] = num(x.rolls[k], -20, 60, 0); });
+  const out = { order: [...new Set((Array.isArray(x.order) ? x.order : []).map(v => txt(v, 24)).filter(Boolean))].slice(0, 60), at: txt(x.at, 24), n: num(x.n, 1, 9999, 1), rolls };
+  const hit = cleanHit(x.hit); if (hit) out.hit = hit;
+  return out;
+}
+export const here = (d, c) => !c.dead && !d.away.includes(c.id);
+// Every seat at the table, away players included, so a seat is kept while its player is out.
+function seats(d) {
+  const all = Object.values(d.party).sort((a, b) => a.name.localeCompare(b.name)).map(c => c.id).concat(DM_SEAT);
+  const kept = d.walk.order.filter(id => all.includes(id));
+  return kept.concat(all.filter(id => !kept.includes(id)));
+}
+const seated = d => id => (id === DM_SEAT ? d.rules.dmTurn : !!d.party[id] && here(d, d.party[id]));
+export const walkList = d => seats(d).filter(seated(d));
+// On to the next seat; passing the top of the order counts a new turn.
+export function walkNext(d) {
+  const all = seats(d), ok = seated(d), list = all.filter(ok), w = d.walk;
+  if (!list.length) return w;
+  const i = all.indexOf(w.at);
+  if (i < 0) { w.at = list[0]; return w; }
+  for (let k = 1; k <= all.length; k++) { const id = all[(i + k) % all.length]; if (ok(id)) { if (i + k >= all.length) w.n = Math.min(9999, w.n + 1); w.at = id; break; } }
+  return w;
+}
+// Swap with the neighbour above (-1) or below (+1).
+export function walkMove(d, id, step) {
+  const list = walkList(d), i = list.indexOf(id), j = i + step;
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  const all = seats(d), a = all.indexOf(id), b = all.indexOf(list[j]); all[a] = list[j]; all[b] = id; d.walk.order = all; return true;
+}
+// A rolled order: d20 plus initiative bonus, highest first. The DM's seat rolls a bare d20. Starts over at turn 1.
+export function walkRoll(d, rng = Math.random) {
+  const ok = seated(d), rolls = {};
+  seats(d).filter(ok).forEach(id => { rolls[id] = 1 + Math.floor(rng() * 20) + (id === DM_SEAT ? 0 : d.party[id].init); });
+  d.walk.order = seats(d).sort((a, b) => (ok(b) ? rolls[b] : -99) - (ok(a) ? rolls[a] : -99));
+  d.walk.rolls = rolls; d.walk.at = ""; d.walk.n = 1;
+  return d.walk;
+}
+export const walkReset = d => { d.walk.at = ""; d.walk.n = 1; };
+
+// ---------------------------------------------------------------- party outside a fight
+// A card as a creature row, so the fight's damage, healing and conditions work on it; writeCard puts the result back.
+export const cardRow = (d, c) => ({ ...rowFromCard(c, d.pcfx && d.pcfx[c.id]), id: c.id });
+export function writeCard(d, r) {
+  const c = r && d.party[r.card]; if (!c) return;
+  c.cur = cap(r.cur, c.hp); c.temp = num(r.temp, 0, 9999, 0);
+  c.conds = r.conds.map(x => x.n).slice(0, 20); c.conc = r.conc ? c.conc || "Spell" : "";
+}
+export function longRest(d) {
+  Object.values(d.party).forEach(c => { if (c.dead || d.away.includes(c.id)) return; c.cur = c.hp; c.temp = 0; c.exh = Math.max(0, c.exh - 1); c.conc = ""; });
 }

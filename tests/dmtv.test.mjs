@@ -55,7 +55,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   });
   // saved encounters (DM screen)
   await pg.evaluate(async () => { const dm = await import("/js/dmmode.js"); const s = APP.dmm; const c = dm.sanitizeCreature({ id: "gx", name: "Gnoll", hp: 22, ac: 15 }); s.d.creatures.push(c); s.d.enc.picks = [{ cid: "gx", qty: 3, c, boss: false, grp: "" }, { cid: "gx2", qty: 1, c: dm.sanitizeCreature({ id: "gx2", name: "Gnoll Lord", hp: 80, ac: 16 }), boss: true, grp: "Gnoll" }]; s.ui.tab = "combat"; s.ui.csub = "encounters"; window.CR.render(); });
-  await pg.evaluate(() => { window.__cb = APP.dmm.d.combat; APP.dmm.d.combat = null; APP.dmm.ui.csub = "run"; window.CR.render(); document.querySelector(".dmmore").open = true; });
+  await pg.evaluate(() => { window.__cb = APP.dmm.d.combat; APP.dmm.d.combat = null; APP.dmm.ui.prep = true; window.CR.render(); document.querySelector(".dmmore").open = true; });
   await pg.fill("#dm-encname", "Gnoll raid"); await syn("dmEncSave"); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => APP.dmm.d.encs.length === 1 && APP.dmm.d.encs[0].picks.length === 2), w + " encounter saved");
   await pg.evaluate(() => { APP.dmm.d.enc.picks = []; window.CR.render(); });

@@ -25,7 +25,7 @@ function encounterBar(app, s) {
     <div class="bst-row">
       <span class="seg" role="group" aria-label="Difficulty">${dm.DIFFS.map(([v, l]) => `<button data-a="dmBDiff" data-v="${v}" aria-pressed="${ui.diff === v}">${l}</button>`).join("")}</span>
       <button class="btn sm" data-a="dmBBuild">Random group</button>
-      ${picks.length ? `<button class="btn sm ghost" data-a="dmEncClear">Clear</button>${live ? `<button class="btn sm pri" data-a="dmEncToCombat">Add all to fight</button>` : `<button class="btn sm pri" data-a="dmTab" data-v="combat">Fight setup</button>`}` : ""}
+      ${picks.length ? `<button class="btn sm ghost" data-a="dmEncClear">Clear</button>${live ? `<button class="btn sm pri" data-a="dmEncToCombat">Add all to fight</button>` : `<button class="btn sm pri" data-a="dmPrep">Fight setup</button>`}` : ""}
     </div>
     ${picks.length ? `<div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save</button></div>` : ""}
     ${encLoad(d)}

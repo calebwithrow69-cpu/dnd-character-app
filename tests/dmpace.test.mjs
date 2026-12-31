@@ -85,7 +85,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   // end the fight: the screen shows the results at the paced XP
   await pg.evaluate(async () => { const s = APP.dmm, cb = s.d.combat; cb.rows.filter(r => r.kind === "mon").forEach(r => { r.out = true; r.cur = 0; }); const pc = cb.rows.find(r => r.kind === "pc"); pc.cur = Math.max(0, pc.cur - 7); APP.screen = "dmmode"; window.CR.render(); });
   await syn("dmEndCombat"); await pg.waitForTimeout(300);
-  ok(await pg.evaluate(() => APP.dmm.d.combat.over === true && !!document.querySelector('[data-a="dmXpMode"]')), w + " End fight flags the fight and shows the pace control");
+  ok(await pg.evaluate(() => APP.dmm.d.combat.over === true && !!document.querySelector('[data-a="dmBackFight"]')), w + " End fight flags the fight and shows the results");
   await syn("dmXpMode", { v: "fast" }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => APP.dmm.d.opts.xpMode === "fast"), w + " DM sets pace");
   await pg.evaluate(() => { APP.screen = "dmview"; window.CR.render(); }); await pg.waitForTimeout(500);
@@ -95,7 +95,7 @@ for (const [w, h] of [[1280, 720], [390, 844]]) {
   await pg.screenshot({ path: "/tmp/pace-results-" + w + ".png" });
   // back to the fight clears the results; closing returns to exploring
   await pg.evaluate(() => { APP.screen = "dmmode"; window.CR.render(); });
-  await syn("dmCsub", { v: "run" }); await pg.waitForTimeout(200);
+  await syn("dmBackFight"); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => APP.dmm.d.combat.over === false), w + " back to fight clears the results");
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), w + " no sideways scroll");
   await ctx.close();

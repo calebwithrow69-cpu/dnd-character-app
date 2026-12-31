@@ -62,18 +62,18 @@ export function renderDmSetup(app, s) {
   const levels = dm.encounterLevels(d), xp = dm.encounterXp(d), r = dm.rate(levels, xp), top = dm.partyBudget(levels, "high") || 1;
   const saved = (d.encs || []).map(x => `<div class="dmfr"><span class="dmfr-n"><b>${esc(x.name)}</b><span>${x.picks.reduce((n, p) => n + p.qty, 0)} creatures${x.picks.some(p => p.boss) ? " \u00b7 boss" : ""}</span></span>
       <button class="btn sm ghost" data-a="dmEncDel" data-id="${esc(x.id)}">${ui.confirm === "enc:" + x.id ? "Sure?" : "Delete"}</button></div>`).join("");
+  const xpText = dm.milestone(d) ? "" : ` \u00b7 ${fmt(xp)} XP`;
   return `<div class="dmsetup">
     ${encLoad(d)}
     <section class="panel"><div class="panel-head"><h2>Players</h2><span class="sub2">${nP} in this fight</span></div><div class="panel-body">${partyStrip(s)}</div></section>
     <section class="panel"><div class="panel-head"><h2>Enemies</h2>
-      <span class="chip dmrate ${r.tier}" title="Encounter budget">${xp ? esc(r.label) + " \u00b7 " + fmt(xp) + " XP" : "Empty"}</span></div><div class="panel-body stack">
+      <span class="chip dmrate ${r.tier}" title="Encounter budget">${xp ? esc(r.label) + xpText : "Empty"}</span></div><div class="panel-body stack">
       ${finder(app, s, "setup")}
-      <div class="dmbudget" role="img" aria-label="${xp} XP of ${top} high budget"><i class="fill ${r.tier}" style="width:${Math.min(100, Math.round(100 * xp / top))}%"></i></div>
+      <div class="dmbudget" role="img" aria-label="Encounter budget used"><i class="fill ${r.tier}" style="width:${Math.min(100, Math.round(100 * xp / top))}%"></i></div>
       <div class="dmpicked">${picked(app, s)}</div></div></section>
     <details class="panel dmmore"><summary>Saved encounters and tools</summary><div class="panel-body stack">
       <div class="dmsave"><label class="field"><span class="lab">Name</span><input class="f" id="dm-encname" maxlength="60" placeholder="Cave ambush" data-enter="dmEncSave"></label><button class="btn sm" data-a="dmEncSave">Save current</button></div>
       ${saved || `<p class="sub2">None saved.</p>`}
       <div class="btnrow"><button class="btn sm" data-a="dmFightsOpen">Saved fights</button><button class="btn sm ghost" data-a="dmEncClear">Clear enemies</button><button class="btn sm ghost" data-a="dmOpen">Homebrew editor</button><button class="btn sm ghost" data-a="dmTab" data-v="bestiary">Bestiary</button></div></div></details>
-    <div class="dmopts"><span class="seg dmxp" role="group" aria-label="XP pace">${dm.XP_MODES.map(([v, l]) => `<button data-a="dmXpMode" data-v="${v}" aria-pressed="${((d.opts && d.opts.xpMode) || "normal") === v}">${l} XP</button>`).join("")}</span><button class="chip chipbtn" data-a="dmPcInit" aria-pressed="${!!(d.opts && d.opts.pcInit)}">Roll players' initiative</button></div>
     <div class="dmgo"><button class="btn pri" data-a="dmStartFight" ${nP + nE ? "" : "disabled"}>Start fight${nP + nE ? ` \u00b7 ${nP} ${nP === 1 ? "player" : "players"}, ${nE} ${nE === 1 ? "enemy" : "enemies"}` : ""}</button></div></div>`;
 }
