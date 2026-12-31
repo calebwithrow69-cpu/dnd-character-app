@@ -2,13 +2,13 @@
 // and bump VERSION (and CACHE_VERSION in service-worker.js).
 // ASCII only in this file.
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.5.1";
 export const STAGE = "Beta";
 export const TESTERS = "Caleb + group";
 
 export const CHANGELOG = [
   {
-    v: "0.6.0",
+    v: "0.5.1",
     date: "2026-12-31",
     stage: "Beta",
     blurb: "A new way to create in Studio.",
