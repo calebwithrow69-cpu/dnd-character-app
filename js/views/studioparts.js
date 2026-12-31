@@ -84,9 +84,9 @@ const traitCard = (app, m, t) => cardBtn("trait", t.n, ICONS.scroll, t.n, `${esc
 const weaponCard = (m, w) => cardBtn("weapon", w.name, w.ranged ? ICONS.bow : ICONS.sword, w.name, `${w.n}d${w.die} ${esc(w.type)}${w.two ? " \u00b7 Two-Handed" : ""}`, m && m.actions.some(a => a.n === w.name));
 const armorCard = (m, [n, a]) => cardBtn("armor", n, ICONS.shield, n === "None" ? "No armor" : n, `AC ${a[0]}${a[1] ? " + Dex" + (a[1] < 9 ? ` (max ${a[1]})` : "") : ""}`, m && ft.wornArmor(m) === n && n !== "None");
 
-// ---- the Tools grid. A tool with no panel yet is marked Later. "cr" opens in the right panel.
+// ---- the Tools grid. A tool with no panel yet is marked Coming soon. "cr" opens in the right panel.
 export const TOOLS = [["traits", "Abilities", ICONS.scroll], ["weapons", "Gear", ICONS.sword], ["cr", "CR", ICONS.skull], ["merge", "Merge", ICONS.bolt], ["", "Randomize", ICONS.dice], ["", "Borrow", ICONS.flag], ["", "Test", ICONS.bow], ["", "Look", ICONS.star]];
-const tile = ([id, label, icon]) => `<button class="sw-tile" data-a="swGo" data-v="${id}"${id ? "" : " disabled"}>${icon}<span>${label}</span>${id ? "" : "<em>Later</em>"}</button>`;
+const tile = ([id, label, icon]) => `<button class="sw-tile" data-a="swGo" data-v="${id}"${id ? "" : " disabled"}>${icon}<span>${label}</span>${id ? "" : "<em>Coming soon</em>"}</button>`;
 // What the Tools search shows: tools, abilities, weapons and armor by name.
 export function toolResults(app, s) {
   const g = studioState(s), q = g.tq.trim().toLowerCase(), m = picked(s);

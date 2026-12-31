@@ -34,7 +34,7 @@ export function landing(s) {
 // ---- full screen steps
 const frame = (title, body, extra = "") => `<div class="st sw sw-lap sw-stage"><div class="sw-bar"><button class="btn sm ghost" data-a="swBack">${ICONS.back}Back</button><h1 class="sw-title">${title}</h1><span class="sw-barx">${extra}</span></div>${body}</div>`;
 const choice = (a, v, icon, label, sub) => `<button class="sw-choice" data-a="${a}" data-v="${v}">${icon}<b>${label}</b><span>${sub}</span></button>`;
-const later = (icon, label) => `<div class="sw-choice off">${icon}<b>${label}</b><span>Later</span></div>`;
+const later = (icon, label) => `<div class="sw-choice off">${icon}<b>${label}</b><span>Coming soon</span></div>`;
 export const category = () => frame("Create", `<div class="sw-choose">${choice("swCat", "monster", ICONS.skull, "Monster", "Stat block")}${later(ICONS.ring, "Item")}${later(ICONS.spell, "Spell")}${later(ICONS.char, "NPC")}</div>`);
 export const kind = app => frame("New monster", `<div class="sw-choose">${choice("swNewKind", "blank", ICONS.edit, "Homebrew", "Blank monster")}${choice("swNewKind", "load", ICONS.book, "Load monster", `${((app.library && app.library.monsters) || []).length} in the Bestiary, plus saved`)}${choice("swNewKind", "gen", ICONS.dice, "Generate", "Species and role")}</div>`);
 
