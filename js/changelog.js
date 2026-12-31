@@ -9,7 +9,7 @@ export const TESTERS = "Caleb + group";
 export const CHANGELOG = [
   {
     v: "0.3.0",
-    date: "2026-12-31",
+    date: "2026-12-30",
     stage: "Beta",
     blurb: "One Dungeon Master table for exploring and fights.",
     groups: [
